@@ -12,12 +12,16 @@ import toast,{Toaster} from 'react-hot-toast'
 import { Transition } from ".";
 import FormulationForm from "../item/formulation/formulationForm";
 import { IFormulationData } from "../item/itemForm";
+import changePlant from "../../api/schedule/changePlant";
 interface IScheduleEditFormProps {
     editData:IScheduleToEdit;
     onClose:()=>void;
+    mode:'EDIT'|'CHANGE_PLANT';
 }
 export default function ScheduleEditForm(props:IScheduleEditFormProps){
-    const {editData,onClose} = props
+    const {editData,onClose,mode} = props
+    console.log(editData)
+
     const queryClient = useQueryClient();
     const [openFormulationForm,setOpenFormulationForm] = useState(false)
     const handleFormulationOpen = ()=>{
@@ -70,10 +74,26 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
             toast.success('Schedule Updated Successfully')
             onClose();
             queryClient.invalidateQueries({queryKey:['get_schedules']})
+        },
+        onError:(e)=>{
+            toast.error(e.message)
+        }
+    })
+    const changePlantMutation = useMutation({
+        mutationKey:["change Plant"],
+        mutationFn:changePlant,
+        onSuccess:()=>{
+            clearFileds();
+            toast.success('Plant Changed  Successfully')
+            onClose();
+            queryClient.invalidateQueries({queryKey:['get_schedules']})
+        },
+        onError:(e)=>{
+            toast.error(e.message)
         }
     })
     const handleScheduleUpdate = ()=> {
-        if(scheduleMutation.isPending) {
+        if(scheduleMutation.isPending || changePlantMutation.isPending) {
              return;
         }
     const payload = {
@@ -85,12 +105,23 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         code:editData?.code,
         formulation:formulation?.Code,
     }
+    const plantChangePayload = {
+        plantId:machine?.id as number,
+        quantity:Number(qty),
+        scheduledBy:localStorage.getItem('code') as string,
+        scheduleId:editData?.code,
+        formulation:formulation?.Code,
+    }
+    if(mode === "CHANGE_PLANT"){
+        changePlantMutation.mutate(plantChangePayload);
+        return;
+    }
     scheduleMutation.mutate(payload)
     }
     useEffect(()=>{
         if(editData){
         if(Array.isArray(productionMachines) && productionMachines?.length>0){
-            const machineDetail = productionMachines?.find((machine:any)=>machine?.id === editData?.machine)
+            const machineDetail = productionMachines?.find((machine:any)=> mode === 'EDIT' ? machine?.id === editData?.machine : machine?.id !== editData?.machine)
             if(machineDetail){
                 setMachine(machineDetail)
             }
@@ -101,7 +132,7 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
                 setFormulation(formulationDetail)
             }
         }
-        setQty(String(editData?.qty))
+        setQty(mode === 'EDIT'? String(editData?.qty) : editData.remainingQty ? String(editData.remainingQty) : '0')
         setStartDate(editData?.startDate)
         setEndDate(editData.endDate)
         }
@@ -121,7 +152,7 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
      >
       <Typography>
         {
-            `Update Schedule For ${editData?.productName}`
+            mode === 'EDIT' ? `Update Schedule For ${editData?.productName}` : `Change Plant For ${editData?.productName}`
         }
       </Typography>
       <IconButton
@@ -197,7 +228,7 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         sm={6}
         >
          <Autocomplete
-            options={productionMachines||[]}
+             options={ mode === 'EDIT' ? productionMachines || [] : productionMachines?.filter((machine:any)=>machine?.id !== editData?.machine)}
             renderInput={(params) => <TextField {...params} label="Machine"/>}
             getOptionLabel={(option:any)=> `${option?.name}`}
             value={machine}
@@ -209,6 +240,8 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
             onChange={(event,newValue)=>{
                 setMachine(newValue)
             }}
+            disabled={mode === 'EDIT' ? Boolean(editData.machine) : false}
+            disableClearable={mode === 'CHANGE_PLANT'}
             />
     </Grid>
     <Grid
@@ -267,9 +300,11 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         }}
         size="small"
         onClick={()=>{handleScheduleUpdate()}}
-        disabled = {scheduleMutation.isPending}
+        disabled = {scheduleMutation.isPending || changePlantMutation.isPending}
         >
-        Update Schedule
+      {
+        mode === 'EDIT' ? 'Update Schedule' : 'Change Plant'
+      }
         </Button>
     </Stack>
     <Dialog

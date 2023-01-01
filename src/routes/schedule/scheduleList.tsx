@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, Delete, Edit, EventAvailable, List, NoteAdd, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -37,6 +37,7 @@ export interface IScheduleToEdit{
   machine:number,
   code:string,
   formulation:string
+  remainingQty?:number
 }
 interface IScheduleListProps {
   schedules:any
@@ -64,9 +65,16 @@ export default function ScheduleList(props:IScheduleListProps) {
         setOpenDeleteConfirmation(true);
     }
    const [openMixDesign,setOpenMixDesign] = useState(false);
+   const [scheduleEditMode,setScheduleEditMode] = useState<'EDIT'|'CHANGE_PLANT'>('EDIT');
     const handleScheduleEdit = (scheduleEditData:IScheduleToEdit)=>{
-         setScheduleToEdit(scheduleEditData)
-         setOpenEditForm(true)
+        setScheduleEditMode('EDIT')
+        setScheduleToEdit(scheduleEditData)
+        setOpenEditForm(true)
+    }
+    const handleScheduleChangePlant = (scheduleEditData:IScheduleToEdit)=>{
+        setScheduleEditMode('CHANGE_PLANT')
+        setScheduleToEdit(scheduleEditData)
+        setOpenEditForm(true)
     }
     const deleteScheduleMutation = useMutation({
       mutationKey:['delete Schedule'],
@@ -100,6 +108,7 @@ export default function ScheduleList(props:IScheduleListProps) {
         }
         updateScheduleMutation.mutate(payload)
         }
+       
       const handleContextMenu = (event: React.MouseEvent) => {
         // if(selectedDocument?.LastObjectState === 'OSD000000044'){
         //   return 
@@ -252,6 +261,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           label="Edit"
           onClick={()=>{
             const row = params.row;
+            console.log(row)
             handleScheduleEdit({
               productCode:row?.productCode,
               productName:row?.name,
@@ -260,7 +270,7 @@ export default function ScheduleList(props:IScheduleListProps) {
               endDate:dayjs(row?.endTime),
               machine:row?.machineId,
               code:row?.code,
-              formulation:Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : '',
+              formulation:Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
             })
           }}
           showInMenu
@@ -286,6 +296,29 @@ export default function ScheduleList(props:IScheduleListProps) {
           disabled={updateScheduleMutation.isPending}
           showInMenu
         />,
+        <GridActionsCellItem
+        icon={<SwapVert fontSize="small"/>}
+        label="Change Plant"
+        onClick={()=>{
+        const row = params.row
+        const producedQty = row?.producedQuantity || 0;
+        const quantity = row?.quantity || 0;
+        const remainingQty =  Number(quantity) - Number(producedQty)
+         handleScheduleChangePlant({
+          productCode:row?.productCode,
+          productName:row?.name,
+          qty:row?.quantity,
+          startDate:dayjs(row?.startTime),
+          endDate:dayjs(row?.endTime),
+          machine:row?.machineId,
+          code:row?.code,
+          formulation:Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
+          remainingQty,
+         })
+        }}
+        disabled={updateScheduleMutation.isPending}
+        showInMenu
+      />,
           <GridActionsCellItem
           icon={<Visibility fontSize="small"/>}
           label="View mix design"
@@ -548,6 +581,7 @@ export default function ScheduleList(props:IScheduleListProps) {
        <ScheduleEditForm
         editData={scheduleToEdit as IScheduleToEdit}
         onClose={()=>setOpenEditForm(false)}
+        mode={scheduleEditMode}
       />
      </Box>
     </Modal>
