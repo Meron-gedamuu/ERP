@@ -1,0 +1,48 @@
+import { createTheme } from '@mui/material/styles';
+export const theme = createTheme({
+    palette: {
+        primary: {
+            main: '#239B56',}
+    },
+    components:{
+        MuiAppBar:{
+            styleOverrides:{
+                root:{
+                    boxShadow:'none',
+                    borderBottom:'1px solid #EEEEEE'
+                }
+            }
+        },
+        MuiButton:{
+            defaultProps:{
+                variant:'contained'
+            },
+            styleOverrides:{
+                root:{
+                    textTransform:'none',
+                }
+            }
+        },
+        MuiAutocomplete:{
+            defaultProps:{
+                size:'small'
+            },
+            styleOverrides:{
+                root:{
+                    // width:210,
+                }
+            }
+
+        },
+        MuiTextField:{
+            defaultProps:{
+                size:'small'
+            },
+            styleOverrides:{
+                root:{
+                    // width:200
+                }
+            }
+        }
+    }
+})

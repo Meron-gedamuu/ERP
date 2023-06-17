@@ -1,0 +1,42 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import Root from './routes/root.tsx'
+import { ThemeProvider } from  '@mui/material/styles';
+import { theme } from './theme.tsx';
+import Vform from './routes/vPrepareForm.tsx'
+import Index from './routes/index.tsx';
+import VBrowser from './routes/vBrowser.tsx'
+import {
+  createBrowserRouter,
+  RouterProvider
+} from 'react-router-dom'
+const router = createBrowserRouter(
+  [
+    {
+      path:'/',
+      element:<Root/>,
+      children:[
+        {
+          index:true,
+          element:<Index/>,
+        },
+        {
+          path:'v/:dId/view',
+          element:<VBrowser/>
+        },
+        {
+          path:'v/:vId/create',
+          element:<Vform/>
+        }
+      ]
+  
+    }
+  ]
+)
+ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+  <React.StrictMode>
+    <ThemeProvider theme={theme}>
+    <RouterProvider router={router} />
+    </ThemeProvider>
+  </React.StrictMode>,
+)
