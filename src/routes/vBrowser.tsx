@@ -3,6 +3,18 @@ import { DataGrid, GridRowsProp, GridColDef,GridActionsCellItem,GridToolbar,Grid
 import SecurityIcon from '@mui/icons-material/Security';
 import FileCopyIcon from '@mui/icons-material/FileCopy';
 import { styled } from '@mui/material/styles';
+import Card from '@mui/material/Card'
+import Box from '@mui/material/Box'
+import Select,{SelectChangeEvent} from '@mui/material/Select'
+import { Autocomplete, CardContent, FormControl, InputLabel, MenuItem,TextField } from '@mui/material';
+const dateCriterias = [
+  {id:'daily',label:'Daily',},
+  {id:'weekly',label:'Weekly',},
+  {label:'Monthly',id:'monthly'},
+  {label:'Anually',id:"anually"},
+  {label:'At the day of',id:'atdo'},
+  {label:'Custom Range',id:'cr'},
+]
 const items = [
   { id: 1, col1: 'Hello', col2: 'World',objectstate:'prepared'},
   { id: 2, col1: 'DataGridPro', col2: 'is Awesome',objectstate:'void'},
@@ -48,7 +60,7 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 }));
 function CustomToolbar() {
   return (
-    <GridToolbarContainer>
+      <GridToolbarContainer>
       <GridToolbarExport
         printOptions={{
           hideFooter:true,
@@ -56,6 +68,7 @@ function CustomToolbar() {
         }}
       />
     </GridToolbarContainer>
+   
   );
 }
 const columns: GridColDef[] = [
@@ -102,8 +115,35 @@ const columns: GridColDef[] = [
 ];
 
 export default function VBrowser() {
+  const [dateCriteria,setDateCriteria]=React.useState<string|undefined>()
+  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+    setDateCriteria(e.target.value)
+  }
   return (
-    <div style={{ height: 300, width: '100%' }}>
+    <div style={{ width: '100%' }}>
+        <Card sx={{mb:2}}>
+       <CardContent>
+       <FormControl sx={{width:200}}>
+  <InputLabel id="demo-simple-select-label">Date criteria</InputLabel>
+  <Select
+    labelId="demo-simple-select-label"
+    id="demo-simple-select"
+    value={dateCriteria}
+    label="Date criteria"
+    onChange={handleDateCriterialChange}
+  >
+    {/* <MenuItem value={10}>Ten</MenuItem>
+    <MenuItem value={20}>Twenty</MenuItem>
+    <MenuItem value={30}>Thirty</MenuItem> */
+    dateCriterias.map((Dc)=>(
+      <MenuItem key={Dc.id} value={Dc.id}>{Dc.label}</MenuItem>
+    ))
+    }
+
+  </Select>
+</FormControl>
+       </CardContent>
+      </Card>
       <StyledDataGrid rows={rows} columns={columns}  
        getRowClassName={(params) => `row-style--${params.row.objectstate}`} 
       //  rowHeight={25}

@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { Autocomplete, Typography } from '@mui/material';
+import LinearProgress from '@mui/material/LinearProgress';
 //imported for table 
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -19,6 +20,8 @@ import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
 import Vpreview from '../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
+import getRequiredArticles from '../api/getRequiredArticles';
+import { useQuery } from '@tanstack/react-query';
 const amounts = [
   {
     name:'ST',
@@ -41,7 +44,7 @@ const amounts = [
     value:'value'
   },
 ]
-const articles=[
+const localArticles=[
   {
     label:'a1',
     id:0
@@ -154,12 +157,42 @@ export default function Vform(){
    const handlePrint = useReactToPrint({
       content:()=>componentRef.current
    })
+ const {data:articles,isLoading:articlesLoading} = useQuery({
+  queryKey:['required-articles'],
+  queryFn:getRequiredArticles
+ })
+ // change handler functions and states  bellow
+ const [article,setArticle] = React.useState<string | null>();
+const handleArticleChange = (e:any,newValue:any) =>{
+  setArticle(newValue?.id)
+}
+console.log(article)
     return(
-       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,mt:1}}>
-        <Box sx={{alignSelf:'flex-start'}}>
+       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,mt:1,height:'97vh'}}>
+       {
+        articlesLoading ?(
+          <Box sx={{ width: 300,
+            position:'absolute',
+            top:'50%',
+            left:'50%',
+            margin:0,
+            // -ms-transform: translate(-50%, -50%);
+            transform: 'translate(-50%, -50%)',
+          }}>
+              <LinearProgress/>
+              <Typography sx={{mt:2}} variant='h6' textAlign={'center'}>
+                Loading Voucher information
+              </Typography>
+              </Box>
+        ):
+        (
+          <>
+           <Box sx={{flexGrow:1}}>
+        <Box>
         <Vtitle title='Dialy Diet intake' vNumber='DMX-0001'/>
         </Box>
-         <Grid sx={{}} container spacing={4}>
+        <Box>
+        <Grid container spacing={4}>
             <Grid item xs={12} sm={8} >
             <Paper sx={{padding:theme.spacing(1)}}>
             <Stack direction={matches?'column':'row'} spacing={2}>
@@ -168,6 +201,9 @@ export default function Vform(){
               sx={{width:matches?'100%':210}}
               fullWidth
               options={articles}
+              value={article}
+              onChange={handleArticleChange}
+              getOptionLabel={(option:any)=> option.title}
               renderInput={(params) => <TextField {...params} label="Movie" />}
             />
             {/* voucher id */}
@@ -175,7 +211,7 @@ export default function Vform(){
             {/* consignees */}
             <Autocomplete
             sx={{width:matches?'100%':210}}
-              options={articles}
+              options={localArticles}
               renderInput={(params) => <TextField {...params} label="Actors" />}
             />
             {/* <TextField fullWidth={matches?true:false} label="Date" disabled/> */}
@@ -226,7 +262,10 @@ export default function Vform(){
             
             </Grid>
         </Grid>
+        </Box>
+        </Box>
         <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
+
            <Box sx={{flexGrow:1}}>
            <Button
            sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
@@ -242,10 +281,13 @@ export default function Vform(){
            size='small'
            sx={{borderRadius:'20px',mr:1}}
            >Save</Button>
-        </Box>
-        <Box style={{display:'none'}}>
+            <Box style={{display:'none'}}>
           <Vpreview ref={componentRef}/>
         </Box>
+        </Box>
+          </>
+        )
+       }
        </Box>
     )
 }

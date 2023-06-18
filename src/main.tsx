@@ -9,7 +9,9 @@ import VBrowser from './routes/vBrowser.tsx'
 import {
   createBrowserRouter,
   RouterProvider
-} from 'react-router-dom'
+} from 'react-router-dom' 
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
     {
@@ -35,8 +37,10 @@ const router = createBrowserRouter(
 )
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
     <ThemeProvider theme={theme}>
     <RouterProvider router={router} />
     </ThemeProvider>
+    </QueryClientProvider>
   </React.StrictMode>,
 )

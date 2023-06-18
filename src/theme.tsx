@@ -34,6 +34,11 @@ export const theme = createTheme({
             }
 
         },
+        MuiSelect:{
+            defaultProps:{
+                size:'small'
+            }
+        },
         MuiTextField:{
             defaultProps:{
                 size:'small'
