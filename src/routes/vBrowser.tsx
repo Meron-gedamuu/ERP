@@ -1,12 +1,30 @@
 import * as React from 'react';
 import { DataGrid, GridRowsProp, GridColDef,GridActionsCellItem,GridToolbar,GridToolbarContainer,GridToolbarExport } from '@mui/x-data-grid';
-import SecurityIcon from '@mui/icons-material/Security';
-import FileCopyIcon from '@mui/icons-material/FileCopy';
 import { styled } from '@mui/material/styles';
 import Card from '@mui/material/Card'
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, CardContent, FormControl, InputLabel, MenuItem,TextField } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,Button,TextField, Divider } from '@mui/material';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import ClearIcon from '@mui/icons-material/Clear';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import {useTheme } from '@mui/material/styles';
+import Grid from '@mui/material/Grid'
+import dayjs from 'dayjs';
+import { Dayjs } from 'dayjs';
+const localArticles=[
+  {
+    label:'a1',
+    id:0
+  },
+  {
+    label:'a2',
+    id:1
+  }
+]
 const dateCriterias = [
   {id:'daily',label:'Daily',},
   {id:'weekly',label:'Weekly',},
@@ -14,6 +32,7 @@ const dateCriterias = [
   {label:'Anually',id:"anually"},
   {label:'At the day of',id:'atdo'},
   {label:'Custom Range',id:'cr'},
+  {label:'Show All',id:'showAll'}
 ]
 const items = [
   { id: 1, col1: 'Hello', col2: 'World',objectstate:'prepared'},
@@ -95,36 +114,67 @@ const columns: GridColDef[] = [
       return value
     }
 },
-//   {field:'actions',type:'actions',width:80 ,
-    
-//     getActions:({row})=>[
-//       <GridActionsCellItem
-//       icon={<SecurityIcon />}
-//       label="Edit"
-//       showInMenu
-//       sx={{display:row.id==='SUM'?'none':''}}
-//       />,
-//       <GridActionsCellItem
-//       icon={<FileCopyIcon />}
-//       label="Void"
-//       showInMenu
-//       sx={{display:row.id==='SUM'?'none':''}}
-//       />
-//     ]
-// }
-];
 
+];
+const ActionButton = (props:any)=>{
+  return(
+    <Button {...props} variant='outlined' sx={{borderRadius:"8px"}}>
+      {props.children}
+    </Button>
+  )
+}
 export default function VBrowser() {
+  const date = dayjs()
+  const theme = useTheme()
+  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
+  const mediumScreen = useMediaQuery(theme.breakpoints.down('md'))
+  const smallOrMedium = smallScreen||mediumScreen
   const [dateCriteria,setDateCriteria]=React.useState<string|undefined>()
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriteria(e.target.value)
   }
+  const [fromDate,setFromDate] = React.useState<Dayjs | null>(null)
+  const [toDate,setToDate] = React.useState<Dayjs | null>(dateCriteria?date:null)
+  
+  React.useEffect(()=>{
+    switch(dateCriteria){
+      case 'daily':
+        setFromDate(date)
+        break
+      case 'weekly':
+        setFromDate(date.startOf('week'))
+        break;
+      case 'monthly':
+         setFromDate( date.startOf('month'))
+         break;
+      case 'anually':
+          setFromDate(date.startOf('year'))
+          break;
+      case 'atdo':
+         setFromDate(null)
+         setToDate(null)
+         break;
+      case 'cr':
+         setFromDate(null)
+         setToDate(null)
+         break;
+     case 'showAll':
+          setFromDate(null)
+          setToDate(null)
+          break;
+      default :
+       return setFromDate(null)
+    }
+  },[dateCriteria])
+  console.log(dateCriteria)
   return (
     <div style={{ width: '100%' }}>
-        <Card sx={{mb:2}}>
-       <CardContent>
-       <FormControl sx={{width:200}}>
-  <InputLabel id="demo-simple-select-label">Date criteria</InputLabel>
+        <Card sx={{mb:2,p:1}}>
+          <Grid container spacing={4}>
+              <Grid item xs={12} sm={3}>
+                  <Stack spacing={1}>
+                  <FormControl fullWidth>
+  <InputLabel id="demo-simple-select-label">Dummy filter</InputLabel>
   <Select
     labelId="demo-simple-select-label"
     id="demo-simple-select"
@@ -132,26 +182,81 @@ export default function VBrowser() {
     label="Date criteria"
     onChange={handleDateCriterialChange}
   >
-    {/* <MenuItem value={10}>Ten</MenuItem>
-    <MenuItem value={20}>Twenty</MenuItem>
-    <MenuItem value={30}>Thirty</MenuItem> */
-    dateCriterias.map((Dc)=>(
-      <MenuItem key={Dc.id} value={Dc.id}>{Dc.label}</MenuItem>
-    ))
+    {
+   
+    
+    dateCriterias.map((Dc,index)=>{
+      const modifiedDc = {...Dc,dummy:`dummy ${index}`}
+      return (
+        <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.dummy}</MenuItem>
+      )
+     
+})
     }
 
   </Select>
 </FormControl>
-       </CardContent>
+ 
+ <DatePicker
+slotProps={{textField:{size:'small',fullWidth:true}}}
+label="d1"
+value={fromDate}
+onChange={newValue=>setFromDate(newValue)}
+disabled={dateCriteria === 'daily'||dateCriteria === 'weekly'||dateCriteria === 'monthly'||dateCriteria === 'anually'}
+/>
+<DatePicker
+// sx={{width:200}}
+slotProps={{textField:{size:'small',fullWidth:true}}}
+label="d2"
+value={toDate}
+onChange={newValue=>setToDate(newValue)}
+disabled={dateCriteria === 'daily'||dateCriteria === 'weekly'||dateCriteria === 'monthly'||dateCriteria === 'anually'}
+/>
+                  </Stack>
+              </Grid>
+              <Grid item xs={12} sm={3}>
+              <Stack spacing={1}>
+                 <TextField label='d code'/>
+                <Autocomplete
+                options={localArticles}
+                renderInput={params=><TextField {...params} label='Actors' />}
+                />
+                <TextField label='m state'/>
+              </Stack>
+          </Grid>
+          <Grid item xs={12} sm={3} >
+            <Stack spacing={1}>
+            <TextField label='cinema'/>
+        <TextField label='dev'/>
+        <TextField label='user'/>
+            </Stack>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+              <Stack spacing={.5} sx={{width:smallScreen?'100%':'50%',ml:smallScreen?'':'25%'}}>
+                  <ActionButton  size='small' sx={{width:"100%"}} startIcon={smallOrMedium?null:<VisibilityIcon/>}>
+                    show
+                  </ActionButton>
+                  <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<ClearIcon/>}>
+                    clear
+                  </ActionButton>
+                  <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<RefreshIcon/>}>
+                    refresh
+                  </ActionButton>
+                  <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<MoreHorizIcon/>}>
+                    Options
+                  </ActionButton>
+                </Stack>
+          </Grid>
+          </Grid>
       </Card>
-      <StyledDataGrid rows={rows} columns={columns}  
+      {/* <StyledDataGrid rows={rows} columns={columns}  
        getRowClassName={(params) => `row-style--${params.row.objectstate}`} 
       //  rowHeight={25}
-       checkboxSelection
-      slots={{
-          toolbar: CustomToolbar,
-        }} 
-        />
+      //  checkboxSelection
+      // slots={{
+      //     toolbar: CustomToolbar,
+      //   }} 
+        /> */}
     </div>
   );
 }

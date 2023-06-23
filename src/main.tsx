@@ -11,6 +11,9 @@ import {
   RouterProvider
 } from 'react-router-dom' 
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+import { LocalizationProvider } from '@mui/x-date-pickers';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
+
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -37,10 +40,12 @@ const router = createBrowserRouter(
 )
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
+   <LocalizationProvider dateAdapter={AdapterDayjs}>
+   <QueryClientProvider client={queryClient}>
     <ThemeProvider theme={theme}>
     <RouterProvider router={router} />
     </ThemeProvider>
     </QueryClientProvider>
+   </LocalizationProvider>
   </React.StrictMode>,
 )

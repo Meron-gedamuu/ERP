@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography } from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions } from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 //imported for table 
 import Table from '@mui/material/Table';
@@ -22,28 +22,32 @@ import Vpreview from '../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
 import getRequiredArticles from '../api/getRequiredArticles';
 import { useQuery } from '@tanstack/react-query';
-const amounts = [
-  {
-    name:'ST',
-    value:'value'
-  },
-  {
-    name:'Ac',
-    value:'value'
-  },
-  {
-    name:'Dc',
-    value:'value'
-  },
-  {
-    name:'task',
-    value:'value'
-  },
-  {
-    name:'GT',
-    value:'value'
-  },
-]
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import { yupResolver } from "@hookform/resolvers/yup"
+import * as yup from 'yup'
+import { useForm,Controller} from 'react-hook-form';
+const schema = yup.object({
+  qty:yup.number().positive().integer().required(),
+  unitPrice:yup.number().positive().required()
+})
+type LINEITEM = {
+  movieCode:string
+  movieName:string
+  unitPrice:number
+  Qty:number
+  total:number
+  taxAmount:number
+}
+type AMOUNTS = {
+  subT:number
+  taxableAmnt:number
+  taxAmnt:number
+  additionalCharge:number
+  discount:number,
+  grandTotal:number
+}
+
 const localArticles=[
   {
     label:'a1',
@@ -81,67 +85,114 @@ return (
  
 )
 }
-function AmountInfo(){
+function AmountInfo(props:AMOUNTS){
   return (
     <Box sx={{p:1,mt:2,width:'100%'}}>
-       {
-        amounts.map((amnt,index)=>(
-          <React.Fragment key={`${amnt.name}-${index}`} >
+          <React.Fragment>
           <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
             <Typography variant='h6'>
-            {amnt.name}
+            Subtotal
             </Typography>
           </Box>
           <Box sx={{mr:1}}>
-            <Typography>
-            {amnt.value}
+          <Typography fontWeight={'bold'}>
+            {props.subT.toLocaleString('en-US')}
             </Typography>
           </Box>
        </Box>
        <Divder/>
-          </React.Fragment>
-        ))
-       }
-           
+       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
+          <Box sx={{flexGrow:1}}>
+            <Typography variant='h6'>
+            Additional Carge
+            </Typography>
+          </Box>
+          <Box sx={{mr:1}}>
+          <Typography fontWeight={'bold'}>
+            {props.additionalCharge.toLocaleString('en-US')}
+            </Typography>
+          </Box>
+       </Box>
+       <Divder/>
+       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
+          <Box sx={{flexGrow:1}}>
+            <Typography variant='h6'>
+            Discount
+            </Typography>
+          </Box>
+          <Box sx={{mr:1}}>
+          <Typography fontWeight={'bold'}>
+            {props.discount.toLocaleString('en-US')}
+            </Typography>
+          </Box>
+       </Box>
+       <Divider/>
+       <Box sx={{mb:.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <Box >
+            <Typography variant='h6'>
+            Tax
+            </Typography>
+          </Box>
+           <Box>
+           <Typography fontWeight={'bold'}>
+                {props.taxableAmnt.toLocaleString('en-US')}
+              </Typography>
+           </Box>
+          <Box sx={{mr:1}}>
+            <Typography fontWeight={'bold'}>
+            {props.taxAmnt.toLocaleString('en-US')}
+            </Typography>
+          </Box>
+       </Box>
+       <Divder/>
+       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
+          <Box sx={{flexGrow:1}}>
+            <Typography variant='h6'>
+            Grant total
+            </Typography>
+          </Box>
+          <Box sx={{mr:1}}>
+          <Typography fontWeight={'bold'}>
+            {/* {new Intl.NumberFormat('en-US',{style:'currency',currency:"ETB"}).format(props.grandTotal)} */}
+            {props.grandTotal.toLocaleString('en-US')}
+            </Typography>
+          </Box>
+       </Box>
+          </React.Fragment>   
     </Box>
   )
 }
-function LineitemTable({smallScreen}:{smallScreen:boolean}){
-const [selectedRow,setSelectedRow] = React.useState(-1)
-const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,rowId:number)=>{
-    if(e.detail===1){
-        setSelectedRow(rowId)
-        return
-    }
-    alert('removed')
-}
+function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
+
 return(
     <TableContainer sx={{mt:4,width:'100%',overflowX:'scroll'}} component={Paper}>
       <Table size='small'>
         <TableHead>
           <TableRow>
-            <TableCell>Dessert (100g serving)</TableCell>
-            <TableCell align="right">Calories</TableCell>
-            <TableCell align="right">Fat&nbsp;(g)</TableCell>
-            <TableCell align="right">Carbs&nbsp;(g)</TableCell>
-            <TableCell align="right">Protein&nbsp;(g)</TableCell>
+            <TableCell>movie code</TableCell>
+            <TableCell >movie name</TableCell>
+            <TableCell>Price</TableCell>
+            <TableCell>Qty</TableCell>
+            <TableCell >total</TableCell>
+            <TableCell>tax amount</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((row,index)=>({...row,id:index})).map((row) => (
+          {lineItems.map((row) => (
             <TableRow
-              key={row.name}
-              sx={{border:selectedRow===row.id?'2px solid green':'none',background:selectedRow===row.id?'#EAECEE':''}}
-            onClick={(e)=>handleRowClick(e,row.id)}
+              key={row.movieCode}
+              sx={{border:selectedRow===row.movieCode?'2px solid green':'none',background:selectedRow===row.movieCode?'#EAECEE':''}}
+            onClick={(e)=>onRowClick(e,row.movieCode)}
             >
               <TableCell component="th" scope="row">
-                {row.name}
+                {row.movieCode}
               </TableCell>
-              <TableCell align="right">{row.calories}</TableCell>
-              <TableCell align="right">{row.fat}</TableCell>
-              <TableCell align="right">{row.carbs}</TableCell>
-              <TableCell align="right">{row.protein}</TableCell>
+              <TableCell>{row.movieName}</TableCell>
+              <TableCell>{row.unitPrice}</TableCell>
+              <TableCell >{row.Qty}</TableCell>
+              <TableCell >{row.total}</TableCell>
+              <TableCell>{row.taxAmount}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -151,8 +202,59 @@ return(
 }
 export default function Vform(){
   const theme = useTheme();
+  const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
-  const isbellowLarge = useMediaQuery(theme.breakpoints.down('lg'));
+  const {
+    watch,
+    control,
+    formState:{errors},
+    resetField,
+    reset
+  } = useForm({
+    defaultValues:{
+      qty:1,
+      unitPrice:0
+    },
+    resolver:yupResolver(schema)
+  })
+  // to filter by tin number for suppliers and by code for articles
+  const filterOptions = createFilterOptions({
+    stringify: (option:any) => option.title + option.id
+  });
+  const [selectedRow,setSelectedRow] = React.useState<number|string>(-1)
+
+  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,rowId:typeof selectedRow)=>{
+      if(e.detail===1){
+          setSelectedRow(rowId)
+          return
+      }
+      alert('removed')
+  }
+const  handleAddLineitem = ()=>{
+    setLineItems(prev=>[...lineItems,
+      {
+        movieCode:Math.random().toString(),
+        movieName:'movie one',
+        unitPrice:watch('unitPrice'),
+        Qty:watch('qty'),
+        total:watch('qty') * watch('unitPrice'),
+        taxAmount:0.15*(watch('qty') * watch('unitPrice'))
+      }
+    ])
+    reset()
+}
+const handleRemoveLineItem = ()=>{
+  setLineItems(
+    lineItems.filter(lt=>lt.movieCode !== selectedRow)
+  )
+ reset()
+}
+const handleClearLineItem = ()=>{
+  setLineItems(
+   []
+  )
+  reset()
+}
   const componentRef= React.useRef(null)   
    const handlePrint = useReactToPrint({
       content:()=>componentRef.current
@@ -166,11 +268,11 @@ export default function Vform(){
 const handleArticleChange = (e:any,newValue:any) =>{
   setArticle(newValue?.id)
 }
-console.log(article)
+
     return(
-       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,mt:1,height:'97vh'}}>
+       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,mt:1,height:'97vh',}}>
        {
-        articlesLoading ?(
+        articlesLoading && false ?(
           <Box sx={{ width: 300,
             position:'absolute',
             top:'50%',
@@ -181,14 +283,14 @@ console.log(article)
           }}>
               <LinearProgress/>
               <Typography sx={{mt:2}} variant='h6' textAlign={'center'}>
-                Loading Voucher information
+                Loading Diet information
               </Typography>
               </Box>
         ):
         (
           <>
-           <Box sx={{flexGrow:1}}>
-        <Box>
+           <Box sx={{flexGrow:1,width:'100%'}}>
+        <Box >
         <Vtitle title='Dialy Diet intake' vNumber='DMX-0001'/>
         </Box>
         <Box>
@@ -197,18 +299,38 @@ console.log(article)
             <Paper sx={{padding:theme.spacing(1)}}>
             <Stack direction={matches?'column':'row'} spacing={2}>
               {/* articles */}
-              <Autocomplete
-              sx={{width:matches?'100%':210}}
-              fullWidth
-              options={articles}
+             
+            <Autocomplete
+            sx={{width:matches?'100%':210}}
+              options={localArticles}
+              renderInput={(params) => <TextField {...params} label="Actors" />}
               value={article}
+              filterOptions = {filterOptions}
               onChange={handleArticleChange}
-              getOptionLabel={(option:any)=> option.title}
-              renderInput={(params) => <TextField {...params} label="Movie" />}
+              getOptionLabel={(option:any)=> `${option.title}`}
+              renderOption={(props, option, { inputValue })=>{
+                const matches = match(option.title, inputValue, { insideWords: true });
+                const parts = parse(option.title, matches);
+                return (
+                  <li {...props}>
+                    <div>
+                      {parts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                );
+              }}
             />
-            {/* voucher id */}
             <TextField fullWidth={matches?true:false} label="Movie id" disabled/>
-            {/* consignees */}
+          
             <Autocomplete
             sx={{width:matches?'100%':210}}
               options={localArticles}
@@ -226,11 +348,24 @@ console.log(article)
             </Stack>
             <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
               {/* add remove clear buttons */}
-             <Button sx={{height:'32px',borderRadius:'20px'}}  variant="text">Add</Button>
-             <Button sx={{height:'32px',borderRadius:'20px'}}  variant="text">Remove</Button>
-             <Button sx={{height:'32px',borderRadius:'20px'}}  variant="text">Clear all</Button>
+             <Button
+              sx={{height:'32px',borderRadius:'20px'}} 
+              variant="text"
+              onClick={handleAddLineitem}
+              >Add</Button>
+             <Button
+              disabled = {selectedRow === -1}
+               sx={{height:'32px',borderRadius:'20px'}} 
+               variant="text"
+               onClick={handleRemoveLineItem}
+               >Remove</Button>
+             <Button 
+             sx={{height:'32px',borderRadius:'20px'}} 
+             variant="text"
+             onClick={handleClearLineItem}
+             >Clear all</Button>
             </Stack>
-            <LineitemTable smallScreen={matches||isbellowLarge} />
+            <LineitemTable lineItems={lineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
             <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='write some shit about your diet' />
             </Paper>
             </Grid>
@@ -238,8 +373,18 @@ console.log(article)
             <Paper sx={{padding:theme.spacing(1),}}>
             <Stack spacing={1}>
               {/* set a min value of 1 to an input element */}
-              <TextField label='quantity' type='number' inputProps={{min:1}}/>
-              <TextField label='price'/>
+              <Controller
+               name='qty'
+               control={control}
+               rules = {{required:true}}
+               render = {({field})=><TextField label='Quantity' type='number'  {...field}/>}
+              />
+              <Controller
+              name="unitPrice"
+              control={control}
+              rules={{required:true}}
+              render = {({field})=><TextField label='Price' {...field}/>}
+              />
               {/* from store */}
               <Autocomplete
                options={articles}
@@ -257,7 +402,14 @@ console.log(article)
             </Stack>
             </Paper>
             <Paper>
-            <AmountInfo/>
+            <AmountInfo 
+            subT={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
+            additionalCharge={0}
+            discount={0}
+            taxableAmnt={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
+            taxAmnt={lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
+            grandTotal={lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+            />
             </Paper>
             
             </Grid>
