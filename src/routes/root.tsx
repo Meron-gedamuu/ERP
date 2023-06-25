@@ -208,7 +208,7 @@ declare module 'react' {
         defaultCollapseIcon={<ArrowDropDownIcon />}
         defaultExpandIcon={<ArrowRightIcon />}
         defaultEndIcon={<div style={{ width: 24 }} />}
-        sx={{width:"95%",mt:1}}
+        sx={{width:"95%"}}
         // sx={{ height: 264, flexGrow: 1, maxWidth: 800, overflowY: 'auto' }}
         onNodeSelect={(e:React.SyntheticEvent,nodeid:string)=>setSelectedNode(nodeid)}
       >
@@ -347,7 +347,7 @@ export default function Root() {
       <Drawer variant="permanent" open={open}>
         <Box sx={{background:'#1C1D22',height:'100vh'}}>
         <DrawerHeader>
-        <Button sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}} startIcon = {<AddIcon />} >New </Button>
+        {/* <Button sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}} startIcon = {<AddIcon />} >New </Button> */}
           <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
             {open ? <ChevronLeftIcon fontSize='large' /> : <ChevronRightIcon fontSize='large'/>}
           </IconButton>

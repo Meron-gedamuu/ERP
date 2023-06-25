@@ -6,8 +6,11 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions } from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip } from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
+import SettingsIcon from '@mui/icons-material/Settings';
+import PreviewIcon from '@mui/icons-material/Preview';
+import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 //imported for table 
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -27,6 +30,10 @@ import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from 'yup'
 import { useForm,Controller} from 'react-hook-form';
+import Vtitle from '../components/V/vTitle';
+import { DatePicker } from '@mui/x-date-pickers';
+import dayjs from 'dayjs';
+import { useParams,useNavigate } from 'react-router-dom';
 const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
@@ -77,21 +84,13 @@ function createData(
   ];
 
 
-function Vtitle({title,vNumber}:{title:string,vNumber?:string}){
-return (
-  <Typography  fontFamily={'Merriweather'} fontWeight={'bold'}>
-    {title}
-  </Typography>
- 
-)
-}
 function AmountInfo(props:AMOUNTS){
   return (
     <Box sx={{p:1,mt:2,width:'100%'}}>
           <React.Fragment>
           <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
-            <Typography variant='h6'>
+            <Typography >
             Subtotal
             </Typography>
           </Box>
@@ -104,7 +103,7 @@ function AmountInfo(props:AMOUNTS){
        <Divder/>
        <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
-            <Typography variant='h6'>
+            <Typography >
             Additional Carge
             </Typography>
           </Box>
@@ -117,7 +116,7 @@ function AmountInfo(props:AMOUNTS){
        <Divder/>
        <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
-            <Typography variant='h6'>
+            <Typography >
             Discount
             </Typography>
           </Box>
@@ -130,7 +129,7 @@ function AmountInfo(props:AMOUNTS){
        <Divider/>
        <Box sx={{mb:.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
           <Box >
-            <Typography variant='h6'>
+            <Typography >
             Tax
             </Typography>
           </Box>
@@ -148,7 +147,7 @@ function AmountInfo(props:AMOUNTS){
        <Divder/>
        <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
-            <Typography variant='h6'>
+            <Typography >
             Grant total
             </Typography>
           </Box>
@@ -166,7 +165,7 @@ function AmountInfo(props:AMOUNTS){
 function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
 
 return(
-    <TableContainer sx={{mt:4,width:'100%',overflowX:'scroll'}} component={Paper}>
+    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:220}} component={Paper}>
       <Table size='small'>
         <TableHead>
           <TableRow>
@@ -192,7 +191,7 @@ return(
               <TableCell>{row.unitPrice}</TableCell>
               <TableCell >{row.Qty}</TableCell>
               <TableCell >{row.total}</TableCell>
-              <TableCell>{row.taxAmount}</TableCell>
+              <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -204,6 +203,9 @@ export default function Vform(){
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
+  const date = dayjs()
+  const {vId} = useParams()
+  const navigate = useNavigate()
   const {
     watch,
     control,
@@ -217,6 +219,7 @@ export default function Vform(){
     },
     resolver:yupResolver(schema)
   })
+  const [priceisZero,setPriceIsZero] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const filterOptions = createFilterOptions({
     stringify: (option:any) => option.title + option.id
@@ -228,9 +231,13 @@ export default function Vform(){
           setSelectedRow(rowId)
           return
       }
-      alert('removed')
+      handleRemoveLineItem()
   }
 const  handleAddLineitem = ()=>{
+   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
+      setPriceIsZero(true)
+      return
+   }
     setLineItems(prev=>[...lineItems,
       {
         movieCode:Math.random().toString(),
@@ -241,6 +248,7 @@ const  handleAddLineitem = ()=>{
         taxAmount:0.15*(watch('qty') * watch('unitPrice'))
       }
     ])
+    setPriceIsZero(false)
     reset()
 }
 const handleRemoveLineItem = ()=>{
@@ -255,6 +263,7 @@ const handleClearLineItem = ()=>{
   )
   reset()
 }
+
   const componentRef= React.useRef(null)   
    const handlePrint = useReactToPrint({
       content:()=>componentRef.current
@@ -270,9 +279,9 @@ const handleArticleChange = (e:any,newValue:any) =>{
 }
 
     return(
-       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,mt:1,height:'97vh',}}>
+       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
        {
-        articlesLoading && false ?(
+        articlesLoading ?(
           <Box sx={{ width: 300,
             position:'absolute',
             top:'50%',
@@ -290,19 +299,45 @@ const handleArticleChange = (e:any,newValue:any) =>{
         (
           <>
            <Box sx={{flexGrow:1,width:'100%'}}>
-        <Box >
-        <Vtitle title='Dialy Diet intake' vNumber='DMX-0001'/>
+        <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
+          <Box>
+          <Vtitle title='Daily Diet intake'/>
+          </Box>
+          <Box>
+          <TextField
+        sx={{width:`8ch`}}
+        defaultValue="DDI-0001"
+        InputProps={{
+          readOnly: true,
+        }}
+        variant="standard"
+      />
+          </Box>
+         <Box sx={{display:'flex',gap:1}}>
+          <Tooltip title="browse daily diet intake">
+          <IconButton 
+          onClick={()=>navigate(`/v/${vId}/view`)}
+          size='large'
+          >
+          <PreviewIcon fontSize='inherit'/>
+          </IconButton >
+          </Tooltip>
+            <Tooltip title="settings">
+            <IconButton size='large'>
+          <SettingsIcon fontSize='inherit'/>
+          </IconButton>
+            </Tooltip>
+         </Box>
         </Box>
         <Box>
         <Grid container spacing={4}>
             <Grid item xs={12} sm={8} >
             <Paper sx={{padding:theme.spacing(1)}}>
-            <Stack direction={matches?'column':'row'} spacing={2}>
-              {/* articles */}
-             
-            <Autocomplete
-            sx={{width:matches?'100%':210}}
-              options={localArticles}
+              <Box sx={{display:'flex',width:"100%",alignItems:'center',gap:1}}>
+                <Box sx={{flexGrow:1}}>
+                <Autocomplete
+              // sx={{width:matches?'100%':210}}
+              options={articles}
               renderInput={(params) => <TextField {...params} label="Actors" />}
               value={article}
               filterOptions = {filterOptions}
@@ -312,6 +347,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
                 const matches = match(option.title, inputValue, { insideWords: true });
                 const parts = parse(option.title, matches);
                 return (
+                 
                   <li {...props}>
                     <div>
                       {parts.map((part:any, index:number) => (
@@ -319,6 +355,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
                           key={index}
                           style={{
                             fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
                           }}
                         >
                           {part.text}
@@ -326,26 +363,44 @@ const handleArticleChange = (e:any,newValue:any) =>{
                       ))}
                     </div>
                   </li>
+                  
+                 
                 );
               }}
             />
-            <TextField fullWidth={matches?true:false} label="Movie id" disabled/>
-          
-            <Autocomplete
-            sx={{width:matches?'100%':210}}
+                </Box>
+                <Box sx={{display:'flex',alignItems:'center'}}>
+                  <Box sx={{background:theme.palette.primary.main,color:'white',p:.2}}>
+                  <Typography >
+                    0000000001
+                  </Typography>
+                  </Box>
+                 <Box>
+                 <Tooltip title="Add new actor">
+                 <IconButton
+                 size='large'
+                 onClick={()=>alert('open modal ')}
+                 >
+                  <AddCircleOutlinedIcon fontSize='inherit'/>
+                  </IconButton>
+                 </Tooltip>
+                 </Box>
+                 
+                </Box>
+              </Box>
+              <Autocomplete
+            sx={{width:'100%',mt:1}}
               options={localArticles}
-              renderInput={(params) => <TextField {...params} label="Actors" />}
+              renderInput={(params) => <TextField {...params} label="Movie" />}
             />
-            {/* <TextField fullWidth={matches?true:false} label="Date" disabled/> */}
-              </Stack>
-              <Stack sx={{mt:3}} direction={matches?'column':'row'} spacing={2}>
+              <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
              {/* article name */}
             <TextField label="Movie title" disabled/>
             {/* UOM */}
             <TextField label="Genere" disabled/>
             {/* article Category */}
             <TextField label="Genere" disabled/>
-            </Stack>
+            </Box>
             <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
               {/* add remove clear buttons */}
              <Button
@@ -354,7 +409,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
               onClick={handleAddLineitem}
               >Add</Button>
              <Button
-              disabled = {selectedRow === -1}
+               disabled = {selectedRow === -1}
                sx={{height:'32px',borderRadius:'20px'}} 
                variant="text"
                onClick={handleRemoveLineItem}
@@ -362,6 +417,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
              <Button 
              sx={{height:'32px',borderRadius:'20px'}} 
              variant="text"
+             disabled={lineItems.length===0}
              onClick={handleClearLineItem}
              >Clear all</Button>
             </Stack>
@@ -373,6 +429,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
             <Paper sx={{padding:theme.spacing(1),}}>
             <Stack spacing={1}>
               {/* set a min value of 1 to an input element */}
+               <DatePicker label="Date" defaultValue={date} disabled/>
               <Controller
                name='qty'
                control={control}
@@ -383,7 +440,9 @@ const handleArticleChange = (e:any,newValue:any) =>{
               name="unitPrice"
               control={control}
               rules={{required:true}}
-              render = {({field})=><TextField label='Price' {...field}/>}
+              render = {({field})=><TextField type={'number'}  label='Price'
+              inputProps={{min:0}}
+              {...field}/>}
               />
               {/* from store */}
               <Autocomplete

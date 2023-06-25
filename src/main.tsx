@@ -26,7 +26,7 @@ const router = createBrowserRouter(
           element:<Index/>,
         },
         {
-          path:'v/:dId/view',
+          path:'v/:vId/view',
           element:<VBrowser/>
         },
         {

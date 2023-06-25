@@ -48,6 +48,11 @@ export const theme = createTheme({
                     // width:200
                 }
             }
+        },
+        MuiTooltip:{
+            defaultProps:{
+                arrow:true
+            }
         }
     }
 })
