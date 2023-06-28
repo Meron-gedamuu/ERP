@@ -23,7 +23,7 @@ import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
 import Vpreview from '../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
-import getRequiredArticles from '../api/getRequiredArticles';
+import getVoucherInfo from '../api/getVoucherInfo'
 import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -222,7 +222,7 @@ export default function Vform(){
   const [priceisZero,setPriceIsZero] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const filterOptions = createFilterOptions({
-    stringify: (option:any) => option.title + option.id
+    stringify: (option:any) => option.name + option.idNumber
   });
   const [selectedRow,setSelectedRow] = React.useState<number|string>(-1)
 
@@ -268,20 +268,27 @@ const handleClearLineItem = ()=>{
    const handlePrint = useReactToPrint({
       content:()=>componentRef.current
    })
- const {data:articles,isLoading:articlesLoading} = useQuery({
-  queryKey:['required-articles'],
-  queryFn:getRequiredArticles
+ const {data:voucherInfo,isLoading:voucherInfoLoading} = useQuery({
+  queryKey:['voucher-info'],
+  queryFn:getVoucherInfo,
  })
  // change handler functions and states  bellow
- const [article,setArticle] = React.useState<string | null>();
-const handleArticleChange = (e:any,newValue:any) =>{
-  setArticle(newValue?.id)
+ const [consignee,setConsignee] = React.useState<{
+  code:string,
+  idNumber:string
+ } | null>();
+const handleConsigneeChange = (e:any,newValue:any) =>{
+  setConsignee({
+    code:newValue?.code,
+    idNumber:newValue?.idNumber
+  })
+  
 }
 
     return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
        {
-        articlesLoading ?(
+        voucherInfoLoading ?(
           <Box sx={{ width: 300,
             position:'absolute',
             top:'50%',
@@ -305,8 +312,8 @@ const handleArticleChange = (e:any,newValue:any) =>{
           </Box>
           <Box>
           <TextField
-        sx={{width:`8ch`}}
-        defaultValue="DDI-0001"
+        sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
+        defaultValue={voucherInfo?.voucher_code}
         InputProps={{
           readOnly: true,
         }}
@@ -333,24 +340,39 @@ const handleArticleChange = (e:any,newValue:any) =>{
         <Grid container spacing={4}>
             <Grid item xs={12} sm={8} >
             <Paper sx={{padding:theme.spacing(1)}}>
-              <Box sx={{display:'flex',width:"100%",alignItems:'center',gap:1}}>
-                <Box sx={{flexGrow:1}}>
+            {
+        [
+        {objectKey:'first_consignee',label:'Frist Consignee'},
+        {objectKey:'second_consignee',label:'Second Consignee'},
+        {objectKey:'thired_consignee',label:'Third Consignee'},
+        {objectKey:'fourth_consignee',label:'Fourth Consignee'},
+      ].map((con,index)=>{
+        
+        return (
+           <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
+                <Box sx={{flexGrow:1,}}>
                 <Autocomplete
               // sx={{width:matches?'100%':210}}
-              options={articles}
-              renderInput={(params) => <TextField {...params} label="Actors" />}
-              value={article}
+              options={voucherInfo[con.objectKey][0]}
+              renderInput={(params) => <TextField {...params}
+              // label={con.label} 
+              label={`Actor ${index+1}`} 
+               />}
+              value={consignee}
               filterOptions = {filterOptions}
-              onChange={handleArticleChange}
-              getOptionLabel={(option:any)=> `${option.title}`}
+              onChange={handleConsigneeChange}
+              getOptionLabel={(option:any)=> `${option.name}`}
               renderOption={(props, option, { inputValue })=>{
-                const matches = match(option.title, inputValue, { insideWords: true });
-                const parts = parse(option.title, matches);
+                const nameMatches = match(option.name, inputValue, { insideWords: true });
+                const nameParts = parse(option.name, nameMatches);
+                const idNumMatches = match(option.idNumber, inputValue, { insideWords: true });
+                const idNumParts = parse(option.idNumber, idNumMatches);
                 return (
                  
-                  <li {...props}>
+                  <Box component='li' sx={{display:"flex"}} {...props} >
+                     <li style={{flexGrow:1}}>
                     <div>
-                      {parts.map((part:any, index:number) => (
+                      {nameParts.map((part:any, index:number) => (
                         <span
                           key={index}
                           style={{
@@ -363,16 +385,33 @@ const handleArticleChange = (e:any,newValue:any) =>{
                       ))}
                     </div>
                   </li>
-                  
+
+                     <li>
+                    <div>
+                      {idNumParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                    
+                  </Box>
                  
                 );
               }}
             />
                 </Box>
                 <Box sx={{display:'flex',alignItems:'center'}}>
-                  <Box sx={{background:theme.palette.primary.main,color:'white',p:.2}}>
+                  <Box sx={{display:Boolean(consignee?.idNumber)?'':'none',background:theme.palette.primary.main,color:'white',p:.2}}>
                   <Typography >
-                    0000000001
+                    {consignee?.idNumber}
                   </Typography>
                   </Box>
                  <Box>
@@ -388,6 +427,12 @@ const handleArticleChange = (e:any,newValue:any) =>{
                  
                 </Box>
               </Box>
+        )
+      }
+         
+        )
+                
+              }
               <Autocomplete
             sx={{width:'100%',mt:1}}
               options={localArticles}
@@ -426,7 +471,7 @@ const handleArticleChange = (e:any,newValue:any) =>{
             </Paper>
             </Grid>
             <Grid  item sm={4} xs={12}>
-            <Paper sx={{padding:theme.spacing(1),}}>
+            <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
             <Stack spacing={1}>
               {/* set a min value of 1 to an input element */}
                <DatePicker label="Date" defaultValue={date} disabled/>
@@ -446,18 +491,22 @@ const handleArticleChange = (e:any,newValue:any) =>{
               />
               {/* from store */}
               <Autocomplete
-               options={articles}
+               options={localArticles}
                renderInput={(params) => <TextField {...params} label="Cinema 1" />}
               />
               {/* to store */}
               <Autocomplete
-               options={articles}
+               options={localArticles}
                renderInput={(params) => <TextField {...params} label="Cinema 2" />}
               />
                {/* voucher extenssions */}
-               <TextField label='additional info 1'/>
-               <TextField label='additional info 2'/>
-              {/* <Button>re</Button> */}
+              
+               {
+                voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>(
+                  <TextField name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
+                ))
+               }
+              
             </Stack>
             </Paper>
             <Paper>
