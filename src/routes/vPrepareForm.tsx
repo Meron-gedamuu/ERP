@@ -34,6 +34,9 @@ import Vtitle from '../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs';
 import { useParams,useNavigate } from 'react-router-dom';
+const localArticles = [
+  {id:0,label:'a1'},{id:1,label:'a2'},
+]
 const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
@@ -54,34 +57,6 @@ type AMOUNTS = {
   discount:number,
   grandTotal:number
 }
-
-const localArticles=[
-  {
-    label:'a1',
-    id:0
-  },
-  {
-    label:'a2',
-    id:1
-  }
-]
-function createData(
-    name: string,
-    calories: number,
-    fat: number,
-    carbs: number,
-    protein: number,
-  ) {
-    return { name, calories, fat, carbs, protein };
-  }
-  
-  const rows = [
-    createData('Frozen yoghurt', 159, 6.0, 24, 4.0),
-    createData('Ice cream sandwich', 237, 9.0, 37, 4.3),
-    createData('Eclair', 262, 16.0, 24, 6.0),
-    createData('Cupcake', 305, 3.7, 67, 4.3),
-    createData('Gingerbread', 356, 16.0, 49, 3.9),
-  ];
 
 
 function AmountInfo(props:AMOUNTS){
@@ -221,8 +196,11 @@ export default function Vform(){
   })
   const [priceisZero,setPriceIsZero] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
-  const filterOptions = createFilterOptions({
+  const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
+  });
+  const articleFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
   const [selectedRow,setSelectedRow] = React.useState<number|string>(-1)
 
@@ -284,7 +262,25 @@ const handleConsigneeChange = (e:any,newValue:any) =>{
   })
   
 }
+const [article,setArticle] = React.useState<
+{
+  articleCde:string
+  articleName:string
+  articleUom:string
+  articleCategory:string
+}
+| null
+>()
+const handleArticleChange = (e:any,newValue:any)=>{
+  setArticle({
+    articleCde:newValue?.ArticleCode,
+    articleName:newValue?.ArticleName,
+    articleUom:newValue?.Unit,
+    articleCategory:newValue?.preferenceDesc,
 
+  })
+}
+console.log(article)
     return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
        {
@@ -352,14 +348,13 @@ const handleConsigneeChange = (e:any,newValue:any) =>{
            <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
                 <Box sx={{flexGrow:1,}}>
                 <Autocomplete
-              // sx={{width:matches?'100%':210}}
-              options={voucherInfo[con.objectKey][0]}
+              options={voucherInfo[con.objectKey]}
               renderInput={(params) => <TextField {...params}
               // label={con.label} 
               label={`Actor ${index+1}`} 
                />}
               value={consignee}
-              filterOptions = {filterOptions}
+              filterOptions = {consigneeFilterOptions}
               onChange={handleConsigneeChange}
               getOptionLabel={(option:any)=> `${option.name}`}
               renderOption={(props, option, { inputValue })=>{
@@ -380,7 +375,7 @@ const handleConsigneeChange = (e:any,newValue:any) =>{
                             color: part.highlight ? theme.palette.primary.main : 'inherit',
                           }}
                         >
-                          {part.text}
+                          {part.text.toLowerCase()}
                         </span>
                       ))}
                     </div>
@@ -433,18 +428,68 @@ const handleConsigneeChange = (e:any,newValue:any) =>{
         )
                 
               }
-              <Autocomplete
-            sx={{width:'100%',mt:1}}
-              options={localArticles}
-              renderInput={(params) => <TextField {...params} label="Movie" />}
+               <Autocomplete
+              sx={{mt:1}}
+              options={voucherInfo['article']}
+              renderInput={(params) => <TextField {...params}
+              label={`Movie`} 
+               />}
+              value={article}
+              filterOptions = {articleFilterOptions}
+              onChange={handleArticleChange}
+              getOptionLabel={(option:any)=> `${option.ArticleName}`}
+              renderOption={(props, option, { inputValue })=>{
+                const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                const nameParts = parse(option.ArticleName, nameMatches);
+                const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                const codeParts = parse(option.ArticleCode, codeMatches);
+                return (
+                 
+                  <Box component='li' sx={{display:"flex"}} {...props} >
+                     <li style={{flexGrow:1}}>
+                    <div>
+                      {nameParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toLowerCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+
+                     <li>
+                    <div>
+                      {codeParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                    
+                  </Box>
+                 
+                );
+              }}
             />
               <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
              {/* article name */}
-            <TextField label="Movie title" disabled/>
+            <TextField value={article?.articleCde} placeholder="Movie title" disabled/>
             {/* UOM */}
-            <TextField label="Genere" disabled/>
+            <TextField value={article?.articleUom} placeholder="Genere" disabled/>
             {/* article Category */}
-            <TextField label="Genere" disabled/>
+            <TextField value={article?.articleCategory} placeholder="Genere" disabled/>
             </Box>
             <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
               {/* add remove clear buttons */}
