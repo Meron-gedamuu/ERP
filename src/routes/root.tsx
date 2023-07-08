@@ -190,6 +190,10 @@ declare module 'react' {
                 navigate(`/`)
                 return
             }
+            else if(selectedNode==='reports'){
+              navigate(`/reports`)
+              return
+            }
             navigate(`v/${selectedNode}/create`)
         }
         
@@ -257,7 +261,7 @@ declare module 'react' {
             bgColor="#e6f4ea"
           />
         </StyledTreeItem>
-        <StyledTreeItem nodeId="6" labelText="History" labelIcon={AssessmentIcon} />
+        <StyledTreeItem nodeId="reports" labelText="History" labelIcon={AssessmentIcon} />
       </TreeView>
       
     {/* {

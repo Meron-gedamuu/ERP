@@ -13,7 +13,7 @@ import {
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-
+import ReportList from './routes/reports/reportList.tsx';
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -32,6 +32,10 @@ const router = createBrowserRouter(
         {
           path:'v/:vId/create',
           element:<Vform/>
+        },
+        {
+          path:'reports',
+          element:<ReportList/>
         }
       ]
   

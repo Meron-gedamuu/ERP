@@ -197,7 +197,7 @@ export default function Vform(){
   const [priceisZero,setPriceIsZero] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.name + option.idNumber
+    stringify: (option:any) => option?.name + option?.idNumber
   });
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
@@ -250,6 +250,7 @@ const handleClearLineItem = ()=>{
   queryKey:['voucher-info'],
   queryFn:getVoucherInfo,
  })
+ console.log(voucherInfo?.second_consignee.length)
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<{
   code:string,
@@ -356,51 +357,51 @@ console.log(article)
               value={consignee}
               filterOptions = {consigneeFilterOptions}
               onChange={handleConsigneeChange}
-              getOptionLabel={(option:any)=> `${option.name}`}
-              renderOption={(props, option, { inputValue })=>{
-                const nameMatches = match(option.name, inputValue, { insideWords: true });
-                const nameParts = parse(option.name, nameMatches);
-                const idNumMatches = match(option.idNumber, inputValue, { insideWords: true });
-                const idNumParts = parse(option.idNumber, idNumMatches);
-                return (
+              getOptionLabel={(option:any)=> `${option?.name}`}
+              // renderOption={(props, option, { inputValue })=>{
+              //   const nameMatches = match(option?.name, inputValue, { insideWords: true });
+              //   const nameParts = parse(option?.name, nameMatches);
+              //   const idNumMatches = match(option?.idNumber, inputValue, { insideWords: true });
+              //   const idNumParts = parse(option?.idNumber, idNumMatches);
+              //   return (
                  
-                  <Box component='li' sx={{display:"flex"}} {...props} >
-                     <li style={{flexGrow:1}}>
-                    <div>
-                      {nameParts.map((part:any, index:number) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                          }}
-                        >
-                          {part.text.toLowerCase()}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
+              //     <Box component='li' sx={{display:"flex"}} {...props} >
+              //        <li style={{flexGrow:1}}>
+              //       <div>
+              //         {nameParts?.map((part:any, index:number) => (
+              //           <span
+              //             key={index}
+              //             style={{
+              //               fontWeight: part.highlight ? 700 : 400,
+              //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+              //             }}
+              //           >
+              //             {part.text.toLowerCase()}
+              //           </span>
+              //         ))}
+              //       </div>
+              //     </li>
 
-                     <li>
-                    <div>
-                      {idNumParts.map((part:any, index:number) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                          }}
-                        >
-                          {part.text}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
+              //        <li>
+              //       <div>
+              //         {idNumParts?.map((part:any, index:number) => (
+              //           <span
+              //             key={index}
+              //             style={{
+              //               fontWeight: part.highlight ? 700 : 400,
+              //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+              //             }}
+              //           >
+              //             {part.text}
+              //           </span>
+              //         ))}
+              //       </div>
+              //     </li>
                     
-                  </Box>
+              //     </Box>
                  
-                );
-              }}
+              //   );
+              // }}
             />
                 </Box>
                 <Box sx={{display:'flex',alignItems:'center'}}>
