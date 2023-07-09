@@ -42,8 +42,8 @@ const schema = yup.object({
   unitPrice:yup.number().positive().required()
 })
 type LINEITEM = {
-  movieCode:string
-  movieName:string
+  code:string
+  name:string
   unitPrice:number
   Qty:number
   total:number
@@ -144,25 +144,25 @@ return(
       <Table size='small'>
         <TableHead>
           <TableRow>
-            <TableCell>movie code</TableCell>
-            <TableCell >movie name</TableCell>
+            <TableCell>Code</TableCell>
+            <TableCell >Name</TableCell>
             <TableCell>Price</TableCell>
             <TableCell>Qty</TableCell>
-            <TableCell >total</TableCell>
-            <TableCell>tax amount</TableCell>
+            <TableCell >Total</TableCell>
+            <TableCell>Tax Amount</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {lineItems.map((row) => (
             <TableRow
-              key={row.movieCode}
-              sx={{border:selectedRow===row.movieCode?'2px solid green':'none',background:selectedRow===row.movieCode?'#EAECEE':''}}
-            onClick={(e)=>onRowClick(e,row.movieCode)}
+              key={row.code}
+              sx={{border:selectedRow===row.code?'2px solid green':'none',background:selectedRow===row.code?'#EAECEE':''}}
+            onClick={(e)=>onRowClick(e,row.code)}
             >
               <TableCell component="th" scope="row">
-                {row.movieCode}
+                {row.code}
               </TableCell>
-              <TableCell>{row.movieName}</TableCell>
+              <TableCell>{row.code}</TableCell>
               <TableCell>{row.unitPrice}</TableCell>
               <TableCell >{row.Qty}</TableCell>
               <TableCell >{row.total}</TableCell>
@@ -211,27 +211,10 @@ export default function Vform(){
       }
       handleRemoveLineItem()
   }
-const  handleAddLineitem = ()=>{
-   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
-      setPriceIsZero(true)
-      return
-   }
-    setLineItems(prev=>[...lineItems,
-      {
-        movieCode:Math.random().toString(),
-        movieName:'movie one',
-        unitPrice:watch('unitPrice'),
-        Qty:watch('qty'),
-        total:watch('qty') * watch('unitPrice'),
-        taxAmount:0.15*(watch('qty') * watch('unitPrice'))
-      }
-    ])
-    setPriceIsZero(false)
-    reset()
-}
+
 const handleRemoveLineItem = ()=>{
   setLineItems(
-    lineItems.filter(lt=>lt.movieCode !== selectedRow)
+    lineItems.filter(lt=>lt.code !== selectedRow)
   )
  reset()
 }
@@ -250,16 +233,18 @@ const handleClearLineItem = ()=>{
   queryKey:['voucher-info'],
   queryFn:getVoucherInfo,
  })
- console.log(voucherInfo?.second_consignee.length)
+ 
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<{
+  name: string;
   code:string,
   idNumber:string
  } | null>();
 const handleConsigneeChange = (e:any,newValue:any) =>{
   setConsignee({
     code:newValue?.code,
-    idNumber:newValue?.idNumber
+    idNumber:newValue?.idNumber,
+    name:newValue?.name
   })
   
 }
@@ -270,8 +255,9 @@ const [article,setArticle] = React.useState<
   articleUom:string
   articleCategory:string
 }
-| null
+| undefined
 >()
+
 const handleArticleChange = (e:any,newValue:any)=>{
   setArticle({
     articleCde:newValue?.ArticleCode,
@@ -281,8 +267,68 @@ const handleArticleChange = (e:any,newValue:any)=>{
 
   })
 }
-console.log(article)
-    return(
+const  handleAddLineitem = ()=>{
+  if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
+     setPriceIsZero(true)
+     return
+  }
+   setLineItems(prev=>{
+    // const filterdArr = lineItems.filter(lt=>lt.movieCode===article?.articleCde)
+    // if(filterdArr.length>0){
+    //   const index = lineItems.findIndex(lt=>lt.movieCode===article?.articleCde)
+    //   return [...lineItems,filterdArr[index]]
+    // }
+    return [...lineItems,
+      {
+        code:article?.articleCde as string,
+        name:article?.articleName as string,
+        unitPrice:watch('unitPrice'),
+        Qty:watch('qty'),
+        total:watch('qty') * watch('unitPrice'),
+        taxAmount:0.15*(watch('qty') * watch('unitPrice'))
+      }
+    ]
+   }
+   )
+   setPriceIsZero(false)
+   reset()
+}
+const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
+const handleSourceStoreChange = (e:any,newValue:any)=>{
+  setSourceStore({
+    storeCode:newValue?.code
+  })
+}
+const [destinationStore,setDestinationStore] = React.useState<typeof sourceStore>()
+const handleDestinationStoreChange = (e:any,newValue:any)=>{
+  setDestinationStore({
+    storeCode:newValue?.code
+  })
+}
+
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<any>(
+  voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+    ...acc, [cv?.code]:""
+  }),{})
+)
+const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
+  const value = e.target.value;
+  const name = e.target.name;
+  setVoucherExtenssions({
+    ...voucherExtenssions,
+    [name]:value
+  })
+}
+const enableSourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
+const enableDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
+const isStoreMoving = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
+const mandatorySourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
+const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
+const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+console.log(valueIsTaxInclusive)
+return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
        {
         voucherInfoLoading ?(
@@ -349,7 +395,11 @@ console.log(article)
            <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
                 <Box sx={{flexGrow:1,}}>
                 <Autocomplete
-              options={voucherInfo[con.objectKey]}
+              options={
+                
+                voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
+                index === self.findIndex((t:any) => t.name === obj.name))
+              }
               renderInput={(params) => <TextField {...params}
               // label={con.label} 
               label={`Actor ${index+1}`} 
@@ -358,6 +408,19 @@ console.log(article)
               filterOptions = {consigneeFilterOptions}
               onChange={handleConsigneeChange}
               getOptionLabel={(option:any)=> `${option?.name}`}
+              renderOption={(props,option,{inputValue})=>(
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    
+                      <span style={{flexGrow:1}}>
+                        {option.name}
+                      </span>
+                    
+                  
+                    <span>{option?.idNumber}</span>
+                  
+                </Box>
+
+              )}
               // renderOption={(props, option, { inputValue })=>{
               //   const nameMatches = match(option?.name, inputValue, { insideWords: true });
               //   const nameParts = parse(option?.name, nameMatches);
@@ -431,7 +494,10 @@ console.log(article)
               }
                <Autocomplete
               sx={{mt:1}}
-              options={voucherInfo['article']}
+              options={
+                voucherInfo['article']
+               
+            }
               renderInput={(params) => <TextField {...params}
               label={`Movie`} 
                />}
@@ -495,6 +561,7 @@ console.log(article)
             <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
               {/* add remove clear buttons */}
              <Button
+              disabled={!Boolean(article)}
               sx={{height:'32px',borderRadius:'20px'}} 
               variant="text"
               onClick={handleAddLineitem}
@@ -513,14 +580,14 @@ console.log(article)
              >Clear all</Button>
             </Stack>
             <LineitemTable lineItems={lineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
-            <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='write some shit about your diet' />
+            <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='Some note about the document' />
             </Paper>
             </Grid>
             <Grid  item sm={4} xs={12}>
             <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
             <Stack spacing={1}>
               {/* set a min value of 1 to an input element */}
-               <DatePicker label="Date" defaultValue={date} disabled/>
+               <DatePicker  label="Date" defaultValue={date} disabled = {!useFlexibleDate}/>
               <Controller
                name='qty'
                control={control}
@@ -535,22 +602,40 @@ console.log(article)
               inputProps={{min:0}}
               {...field}/>}
               />
-              {/* from store */}
-              <Autocomplete
-               options={localArticles}
-               renderInput={(params) => <TextField {...params} label="Cinema 1" />}
-              />
+              {
+              /* from store */
+              enableSourceStore&&(
+                <Autocomplete
+                value={sourceStore}
+                onChange={handleSourceStoreChange}
+                 options={voucherInfo?.source_store}
+                 getOptionLabel={(option:any)=>option?.description}
+                 renderInput={(params) => <TextField {...params} label="Cinema 1" />}
+                />
+              )
+              }
+              
               {/* to store */}
               <Autocomplete
-               options={localArticles}
+               value={destinationStore}
+               onChange={handleDestinationStoreChange}
+               options={voucherInfo?.destination_store}
+               getOptionLabel={(option:any)=>option?.description}
                renderInput={(params) => <TextField {...params} label="Cinema 2" />}
               />
                {/* voucher extenssions */}
               
                {
-                voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>(
-                  <TextField name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
-                ))
+                voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>{
+                 
+                  return  (
+                    <TextField
+                     onChange={handleVoucherExtenssionChange} 
+                     value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
+                      key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
+                  )
+                }
+                )
                }
               
             </Stack>
