@@ -194,7 +194,15 @@ declare module 'react' {
               navigate(`/reports`)
               return
             }
-            navigate(`v/${selectedNode}/create`)
+            else if(selectedNode==='item'){
+              navigate(`/items`)
+              return
+            }
+            else if(selectedNode==='7'){
+              navigate(`v/${selectedNode}/create`)
+              return
+            }
+            navigate('/')
         }
         
      },[selectedNode])
@@ -218,7 +226,7 @@ declare module 'react' {
       >
         <StyledTreeItem  nodeId="home" labelText="Dashboard" labelIcon={DashboardIcon} />
         <StyledTreeItem  nodeId="1" labelText="All Mail" labelIcon={CorporateFareIcon} />
-        <StyledTreeItem nodeId="2" labelText="All Mail" labelIcon={InventoryIcon} />
+        <StyledTreeItem nodeId="item" labelText="All Mail" labelIcon={InventoryIcon} />
             {/* employee */}
         <StyledTreeItem nodeId="3" labelText="All Mail" labelIcon={BadgeIcon}/>
         {/* supplier */}
