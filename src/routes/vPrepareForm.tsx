@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip } from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar } from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
@@ -24,7 +24,7 @@ import Divder from '@mui/material/Divider'
 import Vpreview from '../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
 import getVoucherInfo from '../api/getVoucherInfo'
-import { useQuery } from '@tanstack/react-query';
+import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
@@ -34,9 +34,12 @@ import Vtitle from '../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs';
 import { useParams,useNavigate } from 'react-router-dom';
-const localArticles = [
-  {id:0,label:'a1'},{id:1,label:'a2'},
-]
+import saveV from '../api/saveV'
+import Alert from '@mui/material/Alert';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
 const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
@@ -181,6 +184,9 @@ export default function Vform(){
   const date = dayjs()
   const {vId} = useParams()
   const navigate = useNavigate()
+  const mutation = useMutation({
+    mutationFn:saveV
+  })
   const {
     watch,
     control,
@@ -194,7 +200,7 @@ export default function Vform(){
     },
     resolver:yupResolver(schema)
   })
-  const [priceisZero,setPriceIsZero] = React.useState<boolean>(false)
+  const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option?.name + option?.idNumber
@@ -269,7 +275,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
 }
 const  handleAddLineitem = ()=>{
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
-     setPriceIsZero(true)
+     setZeroPriceAlert(true)
      return
   }
    setLineItems(prev=>{
@@ -290,7 +296,7 @@ const  handleAddLineitem = ()=>{
     ]
    }
    )
-   setPriceIsZero(false)
+
    reset()
 }
 const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
@@ -327,9 +333,24 @@ const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attrib
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-console.log(valueIsTaxInclusive)
+const saveSuccess = true
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
+        <Dialog
+        open={zeroPriceAlert}
+        onClose={()=>setZeroPriceAlert(false)}
+        >
+          <DialogContent>
+            <DialogContentText>
+              Price Can not  be zero plase enter a valid Amount
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button size='small' onClick={()=>setZeroPriceAlert(false)}>
+              Ok
+            </Button>
+          </DialogActions>
+        </Dialog>
        {
         voucherInfoLoading ?(
           <Box sx={{ width: 300,
@@ -348,334 +369,363 @@ return(
         ):
         (
           <>
-           <Box sx={{flexGrow:1,width:'100%'}}>
-        <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
-          <Box>
-          <Vtitle title='Daily Diet intake'/>
-          </Box>
-          <Box>
-          <TextField
-        sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-        defaultValue={voucherInfo?.voucher_code}
-        InputProps={{
-          readOnly: true,
-        }}
-        variant="standard"
-      />
-          </Box>
-         <Box sx={{display:'flex',gap:1}}>
-          <Tooltip title="browse daily diet intake">
-          <IconButton 
-          onClick={()=>navigate(`/v/${vId}/view`)}
-          size='large'
-          >
-          <PreviewIcon fontSize='inherit'/>
-          </IconButton >
-          </Tooltip>
-            <Tooltip title="settings">
-            <IconButton size='large'>
-          <SettingsIcon fontSize='inherit'/>
-          </IconButton>
-            </Tooltip>
-         </Box>
-        </Box>
-        <Box>
-        <Grid container spacing={4}>
-            <Grid item xs={12} sm={8} >
-            <Paper sx={{padding:theme.spacing(1)}}>
-            {
-        [
-        {objectKey:'first_consignee',label:'Frist Consignee'},
-        {objectKey:'second_consignee',label:'Second Consignee'},
-        {objectKey:'thired_consignee',label:'Third Consignee'},
-        {objectKey:'fourth_consignee',label:'Fourth Consignee'},
-      ].map((con,index)=>{
-        
-        return (
-           <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
-                <Box sx={{flexGrow:1,}}>
-                <Autocomplete
-              options={
-                
-                voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
-                index === self.findIndex((t:any) => t.name === obj.name))
-              }
-              renderInput={(params) => <TextField {...params}
-              // label={con.label} 
-              label={`Actor ${index+1}`} 
-               />}
-              value={consignee}
-              filterOptions = {consigneeFilterOptions}
-              onChange={handleConsigneeChange}
-              getOptionLabel={(option:any)=> `${option?.name}`}
-              renderOption={(props,option,{inputValue})=>(
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    
-                      <span style={{flexGrow:1}}>
-                        {option.name}
-                      </span>
-                    
-                  
-                    <span>{option?.idNumber}</span>
-                  
-                </Box>
-
-              )}
-              // renderOption={(props, option, { inputValue })=>{
-              //   const nameMatches = match(option?.name, inputValue, { insideWords: true });
-              //   const nameParts = parse(option?.name, nameMatches);
-              //   const idNumMatches = match(option?.idNumber, inputValue, { insideWords: true });
-              //   const idNumParts = parse(option?.idNumber, idNumMatches);
-              //   return (
-                 
-              //     <Box component='li' sx={{display:"flex"}} {...props} >
-              //        <li style={{flexGrow:1}}>
-              //       <div>
-              //         {nameParts?.map((part:any, index:number) => (
-              //           <span
-              //             key={index}
-              //             style={{
-              //               fontWeight: part.highlight ? 700 : 400,
-              //               color: part.highlight ? theme.palette.primary.main : 'inherit',
-              //             }}
-              //           >
-              //             {part.text.toLowerCase()}
-              //           </span>
-              //         ))}
-              //       </div>
-              //     </li>
-
-              //        <li>
-              //       <div>
-              //         {idNumParts?.map((part:any, index:number) => (
-              //           <span
-              //             key={index}
-              //             style={{
-              //               fontWeight: part.highlight ? 700 : 400,
-              //               color: part.highlight ? theme.palette.primary.main : 'inherit',
-              //             }}
-              //           >
-              //             {part.text}
-              //           </span>
-              //         ))}
-              //       </div>
-              //     </li>
-                    
-              //     </Box>
-                 
-              //   );
-              // }}
-            />
-                </Box>
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                  <Box sx={{display:Boolean(consignee?.idNumber)?'':'none',background:theme.palette.primary.main,color:'white',p:.2}}>
-                  <Typography >
-                    {consignee?.idNumber}
-                  </Typography>
-                  </Box>
-                 <Box>
-                 <Tooltip title="Add new actor">
-                 <IconButton
-                 size='large'
-                 onClick={()=>alert('open modal ')}
-                 >
-                  <AddCircleOutlinedIcon fontSize='inherit'/>
-                  </IconButton>
-                 </Tooltip>
-                 </Box>
-                 
-                </Box>
+      {
+        mutation.isSuccess
+        ?(
+      
+            <Snackbar open={mutation.isSuccess} anchorOrigin={{vertical: 'top',horizontal: 'center',}} autoHideDuration={3000}>
+            <Alert severity='success'>Successfully Saved !</Alert>
+            </Snackbar>
+          
+        ):mutation.isError?
+        (
+          <Snackbar open={mutation.isError} anchorOrigin={{vertical: 'top',horizontal: 'center',}}  autoHideDuration={3000}>
+          <Alert severity='error'>Saving failed !</Alert>
+          </Snackbar>
+        )
+        :
+          (
+            <Box sx={{flexGrow:1,width:'100%'}}>
+            <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
+              <Box>
+              <Vtitle title='Daily Diet intake'/>
               </Box>
-        )
-      }
-         
-        )
-                
-              }
-               <Autocomplete
-              sx={{mt:1}}
-              options={
-                voucherInfo['article']
-               
-            }
-              renderInput={(params) => <TextField {...params}
-              label={`Movie`} 
-               />}
-              value={article}
-              filterOptions = {articleFilterOptions}
-              onChange={handleArticleChange}
-              getOptionLabel={(option:any)=> `${option.ArticleName}`}
-              renderOption={(props, option, { inputValue })=>{
-                const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
-                const nameParts = parse(option.ArticleName, nameMatches);
-                const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
-                const codeParts = parse(option.ArticleCode, codeMatches);
-                return (
-                 
-                  <Box component='li' sx={{display:"flex"}} {...props} >
-                     <li style={{flexGrow:1}}>
-                    <div>
-                      {nameParts.map((part:any, index:number) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                          }}
-                        >
-                          {part.text.toLowerCase()}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-
-                     <li>
-                    <div>
-                      {codeParts.map((part:any, index:number) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                          }}
-                        >
-                          {part.text}
-                        </span>
-                      ))}
-                    </div>
-                  </li>
-                    
-                  </Box>
-                 
-                );
-              }}
-            />
-              <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
-             {/* article name */}
-            <TextField value={article?.articleCde} placeholder="Movie title" disabled/>
-            {/* UOM */}
-            <TextField value={article?.articleUom} placeholder="Genere" disabled/>
-            {/* article Category */}
-            <TextField value={article?.articleCategory} placeholder="Genere" disabled/>
+              <Box>
+              <TextField
+            sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
+            defaultValue={voucherInfo?.voucher_code}
+            InputProps={{
+              readOnly: true,
+            }}
+            variant="standard"
+          />
+              </Box>
+             <Box sx={{display:'flex',gap:1}}>
+              <Tooltip title="browse daily diet intake">
+              <IconButton 
+              onClick={()=>navigate(`/v/${vId}/view`)}
+              size='large'
+              >
+              <PreviewIcon fontSize='inherit'/>
+              </IconButton >
+              </Tooltip>
+                <Tooltip title="settings">
+                <IconButton size='large'>
+              <SettingsIcon fontSize='inherit'/>
+              </IconButton>
+                </Tooltip>
+             </Box>
             </Box>
-            <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
-              {/* add remove clear buttons */}
-             <Button
-              disabled={!Boolean(article)}
-              sx={{height:'32px',borderRadius:'20px'}} 
-              variant="text"
-              onClick={handleAddLineitem}
-              >Add</Button>
-             <Button
-               disabled = {selectedRow === -1}
-               sx={{height:'32px',borderRadius:'20px'}} 
-               variant="text"
-               onClick={handleRemoveLineItem}
-               >Remove</Button>
-             <Button 
-             sx={{height:'32px',borderRadius:'20px'}} 
-             variant="text"
-             disabled={lineItems.length===0}
-             onClick={handleClearLineItem}
-             >Clear all</Button>
-            </Stack>
-            <LineitemTable lineItems={lineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
-            <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='Some note about the document' />
-            </Paper>
-            </Grid>
-            <Grid  item sm={4} xs={12}>
-            <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
-            <Stack spacing={1}>
-              {/* set a min value of 1 to an input element */}
-               <DatePicker  label="Date" defaultValue={date} disabled = {!useFlexibleDate}/>
-              <Controller
-               name='qty'
-               control={control}
-               rules = {{required:true}}
-               render = {({field})=><TextField label='Quantity' type='number'  {...field}/>}
-              />
-              <Controller
-              name="unitPrice"
-              control={control}
-              rules={{required:true}}
-              render = {({field})=><TextField type={'number'}  label='Price'
-              inputProps={{min:0}}
-              {...field}/>}
-              />
-              {
-              /* from store */
-              enableSourceStore&&(
-                <Autocomplete
-                value={sourceStore}
-                onChange={handleSourceStoreChange}
-                 options={voucherInfo?.source_store}
-                 getOptionLabel={(option:any)=>option?.description}
-                 renderInput={(params) => <TextField {...params} label="Cinema 1" />}
-                />
-              )
-              }
-              
-              {/* to store */}
-              <Autocomplete
-               value={destinationStore}
-               onChange={handleDestinationStoreChange}
-               options={voucherInfo?.destination_store}
-               getOptionLabel={(option:any)=>option?.description}
-               renderInput={(params) => <TextField {...params} label="Cinema 2" />}
-              />
-               {/* voucher extenssions */}
-              
-               {
-                voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>{
-                 
-                  return  (
-                    <TextField
-                     onChange={handleVoucherExtenssionChange} 
-                     value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
-                      key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
-                  )
-                }
-                )
-               }
-              
-            </Stack>
-            </Paper>
-            <Paper>
-            <AmountInfo 
-            subT={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
-            additionalCharge={0}
-            discount={0}
-            taxableAmnt={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
-            taxAmnt={lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
-            grandTotal={lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
-            />
-            </Paper>
+            <Box>
+            <Grid container spacing={4}>
+                <Grid item xs={12} sm={8} >
+                <Paper sx={{padding:theme.spacing(1)}}>
+                {
+            [
+            {objectKey:'first_consignee',label:'Frist Consignee'},
+            {objectKey:'second_consignee',label:'Second Consignee'},
+            {objectKey:'thired_consignee',label:'Third Consignee'},
+            {objectKey:'fourth_consignee',label:'Fourth Consignee'},
+          ].map((con,index)=>{
             
+            return (
+               <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
+                    <Box sx={{flexGrow:1,}}>
+                    <Autocomplete
+                  options={
+                    
+                    voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.name === obj.name))
+                  }
+                  renderInput={(params) => <TextField {...params}
+                  // label={con.label} 
+                  label={`Actor ${index+1}`} 
+                   />}
+                  value={consignee}
+                  filterOptions = {consigneeFilterOptions}
+                  onChange={handleConsigneeChange}
+                  getOptionLabel={(option:any)=> `${option?.name}`}
+                  renderOption={(props,option,{inputValue})=>(
+                    <Box component='li' sx={{display:"flex"}} {...props} >
+                        
+                          <span style={{flexGrow:1}}>
+                            {option.name}
+                          </span>
+                        
+                      
+                        <span>{option?.idNumber}</span>
+                      
+                    </Box>
+    
+                  )}
+                  // renderOption={(props, option, { inputValue })=>{
+                  //   const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                  //   const nameParts = parse(option?.name, nameMatches);
+                  //   const idNumMatches = match(option?.idNumber, inputValue, { insideWords: true });
+                  //   const idNumParts = parse(option?.idNumber, idNumMatches);
+                  //   return (
+                     
+                  //     <Box component='li' sx={{display:"flex"}} {...props} >
+                  //        <li style={{flexGrow:1}}>
+                  //       <div>
+                  //         {nameParts?.map((part:any, index:number) => (
+                  //           <span
+                  //             key={index}
+                  //             style={{
+                  //               fontWeight: part.highlight ? 700 : 400,
+                  //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+                  //             }}
+                  //           >
+                  //             {part.text.toLowerCase()}
+                  //           </span>
+                  //         ))}
+                  //       </div>
+                  //     </li>
+    
+                  //        <li>
+                  //       <div>
+                  //         {idNumParts?.map((part:any, index:number) => (
+                  //           <span
+                  //             key={index}
+                  //             style={{
+                  //               fontWeight: part.highlight ? 700 : 400,
+                  //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+                  //             }}
+                  //           >
+                  //             {part.text}
+                  //           </span>
+                  //         ))}
+                  //       </div>
+                  //     </li>
+                        
+                  //     </Box>
+                     
+                  //   );
+                  // }}
+                />
+                    </Box>
+                    <Box sx={{display:'flex',alignItems:'center'}}>
+                      <Box sx={{display:Boolean(consignee?.idNumber)?'':'none',background:theme.palette.primary.main,color:'white',p:.2}}>
+                      <Typography >
+                        {consignee?.idNumber}
+                      </Typography>
+                      </Box>
+                     <Box>
+                     <Tooltip title="Add new actor">
+                     <IconButton
+                     size='large'
+                     onClick={()=>alert('open modal ')}
+                     >
+                      <AddCircleOutlinedIcon fontSize='inherit'/>
+                      </IconButton>
+                     </Tooltip>
+                     </Box>
+                     
+                    </Box>
+                  </Box>
+            )
+          }
+             
+            )
+                    
+                  }
+                   <Autocomplete
+                  sx={{mt:1}}
+                  options={
+                    voucherInfo['article']
+                   
+                }
+                  renderInput={(params) => <TextField {...params}
+                  label={`Movie`} 
+                   />}
+                  value={article}
+                  filterOptions = {articleFilterOptions}
+                  onChange={handleArticleChange}
+                  getOptionLabel={(option:any)=> `${option.ArticleName}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                    const nameParts = parse(option.ArticleName, nameMatches);
+                    const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.ArticleCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                />
+                  <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
+                 {/* article name */}
+                <TextField value={article?.articleCde} placeholder="Movie title" disabled/>
+                {/* UOM */}
+                <TextField value={article?.articleUom} placeholder="Genere" disabled/>
+                {/* article Category */}
+                <TextField value={article?.articleCategory} placeholder="Genere" disabled/>
+                </Box>
+                <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
+                  {/* add remove clear buttons */}
+                 <Button
+                  disabled={!Boolean(article)}
+                  sx={{height:'32px',borderRadius:'20px'}} 
+                  variant="text"
+                  onClick={handleAddLineitem}
+                  >Add</Button>
+                 <Button
+                   disabled = {selectedRow === -1}
+                   sx={{height:'32px',borderRadius:'20px'}} 
+                   variant="text"
+                   onClick={handleRemoveLineItem}
+                   >Remove</Button>
+                 <Button 
+                 sx={{height:'32px',borderRadius:'20px'}} 
+                 variant="text"
+                 disabled={lineItems.length===0}
+                 onClick={handleClearLineItem}
+                 >Clear all</Button>
+                </Stack>
+                <LineitemTable lineItems={lineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
+                <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='Some note about the document' />
+                </Paper>
+                </Grid>
+                <Grid  item sm={4} xs={12}>
+                <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
+                <Stack spacing={1}>
+                  {/* set a min value of 1 to an input element */}
+                   <DatePicker  label="Date" defaultValue={date} disabled = {!useFlexibleDate}/>
+                  <Controller
+                   name='qty'
+                   control={control}
+                   rules = {{required:true}}
+                   render = {({field})=><TextField label='Quantity' type='number'  {...field}/>}
+                  />
+                  <Controller
+                  name="unitPrice"
+                  control={control}
+                  rules={{required:true}}
+                  render = {({field})=><TextField type={'number'}  label='Price'
+                  inputProps={{min:0}}
+                  {...field}/>}
+                  />
+                  {
+                  /* from store */
+                  enableSourceStore&&(
+                    <Autocomplete
+                    value={sourceStore}
+                    onChange={handleSourceStoreChange}
+                     options={voucherInfo?.source_store}
+                     getOptionLabel={(option:any)=>option?.description}
+                     renderInput={(params) => <TextField {...params} label="Cinema 1" />}
+                    />
+                  )
+                  }
+                  
+                  {/* to store */}
+                  <Autocomplete
+                   value={destinationStore}
+                   onChange={handleDestinationStoreChange}
+                   options={voucherInfo?.destination_store}
+                   getOptionLabel={(option:any)=>option?.description}
+                   renderInput={(params) => <TextField {...params} label="Cinema 2" />}
+                  />
+                   {/* voucher extenssions */}
+                  
+                   {
+                    voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>{
+                     
+                      return  (
+                        <TextField
+                         onChange={handleVoucherExtenssionChange} 
+                         value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
+                          key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
+                      )
+                    }
+                    )
+                   }
+                  
+                </Stack>
+                </Paper>
+                <Paper>
+                <AmountInfo 
+                subT={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
+                additionalCharge={0}
+                discount={0}
+                taxableAmnt={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
+                taxAmnt={lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
+                grandTotal={lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+                />
+                </Paper>
+                
+                </Grid>
             </Grid>
-        </Grid>
-        </Box>
-        </Box>
-        <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
+            </Box>
+            </Box>
+          )
+        
+        
+      }
+       
+        
+          <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
 
-           <Box sx={{flexGrow:1}}>
-           <Button
-           sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
-           variant='text'
-           >Cancel</Button>
-           <Button
-           onClick={handlePrint}
-           sx={{ml:2,color:'white'}}
-           variant='text'
-           >Print or preview</Button>
-           </Box>
-           <Button
-           size='small'
-           sx={{borderRadius:'20px',mr:1}}
-           >Save</Button>
-            <Box style={{display:'none'}}>
-          <Vpreview ref={componentRef}/>
-        </Box>
-        </Box>
+          <Box sx={{flexGrow:1}}>
+          <Button
+          sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
+          variant='text'
+          >Cancel</Button>
+          <Button
+          onClick={handlePrint}
+          sx={{ml:2,color:'white'}}
+          variant='text'
+          >Print or preview</Button>
+          </Box>
+          <Button
+          disabled={mutation.isLoading}
+          size='small'
+          sx={{borderRadius:'20px',mr:1}}
+          >
+           {
+             mutation.isLoading?'Saving...':'Save'
+           }
+           </Button>
+           <Box style={{display:'none'}}>
+         <Vpreview ref={componentRef}/>
+       </Box>
+       </Box>
+        
+       
           </>
         )
        }

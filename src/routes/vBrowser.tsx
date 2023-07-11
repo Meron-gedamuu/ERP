@@ -4,7 +4,7 @@ import { styled } from '@mui/material/styles';
 import Card from '@mui/material/Card'
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,Button,TextField,Tooltip } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,Button,TextField,Tooltip, IconButton, Icon, Divider } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ClearIcon from '@mui/icons-material/Clear';
@@ -203,7 +203,33 @@ export default function VBrowser() {
       </Box>
       
         <Card sx={{mb:2,p:1,mt:2,}}>
+     
           <Grid container spacing={4}>
+          <Grid item xs={12} sm={3}>
+              <Stack 
+              direction={'row'} 
+              spacing={.5} 
+              sx={{mt:2}}
+              >
+                  <IconButton>
+                  <VisibilityIcon fontSize='large'/>
+                  </IconButton>
+                  <Divider orientation='vertical' flexItem/>
+                <IconButton >
+                  <ClearIcon fontSize='large'/>
+                </IconButton>
+                <Divider orientation='vertical' flexItem/>
+                <IconButton>
+                  <RefreshIcon fontSize='large'/>
+                </IconButton>
+                <Divider orientation='vertical' flexItem/>
+                <Tooltip title="More Activities">
+               <IconButton>
+                <MoreHorizIcon fontSize='large'/>
+               </IconButton>
+                </Tooltip>
+                </Stack>
+          </Grid>
               <Grid item xs={12} sm={3}>
                   <Stack spacing={1}>
                   <FormControl fullWidth>
@@ -265,27 +291,7 @@ disabled={dateCriteria === 'daily'||dateCriteria === 'weekly'||dateCriteria === 
         <TextField label='user'/>
             </Stack>
           </Grid>
-          <Grid item xs={12} sm={3}>
-              <Stack 
-              // direction={smallScreen?'column':'row'} 
-              spacing={.5} 
-              sx={{width:smallScreen?'100%':'50%',ml:smallScreen?'':'25%'}}>
-                  <ActionButton  size='small' sx={{width:"100%"}} startIcon={smallOrMedium?null:<VisibilityIcon/>}>
-                    show
-                  </ActionButton>
-                  <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<ClearIcon/>}>
-                    clear
-                  </ActionButton>
-                  <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<RefreshIcon/>}>
-                    refresh
-                  </ActionButton>
-                <Tooltip title="More Activities">
-                <ActionButton  size='small' sx={{width:"100%",}} startIcon={smallOrMedium?null:<MoreHorizIcon/>}>
-                    Options
-                  </ActionButton>
-                </Tooltip>
-                </Stack>
-          </Grid>
+         
           </Grid>
       </Card>
       <StyledDataGrid rows={rows} columns={columns}  
