@@ -32,7 +32,6 @@ import * as yup from 'yup'
 import { useForm,Controller} from 'react-hook-form';
 import Vtitle from '../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
-import dayjs from 'dayjs';
 import { useParams,useNavigate } from 'react-router-dom';
 import saveV from '../api/saveV'
 import Alert from '@mui/material/Alert';
@@ -40,6 +39,9 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
+import dayjs from 'dayjs';
+import { DateField } from '@mui/x-date-pickers/DateField';
+import { Dayjs } from 'dayjs';
 const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
@@ -50,7 +52,9 @@ type LINEITEM = {
   unitPrice:number
   Qty:number
   total:number
-  taxAmount:number
+  taxAmount:number,
+  uom:string,
+  taxType:number
 }
 type AMOUNTS = {
   subT:number
@@ -165,7 +169,7 @@ return(
               <TableCell component="th" scope="row">
                 {row.code}
               </TableCell>
-              <TableCell>{row.code}</TableCell>
+              <TableCell>{row.name}</TableCell>
               <TableCell>{row.unitPrice}</TableCell>
               <TableCell >{row.Qty}</TableCell>
               <TableCell >{row.total}</TableCell>
@@ -180,6 +184,7 @@ return(
 export default function Vform(){
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
+  console.log(lineItems)
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
   const date = dayjs()
   const {vId} = useParams()
@@ -259,7 +264,9 @@ const [article,setArticle] = React.useState<
   articleCde:string
   articleName:string
   articleUom:string
-  articleCategory:string
+  articleCategory:string,
+  articleUOMCode:string
+  articleTax:number
 }
 | undefined
 >()
@@ -270,30 +277,42 @@ const handleArticleChange = (e:any,newValue:any)=>{
     articleName:newValue?.ArticleName,
     articleUom:newValue?.Unit,
     articleCategory:newValue?.preferenceDesc,
+    articleUOMCode:newValue?.uom,
+    articleTax:newValue?.tax 
 
   })
 }
-const  handleAddLineitem = ()=>{
+const  handleAddLineitem = (item:LINEITEM)=>{
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
      setZeroPriceAlert(true)
      return
   }
    setLineItems(prev=>{
-    // const filterdArr = lineItems.filter(lt=>lt.movieCode===article?.articleCde)
+    let duplicateIndex = -1
+    let mergedValue=item
+    let currentStaetCopy = [...lineItems]
+    const duplicate = currentStaetCopy.find(lt=>lt.code===item.code)
+    if(duplicate){
+      duplicateIndex = currentStaetCopy.findIndex(lt=>lt.code === duplicate.code)
+      mergedValue = currentStaetCopy.splice(duplicateIndex,1).map(dup=>(
+        {
+            code:dup.code,
+            name:dup.name,
+            unitPrice:Number(dup.unitPrice)+Number(item.unitPrice),
+            Qty:Number(dup.Qty)+Number(item.Qty),
+            total:(Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty)),
+            taxAmount:0.15*((Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty))),
+            uom:dup.uom,
+            taxType:dup.taxType
+        }
+    ))[0]
+    }
+
     // if(filterdArr.length>0){
     //   const index = lineItems.findIndex(lt=>lt.movieCode===article?.articleCde)
     //   return [...lineItems,filterdArr[index]]
     // }
-    return [...lineItems,
-      {
-        code:article?.articleCde as string,
-        name:article?.articleName as string,
-        unitPrice:watch('unitPrice'),
-        Qty:watch('qty'),
-        total:watch('qty') * watch('unitPrice'),
-        taxAmount:0.15*(watch('qty') * watch('unitPrice'))
-      }
-    ]
+    return [...currentStaetCopy,mergedValue]
    }
    )
 
@@ -325,6 +344,7 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     [name]:value
   })
 }
+const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
 const enableSourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
 const isStoreMoving = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
@@ -333,7 +353,44 @@ const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attrib
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-const saveSuccess = true
+// handle voucher save
+const handleVSave = ()=>{
+  const vData = {
+    voucher_data:{
+      code:voucherInfo?.voucher_code,
+      voucherDefinition:125,
+      consignee:consignee?.code,
+      issuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+      year:dayjs(issueDate).get('year'),
+      month:dayjs(issueDate).get('month'),
+      date:dayjs(issueDate).get('date'),
+      IsIssued:'True',
+      IsVoid:'False',
+      grandTotal:lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0),
+      period:'Per-123',
+      remark:'test from ui',
+      iscinema:'False',
+      type:'LKUP000000853',
+      
+    },
+    line_item_data:lineItems.map(lt=>(
+      {
+        voucher:voucherInfo?.voucher_code,
+        article:lt.code,
+        unitAmt:lt.unitPrice,
+        quantity:lt.Qty,
+        UOM:lt.uom,
+        totalAmount:lt.taxAmount,
+        taxableAmount:lt.total,
+        taxAmount:lt.taxAmount,
+        calculatedCost:0,
+        tax:lt.taxType.toString(),
+        remark:''
+      }
+    ))
+  }
+}
+
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -601,7 +658,18 @@ return(
                   disabled={!Boolean(article)}
                   sx={{height:'32px',borderRadius:'20px'}} 
                   variant="text"
-                  onClick={handleAddLineitem}
+                  onClick={()=>handleAddLineitem(
+                    {
+                      code:article?.articleCde as string,
+                      name:article?.articleName as string,
+                      unitPrice:watch('unitPrice'),
+                      Qty:watch('qty'),
+                      total:watch('qty') * watch('unitPrice'),
+                      taxAmount:0.15*(watch('qty') * watch('unitPrice')),
+                      uom:article?.articleUOMCode as string,
+                      taxType:article?.articleTax as number
+                    }
+                  )}
                   >Add</Button>
                  <Button
                    disabled = {selectedRow === -1}
@@ -624,7 +692,7 @@ return(
                 <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
                 <Stack spacing={1}>
                   {/* set a min value of 1 to an input element */}
-                   <DatePicker  label="Date" defaultValue={date} disabled = {!useFlexibleDate}/>
+                   <DatePicker  label="Date" value={issueDate} onChange={(newValue)=>setIssueDate(newValue)} disabled = {!useFlexibleDate}/>
                   <Controller
                    name='qty'
                    control={control}
@@ -666,15 +734,33 @@ return(
                     voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>{
                      
                       return  (
-                        <TextField
-                         onChange={handleVoucherExtenssionChange} 
-                         value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
-                          key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
+                        ve.ExDataType === 'Date Time'?
+                        <input 
+                        style={{
+                          borderRadius: 4,
+                          position: 'relative',
+                          backgroundColor: '#F3F6F9',
+                          border: '1px solid',
+                          borderColor: '#E0E3E7',
+                          fontSize: 16,
+                          width: 'auto',
+                          padding: '10px 12px',
+                        }}
+                        placeholder={ve.description} 
+                        type='text' name={ve.code}
+                        onFocus={(e)=>e.target.type="date"}
+                        onBlur={(e)=>e.target.type="text"}
+                        onChange={handleVoucherExtenssionChange} 
+                        value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
+                         />:
+                        <TextField 
+                        onChange={handleVoucherExtenssionChange} 
+                        value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
+                         key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
                       )
                     }
                     )
-                   }
-                  
+                   }    
                 </Stack>
                 </Paper>
                 <Paper>

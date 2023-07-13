@@ -29,6 +29,20 @@ import CorporateFareIcon from '@mui/icons-material/CorporateFare';
 import BadgeIcon from '@mui/icons-material/Badge';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import { useLocation,useNavigate,Outlet} from 'react-router-dom';
+// list
+import ListSubheader from '@mui/material/ListSubheader';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Collapse from '@mui/material/Collapse';
+import InboxIcon from '@mui/icons-material/MoveToInbox';
+import DraftsIcon from '@mui/icons-material/Drafts';
+import SendIcon from '@mui/icons-material/Send';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import StarBorder from '@mui/icons-material/StarBorder';
+
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -148,6 +162,58 @@ declare module 'react' {
     },
   }));
   
+  function NestedList() {
+    const [open, setOpen] = React.useState(true);
+  
+    const handleClick = () => {
+      setOpen(!open);
+    };
+  
+    return (
+      <List
+        sx={{ width: '100%', maxWidth: 360, color: 'white' }}
+        component="nav"
+        aria-labelledby="nested-list-subheader"
+        // subheader={
+        //   <ListSubheader component="div" id="nested-list-subheader">
+        //     Nested List Items
+        //   </ListSubheader>
+        // }
+      >
+        <ListItemButton>
+          <ListItemIcon color='inherit'>
+            <SendIcon />
+          </ListItemIcon>
+          <ListItemText primary="Sent mail" />
+        </ListItemButton>
+        <ListItemButton>
+          <ListItemIcon>
+            <DraftsIcon />
+          </ListItemIcon>
+          <ListItemText primary="Drafts" />
+        </ListItemButton>
+        <ListItemButton onClick={handleClick}>
+        {open ? <ExpandLess /> : <ExpandMore />}
+          <ListItemIcon>
+            <InboxIcon />
+          </ListItemIcon>
+          <ListItemText primary="Inbox" />
+          
+        </ListItemButton>
+        <Collapse in={open} timeout="auto" unmountOnExit>
+          <List component="div" disablePadding>
+            <ListItemButton sx={{ pl: 4 }}>
+              <ListItemIcon>
+                <StarBorder />
+              </ListItemIcon>
+              <ListItemText primary="Starred" />
+            </ListItemButton>
+          </List>
+        </Collapse>
+      </List>
+    );
+  }
+
   function StyledTreeItem(props: StyledTreeItemProps) {
     const {
       bgColor,
@@ -365,6 +431,7 @@ export default function Root() {
           </IconButton>
         </DrawerHeader>
         <NavTreeView open={open}/>
+        {/* <NestedList/> */}
         </Box>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 1}}>
