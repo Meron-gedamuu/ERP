@@ -53,6 +53,13 @@ export const theme = createTheme({
             defaultProps:{
                 arrow:true
             }
+        },
+        MuiTab:{
+            styleOverrides:{
+                root:{
+                    textTransform:'none'
+                }
+            }
         }
     }
 })
