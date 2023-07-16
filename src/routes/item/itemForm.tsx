@@ -76,7 +76,7 @@ const MenuProps = {
   },
 }
 const {closeForm} = props
-const [selectedStates,setSelctedStates] = React.useState<string[]>([])
+const [selectedStates,setSelctedStates] = React.useState<string[]>(['0'])
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },

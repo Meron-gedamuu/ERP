@@ -1,7 +1,8 @@
+import * as React from 'react'
 import {Tab,Tabs, Stack, IconButton, Tooltip,Box,Autocomplete,Typography,TextField,Divider} from '@mui/material'
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
-import * as React from 'react'
+import DeleteIcon from '@mui/icons-material/Delete';
 import BList from './bList';
 import SBList from './sbList';
 import NewB from './bForm';
@@ -66,9 +67,16 @@ export default function ItemInvetoryInfo(){
                 <AddIcon fontSize='large' color='primary'/>
             </IconButton>
             </Tooltip>
+            <Divider orientation='vertical' flexItem/>
             <Tooltip title="Print">
             <IconButton >
                 <PrintIcon color='primary' fontSize='large'/>
+            </IconButton>
+            </Tooltip>
+            <Divider orientation='vertical' flexItem/>
+            <Tooltip title="Delete">
+            <IconButton>
+                <DeleteIcon color='error' fontSize='large'/>
             </IconButton>
             </Tooltip>
         </Stack>

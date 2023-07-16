@@ -14,7 +14,7 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import ReportList from './routes/reports/reportList.tsx';
-import Inventoryitem from './routes/item/item';
+import Inventoryitem from './routes/item';
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
