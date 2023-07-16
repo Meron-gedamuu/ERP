@@ -30,18 +30,7 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import { useLocation,useNavigate,Outlet} from 'react-router-dom';
 // list
-import ListSubheader from '@mui/material/ListSubheader';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import Collapse from '@mui/material/Collapse';
-import InboxIcon from '@mui/icons-material/MoveToInbox';
-import DraftsIcon from '@mui/icons-material/Drafts';
-import SendIcon from '@mui/icons-material/Send';
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import StarBorder from '@mui/icons-material/StarBorder';
+
 
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
@@ -143,12 +132,12 @@ declare module 'react' {
       '&:hover': {
         backgroundColor: theme.palette.action.hover,
       },
+
       '&.Mui-focused, &.Mui-selected, &.Mui-selected.Mui-focused': {
-        // backgroundColor: `var(--tree-view-bg-color, ${theme.palette.action.selected})`,
         backGroundColor:theme.palette.primary.main,
-        // color: 'var(--tree-view-color)',
         color:theme.palette.primary.main
-      },
+      }
+      ,
       [`& .${treeItemClasses.label}`]: {
         fontWeight: 'inherit',
         color: 'inherit',
@@ -162,58 +151,7 @@ declare module 'react' {
     },
   }));
   
-  function NestedList() {
-    const [open, setOpen] = React.useState(true);
-  
-    const handleClick = () => {
-      setOpen(!open);
-    };
-  
-    return (
-      <List
-        sx={{ width: '100%', maxWidth: 360, color: 'white' }}
-        component="nav"
-        aria-labelledby="nested-list-subheader"
-        // subheader={
-        //   <ListSubheader component="div" id="nested-list-subheader">
-        //     Nested List Items
-        //   </ListSubheader>
-        // }
-      >
-        <ListItemButton>
-          <ListItemIcon color='inherit'>
-            <SendIcon />
-          </ListItemIcon>
-          <ListItemText primary="Sent mail" />
-        </ListItemButton>
-        <ListItemButton>
-          <ListItemIcon>
-            <DraftsIcon />
-          </ListItemIcon>
-          <ListItemText primary="Drafts" />
-        </ListItemButton>
-        <ListItemButton onClick={handleClick}>
-        {open ? <ExpandLess /> : <ExpandMore />}
-          <ListItemIcon>
-            <InboxIcon />
-          </ListItemIcon>
-          <ListItemText primary="Inbox" />
-          
-        </ListItemButton>
-        <Collapse in={open} timeout="auto" unmountOnExit>
-          <List component="div" disablePadding>
-            <ListItemButton sx={{ pl: 4 }}>
-              <ListItemIcon>
-                <StarBorder />
-              </ListItemIcon>
-              <ListItemText primary="Starred" />
-            </ListItemButton>
-          </List>
-        </Collapse>
-      </List>
-    );
-  }
-
+ 
   function StyledTreeItem(props: StyledTreeItemProps) {
     const {
       bgColor,
@@ -249,7 +187,10 @@ declare module 'react' {
 
   function NavTreeView({open}:{open:boolean}) {
     const [selectedNode,setSelectedNode] = React.useState<string|undefined>()
+    const {pathname} = useLocation()
     const navigate = useNavigate()
+    const theme = useTheme()
+    console.log(pathname)
      React.useEffect(()=>{
         if(selectedNode) {
             if(selectedNode==='home'){
@@ -268,10 +209,15 @@ declare module 'react' {
               navigate(`v/${selectedNode}/create`)
               return
             }
+            else if(selectedNode==='1'){
+              navigate(`/suppliers`)
+              return
+            }
             navigate('/')
         }
         
      },[selectedNode])
+    
     return (
     <Box
     sx={{
@@ -290,7 +236,11 @@ declare module 'react' {
         // sx={{ height: 264, flexGrow: 1, maxWidth: 800, overflowY: 'auto' }}
         onNodeSelect={(e:React.SyntheticEvent,nodeid:string)=>setSelectedNode(nodeid)}
       >
-        <StyledTreeItem  nodeId="home" labelText="Dashboard" labelIcon={DashboardIcon} />
+        <StyledTreeItem
+        
+        // color={pathname==='/'?theme.palette.primary.main:''}
+        // bgColor={pathname==='/'?theme.palette.primary.main:''}
+        nodeId="home" labelText="Dashboard" labelIcon={DashboardIcon} />
         <StyledTreeItem  nodeId="1" labelText="All Mail" labelIcon={CorporateFareIcon} />
         <StyledTreeItem nodeId="item" labelText="All Mail" labelIcon={InventoryIcon} />
             {/* employee */}

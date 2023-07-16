@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { DataGrid, GridRowsProp, GridColDef,GridActionsCellItem,GridToolbar,GridToolbarContainer,GridToolbarExport } from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
-import Card from '@mui/material/Card'
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,Button,TextField,Tooltip, IconButton, Icon, Divider } from '@mui/material';
@@ -10,14 +9,12 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import ClearIcon from '@mui/icons-material/Clear';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import {useTheme } from '@mui/material/styles';
 import Grid from '@mui/material/Grid'
-import dayjs from 'dayjs';
-import { Dayjs } from 'dayjs';
-import Vtitle from '../components/V/vTitle';
+import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate} from 'react-router-dom';
+import useDate from '../../Utils/useDate';
+import dateCriteria from '../../Utils/dateCriteria';
 const localArticles=[
   {
     label:'a1',
@@ -28,15 +25,7 @@ const localArticles=[
     id:1
   }
 ]
-const dateCriterias = [
-  {id:'daily',label:'Daily',},
-  {id:'weekly',label:'Weekly',},
-  {label:'Monthly',id:'monthly'},
-  {label:'Anually',id:"anually"},
-  {label:'At the day of',id:'atdo'},
-  {label:'Custom Range',id:'cr'},
-  {label:'Show All',id:'showAll'}
-]
+
 const items = [
   { id: 1, col1: 'Hello', col2: 'World',objectstate:'prepared'},
   { id: 2, col1: 'DataGridPro', col2: 'is Awesome',objectstate:'void'},
@@ -81,19 +70,7 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
     // },
   },
 }));
-function CustomToolbar() {
-  return (
-      <GridToolbarContainer>
-      <GridToolbarExport
-        printOptions={{
-          hideFooter:true,
-          hideToolbar:true,
-        }}
-      />
-    </GridToolbarContainer>
-   
-  );
-}
+
 const columns: GridColDef[] = [
   { field: 'id', headerName: 'Id', width: 150,
       colSpan:({row})=>{
@@ -120,124 +97,69 @@ const columns: GridColDef[] = [
 },
 
 ];
-const ActionButton = (props:any)=>{
-  const theme = useTheme()
-  return(
-    <Button {...props} variant='contained' 
-    sx={{
-    borderRadius:"8px",
-    background:theme.palette.primary.main,
-    color:'white',
-    '&:hover':{
-      background:'#4A9256'
-    }
-    }}>
-      {props.children}
-    </Button>
-  )
-}
+
 export default function VBrowser() {
-  const date = dayjs()
-  const theme = useTheme()
   const {vId} = useParams()
   const navigate = useNavigate()
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-  const mediumScreen = useMediaQuery(theme.breakpoints.down('md'))
-  const smallOrMedium = smallScreen||mediumScreen
-  const [dateCriteria,setDateCriteria]=React.useState<string|undefined>('showAll')
+  const theme = useTheme()
+  const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
-    setDateCriteria(e.target.value)
+    setDateCriterion(e.target.value)
   }
-  const [fromDate,setFromDate] = React.useState<Dayjs | null>(null)
-  const [toDate,setToDate] = React.useState<Dayjs | null>(date)
 
-  React.useEffect(()=>{
-    switch(dateCriteria){
-      case 'daily':
-        setFromDate(date)
-        setToDate(date)
-        break
-      case 'weekly':
-        setFromDate(date.startOf('week'))
-        setToDate(date)
-        break;
-      case 'monthly':
-         setFromDate( date.startOf('month'))
-         setToDate(date)
-         break;
-      case 'anually':
-          setFromDate(date.startOf('year'))
-          setToDate(date)
-          break;
-      case 'atdo':
-         setFromDate(null)
-         setToDate(null)
-         break;
-      case 'cr':
-         setFromDate(null)
-         setToDate(null)
-         break;
-     case 'showAll':
-          setFromDate(null)
-          setToDate(null)
-          break;
-      default :
-       return setFromDate(null)
-    }
-  },[dateCriteria])
+  const {
+    fromDate,
+    toDate,
+    handleFromDate,
+    handleToDate
+  } = useDate(dateCriterion)
+ 
   return (
-    <div style={{ width: '100%' }}>
-      <Box sx={{mt:1,ml:1,display:'flex',borderBottom:'1px solid black',pb:1}}>
-        <Box sx={{flexGrow:1}}>
-        <Vtitle title='Daily Diet Intake'/>
-        </Box>
-        <Box>
-       <Tooltip title = 'create new daily diet intake'>
-       <Button 
-          sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}}
-          startIcon = {<AddIcon />}
-          onClick={()=>navigate(`/v/${vId}/create`)} 
-           >New </Button>
-       </Tooltip>
-        </Box>
-      </Box>
-      
-        <Card sx={{mb:2,p:1,mt:2,}}>
-     
-          <Grid container spacing={4}>
-          <Grid item xs={12} sm={3}>
+    <>
+    <h2 style={{paddingLeft:theme.spacing(4)}}>Daily Diet Intake</h2>
+    <div style={{paddingLeft:theme.spacing(4),marginTop:theme.spacing(2)}}>
+          <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
+          <Grid item xs={12} sm={2.5}>
               <Stack 
               direction={'row'} 
-              spacing={.5} 
               sx={{mt:2}}
               >
-                  <IconButton>
+                 <Tooltip title="Show">
+                 <IconButton>
                   <VisibilityIcon fontSize='large'/>
                   </IconButton>
+                 </Tooltip>
                   <Divider orientation='vertical' flexItem/>
-                <IconButton >
+                  <Tooltip title="Clear">
+                  <IconButton >
                   <ClearIcon fontSize='large'/>
                 </IconButton>
-                <Divider orientation='vertical' flexItem/>
-                <IconButton>
+                  </Tooltip>
+                <Divider  orientation='vertical' flexItem/>
+                  <Tooltip title="Refresh">
+                  <IconButton>
                   <RefreshIcon fontSize='large'/>
                 </IconButton>
+                  </Tooltip>
                 <Divider orientation='vertical' flexItem/>
-                <Tooltip title="More Activities">
-               <IconButton>
-                <MoreHorizIcon fontSize='large'/>
+                <Tooltip title="New">
+               <IconButton
+               onClick={()=>navigate(`/v/${vId}/create`)} 
+                >
+                <AddIcon fontSize='large'/>
                </IconButton>
                 </Tooltip>
+                <Divider  orientation='vertical' flexItem/>
                 </Stack>
           </Grid>
-              <Grid item xs={12} sm={3}>
-                  <Stack spacing={1}>
+              <Grid item xs={12} sm={3.5}>
+              <Stack gap={1}>
                   <FormControl fullWidth>
   <InputLabel id="demo-simple-select-label">Dummy filter</InputLabel>
   <Select
     labelId="demo-simple-select-label"
     id="demo-simple-select"
-    value={dateCriteria}
+    value={dateCriterion}
     label="Date criteria"
     onChange={handleDateCriterialChange}
     // defaultValue={'showAll'}
@@ -245,7 +167,7 @@ export default function VBrowser() {
     {
    
     
-    dateCriterias.map((Dc,index)=>{
+   dateCriteria.map((Dc,index)=>{
       const modifiedDc = {...Dc,dummy:`dummy ${index}`}
       return (
         <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
@@ -256,53 +178,55 @@ export default function VBrowser() {
 
   </Select>
 </FormControl>
- 
+<Stack direction={'row'} spacing={1}>
  <DatePicker
 slotProps={{textField:{size:'small',fullWidth:true}}}
-label={dateCriteria==='atdo'?'Date':"From"}
+label={dateCriterion==='atdo'?'Date':"From"}
 value={fromDate}
-onChange={newValue=>setFromDate(newValue)}
-disabled={dateCriteria === 'daily'||dateCriteria === 'weekly'||dateCriteria === 'monthly'||dateCriteria === 'anually'||dateCriteria==='showAll'}
+onChange={newValue=>handleFromDate(newValue)}
+disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
 />
 <DatePicker
-sx={{display:dateCriteria==='atdo'?'none':''}}
+sx={{display:dateCriterion==='atdo'?'none':''}}
 slotProps={{textField:{size:'small',fullWidth:true}}}
 label="To"
 value={toDate}
-onChange={newValue=>setToDate(newValue)}
-disabled={dateCriteria === 'daily'||dateCriteria === 'weekly'||dateCriteria === 'monthly'||dateCriteria === 'anually'||dateCriteria==='showAll'}
+onChange={newValue=>handleToDate(newValue)}
+disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
 />
                   </Stack>
+                  </Stack>
               </Grid>
-              <Grid item xs={12} sm={3}>
+              <Grid item xs={12} sm={2}>
               <Stack spacing={1}>
                  <TextField label='d code'/>
                 <Autocomplete
                 options={localArticles}
                 renderInput={params=><TextField {...params} label='Actors' />}
                 />
-                <TextField label='m state'/>
+                
               </Stack>
           </Grid>
-          <Grid item xs={12} sm={3} >
+          <Grid item xs={12} sm={2} >
             <Stack spacing={1}>
             <TextField label='cinema'/>
-        <TextField label='dev'/>
-        <TextField label='user'/>
+            <TextField label='m state'/>
             </Stack>
           </Grid>
-         
+            <Grid item xs={12} sm={2}>
+              <Stack gap={1}>
+              <TextField label='dev'/>
+               <TextField label='user'/>
+              </Stack>
+            </Grid>
           </Grid>
-      </Card>
-      <StyledDataGrid rows={rows} columns={columns}  
+  
+          <Box sx={{maxHeight:555,mt:2}}>
+          <StyledDataGrid rows={rows} columns={columns}  
        getRowClassName={(params) => `row-style--${params.row.objectstate}`} 
-      //  rowHeight={25}
-      //  checkboxSelection
-      // slots={{
-      //     toolbar: CustomToolbar,
-      //   }} 
         />
-     
+          </Box>
     </div>
+    </>
   );
 }

@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar } from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar, DialogTitle } from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
@@ -21,27 +21,41 @@ import * as React from 'react'
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
-import Vpreview from '../components/V/vPreview'
+import Vpreview from '../../components/V/vPreview.tsx'
 import { useReactToPrint } from 'react-to-print'
-import getVoucherInfo from '../api/getVoucherInfo'
+import getVoucherInfo from '../../api/getVoucherInfo.ts'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from 'yup'
 import { useForm,Controller} from 'react-hook-form';
-import Vtitle from '../components/V/vTitle';
+import Vtitle from '../../components/V/vTitle.tsx';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate } from 'react-router-dom';
-import saveV from '../api/saveV'
+import saveV from '../../api/saveV.ts'
 import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
+import Draggable from 'react-draggable';
 import dayjs from 'dayjs';
-import { DateField } from '@mui/x-date-pickers/DateField';
-import { Dayjs } from 'dayjs';
+import removeDuplicates from '../../Utils/removeDuplicates.ts';
+import SupplierForm from '../supplier/supplierForm.tsx';
+import {PaperProps} from '@mui/material/Paper'
+
+function PaperComponent(props: PaperProps) {
+  return (
+    <Draggable
+      handle="#draggable-new-consignee"
+      cancel={'[class*="MuiDialogContent-root"]'}
+    >
+      <Paper {...props} />
+    </Draggable>
+  );
+}
+
 const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
@@ -184,7 +198,6 @@ return(
 export default function Vform(){
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
-  console.log(lineItems)
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
   const date = dayjs()
   const {vId} = useParams()
@@ -208,7 +221,7 @@ export default function Vform(){
   const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
-    stringify: (option:any) => option?.name + option?.idNumber
+    stringify: (option:any) => option.name + option.idNumber
   });
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
@@ -251,11 +264,15 @@ const handleClearLineItem = ()=>{
   code:string,
   idNumber:string
  } | null>();
-const handleConsigneeChange = (e:any,newValue:any) =>{
+const handleConsigneeChange = (e:any,newValue:{
+  name: string;
+  code:string,
+  idNumber:string
+}|null) =>{
   setConsignee({
-    code:newValue?.code,
-    idNumber:newValue?.idNumber,
-    name:newValue?.name
+    code:newValue?.code as string,
+    idNumber:newValue?.idNumber as string,
+    name:newValue?.name as string
   })
   
 }
@@ -268,9 +285,9 @@ const [article,setArticle] = React.useState<
   articleUOMCode:string
   articleTax:number
 }
-| undefined
+| null
 >()
-
+const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
   setArticle({
     articleCde:newValue?.ArticleCode,
@@ -307,15 +324,11 @@ const  handleAddLineitem = (item:LINEITEM)=>{
         }
     ))[0]
     }
-
-    // if(filterdArr.length>0){
-    //   const index = lineItems.findIndex(lt=>lt.movieCode===article?.articleCde)
-    //   return [...lineItems,filterdArr[index]]
-    // }
     return [...currentStaetCopy,mergedValue]
    }
    )
-
+   setArticleInputValue('')
+   setArticle(null)
    reset()
 }
 const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
@@ -344,6 +357,8 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     [name]:value
   })
 }
+const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
+
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
 const enableSourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
@@ -502,63 +517,50 @@ return(
                   filterOptions = {consigneeFilterOptions}
                   onChange={handleConsigneeChange}
                   getOptionLabel={(option:any)=> `${option?.name}`}
-                  renderOption={(props,option,{inputValue})=>(
-                    <Box component='li' sx={{display:"flex"}} {...props} >
-                        
-                          <span style={{flexGrow:1}}>
-                            {option.name}
-                          </span>
-                        
-                      
-                        <span>{option?.idNumber}</span>
-                      
-                    </Box>
-    
-                  )}
-                  // renderOption={(props, option, { inputValue })=>{
-                  //   const nameMatches = match(option?.name, inputValue, { insideWords: true });
-                  //   const nameParts = parse(option?.name, nameMatches);
-                  //   const idNumMatches = match(option?.idNumber, inputValue, { insideWords: true });
-                  //   const idNumParts = parse(option?.idNumber, idNumMatches);
-                  //   return (
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const idNumberMatches = match(option.idNumber, inputValue, { insideWords: true });
+                    const idNumberParts = parse(option.idNumber, idNumberMatches);
+                    return (
                      
-                  //     <Box component='li' sx={{display:"flex"}} {...props} >
-                  //        <li style={{flexGrow:1}}>
-                  //       <div>
-                  //         {nameParts?.map((part:any, index:number) => (
-                  //           <span
-                  //             key={index}
-                  //             style={{
-                  //               fontWeight: part.highlight ? 700 : 400,
-                  //               color: part.highlight ? theme.palette.primary.main : 'inherit',
-                  //             }}
-                  //           >
-                  //             {part.text.toLowerCase()}
-                  //           </span>
-                  //         ))}
-                  //       </div>
-                  //     </li>
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
     
-                  //        <li>
-                  //       <div>
-                  //         {idNumParts?.map((part:any, index:number) => (
-                  //           <span
-                  //             key={index}
-                  //             style={{
-                  //               fontWeight: part.highlight ? 700 : 400,
-                  //               color: part.highlight ? theme.palette.primary.main : 'inherit',
-                  //             }}
-                  //           >
-                  //             {part.text}
-                  //           </span>
-                  //         ))}
-                  //       </div>
-                  //     </li>
+                         <li>
+                        <div>
+                          {idNumberParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
                         
-                  //     </Box>
+                      </Box>
                      
-                  //   );
-                  // }}
+                    );
+                  }}
                 />
                     </Box>
                     <Box sx={{display:'flex',alignItems:'center'}}>
@@ -571,7 +573,7 @@ return(
                      <Tooltip title="Add new actor">
                      <IconButton
                      size='large'
-                     onClick={()=>alert('open modal ')}
+                     onClick={()=>setOPenNewConsigneeModal(true)}
                      >
                       <AddCircleOutlinedIcon fontSize='inherit'/>
                       </IconButton>
@@ -588,14 +590,15 @@ return(
                   }
                    <Autocomplete
                   sx={{mt:1}}
-                  options={
-                    voucherInfo['article']
-                   
-                }
+                  options={removeDuplicates(voucherInfo['article'])}
                   renderInput={(params) => <TextField {...params}
                   label={`Movie`} 
                    />}
                   value={article}
+                  inputValue={articleInputValue}
+                  onInputChange={(event, newInputValue) => {
+                    setArticleInputValue(newInputValue);
+                  }}
                   filterOptions = {articleFilterOptions}
                   onChange={handleArticleChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
@@ -736,6 +739,7 @@ return(
                       return  (
                         ve.ExDataType === 'Date Time'?
                         <input 
+                        id={ve.description}
                         style={{
                           borderRadius: 4,
                           position: 'relative',
@@ -754,6 +758,7 @@ return(
                         value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
                          />:
                         <TextField 
+                        id={ve.description}
                         onChange={handleVoucherExtenssionChange} 
                         value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
                          key={ve.description} name={ve.code} label={ve.description} inputProps={{required:ve.IsMandatory}}/>
@@ -815,6 +820,25 @@ return(
           </>
         )
        }
+          {
+            openNewConsigneeModal&&(
+              <Dialog
+               
+               aria-labelledby="draggable-new-consignee"
+              //  style={{cursor:'move'}}
+               onClose={()=>setOPenNewConsigneeModal(false)}
+               open={openNewConsigneeModal}
+               PaperComponent={PaperComponent}
+               >
+                <DialogTitle style={{ cursor: 'move' }} id='draggable-new-consignee'>
+          
+        </DialogTitle>
+                  <DialogContent>
+                  <SupplierForm closeForm={()=>setOPenNewConsigneeModal(false)}/>
+                  </DialogContent>
+              </Dialog>
+            )
+          }
        </Box>
     )
 }

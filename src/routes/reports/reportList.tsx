@@ -166,7 +166,7 @@ const BCFilters = ()=>{
        
        
         <Grid container spacing={2}>
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={2.5}>
         <Autocomplete
         size='small'
         disablePortal
@@ -176,7 +176,7 @@ const BCFilters = ()=>{
         renderInput={(params) => <TextField {...params} label="Movie" />}
       />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={2.5}>
         <Autocomplete
         size='small'
         disablePortal
@@ -186,7 +186,7 @@ const BCFilters = ()=>{
         renderInput={(params) => <TextField {...params} label="Movie" />}
       />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={2.5}>
         <Autocomplete
         size='small'
         disablePortal
@@ -196,9 +196,10 @@ const BCFilters = ()=>{
         renderInput={(params) => <TextField {...params} label="Movie" />}
       />
         </Grid>
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={4.5}>
         
-        <FormControl fullWidth>
+      <Stack gap={1}>
+      <FormControl fullWidth>
   <InputLabel id="bcdf">Dummy filter</InputLabel>
   <Select
     labelId="bcdf"
@@ -211,15 +212,16 @@ const BCFilters = ()=>{
     <MenuItem value="dr">Date Range</MenuItem>
   </Select>
 </FormControl>
+      <Stack gap={1} direction={'row'}>
+      {dateCriteria==='atdo'?<span style={{fontSize:'small',marginTop:'10px'}}>Inquiry Date</span>:<DatePicker label="From"/>}
+{dateCriteria!=='atdo'&&(<Typography variant='h6' >-</Typography>)}
+<DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
+      </Stack>
+      </Stack>
 
         
         </Grid>
-        <Box sx={{display:'flex',gap:2,mt:2,justifyContent:'flex-end',ml:'70%',alignItems:'center'}}>
-{dateCriteria==='atdo'?<span style={{fontSize:'small'}}>Inquiry Date</span>:<DatePicker label="From"/>}
-{dateCriteria!=='atdo'&&(<Typography variant='h6' >-</Typography>)}
-<DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
 
-</Box>
        </Grid>
        
     )
@@ -267,8 +269,8 @@ const BCSFilters = ()=>{
       />
         </Grid>
         <Grid item xs={12} sm={4}>
-        
-        <FormControl fullWidth>
+          <Stack gap={1}>
+          <FormControl fullWidth>
   <InputLabel id="bcdf">Dummy filter</InputLabel>
   <Select
     labelId="bcdf"
@@ -281,14 +283,13 @@ const BCSFilters = ()=>{
     <MenuItem value="dr">Date Range</MenuItem>
   </Select>
 </FormControl>
-
-        
+        <Stack gap={1} direction={'row'}>
+          {dateCriteria==='atdo'?<span style={{fontSize:'small'}}>Inquiry Date</span>:<DatePicker label="From"/>}
+        <DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
+          </Stack>
+          </Stack>
+         
         </Grid>
-        <Box sx={{display:'flex',gap:2,mt:2,justifyContent:'flex-end',ml:'70%',alignItems:'center'}}>
-{dateCriteria==='atdo'?<span style={{fontSize:'small'}}>Inquiry Date</span>:<DatePicker label="From"/>}
-<DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
-
-</Box>
        </Grid>
        
     )

@@ -3,9 +3,9 @@ import ReactDOM from 'react-dom/client'
 import Root from './routes/root.tsx'
 import { ThemeProvider } from  '@mui/material/styles';
 import { theme } from './theme.tsx';
-import Vform from './routes/vPrepareForm.tsx'
+import Vform from './routes/v/vPrepareForm.tsx'
 import Index from './routes/index.tsx';
-import VBrowser from './routes/vBrowser.tsx'
+import VBrowser from './routes/v/vBrowser.tsx'
 import {
   createBrowserRouter,
   RouterProvider
@@ -15,6 +15,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import ReportList from './routes/reports/reportList.tsx';
 import Inventoryitem from './routes/item';
+import Suppliers from './routes/supplier'
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -41,6 +42,10 @@ const router = createBrowserRouter(
         {
           path:'items',
           element:<Inventoryitem/>
+        },
+        {
+          path:'suppliers',
+          element:<Suppliers/>
         }
       ]
   
