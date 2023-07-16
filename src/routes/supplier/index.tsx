@@ -42,7 +42,7 @@ handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
     return (
-        <div style={{paddingLeft:theme.spacing(4),paddingRight:theme.spacing(4)}}>
+        <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Actors</h2>
         <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
             <Grid item xs={12} sm={2.5}>

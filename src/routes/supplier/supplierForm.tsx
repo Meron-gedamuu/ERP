@@ -116,7 +116,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                         renderInput={(params) => <TextField {...params} label="Tax" />}
                         />
                         <InputMask mask="9999999999">
-                            {()=><TextField label="Tin Number"/>}
+                            <TextField label="Tin Number"/>
+                        </InputMask>
+                        <InputMask mask="(+251) 999999999">
+                            <TextField label="Phone Number"/>
                         </InputMask>
                         <FormControl fullWidth>
                             <InputLabel id="statelabel">State</InputLabel>

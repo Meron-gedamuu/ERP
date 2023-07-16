@@ -1,11 +1,11 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import Root from './routes/root.tsx'
+import Root from './routes/root'
 import { ThemeProvider } from  '@mui/material/styles';
-import { theme } from './theme.tsx';
-import Vform from './routes/v/vPrepareForm.tsx'
-import Index from './routes/index.tsx';
-import VBrowser from './routes/v/vBrowser.tsx'
+import { theme } from './theme';
+import Vform from './routes/v/vPrepareForm'
+import Index from './routes/index';
+import VBrowser from './routes/v/vBrowser'
 import {
   createBrowserRouter,
   RouterProvider
@@ -13,9 +13,10 @@ import {
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import ReportList from './routes/reports/reportList.tsx';
+import ReportList from './routes/reports/reportList';
 import Inventoryitem from './routes/item';
 import Suppliers from './routes/supplier'
+import VSkeleton from './routes/v/vSkeleton';
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -46,7 +47,8 @@ const router = createBrowserRouter(
         {
           path:'suppliers',
           element:<Suppliers/>
-        }
+        },
+        
       ]
   
     }

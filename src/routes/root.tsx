@@ -30,7 +30,18 @@ import BadgeIcon from '@mui/icons-material/Badge';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import { useLocation,useNavigate,Outlet} from 'react-router-dom';
 // list
-
+import List from '@mui/material/List';
+import Stack from '@mui/material/Stack'
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Collapse from '@mui/material/Collapse';
+import InboxIcon from '@mui/icons-material/MoveToInbox';
+import DraftsIcon from '@mui/icons-material/Drafts';
+import SendIcon from '@mui/icons-material/Send';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import StarBorder from '@mui/icons-material/StarBorder';
 
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
@@ -304,6 +315,10 @@ export default function Root() {
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
+  const [expand,setExpand] = React.useState(false)
+  const handleExpand = () => {
+    setExpand(!expand);
+  };
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
@@ -380,8 +395,46 @@ export default function Root() {
             {open ? <ChevronLeftIcon fontSize='large' /> : <ChevronRightIcon fontSize='large'/>}
           </IconButton>
         </DrawerHeader>
-        <NavTreeView open={open}/>
+        {/* <NavTreeView open={open}/> */}
         {/* <NestedList/> */}
+        <List
+      sx={{ width: '100%', maxWidth: 360, bgcolor: '#1C1D22',color:"white" }}
+      component="nav"
+      aria-labelledby="nested-list-subheader"
+    >
+      <ListItemButton>
+        <ListItemIcon sx={{color:'white'}}>
+          <SendIcon color='inherit'/>
+        </ListItemIcon>
+        <ListItemText primary="Sent mail" />
+      </ListItemButton>
+      <ListItemButton>
+      <ListItemIcon sx={{color:'white'}}>
+          <DraftsIcon color='inherit'/>
+        </ListItemIcon>
+        <ListItemText primary="Drafts" />
+      </ListItemButton>
+      <ListItemButton onClick={handleExpand}>
+          
+          
+      <ListItemIcon sx={{color:'white'}}>
+          <InboxIcon color='inherit'/>
+        </ListItemIcon>
+          
+        <ListItemText primary="Inbox" />
+        {expand ? <ExpandLess /> : <ExpandMore />}
+      </ListItemButton>
+      <Collapse in={expand} timeout="auto" unmountOnExit>
+        <List component="div" disablePadding>
+          <ListItemButton sx={{ pl: 4 }}>
+          <ListItemIcon sx={{color:'white'}}>
+              <StarBorder color='inherit'/>
+            </ListItemIcon>
+            <ListItemText primary="Starred" />
+          </ListItemButton>
+        </List>
+      </Collapse>
+    </List>
         </Box>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 1}}>

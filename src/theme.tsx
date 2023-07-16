@@ -60,6 +60,11 @@ export const theme = createTheme({
                     textTransform:'none'
                 }
             }
+        },
+        MuiSkeleton:{
+            defaultProps:{
+                animation:'wave'
+            }
         }
     }
 })

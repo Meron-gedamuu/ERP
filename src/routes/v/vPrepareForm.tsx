@@ -21,19 +21,19 @@ import * as React from 'react'
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
-import Vpreview from '../../components/V/vPreview.tsx'
+import Vpreview from '../../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
-import getVoucherInfo from '../../api/getVoucherInfo.ts'
+import getVoucherInfo from '../../api/getVoucherInfo'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from 'yup'
 import { useForm,Controller} from 'react-hook-form';
-import Vtitle from '../../components/V/vTitle.tsx';
+import Vtitle from '../../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate } from 'react-router-dom';
-import saveV from '../../api/saveV.ts'
+import saveV from '../../api/saveV'
 import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -41,10 +41,10 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import Draggable from 'react-draggable';
 import dayjs from 'dayjs';
-import removeDuplicates from '../../Utils/removeDuplicates.ts';
-import SupplierForm from '../supplier/supplierForm.tsx';
+import removeDuplicates from '../../Utils/removeDuplicates';
+import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
-
+import VSkeleton from './vSkeleton';
 function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -425,19 +425,7 @@ return(
         </Dialog>
        {
         voucherInfoLoading ?(
-          <Box sx={{ width: 300,
-            position:'absolute',
-            top:'50%',
-            left:'50%',
-            margin:0,
-            // -ms-transform: translate(-50%, -50%);
-            transform: 'translate(-50%, -50%)',
-          }}>
-              <LinearProgress/>
-              <Typography sx={{mt:2}} variant='h6' textAlign={'center'}>
-                Loading Diet information
-              </Typography>
-              </Box>
+          <VSkeleton/>
         ):
         (
           <>
@@ -520,7 +508,7 @@ return(
                   renderOption={(props, option, { inputValue })=>{
                     const nameMatches = match(option.name, inputValue, { insideWords: true });
                     const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber, inputValue, { insideWords: true });
+                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
                     const idNumberParts = parse(option.idNumber, idNumberMatches);
                     return (
                      
