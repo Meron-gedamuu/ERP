@@ -34,7 +34,6 @@ import Vtitle from '../../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate } from 'react-router-dom';
 import saveV from '../../api/saveV'
-import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -45,6 +44,14 @@ import removeDuplicates from '../../Utils/removeDuplicates';
 import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
 import VSkeleton from './vSkeleton';
+import MuiAlert, { AlertProps } from '@mui/material/Alert';
+const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
+  props,
+  ref,
+) {
+  return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
+});
+
 function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -344,7 +351,7 @@ const handleDestinationStoreChange = (e:any,newValue:any)=>{
   })
 }
 
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<any>(
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}>(
   voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.code]:""
   }),{})
@@ -368,14 +375,23 @@ const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attrib
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(mutation.isSuccess)
+const handleSuccessSnackBarClose = ()=>{
+  setOpenSuccessSnackBar(false)
+}
+const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(mutation.isError)
+const handleErrorSnackBarClose = ()=>{
+  setOpenErrorSnackBar(false)
+}
 // handle voucher save
 const handleVSave = ()=>{
+  const extenssionDescription = Object.keys(voucherExtenssions)
   const vData = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
       voucherDefinition:125,
       consignee:consignee?.code,
-      issuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+      IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
       year:dayjs(issueDate).get('year'),
       month:dayjs(issueDate).get('month'),
       date:dayjs(issueDate).get('date'),
@@ -386,11 +402,13 @@ const handleVSave = ()=>{
       remark:'test from ui',
       iscinema:'False',
       type:'LKUP000000853',
-      
+      objectType:"comp1234",
+      latestObj: "ob1234566",
+      latActivity: "act123456",
     },
     line_item_data:lineItems.map(lt=>(
       {
-        voucher:voucherInfo?.voucher_code,
+        // voucher:voucherInfo?.voucher_code,
         article:lt.code,
         unitAmt:lt.unitPrice,
         quantity:lt.Qty,
@@ -400,10 +418,53 @@ const handleVSave = ()=>{
         taxAmount:lt.taxAmount,
         calculatedCost:0,
         tax:lt.taxType.toString(),
-        remark:''
+        remark:'test from ui',
+        serialDefinition: "sd1234",
+        serialRemark:'test from ui',
+        number: "1234",
       }
-    ))
+    )),
+    activity_data: {
+      orgUnitDef: "OUD000000049",
+      device: null,
+      user: "User000000010",
+      remark: "Test from ui"
+  },
+  voucher_value_data: {
+    discount: 0,
+    subTotal:lineItems.reduce((acc,cv)=>(acc+cv.total),0),
+    additionalCharge: 0,
+    remark: 'test from ui'
+},
+
+tax_transaction_data: {    
+  taxType: 1,
+  taxableAmount: lineItems.reduce((acc,cv)=>(acc+cv.total),0),
+  taxAmount: lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0),
+  remark:" Test from ui"
+},
+store_taransaction_data: {
+        
+  source: sourceStore?.storeCode??"NULL",
+  destination: destinationStore?.storeCode,
+  hasEffet: isStoreMoving?"True":"False",
+  remark: "Test from ui"
+},
+voucher_note_data: {
+        
+  remark:"d"  ,
+  note: "test note from ui"
+},
+voucher_extension_transaction_data:extenssionDescription.map(extD=>(
+  {
+    voucherExtension:extD,
+    number:voucherExtenssions[extD],
+    remark: "Test from ui"
   }
+))
+  }
+  console.log(vData)
+  mutation.mutate(vData)
 }
 
 return(
@@ -429,22 +490,9 @@ return(
         ):
         (
           <>
-      {
-        mutation.isSuccess
-        ?(
       
-            <Snackbar open={mutation.isSuccess} anchorOrigin={{vertical: 'top',horizontal: 'center',}} autoHideDuration={3000}>
-            <Alert severity='success'>Successfully Saved !</Alert>
-            </Snackbar>
+       
           
-        ):mutation.isError?
-        (
-          <Snackbar open={mutation.isError} anchorOrigin={{vertical: 'top',horizontal: 'center',}}  autoHideDuration={3000}>
-          <Alert severity='error'>Saving failed !</Alert>
-          </Snackbar>
-        )
-        :
-          (
             <Box sx={{flexGrow:1,width:'100%'}}>
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
@@ -771,12 +819,8 @@ return(
             </Grid>
             </Box>
             </Box>
-          )
-        
-        
-      }
-       
-        
+          
+      
           <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
 
           <Box sx={{flexGrow:1}}>
@@ -791,6 +835,7 @@ return(
           >Print or preview</Button>
           </Box>
           <Button
+          onClick={handleVSave}
           disabled={mutation.isLoading}
           size='small'
           sx={{borderRadius:'20px',mr:1}}
@@ -825,6 +870,25 @@ return(
                   <SupplierForm closeForm={()=>setOPenNewConsigneeModal(false)}/>
                   </DialogContent>
               </Dialog>
+            )
+
+          }
+          {
+            mutation.isSuccess&&(
+              <Snackbar open={openSuccessSnackBar} autoHideDuration={3000} onClose={handleSuccessSnackBarClose}>
+              <Alert severity="success" sx={{ width: '100%' }}>
+                Saved Successfully!
+              </Alert>
+            </Snackbar>
+            )
+          }
+          {
+            mutation.isError&&(
+              <Snackbar open={openErrorSnackBar} autoHideDuration={3000} onClose={handleErrorSnackBarClose}>
+              <Alert severity="error" sx={{ width: '100%' }}>
+                  Saving failed!
+              </Alert>
+            </Snackbar>
             )
           }
        </Box>
