@@ -17,6 +17,7 @@ import ReportList from './routes/reports/reportList';
 import Inventoryitem from './routes/item';
 import Suppliers from './routes/supplier'
 import Store from './routes/store'
+import Signin from './routes/auth/signin'
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -51,6 +52,10 @@ const router = createBrowserRouter(
         {
           path:'stores',
           element:<Store/>
+        },
+        {
+          path:'signin',
+          element:<Signin/>
         }
         
       ]
