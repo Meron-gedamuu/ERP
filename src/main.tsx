@@ -16,7 +16,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import ReportList from './routes/reports/reportList';
 import Inventoryitem from './routes/item';
 import Suppliers from './routes/supplier'
-import VSkeleton from './routes/v/vSkeleton';
+import Store from './routes/store'
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -48,6 +48,10 @@ const router = createBrowserRouter(
           path:'suppliers',
           element:<Suppliers/>
         },
+        {
+          path:'stores',
+          element:<Store/>
+        }
         
       ]
   
