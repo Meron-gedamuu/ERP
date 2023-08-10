@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar, DialogTitle } from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar, DialogTitle, AutocompleteProps } from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
@@ -45,7 +45,7 @@ import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
 import VSkeleton from './vSkeleton';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
-import { ToastContainer, toast } from 'react-toastify';
+import { QueryClient } from '@tanstack/react-query';
 import 'react-toastify/dist/ReactToastify.css';
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
@@ -53,7 +53,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
-
+const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -211,9 +211,6 @@ export default function Vform(){
   const date = dayjs()
   const {vId} = useParams()
   const navigate = useNavigate()
-  const mutation = useMutation({
-    mutationFn:saveV
-  })
   const {
     watch,
     control,
@@ -226,6 +223,39 @@ export default function Vform(){
       unitPrice:0
     },
     resolver:yupResolver(schema)
+  })
+  const mutation = useMutation({
+    mutationFn:saveV,
+    onSuccess:()=> {
+      setOpenSuccessSnackBar(true)
+      setLineItems([])
+      setSourceStore({storeCode:''})
+      setDestinationStore({storeCode:''})
+      setVoucherExtenssions(prev=>{
+        let emptyExt:any = {}
+        for(let key in prev){
+          emptyExt[key] = ""
+        }
+        return emptyExt
+      })
+      setConsignee({
+        name:'',
+        code:'',
+        idNumber:''
+      })
+      setArticle({
+        articleUOMCode:'',
+        articleName:'',
+        articleUom:'',
+        articleCategory:'',
+        articleCde:'',
+        articleTax:0,
+      })
+      queryClient.invalidateQueries({queryKey:['voucher_info']})
+    },
+    onError:()=>{
+      setOpenErrorSnackBar(true)
+    }
   })
   const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
@@ -263,7 +293,7 @@ const handleClearLineItem = ()=>{
       content:()=>componentRef.current
    })
  const {data:voucherInfo,isLoading:voucherInfoLoading} = useQuery({
-  queryKey:['voucher-info'],
+  queryKey:['voucher_info'],
   queryFn:getVoucherInfo,
  })
  
@@ -340,7 +370,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    setArticle(null)
    reset()
 }
-const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
+const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|undefined>()
 const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore({
     storeCode:newValue?.code
@@ -353,7 +383,7 @@ const handleDestinationStoreChange = (e:any,newValue:any)=>{
   })
 }
 
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}>(
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}|undefined>(
   voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.code]:""
   }),{})
@@ -377,17 +407,18 @@ const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attrib
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(mutation.isSuccess)
+const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(false)
 const handleSuccessSnackBarClose = ()=>{
   setOpenSuccessSnackBar(false)
 }
-const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(mutation.isError)
+const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
 const handleErrorSnackBarClose = ()=>{
   setOpenErrorSnackBar(false)
 }
+
 // handle voucher save
 const handleVSave = async ()=>{
-  const extenssionDescription = Object.keys(voucherExtenssions)
+  const extenssionDescription = Object.keys(voucherExtenssions!)
   const vData = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
@@ -460,27 +491,16 @@ voucher_note_data: {
 voucher_extension_transaction_data:extenssionDescription.map(extD=>(
   {
     voucherExtension:extD,
-    number:voucherExtenssions[extD],
+    number:voucherExtenssions![extD],
     remark: "Test from ui"
   }
 ))
   }
   
-  try {
-    await mutation.mutateAsync(vData)
-    toast.success('Saved Successfully',{
-      position:toast.POSITION.TOP_RIGHT
-    })
-  } catch (error) {
-    toast.error('Saving failled',{
-      position:toast.POSITION.TOP_RIGHT
-    })
-  }
-  toast.success('Saved Successfully',{
-    position:toast.POSITION.TOP_RIGHT
-  })
+  
+ mutation.mutate(vData)
 }
-console.log(mutation.isSuccess)
+
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -554,6 +574,7 @@ return(
                <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
                     <Box sx={{flexGrow:1,}}>
                     <Autocomplete
+                    
                   options={
                     
                     voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
@@ -699,11 +720,11 @@ return(
                 />
                   <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
                  {/* article name */}
-                <TextField value={article?.articleCde} placeholder="Movie title" disabled/>
+                <TextField value={article?.articleCde} placeholder="Code" inputProps={{readonly:true}}/>
                 {/* UOM */}
-                <TextField value={article?.articleUom} placeholder="Genere" disabled/>
+                <TextField value={article?.articleUom} placeholder="UOM" inputProps={{readonly:true}}/>
                 {/* article Category */}
-                <TextField value={article?.articleCategory} placeholder="Genere" disabled/>
+                <TextField value={article?.articleCategory} placeholder="Description" inputProps={{readonly:true}}/>
                 </Box>
                 <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
                   {/* add remove clear buttons */}
@@ -887,7 +908,32 @@ return(
             )
 
           }
-          <ToastContainer/>
+          {/* <ToastContainer/> */}
+          {
+            openSuccessSnackBar&&(
+              <Snackbar anchorOrigin={{
+                vertical:'top',
+                horizontal:'right'
+              }} open={openSuccessSnackBar} autoHideDuration={2000} onClose={handleSuccessSnackBarClose}>
+              <Alert onClose={handleSuccessSnackBarClose} severity="success" sx={{ width: '100%' }}>
+                Saved Successfully!
+              </Alert>
+            </Snackbar>
+            )
+          }
+          {
+            openErrorSnackBar&&(
+              <Snackbar anchorOrigin={{
+                vertical:'top',
+                horizontal:'right'
+              }} open={openErrorSnackBar} autoHideDuration={2000} onClose={handleErrorSnackBarClose}>
+              <Alert onClose={handleErrorSnackBarClose} severity="error" sx={{ width: '100%' }}>
+                Saving failed!
+              </Alert>
+            </Snackbar>
+            )
+          }
+         
        </Box>
     )
 }

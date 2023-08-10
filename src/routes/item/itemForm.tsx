@@ -1,70 +1,27 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider,Snackbar, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { DatePicker } from '@mui/x-date-pickers'
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
-const uom = [
-    {
-        label:'KG',
-        id:0
-    },
-    {
-        label:'PCs',
-        id:1
-    },
-    {
-        label:'Bottle',
-        id:2
-    }
-]
-const category = [
-    {
-        label:'Food',
-        id:0
-    },
-    {
-        label:'Stationay',
-        id:1
-    },
-    {
-        label:'Machinery',
-        id:2
-    }
-]
-const tax = [
-    {
-        label:'VAT',
-        id:0
-    },
-    {
-        label:'TOT 1',
-        id:1
-    },
-    {
-        label:'TOT2',
-        id:2
-    }
-]
-const oState = [
-    {
-        label:'Active',
-        id:'0'
-    },
-    {
-        label:'Fast',
-        id:'1'
-    },
-    {
-        label:'Custom',
-        id:'2'
-    }
-]
+import getItemInfo from '../../api/getItemInfo';
+import { useQuery,useMutation } from '@tanstack/react-query';
+import ItemSkeleton from './itemSkeleton';
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import {useTheme } from '@mui/material/styles';
+import MuiAlert, { AlertProps } from '@mui/material/Alert';
+import saveBasicItemInfo from '../../api/saveItemBasicInfo';
+const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
+  props,
+  ref,
+) {
+  return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
+});
 type formProps = {
     closeForm:()=>void
 }
-export default function ItemForm(props:formProps){
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
 const MenuProps = {
@@ -75,8 +32,28 @@ const MenuProps = {
     },
   },
 }
+export default function ItemForm(props:formProps){
+const theme = useTheme()
 const {closeForm} = props
-const [selectedStates,setSelctedStates] = React.useState<string[]>(['0'])
+const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
+const [code,setCode] = React.useState('')
+const [name,setName] = React.useState('')
+const [uom,setUom] = React.useState<{
+  description:string,
+  uomCode:string
+}|null>(null)
+const [uomInputValue,setUomInputValue] = React.useState('')
+const [tax,setTax] = React.useState<{
+  description:string,
+  taxCode:number
+}|null>(null)
+const [taxInputValue,setTaxInputValue] = React.useState('')
+const [category,setCategory] = React.useState<{
+  description:string,
+  categoryCode:string
+}|null>(null)
+const [categoryInputValue,setCategoryInputValue] = React.useState('')
+const [isActive,setIsActive] = React.useState(true)
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -86,6 +63,63 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       typeof value === 'string' ? value.split(',') : value,
     );
   };
+  const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(false)
+const handleSuccessSnackBarClose = ()=>{
+  setOpenSuccessSnackBar(false)
+}
+const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
+const handleErrorSnackBarClose = ()=>{
+  setOpenErrorSnackBar(false)
+}
+
+  const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+    queryKey:['item'],
+    queryFn:getItemInfo,
+  })
+  const clearFields = ()=>{
+    setCode('')
+    setUom({
+      uomCode:'',
+      description:''
+    })
+    setUomInputValue('')
+    setName(''),
+    setCategory({
+      description:'',
+      categoryCode:''
+    })
+    setTax({
+      description:'',
+      taxCode:0,
+    })
+    setCategoryInputValue('')
+    setTaxInputValue('')
+    setSelctedStates(['OSD000000001'])
+  }
+  const mutuation = useMutation({
+    mutationFn:saveBasicItemInfo,
+    onSuccess:()=>{
+      setOpenSuccessSnackBar(true)
+      clearFields()
+  
+    },
+    onError:()=>{
+      setOpenErrorSnackBar(true)
+    }
+  })
+  const handleItemSave = ()=>{
+    const itemData = {
+      code,
+      gslType:1,
+      description:name,
+      preference:category?.categoryCode,
+      uom:uom?.uomCode,
+      isActive,
+      tax:tax?.taxCode,
+      remark:'item test'
+    }
+    mutuation.mutate(itemData)
+  }
     return (
        <Box sx={{padding:1,width:455}}>
 
@@ -96,59 +130,219 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                 </IconButton>
                 </Box>
                 <Divider/>
-                        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
-                        <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                        <TextField sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:true}}/>
-                        <FormControlLabel control={<Checkbox defaultChecked />} label="Active" />
-                        </Box>
-                        <TextField placeholder='item name' label="Name"/>
-                        <Autocomplete
-                        options={uom}
-                        renderInput={(params) => <TextField {...params} label="UOM" />}
-                        />
-                        <Autocomplete
-                        options={category}
-                        renderInput={(params) => <TextField {...params} label="Category" />}
-                        />
-                             <Autocomplete
-                        options={tax}
-                        renderInput={(params) => <TextField {...params} label="Tax" />}
-                        />
-                        <DatePicker label="Expiration Date"/>
-                        <FormControl fullWidth>
-                            <InputLabel id="statelabel">State</InputLabel>
-                            <Select
-                              labelId='statelabel'
-                              multiple
-                              onChange={handleStateChange}
-                              input={<OutlinedInput label="State" />}
-                              renderValue={(selected) => (
-                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                  {selected.map((value) => {
-                                    const selectedOne = oState.find(os=>os.id===value)
-                                        return (
-                                            <Chip key={selectedOne?.id} label={selectedOne?.label} />
-                                        )
-                                  }
-                                    
-                                  )}
-                                </Box>
-                              )}
-                               MenuProps={MenuProps}
-                               value={selectedStates}
-                        >
-                             {oState.map((state) => (
-                                <MenuItem key={state.id} value={state.id}>
-                                <Checkbox checked={selectedStates.indexOf(state.id) > -1} />
-                                <ListItemText primary={state.label} />
-                                </MenuItem>
-                            ))}
-                        </Select>
-                        </FormControl>
-                          <Button  disableElevation sx={{height:'40px'}}>
-                            Save
-                          </Button>
-                        </Box>
+                       {
+                        itemInfoLoading ?
+                        (
+                          <ItemSkeleton/>
+                        ):
+                        (
+                          <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
+                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                          <TextField 
+                          value={code}
+                          onChange={(e)=>setCode(e.target.value)}
+                          sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:false}}/>
+                          <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
+                          </Box>
+                          <TextField 
+                          value={name}
+                          onChange={(e)=>setName(e.target.value)}
+                          placeholder='item name' label="Name"/>
+                          <Autocomplete
+                          value={uom}
+                          onChange={(event: any, newValue: any) => {
+                            setUom({
+                              description:newValue?.description,
+                              uomCode:newValue?.code
+                            });
+                          }}
+                          inputValue={uomInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setUomInputValue(newInputValue);
+                          }}
+                          options={
+                            itemInfo?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
+                            index === self.findIndex((t:any) => t.description === obj.description))
+                          }
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderInput={(params) => <TextField {...params} label="UOM" />}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+                          <Autocomplete
+                          options={
+                            itemInfo?.Preference_by_compand_refer.filter((obj:any, index:any, self:any) =>
+                            index === self.findIndex((t:any) => t.description === obj.description))
+                          }
+                          value={category}
+                          onChange={(event: any, newValue: any) => {
+                            setCategory({
+                              description:newValue?.description,
+                              categoryCode:newValue?.code
+                            });
+                          }}
+                          inputValue={categoryInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setCategoryInputValue(newInputValue);
+                          }}
+                          renderInput={(params) => <TextField {...params} label="Category" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+                          <Autocomplete
+                          options={itemInfo?.tax_by_catagory}
+                          value={tax}
+                          onChange={(event: any, newValue: any) => {
+                            setTax({
+                              description:newValue?.description,
+                              taxCode:newValue?.code
+                            });
+                          }}
+                          inputValue={taxInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setTaxInputValue(newInputValue);
+                          }}
+                          renderInput={(params) => <TextField {...params} label="Tax" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+                          {/* <DatePicker label="Expiration Date"/> */}
+                          <FormControl fullWidth>
+                              <InputLabel id="statelabel">State</InputLabel>
+                              <Select
+                                labelId='statelabel'
+                                multiple
+                                onChange={handleStateChange}
+                                input={<OutlinedInput label="State" />}
+                                renderValue={(selected) => (
+                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                    {selected.map((value) => {
+                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                                          return (
+                                              <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
+                                          )
+                                    }
+                                      
+                                    )}
+                                  </Box>
+                                )}
+                                 MenuProps={MenuProps}
+                                 value={selectedStates}
+                          >
+                               {itemInfo?.object_state_dfn_by_type?.map((state:any) => (
+                                  <MenuItem key={state.code} value={state.code}>
+                                 <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
+                                  <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
+                                  </MenuItem>
+                              ))}
+                          </Select>
+                          </FormControl>
+                            <Button 
+                             disabled={mutuation.isLoading}
+                            onClick={handleItemSave}
+                            disableElevation sx={{height:'40px'}}>
+                              {
+                                mutuation.isLoading?'Saving':'Save'
+                              }
+                            </Button>
+                          </Box>
+                        )
+                       }
+                        {
+            openSuccessSnackBar&&(
+              <Snackbar anchorOrigin={{
+                vertical:'top',
+                horizontal:'right'
+              }} open={openSuccessSnackBar} autoHideDuration={2000} onClose={handleSuccessSnackBarClose}>
+              <Alert onClose={handleSuccessSnackBarClose} severity="success" sx={{ width: '100%' }}>
+                Saved Successfully!
+              </Alert>
+            </Snackbar>
+            )
+          }
+          {
+            openErrorSnackBar&&(
+              <Snackbar anchorOrigin={{
+                vertical:'top',
+                horizontal:'right'
+              }} open={openErrorSnackBar} autoHideDuration={2000} onClose={handleErrorSnackBarClose}>
+              <Alert onClose={handleErrorSnackBarClose} severity="error" sx={{ width: '100%' }}>
+                Saving failed!
+              </Alert>
+            </Snackbar>
+            )
+          }
                         </Box>
     )
 }
