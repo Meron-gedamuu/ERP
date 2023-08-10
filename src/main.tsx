@@ -53,14 +53,16 @@ const router = createBrowserRouter(
           path:'stores',
           element:<Store/>
         },
-        {
-          path:'signin',
-          element:<Signin/>
-        }
+        
         
       ]
   
+    },
+    {
+      path:'auth/signin',
+      element:<Signin/>
     }
+
   ]
 )
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

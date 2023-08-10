@@ -45,6 +45,8 @@ import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
 import VSkeleton from './vSkeleton';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
   ref,
@@ -322,10 +324,10 @@ const  handleAddLineitem = (item:LINEITEM)=>{
         {
             code:dup.code,
             name:dup.name,
-            unitPrice:Number(dup.unitPrice)+Number(item.unitPrice),
+            unitPrice:Number(item.unitPrice),
             Qty:Number(dup.Qty)+Number(item.Qty),
             total:(Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty)),
-            taxAmount:0.15*((Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty))),
+            taxAmount:0.15*((Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty))),
             uom:dup.uom,
             taxType:dup.taxType
         }
@@ -384,7 +386,7 @@ const handleErrorSnackBarClose = ()=>{
   setOpenErrorSnackBar(false)
 }
 // handle voucher save
-const handleVSave = ()=>{
+const handleVSave = async ()=>{
   const extenssionDescription = Object.keys(voucherExtenssions)
   const vData = {
     voucher_data:{
@@ -463,10 +465,22 @@ voucher_extension_transaction_data:extenssionDescription.map(extD=>(
   }
 ))
   }
-  console.log(vData)
-  mutation.mutate(vData)
+  
+  try {
+    await mutation.mutateAsync(vData)
+    toast.success('Saved Successfully',{
+      position:toast.POSITION.TOP_RIGHT
+    })
+  } catch (error) {
+    toast.error('Saving failled',{
+      position:toast.POSITION.TOP_RIGHT
+    })
+  }
+  toast.success('Saved Successfully',{
+    position:toast.POSITION.TOP_RIGHT
+  })
 }
-
+console.log(mutation.isSuccess)
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -873,24 +887,7 @@ return(
             )
 
           }
-          {
-            mutation.isSuccess&&(
-              <Snackbar open={openSuccessSnackBar} autoHideDuration={3000} onClose={handleSuccessSnackBarClose}>
-              <Alert severity="success" sx={{ width: '100%' }}>
-                Saved Successfully!
-              </Alert>
-            </Snackbar>
-            )
-          }
-          {
-            mutation.isError&&(
-              <Snackbar open={openErrorSnackBar} autoHideDuration={3000} onClose={handleErrorSnackBarClose}>
-              <Alert severity="error" sx={{ width: '100%' }}>
-                  Saving failed!
-              </Alert>
-            </Snackbar>
-            )
-          }
+          <ToastContainer/>
        </Box>
     )
 }
