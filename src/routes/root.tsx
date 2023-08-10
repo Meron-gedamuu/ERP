@@ -15,6 +15,10 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import { useLocation,Outlet, NavLink} from 'react-router-dom';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Logout from '@mui/icons-material/Logout';
+import PasswordIcon from '@mui/icons-material/Password';
 // list
 import sideNavs from '../Utils/sideNavigations';
 import List from '@mui/material/List';
@@ -24,6 +28,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
+
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -99,6 +104,14 @@ export default function Root() {
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
   const [expand,setExpand] = React.useState(false)
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openAccontMenu = Boolean(anchorEl);
+  const handleAccountMenuClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleAccountMenuClose = () => {
+    setAnchorEl(null);
+  };
   const handleExpand = () => {
     setExpand(!expand);
   };
@@ -155,17 +168,40 @@ export default function Root() {
                  )
                }
                  <Box>
-                 <IconButton
+                 {/* <IconButton
                  onClick={hideToolbar}
                  >
                  <SettingsIcon/>
-               </IconButton>
-               <IconButton>
+               </IconButton> */}
+               <IconButton
+                onClick={handleAccountMenuClick}
+
+               >
                  <AccountCircleIcon />
                  </IconButton>
+
                  </Box>
                
               </Box>
+              <Menu
+              anchorEl={anchorEl}
+              open={openAccontMenu}
+              onClose={handleAccountMenuClose}
+              onClick={handleAccountMenuClose}
+              >
+              <MenuItem>
+              <ListItemIcon>
+                <PasswordIcon fontSize='small'/>
+              </ListItemIcon>
+              Change Password
+              </MenuItem>
+              <MenuItem>
+               <ListItemIcon>
+                <Logout fontSize='small'/>
+               </ListItemIcon>
+               Logout
+              </MenuItem>
+              </Menu>
              </Toolbar>
         </AppBar>
             )

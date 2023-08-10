@@ -31,7 +31,7 @@ const sideNavs = [
     {
         description:"All Mail",
         icon:<StoreIcon color='inherit'/>,
-        path:'/'
+        path:'/stores'
     },
     {
         description:"All Mail",
@@ -41,7 +41,7 @@ const sideNavs = [
     {
         description:"All Mail",
         icon:<AssessmentIcon color='inherit'/>,
-        path:'/'
+        path:'/reports'
     },
 ]
 export default sideNavs
