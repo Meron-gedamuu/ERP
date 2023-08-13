@@ -1,4 +1,3 @@
-
 import { useTheme } from '@mui/material/styles'
 import { Box, Divider,Typography,} from '@mui/material'
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
@@ -9,10 +8,11 @@ import ItemInvetoryInfo from './itemInventoryInfo';
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(1)
+
     return(
         <>
         <h2 style={{paddingLeft:theme.spacing(4)}}>Movies</h2>
-                <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4)}}>
+                <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4),border:'1px solid',p:1,}}>
                     <Box 
                     onClick={()=>setActiveTab(1)}
                     sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
@@ -25,7 +25,7 @@ const [activeTab,setActiveTab] = useState(1)
                         onClick={()=>setActiveTab(2)}
                         sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
                     <WarehouseIcon/>
-                        <Typography>Cinema</Typography>
+                        <Typography>Inventory</Typography>
                         
                         </Box>
                 </Box>

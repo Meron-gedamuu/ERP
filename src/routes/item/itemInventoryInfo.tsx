@@ -1,12 +1,21 @@
-import * as React from 'react'
-import {Tab,Tabs, Stack, IconButton, Tooltip,Box,Autocomplete,Typography,TextField,Divider} from '@mui/material'
+import React,{useState} from 'react'
+import {Tab,Tabs,createFilterOptions, Stack, IconButton, Tooltip,Box,Autocomplete,Typography,TextField,Divider} from '@mui/material'
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
-import BList from './bList';
-import SBList from './sbList';
-import NewB from './bForm';
-import NewSB from './sbForm';
+import BeggningCostList from './bList';
+import BeggningBalanceList from './beggningBalanceList';
+import BeggningCostForm from './itemBeggningCostForm';
+import BeggningBalanceForm from './itemBeggningBalanceForm';
+import { useQuery } from '@tanstack/react-query';
+import getItemInfo from '../../api/getItemInfo';
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import {useTheme} from '@mui/material/styles'
+import Popover from '@mui/material/Popover'
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import getPeriodByType from '../../api/getPeriodByType';
+import useMediaQuery from '@mui/material/useMediaQuery';
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -38,34 +47,97 @@ interface TabPanelProps {
       'aria-controls': `simple-tabpanel-${index}`,
     };
   }
-const uom = [
-    {
-        label:'KG',
-        id:0
-    },
-    {
-        label:'PCs',
-        id:1
-    },
-    {
-        label:'Bottle',
-        id:2
-    }
-]
+
 export default function ItemInvetoryInfo(){
+    const theme = useTheme()
     const [value, setValue] = React.useState(0);
     const [open,setOpen] = React.useState(false)
+    const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
+    const articleFilterOptions = createFilterOptions({
+      stringify: (option:any) => option.ArticleName + option.ArticleCode
+    });
+   
+    
+const [article,setArticle] = React.useState<
+{
+  articleCde:string
+  articleName:string
+}
+| null
+>()
+const [itemAnchorEl, setItemAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+const itemAutocompleteRef = React.useRef(null)
+const openItemPopOver = Boolean(itemAnchorEl);
+const ItemPopOverID = openItemPopOver ? 'item-popover' : undefined;
+const [periodAnchorEl, setPeriodAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+const periodAutocompleteRef = React.useRef(null)
+const openPeriodPopOver = Boolean(periodAnchorEl);
+const periodPopOverID = openPeriodPopOver ? 'period-popover' : undefined;
+const [showData,setShowData] = useState(false)
+const [articleInputValue,setArticleInputValue] = React.useState('')
+const handleArticleChange = (e:any,newValue:any)=>{
+  setArticle({
+    articleCde:newValue?.ArticleCode,
+    articleName:newValue?.ArticleName,
+   })
+}
+    const {data:items,isLoading} = useQuery({
+      queryFn:getItemInfo,
+      queryKey:['item']
+  })
+  const {data:accountingPeriod} = useQuery({
+    queryFn:getPeriodByType,
+    queryKey:['period']
+  })
+  const [period,setPeriod] = useState<{
+    periodName:string;
+    code:string;
+  }|null>()
+  const [periodInputValue,setPeriodInputValue] = useState('')
+  const periodFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.periodName + option.code
+  });
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
       setValue(newValue);
     };
+    const handleItemPopoverClose = ()=>{
+      setItemAnchorEl(null)
+    }
+    const handlePeriodPopoverClose = ()=>{
+      setPeriodAnchorEl(null)
+    }
     return (
         <Box sx={{ width: '100%'}}>
-         <Box sx={{display:'flex',alignItems:'center',gap:2,}}>
-         <Stack direction="row" sx={{flexGrow:1}}>
+         <Box sx={{
+          border:'1px solid black',
+          p:1,
+          display:'flex',alignItems:smallScreen?'flex-start':'center',
+          gap:2,justifyContent:'space-between',
+          flexDirection:smallScreen?'column':'row',
+          }}>
+         <Stack direction="row">
             <Tooltip title="New">
-            <IconButton onClick={()=>setOpen(true)}>
-                <AddIcon fontSize='large' color='primary'/>
+            <IconButton onClick={()=>{
+              if(!article?.articleCde){
+                setItemAnchorEl(itemAutocompleteRef.current);
+                return
+              }
+              if(!period?.code){
+                setItemAnchorEl(periodAutocompleteRef.current);
+                return
+              }
+              setOpen(true)
+            }}>
+                <AddIcon  fontSize='large' color='primary'/>
             </IconButton>
+            </Tooltip>
+            <Divider orientation='vertical' flexItem/>
+            <Tooltip color='primary' title="show">
+              <IconButton
+              onClick={()=>setShowData(true)}
+              >
+                <VisibilityIcon fontSize='large'/>
+              </IconButton>
             </Tooltip>
             <Divider orientation='vertical' flexItem/>
             <Tooltip title="Print">
@@ -80,17 +152,145 @@ export default function ItemInvetoryInfo(){
             </IconButton>
             </Tooltip>
         </Stack>
-         <Autocomplete
-            sx={{width:220}}
-            options={uom}
-            renderInput={(params) => <TextField {...params} label="Movie" />}
-            />
-            <Typography>
-                Selected Movie Name
+        <Autocomplete
+                        ref={periodAutocompleteRef}
+                        sx={{width:250}}
+                        value={period}
+                        onChange = {(e,newValue:any)=>{
+                          setPeriod({
+                            periodName:newValue?.periodName,
+                            code:newValue?.code
+                          })
+                        }}
+                        filterOptions={periodFilterOptions}
+                        inputValue = {periodInputValue}
+                        onInputChange={(event, newInputValue) => {
+                          setPeriodInputValue(newInputValue);
+                        }}
+                        options={
+                          accountingPeriod?.filter((obj:any, index:any, self:any) =>
+                          index === self.findIndex((t:any) => t.periodName === obj.periodName))
+                        }
+                        getOptionLabel={(option:any)=>option?.periodName}
+                        renderInput={(params) => <TextField {...params} label="Period" />}
+                        renderOption={(props, option, { inputValue })=>{
+                          const nameMatches = match(option.periodName, inputValue, { insideWords: true });
+                          const nameParts = parse(option.periodName, nameMatches);
+                          const codeMatches = match(option.code, inputValue, { insideWords: true });
+                          const codeParts = parse(option.code, codeMatches);
+                          return (
+                           
+                            <Box component='li' sx={{display:"flex"}} {...props} >
+                               <li style={{flexGrow:1}}>
+                              <div>
+                                {nameParts.map((part:any, index:number) => (
+                                  <span
+                                    key={index}
+                                    style={{
+                                      fontWeight: part.highlight ? 700 : 400,
+                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                    }}
+                                  >
+                                    {part.text.toLowerCase()}
+                                  </span>
+                                ))}
+                              </div>
+                            </li>
+          
+                               <li>
+                              <div>
+                                {codeParts.map((part:any, index:number) => (
+                                  <span
+                                    key={index}
+                                    style={{
+                                      fontWeight: part.highlight ? 700 : 400,
+                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                    }}
+                                  >
+                                    {part.text}
+                                  </span>
+                                ))}
+                              </div>
+                            </li>
+                              
+                            </Box>
+                           
+                          );
+                        }}
+                        />
+        <Box sx={{display:'flex',alignItems:"center",gap:1}}>
+        <Autocomplete
+                  ref = {itemAutocompleteRef}
+                  sx={{width:250}}
+                  options={
+                    items?items?.article_view_by_gsl?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
+                  }
+                  renderInput={(params) => <TextField {...params}
+                  label={`Item`} 
+                   />}
+                  value={article}
+                  inputValue={articleInputValue}
+                  onInputChange={(event, newInputValue) => {
+                    setArticleInputValue(newInputValue);
+                  }}
+                  filterOptions = {articleFilterOptions}
+                  onChange={handleArticleChange}
+                  getOptionLabel={(option:any)=> `${option.ArticleCode}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                    const nameParts = parse(option.ArticleName, nameMatches);
+                    const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.ArticleCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
+        <Typography sx={{maxWidth:200}}>
+                {article?.articleName}
             </Typography>
+        </Box>
+        
+          
          </Box>
-         <Divider/>
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+           <Box sx={{border:'1px solid black',p:1,mt:2}}>
+           <Box sx={{ borderBottom: 1, borderColor: 'divider',mt:2 }}>
             <Tabs
             sx={{
                 '& .MuiTabs-indicator': {
@@ -105,24 +305,57 @@ export default function ItemInvetoryInfo(){
       },
             }}
             TabIndicatorProps={{ children: <span className="MuiTabs-indicatorSpan" /> }} value={value} onChange={handleChange} aria-label="basic tabs example">
-              <Tab label="Item One" {...a11yProps(0)} />
-              <Tab label="Item Two" {...a11yProps(1)} />
+              <Tab label="Beggning Cost" {...a11yProps(0)} />
+              <Tab label="Beggning Balance" {...a11yProps(1)} />
             </Tabs>
           </Box>
           <CustomTabPanel value={value} index={0}>
-            <BList/>
+            <BeggningCostList/>
           </CustomTabPanel>
           <CustomTabPanel value={value} index={1}>
-            <SBList/>
+            <BeggningBalanceList enabled={showData} selectedItem = {article?.articleCde as string} selectedPeriod = {period?.code as string}/>
           </CustomTabPanel>
+           </Box>
           {
             open
             &&
             (
-               value===0?<NewB open={open} handleClose={()=>setOpen(false)}/> :<NewSB open={open} handleClose={()=>setOpen(false)}/> 
+               value===0?<BeggningCostForm selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> :<BeggningBalanceForm selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> 
             )
            
           }
+           {
+            openItemPopOver&&(
+              <Popover
+        id={ItemPopOverID}
+        open={openItemPopOver}
+        anchorEl={itemAnchorEl}
+        onClose={handleItemPopoverClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+      >
+        <Typography color = {'error'} sx={{ p: 2}}>Select an item first.</Typography>
+      </Popover>
+            )
+           }
+      {
+        openPeriodPopOver&&(
+          <Popover
+        id={periodPopOverID}
+        open={openPeriodPopOver}
+        anchorEl={periodAnchorEl}
+        onClose={handlePeriodPopoverClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+      >
+        <Typography color = {'error'} sx={{ p: 2}}>Select Period first.</Typography>
+      </Popover>
+        )
+      }
         </Box>
       );
 }

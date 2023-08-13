@@ -6,8 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, Snackbar, DialogTitle, AutocompleteProps } from '@mui/material';
-import LinearProgress from '@mui/material/LinearProgress';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
@@ -44,15 +43,8 @@ import removeDuplicates from '../../Utils/removeDuplicates';
 import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
 import VSkeleton from './vSkeleton';
-import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import { QueryClient } from '@tanstack/react-query';
-import 'react-toastify/dist/ReactToastify.css';
-const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  props,
-  ref,
-) {
-  return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
-});
+import CustomAlert from '../../components/common/alert';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -211,6 +203,11 @@ export default function Vform(){
   const date = dayjs()
   const {vId} = useParams()
   const navigate = useNavigate()
+  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleNotificationSnackbarClose = ()=>{
+    setNotificationSnackbarOpen(false)
+  }
   const {
     watch,
     control,
@@ -227,7 +224,7 @@ export default function Vform(){
   const mutation = useMutation({
     mutationFn:saveV,
     onSuccess:()=> {
-      setOpenSuccessSnackBar(true)
+      setNotficationSeverity('success')
       setLineItems([])
       setSourceStore({storeCode:''})
       setDestinationStore({storeCode:''})
@@ -254,7 +251,10 @@ export default function Vform(){
       queryClient.invalidateQueries({queryKey:['voucher_info']})
     },
     onError:()=>{
-      setOpenErrorSnackBar(true)
+      setNotficationSeverity('error')
+    },
+    onSettled:()=>{
+      setNotificationSnackbarOpen(true)
     }
   })
   const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
@@ -315,6 +315,7 @@ const handleConsigneeChange = (e:any,newValue:{
   })
   
 }
+
 const [article,setArticle] = React.useState<
 {
   articleCde:string
@@ -577,8 +578,8 @@ return(
                     
                   options={
                     
-                    voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
-                    index === self.findIndex((t:any) => t.name === obj.name))
+                    voucherInfo?voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.name === obj.name)):[]
                   }
                   renderInput={(params) => <TextField {...params}
                   // label={con.label} 
@@ -908,30 +909,15 @@ return(
             )
 
           }
-          {/* <ToastContainer/> */}
           {
-            openSuccessSnackBar&&(
-              <Snackbar anchorOrigin={{
-                vertical:'top',
-                horizontal:'right'
-              }} open={openSuccessSnackBar} autoHideDuration={2000} onClose={handleSuccessSnackBarClose}>
-              <Alert onClose={handleSuccessSnackBarClose} severity="success" sx={{ width: '100%' }}>
-                Saved Successfully!
-              </Alert>
-            </Snackbar>
-            )
-          }
-          {
-            openErrorSnackBar&&(
-              <Snackbar anchorOrigin={{
-                vertical:'top',
-                horizontal:'right'
-              }} open={openErrorSnackBar} autoHideDuration={2000} onClose={handleErrorSnackBarClose}>
-              <Alert onClose={handleErrorSnackBarClose} severity="error" sx={{ width: '100%' }}>
-                Saving failed!
-              </Alert>
-            </Snackbar>
-            )
+           notificationSnackbarOpen&&(
+            <CustomAlert
+            open={notificationSnackbarOpen}
+            handleSnackBarClose = {handleNotificationSnackbarClose}
+            severity={notificationSeverity}
+            errorMessage={mutation.error as string}
+            />
+           )
           }
          
        </Box>

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Box, TextField,Autocomplete, Divider,Snackbar, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
-import { DatePicker } from '@mui/x-date-pickers'
+import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
 import getItemInfo from '../../api/getItemInfo';
@@ -19,6 +19,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
+const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void
 }
@@ -36,7 +37,6 @@ export default function ItemForm(props:formProps){
 const theme = useTheme()
 const {closeForm} = props
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
-const [code,setCode] = React.useState('')
 const [name,setName] = React.useState('')
 const [uom,setUom] = React.useState<{
   description:string,
@@ -71,13 +71,12 @@ const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
 const handleErrorSnackBarClose = ()=>{
   setOpenErrorSnackBar(false)
 }
-
   const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
     queryKey:['item'],
     queryFn:getItemInfo,
   })
   const clearFields = ()=>{
-    setCode('')
+ 
     setUom({
       uomCode:'',
       description:''
@@ -101,12 +100,13 @@ const handleErrorSnackBarClose = ()=>{
     onSuccess:()=>{
       setOpenSuccessSnackBar(true)
       clearFields()
-  
+      queryClient.invalidateQueries({queryKey:['item']})
     },
     onError:()=>{
       setOpenErrorSnackBar(true)
     }
   })
+  const [code,setCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
   const handleItemSave = ()=>{
     const itemData = {
       code,
@@ -116,10 +116,13 @@ const handleErrorSnackBarClose = ()=>{
       uom:uom?.uomCode,
       isActive,
       tax:tax?.taxCode,
-      remark:'item test'
+      organizationUnit:'OUD000000049',
+      remark:'item test',
+      objectStateDefinition:selectedStates,
     }
     mutuation.mutate(itemData)
   }
+  console.log(itemInfo?.lookup_by_type)
     return (
        <Box sx={{padding:1,width:455}}>
 
@@ -139,8 +142,10 @@ const handleErrorSnackBarClose = ()=>{
                           <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
                           <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
-                          value={code}
-                          onChange={(e)=>setCode(e.target.value)}
+                           defaultValue={itemInfo?.new_article_code}
+                           InputProps={{readOnly:true}}
+                          // value={code}
+                          // onChange={(e)=>setCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:false}}/>
                           <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
                           </Box>
@@ -194,7 +199,8 @@ const handleErrorSnackBarClose = ()=>{
                           />
                           <Autocomplete
                           options={
-                            itemInfo?.Preference_by_compand_refer.filter((obj:any, index:any, self:any) =>
+                            itemInfo?.Preference_by_compand_refer
+                            .filter((obj:any, index:any, self:any) =>
                             index === self.findIndex((t:any) => t.description === obj.description))
                           }
                           value={category}

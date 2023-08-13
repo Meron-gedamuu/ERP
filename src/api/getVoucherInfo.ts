@@ -6,8 +6,8 @@ try {
         `${BASE_URL}voucher?voucherDef=125&organizationUnit=OUD000000049`
     )
     return data
-} catch (error) {
-    console.log(error)
+} catch (error:any) {
+    throw new Error(error?.response.data.message)
 }
 }
 export default getVoucherInfo

@@ -15,6 +15,9 @@ import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
+import { useQuery } from '@tanstack/react-query';
+import getVoucherDocument from '../../api/getVoucherDocument';
+import dayjs from 'dayjs';
 const localArticles=[
   {
     label:'a1',
@@ -43,10 +46,10 @@ const rows:Row[] = [
   // ,{id:'SUM',label:'sum',sumValue:58522}
 ]
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
-  '& .row-style--prepared': {
+  '& .row-style--PREPARED': {
     color:'blue',
   },
-  '& .row-style--void': {
+  '& .row-style-- VOID': {
     // backgroundColor:'red',
      color:'red',
      textDecoration:'line-through'
@@ -72,48 +75,44 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 }));
 
 const columns: GridColDef[] = [
-  { field: 'id', headerName: 'Id', width: 150,
-      colSpan:({row})=>{
-        if(row.id==='SUM') {
-          return 1
-        }
-        return undefined
-      },
-      valueGetter:({row,value})=>{
-        if(row.id === 'SUM'){
-          return row.label
-        }
-        return value
-      }
-},
-  { field: 'col1', headerName: 'Column 1', width: 150 },
-  { field: 'col2', headerName: 'Column 2', width: 150 ,
-    //    valueGetter:({row,value})=>{
-    //   if(row.id==='SUM'){
-    //     return row.sumValue
-    //   }
-    //   return value
-    // }
-},
+  { field: 'voucherCode', headerName: 'Code', width: 150 },
+  { field: 'IssuedDate', headerName: 'Date', width: 150 ,type:'date',
+    valueGetter:((params)=>{
+      const date = new Date(params.row.IssuedDate);
+      return date
+      // .toLocaleDateString('en-US');
+    })
+    },
+  {field:'userName',headerName:'User',width:150},
+  {field:'consigneeName',headerName:'Consignee',width:150},
+  {field:'sourceStoreName',headerName:'Source Store',width:150},
+  {field:'destinationStoreName',headerName:'Destination Store',width:150},
+  { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
 
 ];
 
 export default function VBrowser() {
   const {vId} = useParams()
-  const navigate = useNavigate()
-  const theme = useTheme()
-  const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
-  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
-    setDateCriterion(e.target.value)
-  }
-
+  const [show,setShow] = React.useState(false)
+  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
   const {
     fromDate,
     toDate,
     handleFromDate,
     handleToDate
   } = useDate(dateCriterion)
- 
+  const dateRange = {start:dayjs(fromDate).format('YYYY-MM-DD'),end:dayjs(toDate).format('YYYY-MM-DD')}
+  const {data:voucherDocuments,isLoading,refetch} = useQuery({
+    queryKey:['voucher_document',dateRange],
+    queryFn:() => getVoucherDocument(dateRange),
+    enabled:false
+  })
+  const navigate = useNavigate()
+  const theme = useTheme()
+  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+    setDateCriterion(e.target.value)
+  }
+
   return (
     <>
     <h2 style={{paddingLeft:theme.spacing(4)}}>Daily Diet Intake</h2>
@@ -125,7 +124,9 @@ export default function VBrowser() {
               sx={{mt:2}}
               >
                  <Tooltip title="Show">
-                 <IconButton>
+                 <IconButton
+                 onClick={()=>refetch()}
+                 >
                   <VisibilityIcon fontSize='large'/>
                   </IconButton>
                  </Tooltip>
@@ -222,8 +223,12 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           </Grid>
   
           <Box sx={{maxHeight:555,mt:2}}>
-          <StyledDataGrid rows={rows} columns={columns}  
-       getRowClassName={(params) => `row-style--${params.row.objectstate}`} 
+          <StyledDataGrid 
+          rows={voucherDocuments?voucherDocuments?.invoice_by_date:[]}
+          columns={columns}  
+          loading={isLoading}
+          getRowId={(row:any)=>row?.voucherCode}
+          getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
         />
           </Box>
     </div>
