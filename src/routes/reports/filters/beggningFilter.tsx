@@ -5,10 +5,9 @@ export default function BgFilters(){
     ]
 
     return (
-       
-       
-        
-        <Box sx={{ml:16}}>
+        <Box sx={{display:'flex',justifyContent:'end'}}>
+            
+        <Box>
         <Autocomplete
         size='small'
         disablePortal
@@ -19,5 +18,6 @@ export default function BgFilters(){
       />
         </Box>
      
+        </Box>
     )
 } 

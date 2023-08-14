@@ -16,6 +16,7 @@ import Popover from '@mui/material/Popover'
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import getPeriodByType from '../../api/getPeriodByType';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import getItems from '../../api/getItems';
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -82,8 +83,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
    })
 }
     const {data:items,isLoading} = useQuery({
-      queryFn:getItemInfo,
-      queryKey:['item']
+      queryFn:getItems,
+      queryKey:['allItems']
   })
   const {data:accountingPeriod} = useQuery({
     queryFn:getPeriodByType,
@@ -223,7 +224,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
                   ref = {itemAutocompleteRef}
                   sx={{width:250}}
                   options={
-                    items?items?.article_view_by_gsl?.filter((obj:any, index:any, self:any) =>
+                    items?items?.filter((obj:any, index:any, self:any) =>
                     index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
                   }
                   renderInput={(params) => <TextField {...params}

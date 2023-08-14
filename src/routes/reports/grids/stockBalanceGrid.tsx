@@ -1,6 +1,5 @@
 import { DataGrid, GridToolbar } from '@mui/x-data-grid';
 import { useDemoData } from '@mui/x-data-grid-generator';
-
 export default function SBGrid(){
     const {data} = useDemoData({
         dataSet: 'Commodity',

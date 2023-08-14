@@ -1,0 +1,91 @@
+import { useState } from "react"
+import SBFilters from "../filters/stockBalanceFilter"
+import SBGrid from "../grids/stockBalanceGrid"
+import Box from '@mui/material/Box'
+import { Divider,Stack } from "@mui/material"
+import getStockBalanceOfItem from '../../../api/getStockBalanceOfItem';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import PrintIcon from '@mui/icons-material/Print';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import IconButton from '@mui/material/IconButton';
+import { useQuery } from '@tanstack/react-query';
+import dayjs from "dayjs"
+const date = dayjs()
+export default function StockBalanceReport(){
+    const [filterDate,setFilterDate] = useState(date)
+    const [store,setStore] = useState<{
+        code:string;
+        description:string;
+      }|null>()
+      const [storeInputValue,setStoreInputValue] = useState('')
+      const handleStoreChange = (event: any, newValue: any) => {
+        setStore({
+          description:newValue?.description,
+          code:newValue?.code
+        });
+    }
+        const handleStoreInputValueChange = (event:any, newInputValue:any) => {
+            setStoreInputValue(newInputValue);
+        }
+
+        const [article,setArticle] = useState<
+        {
+          articleCde:string
+          articleName:string
+        }
+        | null
+        >()
+          const [articleInputValue,setArticleInputValue] = useState('')
+          const handleArticleChange = (e:any,newValue:any)=>{
+            setArticle({
+              articleCde:newValue?.ArticleCode,
+              articleName:newValue?.ArticleName,
+             })
+          }      
+          const handleArticleInputValueChange = (event:any, newInputValue:any) => {
+            setArticleInputValue(newInputValue);
+          }
+    const queryData = {
+        store:store?.code as string,
+        reference:article?.articleCde as string,
+        date:filterDate.format('YYY-MM-DD'),
+    }
+    const {data:stockBalances,refetch} = useQuery({
+        queryKey:['stock_balance',queryData],
+        queryFn:()=>getStockBalanceOfItem(queryData),
+        enabled:false
+   })
+   console.log(stockBalances)
+  return (
+       <>
+        <Stack direction={'row'} spacing={1} sx={{mt:1}}>
+            <IconButton
+             onClick={()=>refetch()}
+            >
+            <VisibilityIcon fontSize='large'/>
+            </IconButton>
+            <IconButton>
+            <FileDownloadIcon fontSize='large'/>
+            </IconButton>
+            <IconButton>
+            <PrintIcon fontSize='large'/>
+            </IconButton>
+        </Stack>
+        <Divider/>
+       <SBFilters
+        storeValue={store}
+        storeInputValue={storeInputValue}
+        handleStoreValueChange = {handleStoreChange}
+        handleStoreInputValueChange = {handleStoreInputValueChange}
+        item = {article}
+        itemInputValue={articleInputValue}
+        handleItemValueChange={handleArticleChange}
+        handleItemInputValueChange={handleArticleInputValueChange}
+       />
+       <Divider/>
+        <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
+        <SBGrid/>
+        </Box>
+       </>
+    )
+}

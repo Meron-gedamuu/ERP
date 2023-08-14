@@ -5,6 +5,7 @@ import WarehouseIcon from '@mui/icons-material/Warehouse';
 import { useState } from 'react';
 import GeneralItemInfo from './itemGeneralInfo'
 import ItemInvetoryInfo from './itemInventoryInfo';
+import CategoryIcon from '@mui/icons-material/Category';
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(1)
@@ -26,6 +27,13 @@ const [activeTab,setActiveTab] = useState(1)
                         sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
                     <WarehouseIcon/>
                         <Typography>Inventory</Typography>
+                        
+                        </Box>
+                        <Box
+                        onClick={()=>setActiveTab(3)}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===3?theme.palette.primary.main:'',color:activeTab===3?'white':'',p:1}}>
+                    <CategoryIcon/>
+                        <Typography>Category</Typography>
                         
                         </Box>
                 </Box>
