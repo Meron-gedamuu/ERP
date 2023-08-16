@@ -1,18 +1,22 @@
-import { useState } from 'react';
+import * as React from 'react';
 import {Grid,Autocomplete,TextField,Box,createFilterOptions} from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import getStores from '../../../api/getStores'
 import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { useTheme } from '@mui/material';
 import getItems from '../../../api/getItems';
+import getStores from '../../../api/getStores';
+import getCategories from '../../../api/getCategories';
 export default function SBFilters(props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
-    item,itemInputValue,handleItemValueChange,handleItemInputValueChange
+    item,itemInputValue,handleItemValueChange,handleItemInputValueChange,
+    category,categoryInputValue,handleCategoryValueChange,handlecategoryInputValueChange,
+    date,handleDateChange
   } = props
     const theme = useTheme()
+    const queryData = {component:'CoMP000000060',reference:"1"}
     const {data:stores} = useQuery({
         queryFn:getStores,
         queryKey:['store'],
@@ -21,7 +25,10 @@ export default function SBFilters(props:any){
         queryFn:getItems,
         queryKey:['allItems'],
       })
-     
+      const {data:categories} = useQuery({
+        queryKey:['category',queryData],
+        queryFn:()=>getCategories(queryData),
+      })
  
     const articleFilterOptions = createFilterOptions({
       stringify: (option:any) => option.ArticleName + option.ArticleCode
@@ -29,7 +36,7 @@ export default function SBFilters(props:any){
     // console.log(items)
     return (
         <Grid container spacing={4} sx={{mb:1,pt:2}}>
-        <Grid  item xs={12} sm={4}>
+        <Grid  item xs={12} sm={3}>
         <Autocomplete
                           options={stores}
                           value={storeValue}
@@ -65,7 +72,43 @@ export default function SBFilters(props:any){
                           }}
                           />
         </Grid>
-        <Grid item xs={12} sm={4}>
+        <Grid  item xs={12} sm={3}>
+        <Autocomplete
+                          options={categories}
+                          value={category}
+                          onChange={handleCategoryValueChange}
+                          inputValue={categoryInputValue}
+                          onInputChange={handlecategoryInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Category" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+        </Grid>
+        <Grid item xs={12} sm={3}>
         <Autocomplete
                   options={
                     items?items?.filter((obj:any, index:any, self:any) =>
@@ -127,8 +170,8 @@ export default function SBFilters(props:any){
                 /> 
         </Grid>
        
-        <Grid item xs={12} sm={4}>
-        <DatePicker sx={{ml:1}}/>
+        <Grid item xs={12} sm={3}>
+        <DatePicker value={date} onChange={handleDateChange} sx={{ml:1}}/>
         </Grid>
        </Grid>
        

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem} from '@mui/material'
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid,GridColDef } from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -13,6 +13,15 @@ import ItemForm from './itemForm';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
+import { useQuery } from '@tanstack/react-query';
+import getItemsForDocumentBrowser from '../../api/getItemsForDocumentBrowser';
+const columns: GridColDef[] = [
+    { field: 'ArticleCode', headerName: 'Code', width: 150 },
+    {field:'ArticleName',headerName:'Name',width:150},
+    {field:'preferenceDesc',headerName:'Category',width:150},
+    {field:'uomDesc',headerName:'UOM',width:150},
+    {field:'ObjectStateDefnDesc',headerName:'State',width:150},  
+  ];
 const localArticles=[
     {
       label:'a1',
@@ -24,11 +33,10 @@ const localArticles=[
     }
   ]
 export default function GeneralItemInfo(){
-const { data } = useDemoData({
-        dataSet: 'Employee',
-        visibleFields:['name', 'rating', 'country', 'dateCreated', 'isAdmin'],
-        rowLength: 100,
-      });
+const {data:itemsForDB,isLoading} = useQuery({
+    queryKey:['items_for_DB'],
+    queryFn:getItemsForDocumentBrowser,
+})
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
@@ -41,6 +49,8 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
+
+console.log(itemsForDB)
     return (
         <div style={{padding:theme.spacing(4),paddingRight:0}}>
         <Grid container spacing={2} sx={{border:'1px solid black',pr:1}}>
@@ -137,7 +147,11 @@ handleToDate,
         </Grid>
         <Box sx={{height:555,mt:1}}>
     
-   <DataGrid {...data} />
+   <DataGrid
+   columns={columns}
+   rows={itemsForDB?itemsForDB:[]}
+   getRowId={(row)=>row.ArticleCode}
+   />
    {
                     openDrawer&&(
                         <Drawer

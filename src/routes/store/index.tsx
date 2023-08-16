@@ -20,6 +20,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer'
 import StoreForm from './storeForm';
+import { useQuery } from '@tanstack/react-query';
+import getStores from '../../api/getStores';
   const rows = [
     {
         description:'Main store',
@@ -49,6 +51,10 @@ import StoreForm from './storeForm';
   
 export default function StoreList(){
     const theme = useTheme()
+    const {data:stores} = useQuery({
+      queryFn:getStores,
+      queryKey:['store'],
+    })
     const [confirmDelete,setConfirmDelete] = React.useState(false)
     const fullScreen = useMediaQuery(theme.breakpoints.down('md'))
     const [openDrawer,setOpenDrawer] = React.useState(false)
@@ -64,6 +70,7 @@ export default function StoreList(){
     const handleClickConfirmClose = ()=>{
         setConfirmDelete(false)
     }
+    console.log(stores)
     return (
     <>
     <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
@@ -79,8 +86,9 @@ export default function StoreList(){
                 </IconButton>
             </Box>
             <Box sx={{mt:2}}>
-            <TableContainer component={Paper}>
+            <TableContainer sx={{maxHeight:500}} component={Paper}>
       <Table 
+      size='small'
     //   sx={{
     //      "& .MuiTableCell-root": {
     //         border: '1px solid black'
@@ -91,17 +99,16 @@ export default function StoreList(){
           <TableRow>
             <TableCell>Description</TableCell>
             <TableCell>Parent</TableCell>
-            <TableCell>Specialization</TableCell>
             <TableCell>Abbrevation</TableCell>
-            <TableCell>Responsible Person</TableCell>
+            <TableCell>Remark</TableCell>
             {/* <TableCell>Remark</TableCell> */}
             <TableCell></TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((row) => (
+          {stores?.map((row:any) => (
             <TableRow
-              key={row.description}
+              key={row.id}
             //   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
             >
               <TableCell component="th" scope="row">
@@ -109,8 +116,8 @@ export default function StoreList(){
               </TableCell>
               <TableCell>{row.parent}</TableCell>
               <TableCell>{row.Specialization}</TableCell>
-              <TableCell >{row.abbrevation}</TableCell>
-              <TableCell>{row.responsiblePerson}</TableCell>
+              <TableCell >{row.abbriviation}</TableCell>
+              <TableCell>{row.remark}</TableCell>
               {/* <TableCell>{row.remark}</TableCell> */}
               <TableCell>
                 <Box sx={{display:'flex',gap:1}}>

@@ -6,14 +6,24 @@ import { useState } from 'react';
 import GeneralItemInfo from './itemGeneralInfo'
 import ItemInvetoryInfo from './itemInventoryInfo';
 import CategoryIcon from '@mui/icons-material/Category';
+import CategoryList from './categoryLIst'
+import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
+import StockLevelList from './stockLevels';
 export default function Inventoryitem(){
 const theme = useTheme()
-const [activeTab,setActiveTab] = useState(1)
+const [activeTab,setActiveTab] = useState(3)
 
     return(
         <>
-        <h2 style={{paddingLeft:theme.spacing(4)}}>Movies</h2>
+        <h2 style={{paddingLeft:theme.spacing(4)}}>Items</h2>
                 <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4),border:'1px solid',p:1,}}>
+                <Box
+                        onClick={()=>setActiveTab(3)}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===3?theme.palette.primary.main:'',color:activeTab===3?'white':'',p:1}}>
+                    <CategoryIcon/>
+                        <Typography>Category</Typography>
+                        
+                        </Box>
                     <Box 
                     onClick={()=>setActiveTab(1)}
                     sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
@@ -30,10 +40,10 @@ const [activeTab,setActiveTab] = useState(1)
                         
                         </Box>
                         <Box
-                        onClick={()=>setActiveTab(3)}
-                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===3?theme.palette.primary.main:'',color:activeTab===3?'white':'',p:1}}>
-                    <CategoryIcon/>
-                        <Typography>Category</Typography>
+                        onClick={()=>setActiveTab(4)}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===4?theme.palette.primary.main:'',color:activeTab===4?'white':'',p:1}}>
+                    <HourglassEmptyIcon/>
+                        <Typography>Stock Level</Typography>
                         
                         </Box>
                 </Box>
@@ -49,7 +59,20 @@ const [activeTab,setActiveTab] = useState(1)
                         </Box>
                     )
                 }
-                
+                 {
+                    activeTab===3&&(
+                        <Box sx={{mt:2,p:1}}>
+                            <CategoryList/>
+                        </Box>
+                    )
+                }
+                 {
+                    activeTab===4&&(
+                        <Box sx={{mt:2,p:1}}>
+                            <StockLevelList/>
+                        </Box>
+                    )
+                }
         </>
     )
 }

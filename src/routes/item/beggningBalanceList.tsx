@@ -7,7 +7,7 @@ import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
 import getBeggningBalance from '../../api/getBeggningBalance';
 import { useQuery } from '@tanstack/react-query';
-import getStores from '../../api/getStores';
+import getStores from '../../api/getStockLevel';
 function createData(
     name: string,
     calories: number,

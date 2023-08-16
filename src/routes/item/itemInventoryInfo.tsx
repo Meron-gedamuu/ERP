@@ -8,7 +8,6 @@ import BeggningBalanceList from './beggningBalanceList';
 import BeggningCostForm from './itemBeggningCostForm';
 import BeggningBalanceForm from './itemBeggningBalanceForm';
 import { useQuery } from '@tanstack/react-query';
-import getItemInfo from '../../api/getItemInfo';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material/styles'

@@ -1,16 +1,23 @@
-import { DataGrid, GridToolbar } from '@mui/x-data-grid';
-import { useDemoData } from '@mui/x-data-grid-generator';
-export default function SBGrid(){
-    const {data} = useDemoData({
-        dataSet: 'Commodity',
-        rowLength: 100,
-        maxColumns: 7,
-    })
+import { DataGrid,GridColDef} from '@mui/x-data-grid';
+
+const columns: GridColDef[] = [
+  {field:'storeName',headerName:'Store',width:150},
+  { field: 'articlecode', headerName: 'Item Code', width: 150 },
+  {field:'articleName',headerName:'Item Name',width:150},
+  {field:'uom',headerName:'UOM',width:150},
+  {field:'category',headerName:'Item Category',width:150},
+  { field: 'balance', headerName: 'Balance', width: 150 },
+
+];
+export default function SBGrid({data,loading}:{data:any,loading:boolean}){
+   
       return (
         <DataGrid
-            //   autoPageSize
-              {...data}   
-              density='compact'
+            loading={loading}
+            rows={data?data:[]}
+            getRowId={(row)=>row.articlecode}
+            columns={columns}
+            density='compact'
             hideFooter
       />
       )

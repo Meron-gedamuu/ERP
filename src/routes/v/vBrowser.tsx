@@ -93,7 +93,6 @@ const columns: GridColDef[] = [
 
 export default function VBrowser() {
   const {vId} = useParams()
-  const [show,setShow] = React.useState(false)
   const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
   const {
     fromDate,

@@ -9,11 +9,11 @@ import BinCardReport from './reports/binCardReport';
 import BinCardSummrayReport from './reports/binCardSummrayReport';
 const histories = [
     {
-       label:'History 1',
+       label:'Stock Balance Report',
        key:'sb'
     },
     {
-       label:'History 2',
+       label:'Bin Card Report',
        key:'bc'
     },
     // {
@@ -21,11 +21,11 @@ const histories = [
     //    key:'bcs'
     // },
     {
-       label:'History 4',
+       label:'Stock Level',
        key:'ed'
     },
     {
-       label:'History 5',
+       label:'Beggning',
        key:'bg'
     }
    ]
@@ -46,7 +46,7 @@ function ReportList(){
     return (
         <Box sx={{ml:2}}>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',mr:1}}>
-        <h1>History</h1>
+        <h1>Stock Reports</h1>
         <FormControl sx={{width:220}}>
         <InputLabel id="report-types">Histories</InputLabel>
         <Select

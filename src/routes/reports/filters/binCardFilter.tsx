@@ -1,53 +1,183 @@
-import * as React from 'react'
-import {Grid,Autocomplete,TextField,FormControl,MenuItem,Stack,InputLabel,Typography} from '@mui/material'
-import Select ,{SelectChangeEvent} from '@mui/material/Select'
+import * as React from 'react';
+import {Grid,Autocomplete,TextField,Box,Stack,Select,createFilterOptions,InputLabel,SelectChangeEvent,Typography,FormControl,MenuItem} from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-export default function BCFilters (){
-    const filterData = [
-        {label:'F1',id:0},{label:'F2',id:1}
-    ]
+import { useQuery } from '@tanstack/react-query';
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import { useTheme } from '@mui/material';
+import getItems from '../../../api/getItems';
+import getStores from '../../../api/getStores';
+import getCategories from '../../../api/getCategories';
+export default function BCFilters (props:any){
+  const {
+    storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
+    item,itemInputValue,handleItemValueChange,handleItemInputValueChange,
+    category,categoryInputValue,handleCategoryValueChange,handlecategoryInputValueChange,
+    date,handleDateChange
+  } = props
+  const theme = useTheme()
+  const {data:stores} = useQuery({
+    queryFn:getStores,
+    queryKey:['store'],
+  })
+  const {data:items} = useQuery({
+    queryFn:getItems,
+    queryKey:['allItems'],
+  })
+  const queryData = {component:'CoMP000000060',reference:"1"}
+  const {data:categories} = useQuery({
+    queryKey:['category',queryData],
+    queryFn:()=>getCategories(queryData),
+  })
+
     const [dateCriteria,setDateCriteria] = React.useState('atdo')
     const handleDateCriterialChange = (e:SelectChangeEvent)=>{
         setDateCriteria(e.target.value)
       }
+      const articleFilterOptions = createFilterOptions({
+        stringify: (option:any) => option.ArticleName + option.ArticleCode
+      });
     return (
        
        
-        <Grid container spacing={2}>
-        <Grid item xs={12} sm={2.5}>
+        <Grid container spacing={2} sx={{mt:1}}>
+        <Grid item xs={12} sm={4}>
         <Autocomplete
-        size='small'
-        disablePortal
-        id="combo-box-demo"
-        options={filterData}
-        // sx={{ width: 300 }}
-        renderInput={(params) => <TextField {...params} label="Movie" />}
-      />
+                  options={
+                    items?items?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
+                  }
+                  renderInput={(params) => <TextField {...params}
+                  label={`Item`} 
+                   />}
+                  value={item}
+                  inputValue={itemInputValue}
+                  onInputChange={handleItemInputValueChange}
+                  filterOptions = {articleFilterOptions}
+                  onChange={handleItemValueChange}
+                  getOptionLabel={(option:any)=> `${option.ArticleName}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                    const nameParts = parse(option.ArticleName, nameMatches);
+                    const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.ArticleCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
         </Grid>
-        <Grid item xs={12} sm={2.5}>
+        {/* <Grid item xs={12} sm={4}>
         <Autocomplete
-        size='small'
-        disablePortal
-        id="combo-box-demo"
-        options={filterData}
-        sx={{ml:1}}
-        renderInput={(params) => <TextField {...params} label="Movie" />}
-      />
-        </Grid>
-        <Grid item xs={12} sm={2.5}>
+                          options={categories}
+                          value={category}
+                          onChange={handleCategoryValueChange}
+                          inputValue={categoryInputValue}
+                          onInputChange={handlecategoryInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Category" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+        </Grid> */}
+        <Grid item xs={12} sm={4}>
         <Autocomplete
-        size='small'
-        disablePortal
-        id="combo-box-demo"
-        options={filterData}
-        sx={{ml:1}}
-        renderInput={(params) => <TextField {...params} label="Movie" />}
-      />
+                          options={stores}
+                          value={storeValue}
+                          onChange={handleStoreValueChange}
+                          inputValue={storeInputValue}
+                          onInputChange={handleStoreInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Store" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
         </Grid>
-        <Grid item xs={12} sm={4.5}>
+        <Grid item xs={12} sm={4}>
         
       <Stack gap={1}>
-      <FormControl fullWidth>
+      {/* <FormControl fullWidth>
   <InputLabel id="bcdf">Dummy filter</InputLabel>
   <Select
     labelId="bcdf"
@@ -59,12 +189,13 @@ export default function BCFilters (){
     <MenuItem value="atdo">Specific Date</MenuItem>
     <MenuItem value="dr">Date Range</MenuItem>
   </Select>
-</FormControl>
-      <Stack gap={1} direction={'row'}>
+</FormControl> */}
+      {/* <Stack gap={1} direction={'row'}>
       {dateCriteria==='atdo'?<span style={{fontSize:'small',marginTop:'10px'}}>Inquiry Date</span>:<DatePicker label="From"/>}
 {dateCriteria!=='atdo'&&(<Typography variant='h6' >-</Typography>)}
 <DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
-      </Stack>
+      </Stack> */}
+      <DatePicker value={date} onChange={handleDateChange} label={"Date"}/>
       </Stack>
 
         

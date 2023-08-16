@@ -27,7 +27,20 @@ export default function StockBalanceReport(){
         const handleStoreInputValueChange = (event:any, newInputValue:any) => {
             setStoreInputValue(newInputValue);
         }
-
+        const [category,setcategory] = useState<{
+          code:string;
+          description:string;
+        }|null>()
+        const [categoryInputValue,setcategoryInputValue] = useState('')
+        const handlecategoryChange = (event: any, newValue: any) => {
+          setcategory({
+            description:newValue?.description,
+            code:newValue?.code
+          });
+      }
+          const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
+              setcategoryInputValue(newInputValue);
+          }
         const [article,setArticle] = useState<
         {
           articleCde:string
@@ -47,15 +60,16 @@ export default function StockBalanceReport(){
           }
     const queryData = {
         store:store?.code as string,
-        reference:article?.articleCde as string,
-        date:filterDate.format('YYY-MM-DD'),
+        article:article?.articleCde as string,
+        date:dayjs(filterDate).format('YYYY-MM-DD'),
+        category:category?.code
     }
-    const {data:stockBalances,refetch} = useQuery({
+    const {data:stockBalances,refetch,isRefetching} = useQuery({
         queryKey:['stock_balance',queryData],
         queryFn:()=>getStockBalanceOfItem(queryData),
         enabled:false
    })
-   console.log(stockBalances)
+   console.log(isRefetching)
   return (
        <>
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
@@ -81,10 +95,16 @@ export default function StockBalanceReport(){
         itemInputValue={articleInputValue}
         handleItemValueChange={handleArticleChange}
         handleItemInputValueChange={handleArticleInputValueChange}
+        category = {category}
+        categoryInputValue = {categoryInputValue}
+        handleCategoryValueChange = {handlecategoryChange}
+        handlecategoryInputValueChange = {handlecategoryInputValueChange}
+        date={filterDate}
+        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
        <Divider/>
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <SBGrid/>
+        <SBGrid loading={isRefetching} data = {stockBalances}/>
         </Box>
        </>
     )
