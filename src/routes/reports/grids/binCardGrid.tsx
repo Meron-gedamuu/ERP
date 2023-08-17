@@ -2,7 +2,6 @@ import * as React from 'react'
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
 import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
@@ -11,15 +10,17 @@ import TableCell from '@mui/material/TableCell';
 import {Box,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-type BCHeader = {
-    code:string,
-    name:string,
-    uom:string
+import { useQuery } from '@tanstack/react-query';
+import getItems from '../../../api/getItems';
+  function getItemNameAndUnit(items:any,itemCode:any){
+    const item = items.find((it:any)=>it.ArticleCode === itemCode)
+    return {name:item?.ArticleName,unit:item?.Unit}
   }
-  function Row(props:{row:BCHeader}) {
-    const { row } = props;
+  function Row(props:any) {
+    const { row,voucherData } = props;
     const [open, setOpen] = React.useState(false);
-  
+console.log(voucherData?.stock_balance)
+let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0
     return (
       <React.Fragment>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
@@ -42,44 +43,90 @@ type BCHeader = {
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
             <Collapse in={open} timeout="auto" unmountOnExit>
               <Box sx={{ margin: 1 }}>
-                <Typography variant="h6" gutterBottom component="div">
-                  Details
-                </Typography>
+                    
                 <Table size="small" aria-label="purchases">
                   <TableHead>
                     <TableRow>
+                      <TableCell>Voucher Code</TableCell>
+                      <TableCell>Voucher Ext</TableCell>
+                      <TableCell >Consignee</TableCell>
+                      <TableCell >Voucher Name</TableCell>
                       <TableCell>Date</TableCell>
-                      <TableCell>Customer</TableCell>
-                      <TableCell align="right">Amount</TableCell>
-                      <TableCell align="right">Total price ($)</TableCell>
+                      <TableCell>Unit Amount</TableCell>
+                      <TableCell >Debit Quantity</TableCell>
+                      <TableCell >Credit Quantity</TableCell>
+                      <TableCell >Balance</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
+                    <TableRow sx={{background:'#EAECEE'}}>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>Beggning</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>
+                      {voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:'-'}
+                    </TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>
+                    {voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0}
+                    </TableCell>
+                    </TableRow>
                     {
-                     [
-                        {
-                          date: '2020-01-05',
-                          customerId: '11091700',
-                          amount: 3,
-                        },
-                        {
-                          date: '2020-01-02',
-                          customerId: 'Anonymous',
-                          amount: 1,
-                        },
-                      ]
-                    .map((historyRow) => (
-                      <TableRow key={historyRow.date}>
-                        <TableCell component="th" scope="row">
-                          {historyRow.date}
+                      voucherData?.stock_balance?.map((data:any)=>{
+                        
+                        let modifiedData:any = {}
+                         if(data?.destination !== null){
+                          modifiedData = {...data,balance:data?.quantity+previousBalance}
+                         }
+                         if(data?.source!==null){
+                          modifiedData = {...data,balance:previousBalance-data?.quantity}
+                         }
+
+                        previousBalance = modifiedData.balance
+                        console.log(modifiedData.balance)
+                        return (
+                          <TableRow key={modifiedData.code}>
+                          <TableCell>
+                          {modifiedData?.code}
                         </TableCell>
-                        <TableCell>{historyRow.customerId}</TableCell>
-                        <TableCell align="right">{historyRow.amount}</TableCell>
-                        <TableCell align="right">
-                          {Math.round(historyRow.amount * 200 * 100) / 100}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                         <TableCell>
+                         {modifiedData?.voucherExtension}
+                       </TableCell>
+                       <TableCell>
+                         {modifiedData?.consignee?modifiedData.consignee:"-"}
+                       </TableCell>
+                       <TableCell>
+                         {modifiedData?.VoucherDefName}
+                       </TableCell>
+                       <TableCell>
+                         {new Date(modifiedData?.IssuedDate).toLocaleDateString()}
+                       </TableCell>
+                       <TableCell>
+                        {modifiedData?.unitAmt}
+                       </TableCell>
+                      
+                       <TableCell>
+                        {
+                          modifiedData['destination']?modifiedData?.quantity:'-'
+                        }
+                       </TableCell>
+                       <TableCell>
+                        {
+                          modifiedData['source']?modifiedData?.quantity:'-'
+                        }
+                       </TableCell>
+                       <TableCell>
+                        {
+                          modifiedData?.balance
+                        }
+                       </TableCell>
+                        </TableRow>
+                        )
+                      })
+                    }
                   </TableBody>
                 </Table>
               </Box>
@@ -89,7 +136,13 @@ type BCHeader = {
       </React.Fragment>
     );
   }
-export default function BCGrid(){
+export default function BCGrid({data,item}:{data:any,item:string|undefined}){
+  const {data:items} = useQuery({
+    queryFn:getItems,
+    queryKey:['allItems'],
+  })
+  console.log(items)
+  console.log(getItemNameAndUnit(items,item)?.unit)
     return (
         <TableContainer component={Paper}>
      <Table>
@@ -106,9 +159,16 @@ export default function BCGrid(){
             </TableHead>
             <TableBody>
                 {
-                    [1,2,3,4].map(num=>({name:`Name ${num}`,code:`Code ${num}`,uom:`UOM ${num}`})).map(row=>(
-                        <Row row={row}/>
-                    ))
+                   
+                    <Row 
+                    voucherData={data}
+                    row={
+                      {name:getItemNameAndUnit(items,item)?.name,
+                        uom:getItemNameAndUnit(items,item)?.unit,
+                        code:item
+                        }
+                    }/>
+                   
                 }
             </TableBody>
      </Table>

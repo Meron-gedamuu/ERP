@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from './apiConfig'
-async function getVoucherInfo(){
+async function getVoucherInfo({voucherDef}:{voucherDef:string}){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher?voucherDef=125&organizationUnit=OUD000000049`
+        `${BASE_URL}voucher?voucherDef=${voucherDef}&organizationUnit=OUD000000049`
     )
     return data
 } catch (error:any) {

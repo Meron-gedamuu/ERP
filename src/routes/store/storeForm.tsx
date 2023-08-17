@@ -8,8 +8,10 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getStores from '../../api/getStores';
 import CustomAlert from '../../components/common/alert';
-import { useQuery,useMutation} from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import { useTheme } from '@mui/material/styles';
+import saveStore from '../../api/saveStore';
+const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void
 }
@@ -23,9 +25,28 @@ const category = [
         id:1
     },
 ]
+const Specialization = [
+  {
+      label:'Sales Outlet',
+      id:'LKUP000000474'
+  },
+  {
+      label:'Prouduction',
+      id:'LKUP000000476'
+  },
+]
 export default function StoreForm(props:formProps){
     const {closeForm} = props
     const theme = useTheme()
+    const [specialization,setSpecialization] = useState()
+    const [specializationInputValue,setSpecializationInputValue] = useState('')
+    const [responsiblePerson,setResponsiblePerson] = useState<
+    {
+      name:string,
+      code:string
+    }|null
+    >(null)
+    const [responsiblePersonInputValue,setResponsiblePersonInputValue] = useState('')
     const {data:stores} = useQuery({
         queryFn:getStores,
         queryKey:['store']
@@ -40,6 +61,32 @@ export default function StoreForm(props:formProps){
       const handleNotificationSnackbarClose = ()=>{
         setNotificationSnackbarOpen(false)
       }
+      const [description,setDescription] = React.useState('')
+      const [remark,setRemark] = React.useState('')
+      const [abbrevation,setAbbrevation] = React.useState('')
+      const mutation = useMutation({
+        mutationFn:saveStore,
+        onSuccess:()=>{
+          setNotficationSeverity('success')
+          queryClient.invalidateQueries({queryKey:['item']})
+        },
+        onError:()=>{
+          setNotficationSeverity('error')
+        },
+        onSettled:()=>{
+          setNotificationSnackbarOpen(true)
+        }
+      })
+    const handleStoreSave = ()=>{
+      const storeData = {
+        description,
+        parent,
+        specialization,
+        abbrevation,
+        remark,
+        responsiblePerson
+      }
+    }
     return (
         <Box sx={{padding:1,width:455}}>
 
@@ -51,7 +98,10 @@ export default function StoreForm(props:formProps){
                 </Box>
                 <Divider/>
                         <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
-                        <TextField placeholder="Description" label="Description"/>
+                        <TextField
+                        value={description}
+                        onChange={(e)=>setDescription(e.target.value)}
+                        placeholder="Description" label="Description"/>
                        
                         <Autocomplete
                           options={stores}
@@ -95,20 +145,57 @@ export default function StoreForm(props:formProps){
                           }}
                           />
                         <Autocomplete
-                        options={category}
+                        value={specialization}
+                        inputValue={specializationInputValue}
+                        onChange = { ((e,newValue:any)=>{
+                          setSpecialization(newValue)
+                        })}
+                        onInputChange={(e,newValue:any)=>{
+                          setSpecializationInputValue(newValue)
+                        }}
+                        options={Specialization}
                         renderInput={(params) => <TextField {...params} label="Specialization" />}
                         />
                         
-                            <TextField label="Abbrevation"/>
+                            <TextField
+                            value={abbrevation}
+                            onChange = {(e)=>setAbbrevation(e.target.value)}
+                            label="Abbrevation"/>
                             <Autocomplete
-                        options={category}
+                        options={[]}
+                        value={responsiblePerson}
+                        onChange = {(e,newValue:any)=>{
+                          setResponsiblePerson({
+                            name:newValue?.name,
+                            code:newValue?.code
+                          })
+                          
+                        }}
+                        inputValue={responsiblePersonInputValue}
+                        onInputChange = {(e,newValue:any)=>(
+                          setResponsiblePersonInputValue(newValue)
+                        )}
                         renderInput={(params) => <TextField {...params} label="Responsible Person" />}
                         />
-                        <FormControlLabel  control={<Checkbox defaultChecked />} label="Is Active" />
+                           <TextField
+                            value={remark}
+                            onChange = {(e)=>setRemark(e.target.value)}
+                            label="Remark"/>
+                        {/* <FormControlLabel  control={<Checkbox defaultChecked />} label="Is Active" /> */}
                           <Button  disableElevation sx={{height:'40px'}}>
                             Save
                           </Button>
                         </Box>
-                        </Box>
+                        {
+          notificationSnackbarOpen&&(
+            <CustomAlert
+            open = {notificationSnackbarOpen}
+            severity={notificationSeverity}
+            handleSnackBarClose = {handleNotificationSnackbarClose}
+            errorMessage = {mutation.error as string}
+            />
+          )
+        }
+    </Box>
     )
 }

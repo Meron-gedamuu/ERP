@@ -1,10 +1,10 @@
 import axios from 'axios'
 import BASE_URL from './apiConfig'
-async function getVoucherDocument(dateCriteria:any){
+async function getVoucherDocument(dateCriteria:any,voucherDef:string){
 const {start,end} = dateCriteria
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/documentBrowser?end=${end}&voucherDef=106&start=${start}&tax=1&placeholder=null`
+        `${BASE_URL}voucher/documentBrowser?end=${end}&voucherDef=${voucherDef}&start=${start}&tax=1&placeholder=null`
     )
     return data
 } catch (error:any) {

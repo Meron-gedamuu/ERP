@@ -85,7 +85,7 @@ export default function StockBalanceReport(){
             <PrintIcon fontSize='large'/>
             </IconButton>
         </Stack>
-        <Divider/>
+      <Divider/>
        <SBFilters
         storeValue={store}
         storeInputValue={storeInputValue}

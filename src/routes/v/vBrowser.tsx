@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridRowsProp, GridColDef,GridActionsCellItem,GridToolbar,GridToolbarContainer,GridToolbarExport } from '@mui/x-data-grid';
+import { DataGrid, GridRowSelectionModel, GridColDef,GridActionsCellItem,GridToolbar,GridToolbarContainer,GridToolbarExport } from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
@@ -15,9 +15,25 @@ import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery,useMutation} from '@tanstack/react-query';
 import getVoucherDocument from '../../api/getVoucherDocument';
 import dayjs from 'dayjs';
+import Menu from '@mui/material/Menu';
+import { sampleVouchers } from '../root';
+import updateVoucherState from '../../api/updateVoucherState';
+import CustomAlert from '../../components/common/alert';
+const objectstates = [
+  {
+    id:"OSD000000045",
+    label:'Approve',
+    color:'green'
+  },
+  {
+    id:"OSD000000044",
+    label:'Void',
+    color:'red'
+  },
+]
 const localArticles=[
   {
     label:'a1',
@@ -48,6 +64,9 @@ const rows:Row[] = [
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
+  },
+  '& .row-style--APPROVED': {
+    color:'green',
   },
   '& .row-style-- VOID': {
     // backgroundColor:'red',
@@ -88,12 +107,58 @@ const columns: GridColDef[] = [
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
   { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
+  {
+    field:"actions",
+    headerName:'',
+    sortable: false,
+    filterable: false,
+    width: 120,
+    renderCell: (params) => {
+      const handleClick = () => {
+        // Handle button click
+        console.log(`Button clicked for row ${params.row.id}`);
+      };
 
+      return (
+       <Tooltip title="print preview">
+         <IconButton onClick={handleClick}>
+          <VisibilityIcon fontSize='small'/>
+        </IconButton>
+       </Tooltip>
+      )
+  }
+  }
 ];
 
 export default function VBrowser() {
   const {vId} = useParams()
+  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleNotificationSnackbarClose = ()=>{
+    setNotificationSnackbarOpen(false)
+  }
+  const mutation = useMutation({
+    mutationFn:updateVoucherState,
+    onSuccess:()=>{
+      setNotficationSeverity('success')
+    },
+    onError:()=>{
+      setNotficationSeverity('error')
+    },
+    onSettled:()=>{
+      setNotificationSnackbarOpen(true)
+    }
+  })
   const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+  
   const {
     fromDate,
     toDate,
@@ -102,8 +167,8 @@ export default function VBrowser() {
   } = useDate(dateCriterion)
   const dateRange = {start:dayjs(fromDate).format('YYYY-MM-DD'),end:dayjs(toDate).format('YYYY-MM-DD')}
   const {data:voucherDocuments,isLoading,refetch} = useQuery({
-    queryKey:['voucher_document',dateRange],
-    queryFn:() => getVoucherDocument(dateRange),
+    queryKey:['voucher_document',dateRange,vId],
+    queryFn:() => getVoucherDocument(dateRange,vId as string),
     enabled:false
   })
   const navigate = useNavigate()
@@ -111,10 +176,26 @@ export default function VBrowser() {
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
   }
-
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const handleObjectstateClick = (objectState:string)=>{
+    if(rowSelectionModel.length === 0){
+      return 
+    }
+    const updateData = {
+      ids:rowSelectionModel,
+      isvoid:objectState==='OSD000000045'?false:true,
+      isissued:true,
+      objectstate:objectState,
+    }
+    mutation.mutate(updateData)
+  }
   return (
     <>
-    <h2 style={{paddingLeft:theme.spacing(4)}}>Daily Diet Intake</h2>
+    <h2 style={{paddingLeft:theme.spacing(4)}}>
+      {
+        sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string).name
+      }
+    </h2>
     <div style={{paddingLeft:theme.spacing(4),marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
           <Grid item xs={12} sm={2.5}>
@@ -130,15 +211,21 @@ export default function VBrowser() {
                   </IconButton>
                  </Tooltip>
                   <Divider orientation='vertical' flexItem/>
-                  <Tooltip title="Clear">
+                  {/* <Tooltip title="Clear">
                   <IconButton >
                   <ClearIcon fontSize='large'/>
                 </IconButton>
-                  </Tooltip>
+                  </Tooltip> */}
                 <Divider  orientation='vertical' flexItem/>
-                  <Tooltip title="Refresh">
-                  <IconButton>
-                  <RefreshIcon fontSize='large'/>
+                  <Tooltip title="Activites">
+                  <IconButton
+                    id="basic-button"
+                    aria-controls={open ? 'basic-menu' : undefined}
+                    aria-haspopup="true"
+                    aria-expanded={open ? 'true' : undefined}
+                    onClick={handleClick}
+                  >
+                  <MoreHorizIcon fontSize='large'/>
                 </IconButton>
                   </Tooltip>
                 <Divider orientation='vertical' flexItem/>
@@ -223,6 +310,11 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
   
           <Box sx={{maxHeight:555,mt:2}}>
           <StyledDataGrid 
+          checkboxSelection
+          onRowSelectionModelChange={(newRowSelectionModel) => {
+            setRowSelectionModel(newRowSelectionModel);
+          }}
+          rowSelectionModel={rowSelectionModel}
           rows={voucherDocuments?voucherDocuments?.invoice_by_date:[]}
           columns={columns}  
           loading={isLoading}
@@ -230,6 +322,35 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
         />
           </Box>
+          <Menu
+        id="basic-menu"
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+        MenuListProps={{
+          'aria-labelledby': 'basic-button',
+        }}
+      >
+        {
+          objectstates.map((os)=>(
+            <MenuItem key={os.id}  onClick={()=>handleObjectstateClick(os.id)}>
+              <span style={{color:os.color}}>
+                {os.label}
+              </span>
+              </MenuItem>
+          ))
+        } 
+      </Menu>
+      {
+           notificationSnackbarOpen&&(
+            <CustomAlert
+            open={notificationSnackbarOpen}
+            handleSnackBarClose = {handleNotificationSnackbarClose}
+            severity={notificationSeverity}
+            errorMessage={mutation.error as string}
+            />
+           )
+          }
     </div>
     </>
   );

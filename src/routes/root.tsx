@@ -28,7 +28,24 @@ import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-
+export const sampleVouchers = [
+  {
+    name:'Goods Recieving',
+    voucherDef:126
+  },
+  
+  {
+    name:'Store Issue Voucher',
+    voucherDef:118
+  },
+  {
+    name:'Stock Adjustment',
+    voucherDef:121
+  }, {
+    name:'Store Transfer',
+    voucherDef:128
+  }
+]
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -155,7 +172,7 @@ export default function Root() {
                </Box>
              
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-               {
+               {/* {
                  !smallScreen&&(
                    <Box sx={{display:'flex',ml:2}}>
                 <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} noWrap component="div">
@@ -166,7 +183,7 @@ export default function Root() {
                </Typography>
                 </Box>
                  )
-               }
+               } */}
                  <Box>
                  {/* <IconButton
                  onClick={hideToolbar}
@@ -245,13 +262,14 @@ export default function Root() {
             <Collapse in={expand} timeout="auto" unmountOnExit>
             <List component="div" disablePadding>
               {
-              [1,2,3,4,5].map(num=>(
+              sampleVouchers.map((voucher)=>(
                 <NavLink 
-                to={`/v/${num}/create`}
+                to={`/v/${voucher.voucherDef}/create`}
                 style={({isActive})=>{
                   return {
                       color:isActive?theme.palette.primary.main:'white',
-                      textDecoration:'none'
+                      textDecoration:'none',
+                      minWidth:360
                   }
                  }}
                 >
@@ -259,7 +277,7 @@ export default function Root() {
               <ListItemIcon sx={{color:'white'}}>
                   <ReceiptIcon color='inherit'/>
                 </ListItemIcon>
-                <ListItemText primary={`Stared ${num}`} />
+                <ListItemText primary={`${voucher.name}`} />
               </ListItemButton>
               </NavLink>
               ))

@@ -7,7 +7,7 @@ import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
 import getBeggningBalance from '../../api/getBeggningBalance';
 import { useQuery } from '@tanstack/react-query';
-import getStores from '../../api/getStockLevel';
+import getStores from '../../api/getStores';
 function createData(
     name: string,
     calories: number,
@@ -41,14 +41,14 @@ export default function BeggningBalanceList(props:balanceListProps){
     enabled
   })
   const beggningData = stores?.map((store:any)=>{
-    const storeHasBalance = beggningList?.find((bl:any)=>bl.store === store.code)
+    const storeHasBalance = beggningList?.find((bl:any)=>bl?.store === store?.code)
     return {
       store:store.description,
       beggningBalance:storeHasBalance?storeHasBalance?.quantity:0,
       remark:storeHasBalance?.remark?storeHasBalance?.remark:''
     }
   })
-  console.log(beggningData)
+  console.log(beggningList?.find((bl:any)=>bl?.store === "OUD100007842"))
     return (
         <Box sx={{display:'flex',flexDirection:'column'}}>
         <TableContainer component={Paper} sx={{mt:1,overflow:'auto',maxHeight:310}}>
@@ -75,7 +75,7 @@ export default function BeggningBalanceList(props:balanceListProps){
                 >
                   
                   <TableCell >{begData?.store}</TableCell>
-                  <TableCell >{begData?.beggningBalance}</TableCell>
+                  <TableCell >{begData?.balance}</TableCell>
                   <TableCell >{begData?.remark}</TableCell>
                 </TableRow>
               ))}

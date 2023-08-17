@@ -9,37 +9,37 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 
 const sideNavs = [
     {
-        description:"All Mail",
+        description:"Dashboard",
         icon:<DashboardIcon color='inherit'/>,
         path:'/'
     },
+    // {
+    //     description:"All Mail",
+    //     icon:<CorporateFareIcon color='inherit'/>,
+    //     path:'/suppliers'
+    // },
     {
-        description:"All Mail",
-        icon:<CorporateFareIcon color='inherit'/>,
-        path:'/suppliers'
-    },
-    {
-        description:"All Mail",
+        description:"Item",
         icon:<InventoryIcon color='inherit'/>,
         path:'/items'
     },
     {
-        description:"All Mail",
+        description:"Employee",
         icon:<BadgeIcon color='inherit'/>,
-        path:'/'
+        path:'/employee'
     },
     {
-        description:"All Mail",
+        description:"Store",
         icon:<StoreIcon color='inherit'/>,
         path:'/stores'
     },
     {
-        description:"All Mail",
+        description:"Documents",
         icon:<WorkIcon color='inherit'/>,
         path:'*'
     },
     {
-        description:"All Mail",
+        description:"Reports",
         icon:<AssessmentIcon color='inherit'/>,
         path:'/reports'
     },

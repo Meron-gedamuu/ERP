@@ -45,6 +45,7 @@ import {PaperProps} from '@mui/material/Paper'
 import VSkeleton from './vSkeleton';
 import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
+import { sampleVouchers } from '../root';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -293,8 +294,8 @@ const handleClearLineItem = ()=>{
       content:()=>componentRef.current
    })
  const {data:voucherInfo,isLoading:voucherInfoLoading} = useQuery({
-  queryKey:['voucher_info'],
-  queryFn:getVoucherInfo,
+  queryKey:['voucher_info',vId],
+  queryFn:()=>getVoucherInfo({voucherDef:vId as string}),
  })
  
  // change handler functions and states  bellow
@@ -423,7 +424,7 @@ const handleVSave = async ()=>{
   const vData = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
-      voucherDefinition:125,
+      voucherDefinition:Number(vId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
       year:dayjs(issueDate).get('year'),
@@ -531,7 +532,11 @@ return(
             <Box sx={{flexGrow:1,width:'100%'}}>
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
-              <Vtitle title='Daily Diet intake'/>
+              <Vtitle title=
+                {
+                  sampleVouchers.find(sv=>sv.voucherDef.toString()===vId as string).name
+                }
+              />
               </Box>
               <Box>
               <TextField
@@ -583,7 +588,7 @@ return(
                   }
                   renderInput={(params) => <TextField {...params}
                   // label={con.label} 
-                  label={`Actor ${index+1}`} 
+                  label={`Consignee`} 
                    />}
                   value={consignee}
                   filterOptions = {consigneeFilterOptions}
@@ -641,8 +646,8 @@ return(
                         {consignee?.idNumber}
                       </Typography>
                       </Box>
-                     <Box>
-                     <Tooltip title="Add new actor">
+                     {/* <Box>
+                     <Tooltip title="Add new Consignee">
                      <IconButton
                      size='large'
                      onClick={()=>setOPenNewConsigneeModal(true)}
@@ -650,7 +655,7 @@ return(
                       <AddCircleOutlinedIcon fontSize='inherit'/>
                       </IconButton>
                      </Tooltip>
-                     </Box>
+                     </Box> */}
                      
                     </Box>
                   </Box>
@@ -664,7 +669,7 @@ return(
                   sx={{mt:1}}
                   options={removeDuplicates(voucherInfo['article'])}
                   renderInput={(params) => <TextField {...params}
-                  label={`Movie`} 
+                  label={`Item`} 
                    />}
                   value={article}
                   inputValue={articleInputValue}
@@ -790,7 +795,7 @@ return(
                     onChange={handleSourceStoreChange}
                      options={voucherInfo?.source_store}
                      getOptionLabel={(option:any)=>option?.description}
-                     renderInput={(params) => <TextField {...params} label="Cinema 1" />}
+                     renderInput={(params) => <TextField {...params} label="Source Store" />}
                     />
                   )
                   }
@@ -801,7 +806,7 @@ return(
                    onChange={handleDestinationStoreChange}
                    options={voucherInfo?.destination_store}
                    getOptionLabel={(option:any)=>option?.description}
-                   renderInput={(params) => <TextField {...params} label="Cinema 2" />}
+                   renderInput={(params) => <TextField {...params} label="Destination Store" />}
                   />
                    {/* voucher extenssions */}
                   

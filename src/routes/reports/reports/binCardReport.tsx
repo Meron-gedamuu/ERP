@@ -101,7 +101,7 @@ export default function BinCardReport(){
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <BCGrid/>
+        <BCGrid data={binCardData} item={article?.articleCde}/>
         </Box>
        </>
     )

@@ -21,13 +21,13 @@ const histories = [
     //    key:'bcs'
     // },
     {
-       label:'Stock Level',
+       label:'Min Stock Level',
        key:'ed'
     },
-    {
-       label:'Beggning',
-       key:'bg'
-    }
+    // {
+    //    label:'Beggning',
+    //    key:'bg'
+    // }
    ]
 
 const renderReports = (reportType:string)=>{
@@ -48,7 +48,7 @@ function ReportList(){
         <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',mr:1}}>
         <h1>Stock Reports</h1>
         <FormControl sx={{width:220}}>
-        <InputLabel id="report-types">Histories</InputLabel>
+        <InputLabel id="report-types">Reports</InputLabel>
         <Select
           labelId="report-types"
           value={selectedReport}
