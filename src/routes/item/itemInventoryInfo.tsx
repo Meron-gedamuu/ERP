@@ -1,9 +1,9 @@
-import React,{useState} from 'react'
+import React,{useEffect, useState} from 'react'
 import {Tab,Tabs,createFilterOptions, Stack, IconButton, Tooltip,Box,Autocomplete,Typography,TextField,Divider} from '@mui/material'
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
-import BeggningCostList from './bList';
+import BeggningCostList from './begnningCostList';
 import BeggningBalanceList from './beggningBalanceList';
 import BeggningCostForm from './itemBeggningCostForm';
 import BeggningBalanceForm from './itemBeggningBalanceForm';
@@ -16,6 +16,8 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import getPeriodByType from '../../api/getPeriodByType';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import getItems from '../../api/getItems';
+import getBeggningBalance from '../../api/getBeggningBalance';
+import getBegnningCost from '../../api/getBeggningCost';
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -81,7 +83,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
     articleName:newValue?.ArticleName,
    })
 }
-    const {data:items,isLoading} = useQuery({
+
+    const {data:items,} = useQuery({
       queryFn:getItems,
       queryKey:['allItems']
   })
@@ -106,6 +109,23 @@ const handleArticleChange = (e:any,newValue:any)=>{
     const handlePeriodPopoverClose = ()=>{
       setPeriodAnchorEl(null)
     }
+    const queryData = {item:article?.articleCde as string,period:period?.code as string}
+    const {data:beggningList,isLoading,refetch} = useQuery({
+      queryKey : ['balance_list',queryData],
+      queryFn : ()=> getBeggningBalance(queryData),
+      enabled:showData,
+    })
+    const {data:begnningCostData,refetch:refetchCost} = useQuery({
+      queryKey:['begnning_cost',article?.articleCde],
+      queryFn:()=>getBegnningCost(article?.articleCde as string),
+      enabled:false
+    })
+    useEffect(()=>{
+      if(article){
+        refetchCost()
+      }
+      return
+    },[article])
     return (
         <Box sx={{ width: '100%'}}>
          <Box sx={{
@@ -310,17 +330,17 @@ const handleArticleChange = (e:any,newValue:any)=>{
             </Tabs>
           </Box>
           <CustomTabPanel value={value} index={0}>
-            <BeggningCostList/>
+            <BeggningCostList beggningCost={begnningCostData}/>
           </CustomTabPanel>
           <CustomTabPanel value={value} index={1}>
-            <BeggningBalanceList enabled={showData} selectedItem = {article?.articleCde as string} selectedPeriod = {period?.code as string}/>
+            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} />
           </CustomTabPanel>
            </Box>
           {
             open
             &&
             (
-               value===0?<BeggningCostForm selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> :<BeggningBalanceForm selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> 
+               value===0?<BeggningCostForm refetch={refetchCost} selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> :<BeggningBalanceForm selectedPeriod={period?.code as string} refetch ={refetch} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> 
             )
            
           }

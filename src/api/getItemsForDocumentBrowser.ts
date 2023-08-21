@@ -1,9 +1,19 @@
 import axios from 'axios'
 import BASE_URL from './apiConfig'
-async function getItemsForDocumentBrowser(){
+interface queryDataType {
+    category?:string
+    uom?:string,
+    state?:string
+}
+async function getItemsForDocumentBrowser(queryData:queryDataType){
+const {category,uom,state} = queryData
+let url = `${BASE_URL}article/header?gslType=1`
+if(category) url = `${url}&preferenceCode=${category}`
+if(state) url = `${url}&ObjectStateDefnDesc=${state}`
+if(uom) url = `${url}&uomCode=${uom}`
 try {
     const {data} = await axios.get(
-        `${BASE_URL}article/header?gslType=1`
+        url
     )
     return data
 } catch (error:any) {

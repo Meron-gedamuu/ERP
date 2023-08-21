@@ -9,10 +9,11 @@ type formProps = {
     closeForm:()=>void,
     data:any,
     item:string,
+    refetch:any;
 }
 
 export default function StockLevelForm(props:formProps){
-    const {closeForm,data,item} = props
+    const {closeForm,data,item,refetch} = props
     const [minLevel,setMinLevel] = React.useState(data?.minLevel?data.minLevel:0)
     const [remark,setRemark] = React.useState(data?.remark?data.remark:'')
     const [maxLevel,setMaxLevel] = React.useState(data?.maxLevel?data.maxLevel:0)
@@ -27,8 +28,11 @@ export default function StockLevelForm(props:formProps){
         mutationFn:addStockLevel,
         onSuccess:()=>{
           setNotficationSeverity('success')
-          queryClient.invalidateQueries({queryKey:['stock_levels']})
+          queryClient.invalidateQueries({
+            queryKey:['stock_levels']
+          })
           closeForm();
+          refetch();
         },
         onError:()=>{
             setNotficationSeverity('error')

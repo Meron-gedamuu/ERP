@@ -13,11 +13,11 @@ const sideNavs = [
         icon:<DashboardIcon color='inherit'/>,
         path:'/'
     },
-    // {
-    //     description:"All Mail",
-    //     icon:<CorporateFareIcon color='inherit'/>,
-    //     path:'/suppliers'
-    // },
+    {
+        description:"Suppliers",
+        icon:<CorporateFareIcon color='inherit'/>,
+        path:'/suppliers'
+    },
     {
         description:"Item",
         icon:<InventoryIcon color='inherit'/>,

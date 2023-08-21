@@ -3,21 +3,21 @@ import { Box, TextField,Autocomplete, Divider, Button,IconButton} from '@mui/mat
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
-import { useMutation,QueryClient } from '@tanstack/react-query';
+import { useMutation,QueryClient,useQuery,QueryCache } from '@tanstack/react-query';
 import saveCategory from '../../api/addCategory';
 import CustomAlert from '../../components/common/alert';
 import getCategories from '../../api/getCategories';
-import { useQuery } from '@tanstack/react-query';
 import {useTheme } from '@mui/material/styles';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 const queryClient = new QueryClient()
 type formProps = {
-    closeForm:()=>void
+    closeForm:()=>void,
+    refetch:any,
 }
 
 export default function CategoryForm(props:formProps){
-    const {closeForm} = props
+    const {closeForm,refetch} = props
     const theme = useTheme()
     const [description,setDescription] = React.useState('')
     const [remark,setRemark] = React.useState('')
@@ -39,7 +39,7 @@ export default function CategoryForm(props:formProps){
     }
     const mutation = useMutation({
         mutationFn:saveCategory,
-        onSuccess:()=>{
+        onSuccess:(newData)=>{
             setNotficationSeverity('success')
            setRemark(''),
            setDescription(''),
@@ -47,7 +47,12 @@ export default function CategoryForm(props:formProps){
             code:'',
             description:'',
            })
-          queryClient.invalidateQueries({queryKey:['category']})
+          queryClient.invalidateQueries({
+            // predicate:query => 
+            //     query.queryKey[0] === 'category'
+            queryKey:['category']
+          })
+          refetch()
         },
         onError:()=>{
             setNotficationSeverity('error')

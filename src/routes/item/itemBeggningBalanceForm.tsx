@@ -8,13 +8,14 @@ import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box';
-import { Autocomplete,TextField,createFilterOptions,useTheme} from '@mui/material';
-import { useQuery,useMutation} from '@tanstack/react-query';
+import { Autocomplete,TextField,useTheme} from '@mui/material';
+import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import saveItemStockBalance from '../../api/saveItemStockBalance';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getStores from '../../api/getStores';
 import CustomAlert from '../../components/common/alert';
+const queryClient = new QueryClient()
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
       padding: theme.spacing(2),
@@ -30,7 +31,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     onClose: () => void;
   }
   function BootstrapDialogTitle(props: DialogTitleProps) {
-    const { children, onClose, ...other } = props;
+    const {children, onClose, ...other } = props;
   
     return (
       <DialogTitle sx={{ m: 0, p: 2 }} {...other}>
@@ -57,9 +58,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     handleClose:()=>void,
     selectedItem:string,
     selectedPeriod:string,
+    refetch:any;
   }
   export default function NewBeggningBalance(props:newBeggningBalanceProps) {
-    const {open,handleClose,selectedItem,selectedPeriod} = props
+    const {open,handleClose,selectedItem,selectedPeriod,refetch} = props
     const [balance,setBalance] = useState('')
     const [remark,setRemark] = useState('')
     const theme = useTheme()
@@ -87,6 +89,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
           code:'',
           description:'',
         })
+        queryClient.invalidateQueries({
+          queryKey:['balance_list']
+        })
+        refetch()
       },
       onError:()=>{
         setNotficationSeverity('error')
@@ -107,7 +113,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       }
       mutation.mutate(stockBalanceData)
     }
-    console.log(stores)
+    
     return (
       <div>
         <BootstrapDialog

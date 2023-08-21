@@ -1,4 +1,4 @@
-import * as React from 'react'
+import React,{useState} from 'react'
 import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem} from '@mui/material'
 import { DataGrid,GridColDef } from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
@@ -8,13 +8,15 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useDemoData } from '@mui/x-data-grid-generator';
 import ItemForm from './itemForm';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
 import { useQuery } from '@tanstack/react-query';
 import getItemsForDocumentBrowser from '../../api/getItemsForDocumentBrowser';
+import match from 'autosuggest-highlight/match';
+import parse from 'autosuggest-highlight/parse';
+import getCategories from '../../api/getCategories';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code', width: 150 },
     {field:'ArticleName',headerName:'Name',width:150},
@@ -33,10 +35,30 @@ const localArticles=[
     }
   ]
 export default function GeneralItemInfo(){
+const categoryQueryData = {component:'CoMP000000060',reference:"1"}
+const [category,setcategory] = useState<{
+    code:string;
+    description:string;
+  }|null>()
+  const [categoryInputValue,setcategoryInputValue] = useState('')
+  const handlecategoryChange = (event: any, newValue: any) => {
+    setcategory({
+      description:newValue?.description,
+      code:newValue?.code
+    });
+}
+    const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
+        setcategoryInputValue(newInputValue);
+    }
+const itemQueryData = {category:category?.code as string}
 const {data:itemsForDB,isLoading} = useQuery({
-    queryKey:['items_for_DB'],
-    queryFn:getItemsForDocumentBrowser,
+    queryKey:['items_for_DB',itemQueryData],
+    queryFn:()=>getItemsForDocumentBrowser(itemQueryData),
 })
+const {data:categories} = useQuery({
+    queryKey:['category',categoryQueryData],
+    queryFn:()=>getCategories(categoryQueryData),
+  })
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
@@ -50,7 +72,6 @@ handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
 
-console.log(itemsForDB)
     return (
         <div style={{padding:theme.spacing(4),paddingRight:0}}>
         <Grid container spacing={2} sx={{border:'1px solid black',pr:1}}>
@@ -125,11 +146,19 @@ console.log(itemsForDB)
                             onChange={newValue=>handleToDate(newValue)}
                             disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                             />
+                            
                      </Stack>
             </Stack>
             </Grid>
-            <Grid item xs={12} sm={2}>
+            <Grid item xs={12} sm={1.5}>
+                <Stack gap={2}>
                 <TextField label="Code"/>
+                <Autocomplete
+                options={localArticles}
+                renderInput={params=><TextField {...params} label='UOM' />}
+                />
+                </Stack>
+                
             </Grid>
             <Grid item xs={12} sm={2}>
             <Autocomplete
@@ -139,9 +168,39 @@ console.log(itemsForDB)
             </Grid>
             <Grid item xs={12} sm={2}>
             <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='Category' />}
-                />
+                          options={categories}
+                          value={category}
+                          onChange={handlecategoryChange}
+                          inputValue={categoryInputValue}
+                          onInputChange={handlecategoryInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Category" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
             </Grid>
            
         </Grid>

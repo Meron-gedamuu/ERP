@@ -5,41 +5,20 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
-import getBeggningBalance from '../../api/getBeggningBalance';
 import { useQuery } from '@tanstack/react-query';
-import getStores from '../../api/getStores';
-function createData(
-    name: string,
-    calories: number,
-    fat: number,
-    carbs: number,
-  ) {
-    return { name, calories, fat, carbs };
-  }
-  
-  const rows = [
-    createData('Frozen yoghurt', 159, 6.0, 24),
-    createData('Ice cream sandwich', 237, 9.0, 37),
-    createData('Eclair', 262, 16.0, 24),
-    
-  ];
+import getStores from '../../api/getStores';  
 interface balanceListProps {
-  enabled:boolean;
-  selectedItem:string,
-  selectedPeriod:string
+  beggningList:any;
+  isLoading:boolean
 }
 export default function BeggningBalanceList(props:balanceListProps){
-  const {enabled,selectedItem,selectedPeriod} = props
-  const queryData = {item:selectedItem,period:selectedPeriod}
+  const {beggningList,isLoading} = props
+  
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
-  const {data:beggningList,isLoading} = useQuery({
-    queryKey : ['balance_list',queryData],
-    queryFn : ()=> getBeggningBalance(queryData),
-    enabled
-  })
+
   const beggningData = stores?.map((store:any)=>{
     const storeHasBalance = beggningList?.find((bl:any)=>bl?.store === store?.code)
     return {
@@ -48,10 +27,10 @@ export default function BeggningBalanceList(props:balanceListProps){
       remark:storeHasBalance?.remark?storeHasBalance?.remark:''
     }
   })
-  console.log(beggningList?.find((bl:any)=>bl?.store === "OUD100007842"))
+  
     return (
         <Box sx={{display:'flex',flexDirection:'column'}}>
-        <TableContainer component={Paper} sx={{mt:1,overflow:'auto',maxHeight:310}}>
+        <TableContainer component={Paper} sx={{mt:1,overflow:'auto',maxHeight:210}}>
           <Table aria-label="simple table">
             <TableHead>
               <TableRow>
@@ -75,7 +54,7 @@ export default function BeggningBalanceList(props:balanceListProps){
                 >
                   
                   <TableCell >{begData?.store}</TableCell>
-                  <TableCell >{begData?.balance}</TableCell>
+                  <TableCell >{begData?.beggningBalance}</TableCell>
                   <TableCell >{begData?.remark}</TableCell>
                 </TableRow>
               ))}

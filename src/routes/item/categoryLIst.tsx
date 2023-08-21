@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { useTheme } from '@mui/material/styles'
 import Box from '@mui/material/Box'
-import { IconButton, Paper , Tooltip,Button} from '@mui/material'
+import { IconButton, Paper , Tooltip,Button,Collapse,Typography} from '@mui/material'
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import Table from '@mui/material/Table';
@@ -10,7 +10,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -19,17 +18,70 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer'
-import Chip from '@mui/material/Chip'
 import CategoryForm from './categoryForm';
 import getCategories from '../../api/getCategories';
 import { useQuery } from '@tanstack/react-query';
+import CheckBoxIcon from '@mui/icons-material/CheckBox';
+import CloseIcon from '@mui/icons-material/Close';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import createCategoryTree from '../../Utils/createCategoryTree';
+// category row to display in parent child fashion
+function CategoryRow(props:any){
+  const {row} = props
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
+        <TableCell>
+          <IconButton
+            aria-label="expand row"
+            size="small"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
+        </TableCell>
+        <TableCell component="th" scope="row">
+          {row?.description}
+        </TableCell>
+        <TableCell>{
+        row?.parent?row.parent:"-"
+        }
+        </TableCell>
+        <TableCell>{
+          row?.isActive?
+          <CheckBoxIcon color='primary'/>:
+          <CloseIcon color='error'/>
+          }</TableCell>
+        <TableCell>{row?.remark}</TableCell>
+      </TableRow>
+      
+      {
+                  row?.subcategories?.length>0&&
+                  row?.subcategories?.map((subCat:any)=> (
+                    
+          <Collapse in={open} timeout="auto" unmountOnExit>
+          <CategoryRow rows = {subCat}/>
+          
+          </Collapse>
+        
+                    
+                  ))
+                 
+                }
+        
+      
+    </>
+  )
+}
  export default function CategoryList(){
     const theme = useTheme()
     const [confirmDelete,setConfirmDelete] = React.useState(false)
     const fullScreen = useMediaQuery(theme.breakpoints.down('md'))
     const [openDrawer,setOpenDrawer] = React.useState(false)
     const queryData = {component:'CoMP000000060',reference:"1"}
-    const {data:categories} = useQuery({
+    const {data:categories,refetch} = useQuery({
       queryKey:['category',queryData],
       queryFn:()=>getCategories(queryData),
     })
@@ -50,6 +102,7 @@ import { useQuery } from '@tanstack/react-query';
         const category = categories?.find((cat:any)=>cat.code === categoryCode)
         return category?.description
     }
+    console.log(createCategoryTree(categories))
     return (
     <>
     <div style={{paddingRight:0}}>
@@ -66,15 +119,12 @@ import { useQuery } from '@tanstack/react-query';
             <Box sx={{mt:2}}>
             <TableContainer component={Paper} sx={{maxHeight:500}}>
       <Table 
+      size='small'
       stickyHeader
-    //   sx={{
-    //      "& .MuiTableCell-root": {
-    //         border: '1px solid black'
-    //       }
-    //   }}
       >
         <TableHead>
           <TableRow>
+            <TableCell></TableCell>
             <TableCell>Description</TableCell>
             <TableCell>Parent</TableCell>
             <TableCell>Is Active</TableCell>
@@ -84,37 +134,42 @@ import { useQuery } from '@tanstack/react-query';
           </TableRow>
         </TableHead>
         <TableBody>
-          {categories?.map((category:any) => (
-            <TableRow
-              key={category.description}
-            //   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-            >
-              <TableCell component="th" scope="category">
-                {category.description}
-              </TableCell>
-              <TableCell>{
-                category.parent?getCategoryName(category.parent):"-"
-                }</TableCell>
-              <TableCell>
-                <Chip label={category.isActive?'Active':"Inactive"} color={category.isActive?'success':'error'}/>
-              </TableCell>
-              <TableCell >{category.remark}</TableCell>
-              {/* <TableCell>{row.remark}</TableCell> */}
-              <TableCell>
-                <Box sx={{display:'flex',gap:1}}>
-                <Tooltip title="Edit">
-              <IconButton>
-                    <EditIcon/>
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Delete">
-              <IconButton onClick={handleClickConfirmOpen}>
-                    <DeleteIcon color='error'/>
-                </IconButton>
-              </Tooltip>
-                    </Box>
-              </TableCell>
-            </TableRow>
+          {createCategoryTree(categories)?.map((category:any) => (
+            // <TableRow
+            //   key={category.description}
+            // //   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+            // >
+            //   <TableCell component="th" scope="category">
+            //     {category.description}
+            //   </TableCell>
+            //   <TableCell>{
+            //     category.parent?getCategoryName(category.parent):"-"
+            //     }</TableCell>
+            //   <TableCell>
+            //     {
+            //       category.isActive?
+            //       <CheckBoxIcon color='primary'/>:
+            //       <CloseIcon color='error'/>
+            //     }
+            //   </TableCell>
+            //   <TableCell >{category.remark}</TableCell>
+              
+            //   <TableCell>
+            //     <Box sx={{display:'flex',gap:1}}>
+            //     {/* <Tooltip title="Edit">
+            //   <IconButton>
+            //         <EditIcon/>
+            //     </IconButton>
+            //   </Tooltip> */}
+            //   <Tooltip title="Delete">
+            //   <IconButton onClick={handleClickConfirmOpen}>
+            //         <DeleteIcon color='error'/>
+            //     </IconButton>
+            //   </Tooltip>
+            //         </Box>
+            //   </TableCell>
+            // </TableRow>
+            <CategoryRow key={category.id} row={category}/>
           ))}
         </TableBody>
       </Table>
@@ -153,7 +208,7 @@ import { useQuery } from '@tanstack/react-query';
             }}
             onClose={handleClickConfirmClose}
             >
-                <CategoryForm closeForm={handleNewCategoryModalClose}/>
+                <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch}/>
             </Drawer>
         )
       }

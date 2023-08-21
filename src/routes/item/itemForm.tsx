@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider,Snackbar, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import match from 'autosuggest-highlight/match';
 import {useTheme } from '@mui/material/styles';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import saveBasicItemInfo from '../../api/saveItemBasicInfo';
+import getItems from '../../api/getItems';
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
   ref,
@@ -36,24 +37,71 @@ const MenuProps = {
 export default function ItemForm(props:formProps){
 const theme = useTheme()
 const {closeForm} = props
+const [article,setArticle] = React.useState<
+{
+  articleCde:string
+  articleName:string
+  uom:string
+  category:string,
+  categoryName:string,
+  Unit:string,
+  taxType:string,
+  isActive:boolean
+  tax:number
+}
+| null
+>()
+const [articleInputValue,setArticleInputValue] = React.useState('')
+const handleArticleChange = (e:any,newValue:any)=>{
+setArticle({
+  articleCde:newValue?.ArticleCode,
+  articleName:newValue?.ArticleName,
+  uom:newValue?.uom,
+  category:newValue?.preference,
+  isActive:newValue?.isActive,
+  tax:newValue?.tax,
+  Unit:newValue?.Unit,
+  categoryName:newValue?.PreferenceName,
+  taxType:newValue?.TaxType,
+ })
+}
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
-const [name,setName] = React.useState('')
+const [name,setName] = React.useState<string>(article?.articleName?article.articleName:'')
 const [uom,setUom] = React.useState<{
   description:string,
   uomCode:string
-}|null>(null)
+}|null>(
+  article?.uom&&article?.Unit?
+  {
+  description:article?.Unit,
+  uomCode:article?.uom
+  }:null)
 const [uomInputValue,setUomInputValue] = React.useState('')
 const [tax,setTax] = React.useState<{
   description:string,
   taxCode:number
-}|null>(null)
+}|null>(
+  article?.tax&&article?.taxType?
+  {
+    description:article?.taxType,
+    taxCode:article?.tax
+  }:
+  null
+)
 const [taxInputValue,setTaxInputValue] = React.useState('')
 const [category,setCategory] = React.useState<{
   description:string,
   categoryCode:string
-}|null>(null)
+}|null>(
+  article?.category&&article?.categoryName?
+  {
+    description:article?.categoryName,
+    categoryCode:article?.category
+  }:
+  null
+)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
-const [isActive,setIsActive] = React.useState(true)
+const [isActive,setIsActive] = React.useState<boolean>(article?.isActive!==undefined?article.isActive:true)
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -75,6 +123,10 @@ const handleErrorSnackBarClose = ()=>{
     queryKey:['item'],
     queryFn:getItemInfo,
   })
+  const {data:items,} = useQuery({
+    queryFn:getItems,
+    queryKey:['allItems']
+})
   const clearFields = ()=>{
  
     setUom({
@@ -106,7 +158,11 @@ const handleErrorSnackBarClose = ()=>{
       setOpenErrorSnackBar(true)
     }
   })
+  const articleFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.ArticleName + option.ArticleCode
+  });
   const [code,setCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
+
   const handleItemSave = ()=>{
     const itemData = {
       code,
@@ -122,12 +178,78 @@ const handleErrorSnackBarClose = ()=>{
     }
     mutuation.mutate(itemData)
   }
-  console.log(itemInfo?.lookup_by_type)
+  console.log(Boolean(article?.articleName))
+  console.log(article)
     return (
        <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'lighter',flexGrow:1}}>Create New Movie</h3>
+                <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
+                <Box>
+                <h3 style={{fontWeight:'bold'}}>Item</h3>
+                </Box>
+                <Box sx={{flexGrow:1}}>
+                <Autocomplete
+                  options={
+                    items?items?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
+                  }
+                  renderInput={(params) => <TextField {...params}
+                  label={`Item`} 
+                   />}
+                  value={article}
+                  inputValue={articleInputValue}
+                  onInputChange={(event, newInputValue) => {
+                    setArticleInputValue(newInputValue);
+                  }}
+                  filterOptions = {articleFilterOptions}
+                  onChange={handleArticleChange}
+                  getOptionLabel={(option:any)=> `${option.ArticleCode}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                    const nameParts = parse(option.ArticleName, nameMatches);
+                    const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.ArticleCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
+                </Box>
                 <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>

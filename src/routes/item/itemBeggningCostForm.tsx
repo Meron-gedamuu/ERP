@@ -56,10 +56,11 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     open:boolean;
     handleClose:()=>void,
     selectedItem:string,
-    selectedPeriod:string
+    selectedPeriod:string,
+    refetch:any
   }
   export default function NewBeggningCost(props:newBProps) {
-    const {open,handleClose,selectedItem,selectedPeriod} = props
+    const {open,handleClose,selectedItem,selectedPeriod,refetch} = props
     const theme = useTheme()
     const [isProvisional,setIsProvisional] = React.useState(false)
     const [cost,setCost] = React.useState('')
@@ -75,7 +76,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
         setNotficationSeverity('success')
         setCost('');
         setRemark('');
+        handleClose()
+        refetch()
       },
+      
       onError:(error)=>{
         setNotficationSeverity('error')
       },

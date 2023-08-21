@@ -155,19 +155,15 @@ React.useEffect(()=>{
             <TableContainer sx={{mt:4,maxHeight:400}} component={Paper}>
       <Table 
       stickyHeader
-    //   sx={{
-    //      "& .MuiTableCell-root": {
-    //         border: '1px solid black'
-    //       }
-    //   }}
+      size='small'
       >
         <TableHead>
           <TableRow>
             <TableCell>Store</TableCell>
-            <TableCell>Min</TableCell>
-            <TableCell>Max</TableCell>
-            <TableCell>EOQ</TableCell>
-            <TableCell>Lead Time</TableCell>
+            <TableCell align='center'>Min</TableCell>
+            <TableCell align='center'>Max</TableCell>
+            <TableCell align='center'>EOQ</TableCell>
+            <TableCell align='center'>Lead Time</TableCell>
             <TableCell>Remark</TableCell>
             {/* <TableCell>Responsible Person</TableCell> */}
             {/* <TableCell>Remark</TableCell> */}
@@ -184,10 +180,10 @@ React.useEffect(()=>{
               <TableCell component="th" scope="row">
                 {row.description}
               </TableCell>
-              <TableCell>{row.minLevel}</TableCell>
-              <TableCell>{row.maxLevel}</TableCell>
-              <TableCell>{row.economicOrderQty}</TableCell>
-              <TableCell>{row.leadTime}</TableCell>
+              <TableCell align='center'>{row.minLevel}</TableCell>
+              <TableCell  align='center'>{row.maxLevel}</TableCell>
+              <TableCell align='center'>{row.economicOrderQty}</TableCell>
+              <TableCell align='center'>{row.leadTime}</TableCell>
               <TableCell >{row.remark}</TableCell>
               {/* <TableCell>
                 <Box sx={{display:'flex',gap:1}}>
@@ -236,7 +232,7 @@ React.useEffect(()=>{
             }}
             onClose={handleClickConfirmClose}
             >
-                <StockLevelForm item = {article?.articleCde as string} data={selectedStockLevel?selectedStockLevel:{}} closeForm={handleNewStockLevelModalClose}/>
+                <StockLevelForm refetch = {refetch} item = {article?.articleCde as string} data={selectedStockLevel?selectedStockLevel:{}} closeForm={handleNewStockLevelModalClose}/>
             </Drawer>
         )
       }

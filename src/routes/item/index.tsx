@@ -9,10 +9,11 @@ import CategoryIcon from '@mui/icons-material/Category';
 import CategoryList from './categoryLIst'
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import StockLevelList from './stockLevels';
+import {useMediaQuery} from "@mui/material"
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(3)
-
+const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
     return(
         <>
         <h2 style={{paddingLeft:theme.spacing(4)}}>Items</h2>
@@ -20,14 +21,14 @@ const [activeTab,setActiveTab] = useState(3)
                 <Box
                         onClick={()=>setActiveTab(3)}
                         sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===3?theme.palette.primary.main:'',color:activeTab===3?'white':'',p:1}}>
-                    <CategoryIcon/>
+                     {!smallScreen&& <CategoryIcon/>}
                         <Typography>Category</Typography>
                         
                         </Box>
                     <Box 
                     onClick={()=>setActiveTab(1)}
                     sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
-                    <AppRegistrationIcon/>
+                    {!smallScreen&&<AppRegistrationIcon/>}
                         <Typography>General Information</Typography>
                         
                         </Box>
@@ -35,14 +36,14 @@ const [activeTab,setActiveTab] = useState(3)
                         <Box
                         onClick={()=>setActiveTab(2)}
                         sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
-                    <WarehouseIcon/>
+                   {!smallScreen&&<WarehouseIcon/>}
                         <Typography>Inventory</Typography>
                         
                         </Box>
                         <Box
                         onClick={()=>setActiveTab(4)}
                         sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===4?theme.palette.primary.main:'',color:activeTab===4?'white':'',p:1}}>
-                    <HourglassEmptyIcon/>
+                    {!smallScreen&&<HourglassEmptyIcon/>}
                         <Typography>Stock Level</Typography>
                         
                         </Box>

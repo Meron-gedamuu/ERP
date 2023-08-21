@@ -31,7 +31,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 export const sampleVouchers = [
   {
     name:'Goods Recieving',
-    voucherDef:126
+    voucherDef:125
   },
   
   {
