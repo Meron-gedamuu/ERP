@@ -91,7 +91,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
        <Box sx={{padding:1,width:455}}>
 
                 <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'lighter',flexGrow:1}}>Create New Actor</h3>
+                <h3 style={{fontWeight:'bold',flexGrow:1}}>Supplier</h3>
                 <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>

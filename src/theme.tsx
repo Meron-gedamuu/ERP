@@ -25,7 +25,8 @@ export const theme = createTheme({
         },
         MuiAutocomplete:{
             defaultProps:{
-                size:'small'
+                size:'small',
+                clearOnEscape:true,
             },
             styleOverrides:{
                 root:{

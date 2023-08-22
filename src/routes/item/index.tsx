@@ -1,5 +1,5 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography,} from '@mui/material'
+import { Box, Divider,Typography,IconButton,Tooltip} from '@mui/material'
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
 import { useState } from 'react';
@@ -10,13 +10,34 @@ import CategoryList from './categoryLIst'
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import StockLevelList from './stockLevels';
 import {useMediaQuery} from "@mui/material"
+import RemoveIcon from '@mui/icons-material/Remove';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(3)
+const [showFilterPanel,setShowFilterPanel] = useState(true)
 const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
     return(
         <>
+        <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>
         <h2 style={{paddingLeft:theme.spacing(4)}}>Items</h2>
+       {
+        activeTab===1&&(
+          <Tooltip title={
+            showFilterPanel?'Hide filter Panel':"Show filter Panel"
+          }>
+              <IconButton
+            onClick={()=>setShowFilterPanel(!showFilterPanel)}
+            >
+            {
+                showFilterPanel?<RemoveIcon color='inherit' fontSize='large'/>:
+                <VisibilityIcon color='inherit' fontSize='large'/>
+            }
+            </IconButton>  
+          </Tooltip>
+        )
+       }
+        </Box>
                 <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4),border:'1px solid',p:1,}}>
                 <Box
                         onClick={()=>setActiveTab(3)}
@@ -50,7 +71,7 @@ const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
                 </Box>
                 {
                     activeTab===1&&(
-                       <GeneralItemInfo/>
+                       <GeneralItemInfo filterPannelVissible={showFilterPanel}/>
                     )
                 }
                 {
