@@ -1,108 +1,175 @@
-import * as React from 'react'
-import Box from '@mui/material/Box'
-import { Select, Typography,FormControl,InputLabel,IconButton,OutlinedInput,MenuItem} from '@mui/material'
-import PersonIcon from '@mui/icons-material/Person';
-import BusinessIcon from '@mui/icons-material/Business';
-import Visibility  from '@mui/icons-material/Visibility';
-import VisibilityOff  from '@mui/icons-material/VisibilityOff';
-import InputAdornment from '@mui/material/InputAdornment';
-import Button from '@mui/material/Button'
-import useMediaQuery from '@mui/material/useMediaQuery';
-import {useTheme } from '@mui/material/styles';
-const branches = [
-    {
-        label:'Head Office',id:1
+import * as React from 'react';
+import Avatar from '@mui/material/Avatar';
+import Button from '@mui/material/Button';
+import CssBaseline from '@mui/material/CssBaseline';
+import TextField from '@mui/material/TextField';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
+import Link from '@mui/material/Link';
+import Paper from '@mui/material/Paper';
+import Box from '@mui/material/Box';
+import Grid from '@mui/material/Grid';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import Typography from '@mui/material/Typography';
+import Autocomplete from '@mui/material/Autocomplete/';
+import { useQuery,useMutation } from '@tanstack/react-query';
+import getUsers from '../../api/getUsers';
+import loginUser from '../../api/loginUser';
+import CustomAlert from '../../components/common/alert';
+import { useNavigate } from 'react-router-dom';
+function Copyright(props: any) {
+  return (
+    <Typography variant="body2" color="text.secondary" align="center" {...props}>
+      {'Copyright © '}
+      <Link color="inherit" href="#">
+        for loop ict solutions
+      </Link>{' '}
+      {new Date().getFullYear()}
+      {'.'}
+    </Typography>
+  );
+}
+
+export default function Signin() {
+const navigate = useNavigate()
+const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+const handleNotificationSnackbarClose = ()=>{
+  setNotificationSnackbarOpen(false)
+}
+  const [password,setPassword] = React.useState('')
+  const [user,setUser] = React.useState<
+  {
+    code:string;
+    userName:string;
+  }|null
+  >(null)
+  const [userInputValue,setUserInputValue] = React.useState('')
+  const {data:forLoopUsers,isLoading} = useQuery({
+    queryKey:['4loop_users'],
+    queryFn:getUsers,
+  })
+  const mutation = useMutation({
+    mutationFn:loginUser,
+    onSuccess:(response:any)=>{
+      navigate('/')
+      console.log(response?.data?.user?.code)
     },
-    
+    onError:()=>{
+      setNotificationSnackbarOpen(true)
+      setNotficationSeverity('error')
+    },
+  })
+  const handleLogin = ()=>{
+    const loginData = {
+      code:user?.code,
+      password,
+    }
+    mutation.mutate(loginData)
+  }
+  console.log(forLoopUsers)
+  return (
+    // <ThemeProvider theme={defaultTheme}>
+      <Grid container component="main" sx={{ height: '100vh' }}>
+        <CssBaseline />
+        <Grid
+          item
+          xs={false}
+          sm={4}
+          md={7}
+          sx={{
+            backgroundImage: 'url(/img.png)',
+            backgroundRepeat: 'no-repeat',
+            backgroundColor: (t) =>
+              t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            borderRadius:"20px"
+          }}
+        />
+        <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square sx={{borderRadius:'20px'}}>
+          <Box
+            sx={{
+              my: 8,
+              mx: 4,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+            }}
+          >
+            <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+              <LockOutlinedIcon />
+            </Avatar>
+            <Typography component="h1" variant="h5">
+              Sign in
+            </Typography>
+            <Box sx={{ mt: 1 }}>
+             <Autocomplete
+             value={user}
+             onChange={(e:any,newValue:any)=>{
+              setUser({
+                code:newValue?.code,
+                userName:newValue?.userName
+              })
+             }}
+             inputValue={userInputValue}
+             onInputChange={(e:any,newValue:any)=>{
+              setUserInputValue(newValue)
+             }}
+             size='medium'
+             options={forLoopUsers?forLoopUsers:[]}
+             getOptionLabel={(option:any)=>option?.userName}
+             renderInput={(params) => <TextField {...params} label="Users" size='medium' />}
+             />
+              {/* <Autocomplete
+             size='medium'
+             sx={{mt:2}}
+             options={forLoopUsers?forLoopUsers:[]}
+             getOptionLabel={(option:any)=>option?.userName}
+             renderInput={(params) => <TextField {...params} label="Branch" size='medium' />}
+             /> */}
+              <TextField
+                margin="normal"
+                required
+                fullWidth
+                name="password"
+                label="Password"
+                type="password"
+                id="password"
+                autoComplete="current-password"
+                size='medium'
+                value={password}
+                onChange={(e)=>setPassword(e.target.value)}
+              />
+              <FormControlLabel
+                control={<Checkbox value="remember" color="primary" />}
+                label="Remember me"
+              />
+              <Button
+                disabled = {mutation.isLoading}
+                onClick={handleLogin}
+                type="submit"
+                fullWidth
+                variant="contained"
+                sx={{ mt: 3, mb: 2 }}
+              >
+                Sign In
+              </Button>
+              <Copyright sx={{ mt: 5 }} />
+            </Box>
+          </Box>
+        </Grid>
         {
-            label:'Branch 1',id:2
-        }
-    
-]
-export default function Signin(){
-const theme = useTheme()
-const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-const [showPassword, setShowPassword] = React.useState(false);
-const handleMouseDownPassword = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-  };
-  const handleClickShowPassword = () => setShowPassword((show) => !show);
-    return(
-        <>
-            <div style={{display:'flex',justifyContent:'center'}}>
-            <Box sx={{
-                display:'flex',
-                flexDirection:'column',gap:2,
-                alignSelf:'center',
-                height:400,
-                width:400,
-                p:2
-                // position:'absolute',
-                // top:'50%',
-                // transform: 'translateY(-50%)'
-                }}>
-                    <Typography variant='h5' sx={{alignSelf:'center'}}>
-                        Signin
-                    </Typography>
-                    <FormControl   variant="outlined">
-          <InputLabel htmlFor="username">User Name</InputLabel>
-          <OutlinedInput
-            id="username"
-            startAdornment={
-              <InputAdornment position="start">
-                <PersonIcon/>
-              </InputAdornment>
-            }
-            label="User Name"
-          />
-        </FormControl>
-                  
-                    <FormControl   variant="outlined">
-          <InputLabel htmlFor="outlined-adornment-password">Password</InputLabel>
-          <OutlinedInput
-            id="outlined-adornment-password"
-            type={showPassword ? 'text' : 'password'}
-            endAdornment={
-              <InputAdornment position="end">
-                <IconButton
-                  aria-label="toggle password visibility"
-                  onClick={handleClickShowPassword}
-                  onMouseDown={handleMouseDownPassword}
-                  edge="end"
-                >
-                  {showPassword ? <VisibilityOff /> : <Visibility />}
-                </IconButton>
-              </InputAdornment>
-            }
-            label="Password"
-          />
-        </FormControl>
-        <FormControl fullWidth>
-        <InputLabel id="branch">Branch</InputLabel>
-        <Select
-        size='medium'
-          labelId="branch"
-          id="branch select"
-        //   value={age}
-          label="Age"
-        //   onChange={handleChange}
-        inputProps={{
-            
-        }}
-        >
-          {
-            branches.map(branch=>(
-                <MenuItem value={branch.id}>{branch.label}</MenuItem>
-            ))
+           notificationSnackbarOpen&&(
+            <CustomAlert
+            open={notificationSnackbarOpen}
+            handleSnackBarClose = {handleNotificationSnackbarClose}
+            severity={notificationSeverity}
+            errorMessage={mutation.error as string}
+            />
+           )
           }
-        </Select>
-      </FormControl>
-                    <Button>Login</Button>
-                </Box>
-            </div>
-            <div style={{height:'100%',border:'1px solid black'}}>
-                    fdfdfd
-            </div>
-        </>
-    )
+      </Grid>
+    // </ThemeProvider>
+  );
 }

@@ -13,6 +13,9 @@ import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
 import SupplierForm from './supplierForm';
+import { useQuery } from '@tanstack/react-query';
+import getConsigneesByType from '../../api/getConsigneesByType';
+import getConsigneesForDocumentBrowser from '../../api/getConsigneesForDocumentBrowser';
 const localArticles=[
     {
       label:'a1',
@@ -41,11 +44,21 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
+const queryData = 6
+// const {data:suppliers,isLoading:suppliersLoading} = useQuery({
+//     queryKey:['suppliers',queryData],
+//     queryFn:()=>getConsigneesByType(queryData)
+// })
+const {data:suppliersForDB,isLoading} = useQuery({
+    queryKey:['suppliersForDb',{}],
+    queryFn:()=>getConsigneesForDocumentBrowser({})
+})
+console.log(suppliersForDB)
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Suppliers</h2>
         <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
-            <Grid item xs={12} sm={2.5}>
+            <Grid item xs={12} sm={3}>
             <Stack direction="row">
             <Tooltip title="Show">
            <IconButton >
@@ -73,10 +86,10 @@ handleToDate,
            <Divider orientation='vertical' flexItem/>
        </Stack>
             </Grid>
-            <Grid item xs={12} sm={3.5}>
+            <Grid item xs={12} sm={3}>
             <Stack gap={1} sx={{pb:1,pr:1}}>
             <FormControl fullWidth>
-                        <InputLabel id="demo-simple-select-label">Dummy filter</InputLabel>
+                        <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                         <Select
                             labelId="demo-simple-select-label"
                             id="demo-simple-select"
@@ -119,24 +132,24 @@ handleToDate,
                      </Stack>
             </Stack>
             </Grid>
-            <Grid item xs={12} sm={2}>
+            <Grid item xs={12} sm={3}>
                 <Stack gap={1}>
                 <TextField label="Code"/>
-                <TextField sx={{mt:.5}} label="Id"/>
+                <TextField sx={{mt:.5}} label="Tin Number"/>
                 </Stack>
             </Grid>
-            <Grid item xs={12} sm={2}>
+            <Grid item xs={12} sm={3}>
             <Autocomplete
                 options={localArticles}
                 renderInput={params=><TextField {...params} label='State' />}
                 />
             </Grid>
-            <Grid item xs={12} sm={2}>
+            {/* <Grid item xs={12} sm={2}>
             <Autocomplete
                 options={localArticles}
                 renderInput={params=><TextField {...params} label='Category' />}
                 />
-            </Grid>
+            </Grid> */}
            
         </Grid>
         <Box sx={{height:555,mt:1}}>

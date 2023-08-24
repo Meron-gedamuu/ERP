@@ -15,16 +15,7 @@ const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void
 }
-const category = [
-    {
-        label:'Main Store',
-        id:0
-    },
-    {
-        label:'22 Store',
-        id:1
-    },
-]
+
 const Specialization = [
   {
       label:'Sales Outlet',
@@ -51,11 +42,11 @@ export default function StoreForm(props:formProps){
         queryFn:getStores,
         queryKey:['store']
       })
-      const [store,setStore] = useState<{
+      const [parentStore,setParentStore] = useState<{
         code:string;
         description:string;
       }|null>(null)
-      const [storeInputValue,setStoreInputValue] = useState('')
+      const [parentStoreInputValue,setParentStoreInputValue] = useState('')
       const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
       const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
       const handleNotificationSnackbarClose = ()=>{
@@ -68,7 +59,7 @@ export default function StoreForm(props:formProps){
         mutationFn:saveStore,
         onSuccess:()=>{
           setNotficationSeverity('success')
-          queryClient.invalidateQueries({queryKey:['item']})
+          queryClient.invalidateQueries({queryKey:['store']})
         },
         onError:()=>{
           setNotficationSeverity('error')
@@ -80,12 +71,15 @@ export default function StoreForm(props:formProps){
     const handleStoreSave = ()=>{
       const storeData = {
         description,
-        parent,
-        specialization,
-        abbrevation,
+        type:'LKUP000000490',
+        parentid:parentStore?parentStore?.code:null,
+        specialization:specialization?.id as string,
+        abbriviation:abbrevation,
         remark,
-        responsiblePerson
+        // responsiblePerson
       }
+      console.log(storeData)
+      mutation.mutate(storeData)
     }
     return (
         <Box sx={{padding:1,width:455}}>
@@ -105,16 +99,16 @@ export default function StoreForm(props:formProps){
                        
                         <Autocomplete
                           options={stores}
-                          value={store}
+                          value={parentStore}
                           onChange={(event: any, newValue: any) => {
-                            setStore({
+                            setParentStore({
                               description:newValue?.description,
                               code:newValue?.code
                             });
                           }}
-                          inputValue={storeInputValue}
+                          inputValue={parentStoreInputValue}
                           onInputChange={(event, newInputValue) => {
-                            setStoreInputValue(newInputValue);
+                            setParentStoreInputValue(newInputValue);
                           }}
                           renderInput={(params) => <TextField {...params} label="Parent" />}
                           getOptionLabel={(option:any)=>option?.description}
@@ -161,7 +155,7 @@ export default function StoreForm(props:formProps){
                             value={abbrevation}
                             onChange = {(e)=>setAbbrevation(e.target.value)}
                             label="Abbrevation"/>
-                            <Autocomplete
+                            {/* <Autocomplete
                         options={[]}
                         value={responsiblePerson}
                         onChange = {(e,newValue:any)=>{
@@ -176,13 +170,16 @@ export default function StoreForm(props:formProps){
                           setResponsiblePersonInputValue(newValue)
                         )}
                         renderInput={(params) => <TextField {...params} label="Responsible Person" />}
-                        />
+                        /> */}
                            <TextField
                             value={remark}
                             onChange = {(e)=>setRemark(e.target.value)}
                             label="Remark"/>
                         {/* <FormControlLabel  control={<Checkbox defaultChecked />} label="Is Active" /> */}
-                          <Button  disableElevation sx={{height:'40px'}}>
+                          <Button  
+                          disabled={mutation.isLoading}
+                          onClick={handleStoreSave}
+                          disableElevation sx={{height:'40px'}}>
                             Save
                           </Button>
                         </Box>

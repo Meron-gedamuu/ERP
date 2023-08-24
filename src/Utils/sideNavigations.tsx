@@ -6,7 +6,7 @@ import AssessmentIcon from '@mui/icons-material/Assessment';
 import CorporateFareIcon from '@mui/icons-material/CorporateFare';
 import BadgeIcon from '@mui/icons-material/Badge';
 import DashboardIcon from '@mui/icons-material/Dashboard';
-
+import GroupsIcon from '@mui/icons-material/Groups';
 const sideNavs = [
     {
         description:"Dashboard",
@@ -17,6 +17,11 @@ const sideNavs = [
         description:"Suppliers",
         icon:<CorporateFareIcon color='inherit'/>,
         path:'/suppliers'
+    },
+    {
+        description:"Customers",
+        icon:<GroupsIcon color='inherit'/>,
+        path:'/'
     },
     {
         description:"Item",

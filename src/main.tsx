@@ -19,7 +19,7 @@ import Suppliers from './routes/supplier'
 import Store from './routes/store'
 import Signin from './routes/auth/signin'
 import Employees from './routes/employee';
-import Login from './components/maruf/login';
+// import AuthLayout from './components/layout/authLayout';
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
@@ -66,7 +66,7 @@ const router = createBrowserRouter(
     },
     {
       path:'auth/signin',
-      element:<Login/>
+      element:<Signin/>
     }
 
   ]
