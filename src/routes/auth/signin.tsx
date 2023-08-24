@@ -53,7 +53,9 @@ const handleNotificationSnackbarClose = ()=>{
     mutationFn:loginUser,
     onSuccess:(response:any)=>{
       navigate('/')
-      console.log(response?.data?.user?.code)
+      localStorage.setItem('token',response?.data?.token)
+      localStorage.setItem('code',response?.data?.user?.code)
+      localStorage.setItem('userName',response?.data?.user?.userName)
     },
     onError:()=>{
       setNotificationSnackbarOpen(true)
@@ -67,7 +69,7 @@ const handleNotificationSnackbarClose = ()=>{
     }
     mutation.mutate(loginData)
   }
-  console.log(forLoopUsers)
+  
   return (
     // <ThemeProvider theme={defaultTheme}>
       <Grid container component="main" sx={{ height: '100vh' }}>

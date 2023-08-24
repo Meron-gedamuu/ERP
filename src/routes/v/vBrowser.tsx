@@ -19,7 +19,7 @@ import { useQuery,useMutation} from '@tanstack/react-query';
 import getVoucherDocument from '../../api/getVoucherDocument';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
-import { sampleVouchers } from '../root';
+import { sampleVouchers } from '../../Utils/sampleVouchers';
 import updateVoucherState from '../../api/updateVoucherState';
 import CustomAlert from '../../components/common/alert';
 const objectstates = [

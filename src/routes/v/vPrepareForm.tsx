@@ -46,7 +46,7 @@ import VSkeleton from './vSkeleton';
 import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
-import { sampleVouchers } from '../root';
+import { sampleVouchers } from '../../Utils/sampleVouchers';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (

@@ -19,13 +19,14 @@ import Suppliers from './routes/supplier'
 import Store from './routes/store'
 import Signin from './routes/auth/signin'
 import Employees from './routes/employee';
+import AuthLayout from './components/layout/authLayout';
 // import AuthLayout from './components/layout/authLayout';
 const queryClient = new QueryClient()
 const router = createBrowserRouter(
   [
     {
       path:'/',
-      element:<Root/>,
+      element:<AuthLayout><Root/></AuthLayout>,
       children:[
         {
           index:true,
@@ -33,31 +34,31 @@ const router = createBrowserRouter(
         },
         {
           path:'v/:vId/view',
-          element:<VBrowser/>
+          element:<AuthLayout><VBrowser/></AuthLayout>
         },
         {
           path:'v/:vId/create',
-          element:<Vform/>
+          element:<AuthLayout><Vform/></AuthLayout>
         },
         {
           path:'reports',
-          element:<ReportList/>
+          element:<AuthLayout><ReportList/></AuthLayout>
         },
         {
           path:'employee',
-          element:<Employees/>
+          element:<AuthLayout><Employees/></AuthLayout>
         },
         {
           path:'items',
-          element:<Inventoryitem/>
+          element:<AuthLayout><Inventoryitem/></AuthLayout>
         },
         {
           path:'suppliers',
-          element:<Suppliers/>
+          element:<AuthLayout><Suppliers/></AuthLayout>
         },
         {
           path:'stores',
-          element:<Store/>
+          element:<AuthLayout><Store/></AuthLayout>
         },
         
         

@@ -14,7 +14,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import ReceiptIcon from '@mui/icons-material/Receipt';
-import { useLocation,Outlet, NavLink} from 'react-router-dom';
+import { useLocation,Outlet, NavLink, useNavigate} from 'react-router-dom';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Logout from '@mui/icons-material/Logout';
@@ -28,24 +28,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-export const sampleVouchers = [
-  {
-    name:'Goods Recieving',
-    voucherDef:125
-  },
-  
-  {
-    name:'Store Issue Voucher',
-    voucherDef:118
-  },
-  {
-    name:'Stock Adjustment',
-    voucherDef:121
-  }, {
-    name:'Store Transfer',
-    voucherDef:128
-  }
-]
+
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -120,7 +103,14 @@ export default function Root() {
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
-  const [expand,setExpand] = React.useState(false)
+  const [expand,setExpand] = React.useState<{[key:string]:any}>({
+    consignee:false,
+    report:false,
+    document:false,
+    warehouse:false,
+  })
+  const [consigneeExpand,setConsigneeExpand] = React.useState(false)
+  const [reportExpand,setReportExpand] = React.useState(false)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const openAccontMenu = Boolean(anchorEl);
   const handleAccountMenuClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -129,9 +119,17 @@ export default function Root() {
   const handleAccountMenuClose = () => {
     setAnchorEl(null);
   };
-  const handleExpand = () => {
-    setExpand(!expand);
+  const handleExpand = (name:string) => {
+    console.log(name)
+    setExpand(()=>({...expand,[name]:!expand[name]}));
+    console.log(expand)
   };
+  const handleConsigneeExpand = () => {
+    setConsigneeExpand(!consigneeExpand);
+  };
+  const handleReportExpand = ()=>{
+    setReportExpand(!reportExpand)
+  }
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
@@ -146,7 +144,7 @@ export default function Root() {
   React.useEffect(()=>{
     setShowToolbar(location.pathname==='/'?true:false)
   },[location])
-
+const navigate = useNavigate()
   return (
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
@@ -212,7 +210,12 @@ export default function Root() {
               </ListItemIcon>
               Change Password
               </MenuItem>
-              <MenuItem>
+              <MenuItem
+              onClick={()=>{
+                localStorage.clear()
+                navigate('/auth/signin')
+               }}
+              >
                <ListItemIcon>
                 <Logout fontSize='small'/>
                </ListItemIcon>
@@ -247,24 +250,24 @@ export default function Root() {
           }
          }}
          >
-        <ListItemButton onClick={nav.path==="*"?handleExpand:()=>{return}}>
+        <ListItemButton onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
         <ListItemIcon sx={{color:'white'}}>
           {nav.icon}
         </ListItemIcon>
         <ListItemText primary={nav.description}/>
         {
-        nav.path==='*'?expand ? <ExpandLess /> : <ExpandMore />:null
+        (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
         }
       </ListItemButton>
         </NavLink>
         {
           nav.path==='*'&&(
-            <Collapse in={expand} timeout="auto" unmountOnExit>
+            <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
             <List component="div" disablePadding>
               {
-              sampleVouchers.map((voucher)=>(
+              nav.children.map((child)=>(
                 <NavLink 
-                to={`/v/${voucher.voucherDef}/create`}
+                to={child.path}
                 style={({isActive})=>{
                   return {
                       color:isActive?theme.palette.primary.main:'white',
@@ -275,9 +278,9 @@ export default function Root() {
                 >
               <ListItemButton sx={{ pl: 3 }}>
               <ListItemIcon sx={{color:'white'}}>
-                  <ReceiptIcon color='inherit'/>
+                  {child.icon}
                 </ListItemIcon>
-                <ListItemText primary={`${voucher.name}`} />
+                <ListItemText primary={`${child.description}`} />
               </ListItemButton>
               </NavLink>
               ))
