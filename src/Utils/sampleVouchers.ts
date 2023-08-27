@@ -1,7 +1,7 @@
 export const sampleVouchers = [
     {
       name:'Goods Recieving',
-      voucherDef:125,
+      voucherDef:126,
     },
     
     {

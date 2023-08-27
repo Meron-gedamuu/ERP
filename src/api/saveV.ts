@@ -3,8 +3,9 @@ import BASE_URL from './apiConfig'
 async function saveV(vData:any){
 try {
     return await axios.post(`${BASE_URL}voucher`,vData)
-} catch (error) {
+} catch (error:any) {
     console.log(error)
+    throw new Error(error?.response.data.message)
 }
 }
 export default saveV

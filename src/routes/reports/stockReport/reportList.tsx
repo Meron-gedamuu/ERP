@@ -4,7 +4,7 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import Divider from '@mui/material/Divider';
 import BeggningBalanceReport from './reports/beggningBalanceReport';
 import StockBalanceReport from './reports/stockBalanceReport';
-import ExpirayDateReport from './reports/expirayDateReport';
+import ExpirayDateReport from './reports/stockLevelReport';
 import BinCardReport from './reports/binCardReport';
 import BinCardSummrayReport from './reports/binCardSummrayReport';
 const histories = [

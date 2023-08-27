@@ -52,10 +52,11 @@ const handleNotificationSnackbarClose = ()=>{
   const mutation = useMutation({
     mutationFn:loginUser,
     onSuccess:(response:any)=>{
-      navigate('/')
       localStorage.setItem('token',response?.data?.token)
       localStorage.setItem('code',response?.data?.user?.code)
       localStorage.setItem('userName',response?.data?.user?.userName)
+      console.log('logged in ')
+      navigate('/')
     },
     onError:()=>{
       setNotificationSnackbarOpen(true)

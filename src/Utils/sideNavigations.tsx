@@ -12,6 +12,8 @@ import WarehouseIcon from '@mui/icons-material/Warehouse';
 import { sampleVouchers } from './sampleVouchers';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import { Tooltip } from '@mui/material';
+import SummarizeIcon from '@mui/icons-material/Summarize';
+import TableChartIcon from '@mui/icons-material/TableChart';
 const sideNavs = [
     {
         description:"Dashboard",
@@ -43,7 +45,7 @@ const sideNavs = [
     },
     {
         description:"Consignees",
-        icon:<AssignmentIndIcon color='inherit'/>,
+        icon:<Tooltip title="Consignees"><AssignmentIndIcon color='inherit'/></Tooltip>,
         path:'*',
         name:'consignee',
         children:[
@@ -56,7 +58,7 @@ const sideNavs = [
             {
                 description:"Customers",
                 icon:<Tooltip title="customer"><GroupsIcon color='inherit'/></Tooltip>,
-                path:'/',
+                path:'/customers',
                 name:'customer'
             },
             {
@@ -86,9 +88,22 @@ const sideNavs = [
     {
         description:"Reports",
         icon:<Tooltip title="report"><AssessmentIcon color='inherit'/></Tooltip>,
-        path:'/reports',
+        path:'*',
         name:'report',
-        children:[],
+        children:[
+            {
+                description:"Stock Reports",
+                icon:<Tooltip title="Stock Report"><SummarizeIcon color='inherit'/></Tooltip>,
+                path:'/stockReports',
+                name:'stockReport'
+            },
+            {
+                description:"Document Reports",
+                icon:<Tooltip title="Document Report"><TableChartIcon color='inherit'/></Tooltip>,
+                path:'/documentReports',
+                name:'documentReport'
+            },
+        ],
     },
 ]
 export default sideNavs

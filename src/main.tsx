@@ -13,15 +13,23 @@ import {
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import ReportList from './routes/reports/reportList';
+import ReportList from './routes/reports/stockReport/reportList';
 import Inventoryitem from './routes/item';
 import Suppliers from './routes/supplier'
 import Store from './routes/store'
 import Signin from './routes/auth/signin'
 import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
-// import AuthLayout from './components/layout/authLayout';
+import SpanningTable from './components/layout/reportTest';
+import DocumentReports from './routes/reports/documentReport';
+import Customers from './routes/customer'
 const queryClient = new QueryClient()
+queryClient.setQueryDefaults([],{
+  networkMode:'always'
+})
+queryClient.setMutationDefaults([],{
+  networkMode:'always'
+})
 const router = createBrowserRouter(
   [
     {
@@ -33,6 +41,10 @@ const router = createBrowserRouter(
           element:<Index/>,
         },
         {
+          path:'/test',
+          element:<SpanningTable/>
+        },
+        {
           path:'v/:vId/view',
           element:<AuthLayout><VBrowser/></AuthLayout>
         },
@@ -41,8 +53,12 @@ const router = createBrowserRouter(
           element:<AuthLayout><Vform/></AuthLayout>
         },
         {
-          path:'reports',
+          path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>
+        },
+        {
+          path:'documentReports',
+          element:<AuthLayout><DocumentReports/></AuthLayout>
         },
         {
           path:'employee',
@@ -55,6 +71,10 @@ const router = createBrowserRouter(
         {
           path:'suppliers',
           element:<AuthLayout><Suppliers/></AuthLayout>
+        },
+        {
+          path:'customers',
+          element:<AuthLayout><Customers/></AuthLayout>
         },
         {
           path:'stores',
@@ -75,7 +95,7 @@ const router = createBrowserRouter(
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
    <LocalizationProvider dateAdapter={AdapterDayjs}>
-   <QueryClientProvider client={queryClient}>
+   <QueryClientProvider client={queryClient} >
     <ThemeProvider theme={theme}>
     <RouterProvider router={router} />
     </ThemeProvider>

@@ -268,7 +268,7 @@ const handleErrorSnackBarClose = ()=>{
                            InputProps={{readOnly:true}}
                           // value={code}
                           // onChange={(e)=>setCode(e.target.value)}
-                          sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:false}}/>
+                          sx={{flexGrow:1}} placeholder='Code' />
                           <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
                           </Box>
                           <TextField 

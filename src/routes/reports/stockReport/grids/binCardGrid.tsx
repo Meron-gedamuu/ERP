@@ -11,9 +11,9 @@ import {Box,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
-import getItems from '../../../api/getItems';
+import getItems from '../../../../api/getItems';
   function getItemNameAndUnit(items:any,itemCode:any){
-    const item = items.find((it:any)=>it.ArticleCode === itemCode)
+    const item = items?.find((it:any)=>it.ArticleCode === itemCode)
     return {name:item?.ArticleName,unit:item?.Unit}
   }
   function Row(props:any) {

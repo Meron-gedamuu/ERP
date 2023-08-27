@@ -1,0 +1,155 @@
+import * as React from 'react'
+import Box from '@mui/material/Box'
+import { Button, Divider, Grid, Typography } from '@mui/material'
+import IconButton from '@mui/material/IconButton';
+import { styled } from '@mui/material/styles';
+import { Paper } from '@mui/material';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import { useReactToPrint } from 'react-to-print';
+import PrintIcon from '@mui/icons-material/Print';
+import CloseIcon from '@mui/icons-material/Close';
+import Slide from '@mui/material/Slide';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import { TransitionProps } from '@mui/material/transitions';
+import Dialog from '@mui/material/Dialog';
+import ReportHeader from './reportHeader';
+import SummerizedByItem from './reportTypes/summerizedByItem';
+import DocumentList from './documentList';
+import ReportTypes from './reporTypeList';
+import documentReportTypes from '../../../Utils/documentReportTypes';
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+
+const Item = styled(Paper)(({ theme }) => ({
+  backgroundColor: theme.palette.mode === 'dark' ? '#1A2027' : '#fff',
+  ...theme.typography.body2,
+  padding: theme.spacing(1),
+  marginTop:theme.spacing(1),
+  textAlign: 'center',
+  color: theme.palette.text.secondary,
+}));
+export default function DocumentReports(){
+  const [open, setOpen] = React.useState(false);
+  const printRef = React.useRef(null)
+  const handleReportPrint = useReactToPrint({
+    content:()=>printRef.current
+  })
+  const handleClickOpen = () => {
+    setOpen(true);
+  };
+
+  const handleClose = () => {
+    setOpen(false);
+  };
+  const [checked, setChecked] = React.useState<number[]>([]);
+
+  const handleToggle = (value: number) =>{
+    const alreadyExists = checked.find(c=>c===value)
+    const newChecked = [...checked];
+    if (alreadyExists) {
+      const currentIndex = checked.indexOf(alreadyExists as number)
+      newChecked.splice(currentIndex,1)
+    }
+    else {
+      newChecked.push(value)
+    }
+    
+    setChecked(newChecked);
+  };
+  const [selectedIndex, setSelectedIndex] = React.useState<number|undefined>();
+  const handleListItemClick = (
+    event: React.MouseEvent<HTMLDivElement, MouseEvent>,
+    index: number,
+  ) => {
+    setSelectedIndex(index);
+  };
+  const selectedReportType = documentReportTypes?.find(reportType=>reportType.id === selectedIndex)
+    return (
+      <>
+        <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+    <Box sx={{ml:2,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <h1>Document Reports</h1>
+        <Button
+        disabled={!Boolean(checked.length>0&&selectedIndex)}
+        startIcon={<VisibilityIcon/>}
+        onClick={handleClickOpen}
+        >
+          Show Report
+        </Button>
+        </Box>
+    <Divider/>
+    <Box sx={{flexGrow:1,ml:2}}>
+        <Grid container spacing={4} sx={{mt:1,p:1}}>
+          <Grid item xs={12} sm={4} sx={{}}>
+            <Typography>Report List</Typography>
+            <Item>
+            <DocumentList checked={checked} handleToggle={handleToggle}/>
+            </Item>
+          </Grid>
+          <Grid item xs={12} sm={4} sx={{}}>
+            <Typography>
+              Report Types
+            </Typography>
+            <Item>
+            <ReportTypes selectedIndex={selectedIndex} handleListItemClick={handleListItemClick}/>
+            </Item>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+          <Typography>
+            Report Criteria
+          </Typography>
+          <Item/>
+          </Grid>
+        </Grid>
+    </Box>
+        </Box>
+        <Dialog
+       fullScreen
+       open={open}
+       onClose={handleClose}
+       TransitionComponent={Transition}
+      >
+        <Box sx={{display:'flex',flexDirection:'column',gap:2,m:1}}>
+        <Box sx={{border:'1px solid black',display:'flex',alignItems:'center',gap:2,p:1}}>
+        <IconButton
+              edge="start"
+              color="inherit"
+              onClick={handleClose}
+              aria-label="close"
+            >
+              <CloseIcon />
+            </IconButton>
+            <IconButton
+              edge="start"
+              color="inherit"
+              onClick={handleReportPrint}
+              aria-label="close"
+            >
+              <PrintIcon />
+            </IconButton>
+            <IconButton
+              edge="start"
+              color="inherit"
+              onClick={handleClose}
+              aria-label="close"
+            >
+              <FileDownloadIcon />
+            </IconButton>
+        </Box>
+        <Box ref={printRef} sx={{border:'1px solid black',p:1}}>
+        <ReportHeader/>
+         {
+          selectedReportType?.reportComponent()
+         }
+        </Box>
+        </Box>
+      </Dialog>
+      </>
+    )
+}

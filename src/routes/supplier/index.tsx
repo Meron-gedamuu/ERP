@@ -14,7 +14,7 @@ import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
 import SupplierForm from './supplierForm';
 import { useQuery } from '@tanstack/react-query';
-import getConsigneesByType from '../../api/getConsigneesByType';
+import getConsigneesByType from '../../api/getConsigneeInfo';
 import getConsigneesForDocumentBrowser from '../../api/getConsigneesForDocumentBrowser';
 const localArticles=[
     {
@@ -51,7 +51,7 @@ const queryData = 6
 // })
 const {data:suppliersForDB,isLoading} = useQuery({
     queryKey:['suppliersForDb',{}],
-    queryFn:()=>getConsigneesForDocumentBrowser({})
+    queryFn:()=>getConsigneesForDocumentBrowser({gslType:7})
 })
 console.log(suppliersForDB)
     return (

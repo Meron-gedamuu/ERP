@@ -1,10 +1,38 @@
 import axios from 'axios'
 import BASE_URL from './apiConfig'
-async function getVoucherDocument(dateCriteria:any,voucherDef:string){
-const {start,end} = dateCriteria
+interface queryDataType {
+    voucherDefnition :string
+    code?:string,
+    issuedDate?:string,
+    consignee?:string,
+    issueDateEnd?:string
+    user?:string
+    ObjectStateDescription?:string
+    Source?:string
+    Destination?:string
+}
+async function getVoucherDocument(queryData:queryDataType){
+const {
+voucherDefnition,
+code,
+issuedDate,
+issueDateEnd,
+user,
+ObjectStateDescription,
+Source,
+Destination,
+} = queryData
+let url = `${BASE_URL}voucher/lightvoucher/?voucherDefnition=${voucherDefnition}`
+if(code) url = `${url}&code=${code}`
+if(issuedDate&&!issueDateEnd) url = `${url}&issuedDate=${issuedDate}`
+if(issueDateEnd&&issuedDate) url= `${url}&issueDateEnd=${issueDateEnd}&issuedDate=${issuedDate}`
+if(user) url = `${url}&user=${user}`
+if(ObjectStateDescription) url = `${url}&ObjectStateDescription=${ObjectStateDescription}`
+if(Source) url = `${url}&Source=${Source}`
+if(Destination) url = `${url}&Destination=${Destination}`
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/documentBrowser?end=${end}&voucherDef=${voucherDef}&start=${start}&tax=1&placeholder=null`
+        url
     )
     return data
 } catch (error:any) {

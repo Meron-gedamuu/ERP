@@ -254,6 +254,7 @@ export default function Vform(){
     },
     onError:()=>{
       setNotficationSeverity('error')
+      // console.log('error occured')
     },
     onSettled:()=>{
       setNotificationSnackbarOpen(true)
@@ -420,7 +421,7 @@ const handleErrorSnackBarClose = ()=>{
 
 // handle voucher save
 const handleVSave = async ()=>{
-  const extenssionDescription = Object.keys(voucherExtenssions!)
+  const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   const vData = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
@@ -463,7 +464,8 @@ const handleVSave = async ()=>{
       orgUnitDef: "OUD000000049",
       device: null,
       user: "User000000010",
-      remark: "Test from ui"
+      remark: "Test from ui",
+      // activityDef:'some ac def'
   },
   voucher_value_data: {
     discount: 0,
@@ -486,20 +488,17 @@ store_taransaction_data: {
   remark: "Test from ui"
 },
 voucher_note_data: {
-        
   remark:"d"  ,
   note: "test note from ui"
 },
-voucher_extension_transaction_data:extenssionDescription.map(extD=>(
+voucher_extension_transaction_data:extenssionDescription?extenssionDescription.map(extD=>(
   {
     voucherExtension:extD,
     number:voucherExtenssions![extD],
     remark: "Test from ui"
   }
-))
+)):null
   }
-  
-  
  mutation.mutate(vData)
 }
 
@@ -539,9 +538,7 @@ return(
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
               <Vtitle title=
-                {
-                  sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string).name
-                }
+                {sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}
               />
               </Box>
               <Box>
@@ -586,7 +583,7 @@ return(
                <Box key={con.objectKey} sx={{width:"100%",alignItems:'center',gap:1,display:voucherInfo[con.objectKey].length>0?'flex':'none'}}>
                     <Box sx={{flexGrow:1,}}>
                     <Autocomplete
-                    
+                  sx={{mt:1}}
                   options={
                     
                     voucherInfo?voucherInfo[con.objectKey]?.filter((obj:any, index:any, self:any) =>
@@ -594,7 +591,7 @@ return(
                   }
                   renderInput={(params) => <TextField {...params}
                   // label={con.label} 
-                  label={`Consignee`} 
+                  label={[con?.label]} 
                    />}
                   value={consignee}
                   filterOptions = {consigneeFilterOptions}

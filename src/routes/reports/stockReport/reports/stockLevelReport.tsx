@@ -8,7 +8,7 @@ import PrintIcon from '@mui/icons-material/Print';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import IconButton from '@mui/material/IconButton';
 import {Stack,Divider} from '@mui/material'
-import getMinStockLevelReport from "../../../api/getMinStockLevelReport"
+import getMinStockLevelReport from "../../../../api/getMinStockLevelReport"
 import { useQuery } from "@tanstack/react-query"
 const date = dayjs()
 export default function ExpirayDateReport(){

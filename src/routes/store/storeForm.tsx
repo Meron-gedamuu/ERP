@@ -72,7 +72,7 @@ export default function StoreForm(props:formProps){
       const storeData = {
         description,
         type:'LKUP000000490',
-        parentid:parentStore?parentStore?.code:null,
+        parentId:parentStore?parentStore?.code:null,
         specialization:specialization?.id as string,
         abbriviation:abbrevation,
         remark,
