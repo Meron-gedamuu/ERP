@@ -63,7 +63,6 @@ function CategoryRow(props:any){
                     
           <Collapse in={open} timeout="auto" unmountOnExit>
           <CategoryRow rows = {subCat}/>
-          
           </Collapse>
         
                     

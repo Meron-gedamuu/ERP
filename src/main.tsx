@@ -20,9 +20,9 @@ import Store from './routes/store'
 import Signin from './routes/auth/signin'
 import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
-import SpanningTable from './components/layout/reportTest';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
+import Test from './components/layout/reportTest';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -42,7 +42,7 @@ const router = createBrowserRouter(
         },
         {
           path:'/test',
-          element:<SpanningTable/>
+          element:<Test/>
         },
         {
           path:'v/:vId/view',

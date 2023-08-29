@@ -3,7 +3,7 @@ import BASE_URL from './apiConfig'
 async function getAttachmentOfVoucher(voucherCode:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}article/voucher/attachment/${voucherCode}`
+        `${BASE_URL}voucher/attachment/${voucherCode}`
     )
     return data
 } catch (error:any) {

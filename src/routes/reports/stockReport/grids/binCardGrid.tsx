@@ -17,10 +17,8 @@ import getItems from '../../../../api/getItems';
     return {name:item?.ArticleName,unit:item?.Unit}
   }
   function Row(props:any) {
-    const { row,voucherData } = props;
-    const [open, setOpen] = React.useState(false);
-console.log(voucherData?.stock_balance)
-let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0
+    const { row,voucherData,open,handleOpen } = props;
+  let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0
     return (
       <React.Fragment>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
@@ -28,7 +26,7 @@ let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.prev
             <IconButton
               aria-label="expand row"
               size="small"
-              onClick={() => setOpen(!open)}
+              onClick={handleOpen}
             >
               {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
             </IconButton>
@@ -78,10 +76,10 @@ let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.prev
                       voucherData?.stock_balance?.map((data:any)=>{
                         
                         let modifiedData:any = {}
-                         if(data?.destination !== null){
+                         if(data?.destination){
                           modifiedData = {...data,balance:data?.quantity+previousBalance}
                          }
-                         if(data?.source!==null){
+                         if(data?.source){
                           modifiedData = {...data,balance:previousBalance-data?.quantity}
                          }
 
@@ -136,7 +134,7 @@ let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.prev
       </React.Fragment>
     );
   }
-export default function BCGrid({data,item}:{data:any,item:string|undefined}){
+export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string|undefined,open:boolean,handleOpen:()=>void}){
   const {data:items} = useQuery({
     queryFn:getItems,
     queryKey:['allItems'],
@@ -161,6 +159,8 @@ export default function BCGrid({data,item}:{data:any,item:string|undefined}){
                 {
                    
                     <Row 
+                    open={open}
+                    handleOpen={handleOpen}
                     voucherData={data}
                     row={
                       {name:getItemNameAndUnit(items,item)?.name,

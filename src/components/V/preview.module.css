@@ -1,0 +1,19 @@
+.watermark {
+    /* width: 300px; */
+    /* height: 100px; */
+    display: block;
+    position: relative;
+    color: 'red';
+  }
+  
+  .watermark::after {
+    content: "";
+    background:url(/public/resources/Void.jpg);
+    opacity: 0.2;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    position: absolute;
+    z-index: -1;   
+  }

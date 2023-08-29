@@ -24,7 +24,8 @@ import getStores from '../../api/getStores';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/getUsers';
-
+import Vpreview from '../../components/V/vPreview';
+import { useReactToPrint } from 'react-to-print';
 const objectstates = [
   {
     id:"OSD000000045",
@@ -55,31 +56,12 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--APPROVED': {
     color:'green',
   },
-  '& .row-style-- VOID': {
-    // backgroundColor:'red',
+  '& .row-style--VOID': {
      color:'red',
      textDecoration:'line-through'
-    // '&:hover': {
-    //   backgroundColor: getHoverBackgroundColor(
-    //     theme.palette.error.main,
-    //     theme.palette.mode,
-    //   ),
-    // },
-    // '&.Mui-selected': {
-    //   backgroundColor: getSelectedBackgroundColor(
-    //     theme.palette.error.main,
-    //     theme.palette.mode,
-    //   ),
-    //   '&:hover': {
-    //     backgroundColor: getSelectedHoverBackgroundColor(
-    //       theme.palette.error.main,
-    //       theme.palette.mode,
-    //     ),
-    //   },
-    // },
   },
 }));
-
+// Grid columns
 const columns: GridColDef[] = [
   { field: 'voucherCode', headerName: 'Code', width: 150 },
   { field: 'IssuedDate', headerName: 'Date', width: 150 ,type:'date',
@@ -99,27 +81,34 @@ const columns: GridColDef[] = [
     sortable: false,
     filterable: false,
     width: 120,
-    renderCell: (params) => {
-      const handleClick = () => {
-        // Handle button click
-        console.log(`Button clicked for row ${params.row.id}`);
-      };
-
-      return (
-       <Tooltip title="print preview">
-         <IconButton onClick={handleClick}>
-          <VisibilityIcon fontSize='small'/>
-        </IconButton>
-       </Tooltip>
-      )
-  }
+  //   renderCell: (params) => { 
+  //     return (
+  //       <>
+  //        <Tooltip title="print preview">
+  //        <IconButton
+  //        onClick={()=>{
+         
+  //        }}
+  //        >
+  //         <VisibilityIcon fontSize='small'/>
+  //       </IconButton>
+  //      </Tooltip>
+        
+  //       </>
+  //     )
+  // }
   }
 ];
 
 export default function VBrowser() {
+  const voucherToPrintRef = React.useRef('')
+  const componentRef = React.useRef(null)
+  const hiddenButtonRef = React.useRef<HTMLButtonElement>(null)
+  const handlePrint = useReactToPrint({
+    content:()=>componentRef.current
+  })
   const {vId} = useParams()
   const [code,setCode] = React.useState('')
-
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
   const handleNotificationSnackbarClose = ()=>{
@@ -188,7 +177,7 @@ const [user,setUser] = React.useState<
   code:string;
   userName:string;
 }|null
->(null)
+>()
 const [userInputValue,setUserInputValue] = React.useState('')
   const navigate = useNavigate()
   const theme = useTheme()
@@ -221,13 +210,27 @@ const [userInputValue,setUserInputValue] = React.useState('')
     }),
     
   })
+ 
+ 
   return (
-    <>
+    <>  
+    <button
+    onClick={handlePrint}
+    ref={hiddenButtonRef}
+    style={{display:'none'}}
+    >
+      hidden button
+    </button>
     <h2>
       {
         sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
       }
     </h2>
+   
+            <div style={{display:'none'}}>
+            <Vpreview title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string} ref={componentRef} voucherCode={voucherToPrintRef.current}/>
+            </div>
+          
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
           <Grid item xs={12} sm={2.5}>
@@ -464,9 +467,17 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
     </Box>
     <StyledDataGrid
           sx={{mt:1}}
+          disableRowSelectionOnClick
           checkboxSelection
           onRowSelectionModelChange={(newRowSelectionModel) => {
             setRowSelectionModel(newRowSelectionModel);
+          }}
+          onRowDoubleClick={(params)=>{
+            voucherToPrintRef.current = params.row.voucherCode
+            // alert(`${voucherToPrintRef.current} clicked`)
+            // if(voucherToPrintRef.current){
+              hiddenButtonRef.current?.click()
+            // }
           }}
           rowSelectionModel={rowSelectionModel}
           rows={voucherDocuments?voucherDocuments:[]}

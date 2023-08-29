@@ -9,15 +9,9 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
-// const StyledTableRow = styled(TableRow)(({ theme }) => ({
-//   '&:nth-of-type(odd)': {
-//     backgroundColor: theme.palette.action.hover,
-//   },
-//   // hide last border
-//   '&:last-child td, &:last-child th': {
-//     border: 0,
-//   },
-// }));
+import { useQuery } from '@tanstack/react-query';
+import getAttachmentOfVoucher from '../../api/getAttachementOfVoucher';
+import formatToBirr from '../../Utils/formatInBirr';
 const ConsigneeAttachmentValues = [
     {
     desc:'Actor',
@@ -39,58 +33,18 @@ const ConsigneeAttachmentValues = [
     value: 'some shit about your diet'
 }
 ]
-const VoucherAttachmentValues = [
-    {
-    desc:'Movie No',
-    value: 'Mv00001'
-},  {
-    desc:'Date',
-    value: new Date().toLocaleDateString()
-},
-{
-    desc:'From',
-    value: 'Cinema1'
-},
-{
-    desc:'To',
-    value: 'Cinema2'
-},
-// {
-//     desc:'Remark',
-//     value: 'some shit about your diet'
-// }
-]
-const LineItems = [
-    {
-    description:'spiderman no way home',
-    qty:1,
-    uom:'feature',
-    price:100,
-},   {
-    description:'spiderman into the spider verse',
-    qty:1,
-    uom:'feature',
-    price:100,
-},
-{
-    description:'community',
-    qty:6,
-    uom:'series',
-    price:20,
-},{
-  description:'jojo rabit',
-  qty:4,
-  uom:'series',
-  price:28,
-}
-]
-const Gt = LineItems.map((lt)=>lt.qty*lt.price).reduce((accumulator,currentValue)=>accumulator+currentValue,0)
- const Vpreview = React.forwardRef((props,ref)=>{
-    const [show,setShow] = React.useState(true)
+
+ const Vpreview = React.forwardRef((props:{voucherCode?:string,data?:any[],title:string},ref)=>{
+    const {voucherCode,title} = props
     const theme = useTheme()
-   
+    const {data:voucherAttachment} = useQuery({
+      queryKey:['attachment',voucherCode],
+      queryFn:()=>getAttachmentOfVoucher(voucherCode as string),
+      // enabled:Boolean(voucherCode)
+    })
     return(
         <Box ref = {ref} sx={{display:'flex',flexDirection:'column',gap:1,m:1}}>
+    
           <>
                    <Grid container spacing={2} sx={{mt:1}}>
               <Grid item xs={12} sm={7} sx={{}}>
@@ -139,7 +93,7 @@ const Gt = LineItems.map((lt)=>lt.qty*lt.price).reduce((accumulator,currentValue
         }}
         textAlign='right'>
           <Typography fontWeight='bold' variant='h6'>
-          Daily diet intake
+          {title}
           </Typography>
         </Divider>
               </>
@@ -167,22 +121,65 @@ const Gt = LineItems.map((lt)=>lt.qty*lt.price).reduce((accumulator,currentValue
               </Grid>
               <Grid item xs={12} sm={5} sx={{}}>
               <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
-              {
-                          VoucherAttachmentValues.map((vatv)=>(
-                              <Box key={vatv.desc} sx={{display:'flex',alignItems:'center',mb:.5}}>
+             
+                             <Box sx={{display:'flex',alignItems:'center'}}>
                             <Box sx={{width:150}}>
                             <Typography variant="body2">
-                              {vatv.desc}
+                              Voucher Code
                           </Typography>
                             </Box>
                               <Box>
                               <Typography variant="body2" >
-                               {vatv.value}
+                              {voucherCode}
                           </Typography>
                               </Box>
+                         </Box>
+                         <Box sx={{display:'flex',alignItems:'center'}}>
+                            <Box sx={{width:150}}>
+                            <Typography variant="body2">
+                              Date
+                          </Typography>
+                            </Box>
+                              <Box>
+                              <Typography variant="body2" >
+                              {new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleDateString()}
+                          </Typography>
                               </Box>
-                          ))
+                         </Box>
+                         {
+                          voucherAttachment?.at(0)?.source&& (
+                            <Box sx={{display:'flex',alignItems:'center'}}>
+                            <Box sx={{width:150}}>
+                            <Typography variant="body2">
+                              From
+                          </Typography>
+                            </Box>
+                              <Box>
+                              <Typography variant="body2" >
+                              
+                                {voucherAttachment?.at(0)?.source}
+                              
+                          </Typography>
+                              </Box>
+                         </Box>
+                          )
                          }
+                        {
+                          voucherAttachment?.at(0)?.destination&&(
+                            <Box sx={{display:'flex',alignItems:'center'}}>
+                            <Box sx={{width:150}}>
+                            <Typography variant="body2">
+                            To
+                          </Typography>
+                            </Box>
+                              <Box>
+                              <Typography variant="body2" >
+                              {voucherAttachment?.at(0)?.destination}
+                          </Typography>
+                              </Box>
+                         </Box>
+                          )
+                        }
                   </Box> 
               </Grid>
         </Grid>
@@ -200,7 +197,7 @@ const Gt = LineItems.map((lt)=>lt.qty*lt.price).reduce((accumulator,currentValue
           </TableRow>
         </TableHead>
         <TableBody>
-          {LineItems.map((lt,index) => (
+          {voucherAttachment?.map((lt:any,index:number) => (
             <TableRow
               key={`${lt.description} ${index}`}
               
@@ -208,36 +205,55 @@ const Gt = LineItems.map((lt)=>lt.qty*lt.price).reduce((accumulator,currentValue
               <TableCell component="th" scope="row">
                 {index+1}
               </TableCell>
-              <TableCell >{lt.description}</TableCell>
-              <TableCell align='center'>{lt.qty}</TableCell>
-              <TableCell align='center'>{lt.uom}</TableCell>
-              <TableCell align='center'>{lt.price}</TableCell>
-              <TableCell align='center'>{lt.qty*lt.price}</TableCell>
+              <TableCell >{lt?.name}</TableCell>
+              <TableCell align='center'>{lt?.quantity}</TableCell>
+              <TableCell align='center'>{lt?.uom}</TableCell>
+              <TableCell align='center'>{lt?.unitAmt}</TableCell>
+              <TableCell align='center'>{lt?.quantity*lt?.unitAmt}</TableCell>
             </TableRow>
             
           ))}
            <TableRow>
             <TableCell rowSpan={3} colSpan={3}/>
-            <TableCell colSpan={2}>st</TableCell>
-            <TableCell>it</TableCell>
+            <TableCell colSpan={2}>Subtotal</TableCell>
+            <TableCell>
+              {
+                formatToBirr(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+              }
+            </TableCell>
           </TableRow>
           <TableRow>
             <TableCell>Tax</TableCell>
-            <TableCell >t</TableCell>
-            <TableCell >tasks</TableCell>
+            <TableCell >
+              {
+              formatToBirr( voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+              }
+            </TableCell>
+            <TableCell >
+              {
+              formatToBirr(
+                (voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))-(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+              )
+              }
+            </TableCell>
           </TableRow>
           <TableRow >
             <TableCell colSpan={2}>Total</TableCell>
-            <TableCell>gt</TableCell>
+            <TableCell>
+              {
+                formatToBirr(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))
+              }
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>
     </TableContainer>
             <Box sx={{mt:1}}>
             <Typography variant='h6' fontStyle={'italic'}>
-      {convertToWords(Gt)} only
+      {convertToWords(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))} only
     </Typography>
             </Box>
+          
         </Box>
       )
 })

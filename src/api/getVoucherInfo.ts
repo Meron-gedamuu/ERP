@@ -1,10 +1,9 @@
 import axios from 'axios'
 import BASE_URL from './apiConfig'
-const loggedinUser = localStorage.getItem('code')
-async function getVoucherInfo({voucherDef}:{voucherDef:string}){
+async function getVoucherInfo({voucherDef,loggedInUserCode}:{voucherDef:string,loggedInUserCode:string}){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher?voucherDef=${voucherDef}&organizationUnit=OUD000000049&userId=${loggedinUser}`
+        `${BASE_URL}voucher?voucherDef=${voucherDef}&organizationUnit=OUD000000049&userId=${loggedInUserCode}`
     )
     return data
 } catch (error:any) {

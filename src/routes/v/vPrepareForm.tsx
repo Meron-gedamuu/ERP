@@ -199,6 +199,8 @@ return(
 )
 }
 export default function Vform(){
+  const loggedinUserCode = localStorage.getItem('code')
+  console.log(loggedinUserCode)
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -297,7 +299,7 @@ const handleClearLineItem = ()=>{
    })
  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
   queryKey:['voucher_info',vId],
-  queryFn:()=>getVoucherInfo({voucherDef:vId as string}),
+  queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
  })
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<{
@@ -373,7 +375,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    setArticle(null)
    reset()
 }
-const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|undefined>()
+const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
 const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore({
     storeCode:newValue?.code
@@ -482,8 +484,8 @@ tax_transaction_data: {
 },
 store_taransaction_data: {
         
-  source: sourceStore?.storeCode??"NULL",
-  destination: destinationStore?.storeCode,
+  source: sourceStore?.storeCode?sourceStore?.storeCode:null,
+  destination: destinationStore?.storeCode?destinationStore?.storeCode:null,
   hasEffet: isStoreMoving?"True":"False",
   remark: "Test from ui"
 },
@@ -501,7 +503,9 @@ voucher_extension_transaction_data:extenssionDescription?extenssionDescription.m
   }
  mutation.mutate(vData)
 }
-
+React.useEffect(()=>{
+  setLineItems([])
+},[vId])
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -552,7 +556,7 @@ return(
           />
               </Box>
              <Box sx={{display:'flex',gap:1}}>
-              <Tooltip title="browse daily diet intake">
+              <Tooltip title={`Browse ${sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}`}>
               <IconButton 
               onClick={()=>navigate(`/v/${vId}/view`)}
               size='large'
@@ -889,7 +893,7 @@ return(
            }
            </Button>
            <Box style={{display:'none'}}>
-         <Vpreview ref={componentRef}/>
+         <Vpreview ref={componentRef} data={[]} title={sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}/>
        </Box>
        </Box>
         

@@ -8,12 +8,10 @@ import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import SettingsIcon from '@mui/icons-material/Settings';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import ReceiptIcon from '@mui/icons-material/Receipt';
 import { useLocation,Outlet, NavLink, useNavigate} from 'react-router-dom';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -28,7 +26,8 @@ import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-
+import PasswordChangeForm from '../components/changePasswordForm';
+import DefaultDrawer   from '@mui/material/Drawer' 
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -102,15 +101,13 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 export default function Root() {
   const location = useLocation()
   const theme = useTheme();
-  const [open, setOpen] = React.useState(true);
+  const [open, setOpen] = React.useState(false);
   const [expand,setExpand] = React.useState<{[key:string]:any}>({
     consignee:false,
     report:false,
     document:false,
     warehouse:false,
   })
-  const [consigneeExpand,setConsigneeExpand] = React.useState(false)
-  const [reportExpand,setReportExpand] = React.useState(false)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const openAccontMenu = Boolean(anchorEl);
   const handleAccountMenuClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -124,28 +121,42 @@ export default function Root() {
     setExpand(()=>({...expand,[name]:!expand[name]}));
     console.log(expand)
   };
-  const handleConsigneeExpand = () => {
-    setConsigneeExpand(!consigneeExpand);
-  };
-  const handleReportExpand = ()=>{
-    setReportExpand(!reportExpand)
-  }
+ 
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
     setOpen(!open);
   };
-  const hideToolbar = ()=>{
-    setShowToolbar(false)
-  }
-  // const handleDrawerClose = () => {
-  //   setOpen(false);
-  // };
+ 
   React.useEffect(()=>{
     setShowToolbar(location.pathname==='/'?true:false)
   },[location])
 const navigate = useNavigate()
+const [openDrawer,setOPenDrawer] = React.useState(false)
   return (
+  <>
+    {
+      
+         openDrawer&&(
+          <DefaultDrawer
+          anchor='right'
+          open={openDrawer}
+          onClose={()=>{
+            setShowToolbar(true)
+            setOPenDrawer(false)
+          }}
+          PaperProps={{
+              sx:{borderRadius:'12px'}
+          }}
+          >
+          <PasswordChangeForm closeForm={()=>{
+            setOPenDrawer(false)
+            setShowToolbar(true)
+          }}/>
+          </DefaultDrawer>
+         )
+      
+  }
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
           {
@@ -204,7 +215,12 @@ const navigate = useNavigate()
               onClose={handleAccountMenuClose}
               onClick={handleAccountMenuClose}
               >
-              <MenuItem>
+              <MenuItem
+              onClick={()=>{
+                setShowToolbar(false)
+                setOPenDrawer(true)
+              }}
+              >
               <ListItemIcon>
                 <PasswordIcon fontSize='small'/>
               </ListItemIcon>
@@ -226,6 +242,7 @@ const navigate = useNavigate()
         </AppBar>
             )
           }
+      
       <Drawer variant="permanent" open={open}>
         <Box sx={{background:'#1C1D22',height:'100vh'}}>
         <DrawerHeader>
@@ -294,6 +311,7 @@ const navigate = useNavigate()
       }
       
     </List>
+  
         </Box>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 1}}>
@@ -303,6 +321,8 @@ const navigate = useNavigate()
       
         <Outlet/>
       </Box>
+      
     </Box>
+  </>
   );
 }
