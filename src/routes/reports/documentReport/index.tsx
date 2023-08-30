@@ -13,7 +13,6 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { TransitionProps } from '@mui/material/transitions';
 import Dialog from '@mui/material/Dialog';
 import ReportHeader from './reportHeader';
-import SummerizedByItem from './reportTypes/summerizedByItem';
 import DocumentList from './documentList';
 import ReportTypes from './reporTypeList';
 import documentReportTypes from '../../../Utils/documentReportTypes';

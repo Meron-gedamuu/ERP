@@ -25,6 +25,9 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/getUsers';
 import Vpreview from '../../components/V/vPreview';
+import Slide from '@mui/material/Slide';
+import { TransitionProps } from '@mui/material/transitions';
+import Dialog from '@mui/material/Dialog';
 import { useReactToPrint } from 'react-to-print';
 const objectstates = [
   {
@@ -99,14 +102,25 @@ const columns: GridColDef[] = [
   // }
   }
 ];
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
 
 export default function VBrowser() {
   const voucherToPrintRef = React.useRef('')
-  const componentRef = React.useRef(null)
-  const hiddenButtonRef = React.useRef<HTMLButtonElement>(null)
-  const handlePrint = useReactToPrint({
-    content:()=>componentRef.current
-  })
+  const [previewOpen,setPreviewOpen] = React.useState(false)
+  const handlePrviewOpen = () => {
+    setPreviewOpen(true);
+  };
+
+  const handlePreviewClose = () => {
+    setPreviewOpen(false);
+  };
   const {vId} = useParams()
   const [code,setCode] = React.useState('')
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
@@ -214,23 +228,20 @@ const [userInputValue,setUserInputValue] = React.useState('')
  
   return (
     <>  
-    <button
-    onClick={handlePrint}
-    ref={hiddenButtonRef}
-    style={{display:'none'}}
-    >
-      hidden button
-    </button>
+
     <h2>
       {
         sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
       }
     </h2>
-   
-            <div style={{display:'none'}}>
-            <Vpreview title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string} ref={componentRef} voucherCode={voucherToPrintRef.current}/>
-            </div>
-          
+     <Dialog
+      fullScreen
+      open={previewOpen}
+      onClose={handlePreviewClose}
+      TransitionComponent={Transition}
+     >
+     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={voucherToPrintRef.current}/>
+     </Dialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
           <Grid item xs={12} sm={2.5}>
@@ -474,10 +485,8 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           }}
           onRowDoubleClick={(params)=>{
             voucherToPrintRef.current = params.row.voucherCode
-            // alert(`${voucherToPrintRef.current} clicked`)
-            // if(voucherToPrintRef.current){
-              hiddenButtonRef.current?.click()
-            // }
+            setPreviewOpen(true)
+           
           }}
           rowSelectionModel={rowSelectionModel}
           rows={voucherDocuments?voucherDocuments:[]}
