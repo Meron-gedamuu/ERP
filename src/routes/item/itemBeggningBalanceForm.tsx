@@ -10,10 +10,10 @@ import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box';
 import { Autocomplete,TextField,useTheme} from '@mui/material';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
-import saveItemStockBalance from '../../api/saveItemStockBalance';
+import saveItemStockBalance from '../../api/Warehouse/item/saveItemStockBalance';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import getStores from '../../api/getStores';
+import getStores from '../../api/Warehouse/store/getStores';
 import CustomAlert from '../../components/common/alert';
 const queryClient = new QueryClient()
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({

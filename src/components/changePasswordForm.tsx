@@ -7,7 +7,7 @@ import CustomAlert from './common/alert';
 import InputAdornment from '@mui/material/InputAdornment'
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import updatePassword from '../api/updatePassword';
+import updatePassword from '../api/User/updatePassword';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;

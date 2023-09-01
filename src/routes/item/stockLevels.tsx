@@ -18,8 +18,8 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { IconButton, Paper , Tooltip,Button} from '@mui/material'
-import getItems from '../../api/getItems';
-import getStockLevels from '../../api/getStockLevel';
+import getItems from '../../api/Warehouse/item/getItems';
+import getStockLevels from '../../api/Warehouse/stock level/getStockLevel';
 import StockLevelForm from './stockLevelForm';
 export default function StockLevelList(){
     const theme = useTheme()

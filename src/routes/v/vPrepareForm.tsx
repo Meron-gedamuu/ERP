@@ -22,7 +22,7 @@ import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
 import Vpreview from '../../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
-import getVoucherInfo from '../../api/getVoucherInfo'
+import getVoucherInfo from '../../api/voucher/getVoucherInfo'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -32,7 +32,7 @@ import { useForm,Controller} from 'react-hook-form';
 import Vtitle from '../../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate } from 'react-router-dom';
-import saveV from '../../api/saveV'
+import saveV from '../../api/voucher/saveV'
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -465,9 +465,9 @@ const handleVSave = async ()=>{
     activity_data: {
       orgUnitDef: "OUD000000049",
       device: null,
-      user: "User000000010",
+      user:localStorage.getItem('code'),
       remark: "Test from ui",
-      // activityDef:'some ac def'
+      activitiyDefinition:'AD-000000079',
   },
   voucher_value_data: {
     discount: 0,
@@ -784,7 +784,7 @@ return(
                    name='qty'
                    control={control}
                    rules = {{required:true}}
-                   render = {({field})=><TextField label='Quantity' type='number'  {...field}/>}
+                   render = {({field})=><TextField inputProps={{min:1}} label='Quantity' type='number'  {...field}/>}
                   />
                   <Controller
                   name="unitPrice"
@@ -876,11 +876,11 @@ return(
           sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
           variant='text'
           >Cancel</Button>
-          <Button
+          {/* <Button
           onClick={handlePrint}
           sx={{ml:2,color:'white'}}
           variant='text'
-          >Print or preview</Button>
+          >Print or preview</Button> */}
           </Box>
           <Button
           onClick={handleVSave}
@@ -892,9 +892,9 @@ return(
              mutation.isLoading?'Saving...':'Save'
            }
            </Button>
-           <Box style={{display:'none'}}>
+           {/* <Box style={{display:'none'}}>
          <Vpreview ref={componentRef} data={[]} title={sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}/>
-       </Box>
+       </Box> */}
        </Box>
         
        

@@ -5,15 +5,23 @@ import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
-import getItemInfo from '../../api/getItemInfo';
+import getItemInfo from '../../api/Warehouse/item/getItemInfo';
 import { useQuery,useMutation } from '@tanstack/react-query';
 import ItemSkeleton from './itemSkeleton';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme } from '@mui/material/styles';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
-import saveBasicItemInfo from '../../api/saveItemBasicInfo';
-import getItems from '../../api/getItems';
+import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
+import getItems from '../../api/Warehouse/item/getItems';
+export function filterItemData(data:any,itemToFilter:'uom'|'category'){
+  if(itemToFilter === 'uom') {
+    return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
+  index === self.findIndex((t:any) => t.description === obj.description))
+  }
+  return data?.Preference_by_compand_refer?.filter((obj:any, index:any, self:any) =>
+  index === self.findIndex((t:any) => t.description === obj.description))
+}
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
   ref,
@@ -35,71 +43,39 @@ const MenuProps = {
   },
 }
 export default function ItemForm(props:formProps){
+  const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+    queryKey:['item'],
+    queryFn:getItemInfo,
+  })
+  const {data:items,} = useQuery({
+    queryFn:getItems,
+    queryKey:['allItems']
+})
+const [article,setArticle] = React.useState<any>(null)
 const theme = useTheme()
 const {closeForm} = props
-const [article,setArticle] = React.useState<
-{
-  articleCde:string
-  articleName:string
-  uom:string
-  category:string,
-  categoryName:string,
-  Unit:string,
-  taxType:string,
-  isActive:boolean
-  tax:number
-}
-| null
->()
+
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
-setArticle({
-  articleCde:newValue?.ArticleCode,
-  articleName:newValue?.ArticleName,
-  uom:newValue?.uom,
-  category:newValue?.preference,
-  isActive:newValue?.isActive,
-  tax:newValue?.tax,
-  Unit:newValue?.Unit,
-  categoryName:newValue?.PreferenceName,
-  taxType:newValue?.TaxType,
- })
+if(newValue === null){
+  setArticle(newValue)
+  setCode(itemInfo?.new_article_code)
+  // setUom(null)
+  // setUomInputValue('')
+  setUomIndex(-1)
+  setName('')
+}
+setArticle(newValue)
 }
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
-const [name,setName] = React.useState<string>(article?.articleName?article.articleName:'')
-const [uom,setUom] = React.useState<{
-  description:string,
-  uomCode:string
-}|null>(
-  article?.uom&&article?.Unit?
-  {
-  description:article?.Unit,
-  uomCode:article?.uom
-  }:null)
+const [name,setName] = React.useState<string>()
+const [uomIndex,setUomIndex] = React.useState(-1)
+const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')
-const [tax,setTax] = React.useState<{
-  description:string,
-  taxCode:number
-}|null>(
-  article?.tax&&article?.taxType?
-  {
-    description:article?.taxType,
-    taxCode:article?.tax
-  }:
-  null
-)
+const [tax,setTax] = React.useState<any>(null)
 const [taxInputValue,setTaxInputValue] = React.useState('')
-const [category,setCategory] = React.useState<{
-  description:string,
-  categoryCode:string
-}|null>(
-  article?.category&&article?.categoryName?
-  {
-    description:article?.categoryName,
-    categoryCode:article?.category
-  }:
-  null
-)
+const [categoryIndex,setCategoryIndex] = React.useState()
+const [category,setCategory] = React.useState<any>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [isActive,setIsActive] = React.useState<boolean>(article?.isActive!==undefined?article.isActive:true)
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
@@ -119,30 +95,14 @@ const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
 const handleErrorSnackBarClose = ()=>{
   setOpenErrorSnackBar(false)
 }
-  const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
-    queryKey:['item'],
-    queryFn:getItemInfo,
-  })
-  const {data:items,} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems']
-})
+ 
   const clearFields = ()=>{
  
-    setUom({
-      uomCode:'',
-      description:''
-    })
+    setUom(null)
     setUomInputValue('')
     setName(''),
-    setCategory({
-      description:'',
-      categoryCode:''
-    })
-    setTax({
-      description:'',
-      taxCode:0,
-    })
+    setCategory(null)
+    setTax(null)
     setCategoryInputValue('')
     setTaxInputValue('')
     setSelctedStates(['OSD000000001'])
@@ -169,17 +129,28 @@ const handleErrorSnackBarClose = ()=>{
       gslType:1,
       description:name,
       preference:category?.categoryCode,
-      uom:uom?.uomCode,
+      uom:uom,
       isActive,
-      tax:tax?.taxCode,
+      tax:tax?.taxCode ,
       organizationUnit:'OUD000000049',
       remark:'item test',
       objectStateDefinition:selectedStates,
     }
     mutuation.mutate(itemData)
   }
-  console.log(Boolean(article?.articleName))
-  console.log(article)
+  
+  React.useEffect(()=>{
+    setCode(article?.ArticleCode as string)
+    setName(article?.ArticleName as string)
+    setUomIndex(filterItemData(itemInfo,'uom')?.findIndex((data:any)=>data?.code === article?.uom))
+    if(uomIndex !== -1){
+      setUom(filterItemData(itemInfo,'uom')?.at(uomIndex))
+    }
+    setCategoryIndex(filterItemData(itemInfo,'category')?.findIndex((data:any)=>data?.code === article?.preference))
+    setCategory(filterItemData(itemInfo,'category')?.at(categoryIndex))
+  },[article])
+  // console.log(filterItemData(itemInfo)[uomIndex])
+  console.log(categoryIndex)
     return (
        <Box sx={{padding:1,width:455}}>
 
@@ -202,8 +173,9 @@ const handleErrorSnackBarClose = ()=>{
                     setArticleInputValue(newInputValue);
                   }}
                   filterOptions = {articleFilterOptions}
+                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
                   onChange={handleArticleChange}
-                  getOptionLabel={(option:any)=> `${option.ArticleCode}`}
+                  getOptionLabel={(option:any)=> `${option.ArticleName}`}
                   renderOption={(props, option, { inputValue })=>{
                     const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
                     const nameParts = parse(option.ArticleName, nameMatches);
@@ -266,31 +238,27 @@ const handleErrorSnackBarClose = ()=>{
                           <TextField 
                            defaultValue={itemInfo?.new_article_code}
                            InputProps={{readOnly:true}}
-                          // value={code}
+                          value={code}
                           // onChange={(e)=>setCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code' />
                           <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
                           </Box>
                           <TextField 
+                           
                           value={name}
                           onChange={(e)=>setName(e.target.value)}
-                          placeholder='item name' label="Name"/>
+                          label={article?"":"Name"}
+                          />
                           <Autocomplete
                           value={uom}
                           onChange={(event: any, newValue: any) => {
-                            setUom({
-                              description:newValue?.description,
-                              uomCode:newValue?.code
-                            });
+                            setUom(newValue);
                           }}
                           inputValue={uomInputValue}
                           onInputChange={(event, newInputValue) => {
                             setUomInputValue(newInputValue);
                           }}
-                          options={
-                            itemInfo?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
-                            index === self.findIndex((t:any) => t.description === obj.description))
-                          }
+                          options={filterItemData(itemInfo,'uom')}
                           getOptionLabel={(option:any)=>option?.description}
                           renderInput={(params) => <TextField {...params} label="UOM" />}
                           renderOption={(props, option, { inputValue })=>{
@@ -320,17 +288,10 @@ const handleErrorSnackBarClose = ()=>{
                           }}
                           />
                           <Autocomplete
-                          options={
-                            itemInfo?.Preference_by_compand_refer
-                            .filter((obj:any, index:any, self:any) =>
-                            index === self.findIndex((t:any) => t.description === obj.description))
-                          }
+                          options={filterItemData(itemInfo,'category')}
                           value={category}
                           onChange={(event: any, newValue: any) => {
-                            setCategory({
-                              description:newValue?.description,
-                              categoryCode:newValue?.code
-                            });
+                            setCategory(newValue);
                           }}
                           inputValue={categoryInputValue}
                           onInputChange={(event, newInputValue) => {
@@ -368,10 +329,7 @@ const handleErrorSnackBarClose = ()=>{
                           options={itemInfo?.tax_by_catagory}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
-                            setTax({
-                              description:newValue?.description,
-                              taxCode:newValue?.code
-                            });
+                            setTax(newValue)
                           }}
                           inputValue={taxInputValue}
                           onInputChange={(event, newInputValue) => {

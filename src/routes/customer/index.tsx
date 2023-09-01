@@ -13,8 +13,8 @@ import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
 import CustomerForm from './customerForm';
 import { useQuery } from '@tanstack/react-query';
-import getConsigneesForDocumentBrowser from '../../api/getConsigneesForDocumentBrowser';
-import getConsigneeInfo from '../../api/getConsigneeInfo';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import dayjs from 'dayjs';
 const columns:GridColDef[] = [
     {field:'OrganizationCode',headerName:'Code',width:150},

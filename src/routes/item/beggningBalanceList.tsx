@@ -6,7 +6,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
 import { useQuery } from '@tanstack/react-query';
-import getStores from '../../api/getStores';  
+import getStores from '../../api/Warehouse/store/getStores';  
 interface balanceListProps {
   beggningList:any;
   isLoading:boolean

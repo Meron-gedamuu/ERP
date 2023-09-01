@@ -3,7 +3,7 @@ import { Box, TextField,Divider, Button,IconButton} from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close';
 import { useMutation,QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
-import addStockLevel from '../../api/addStockLevel';
+import addStockLevel from '../../api/Warehouse/stock level/addStockLevel';
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,

@@ -6,11 +6,11 @@ import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import getStores from '../../api/getStores';
+import getStores from '../../api/Warehouse/store/getStores';
 import CustomAlert from '../../components/common/alert';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import { useTheme } from '@mui/material/styles';
-import saveStore from '../../api/saveStore';
+import saveStore from '../../api/Warehouse/store/saveStore';
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void

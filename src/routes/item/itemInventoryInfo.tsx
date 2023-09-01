@@ -13,11 +13,11 @@ import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material/styles'
 import Popover from '@mui/material/Popover'
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import getPeriodByType from '../../api/getPeriodByType';
+import getPeriodByType from '../../api/common/getPeriodByType';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import getItems from '../../api/getItems';
-import getBeggningBalance from '../../api/getBeggningBalance';
-import getBegnningCost from '../../api/getBeggningCost';
+import getItems from '../../api/Warehouse/item/getItems';
+import getBeggningBalance from '../../api/Warehouse/item/getBeggningBalance';
+import getBegnningCost from '../../api/Warehouse/item/getBeggningCost';
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;

@@ -4,7 +4,7 @@ import BCGrid from "../grids/binCardGrid"
 import {Box,Divider,Stack} from '@mui/material'
 import dayjs from "dayjs"
 import { useQuery } from "@tanstack/react-query"
-import getBinCardReport from "../../../../api/getBinCardReport"
+import getBinCardReport from "../../../../api/report/stock report/getBinCardReport"
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PrintIcon from '@mui/icons-material/Print';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';

@@ -6,12 +6,12 @@ import InputMask from 'react-input-mask';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
 import { useQuery,useMutation } from '@tanstack/react-query';
-import getRoles from '../../api/getRoles';
+import getRoles from '../../api/User/getRoles';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material/styles'
 import {Formik} from 'formik'
-import saveUser from '../../api/saveUsers';
+import saveUser from '../../api/User/saveUsers';
 import CustomAlert from '../../components/common/alert';
 
 type formProps = {

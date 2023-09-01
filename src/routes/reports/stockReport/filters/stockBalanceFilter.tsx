@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { useTheme } from '@mui/material';
-import getItems from '../../../../api/getItems';
-import getStores from '../../../../api/getStores';
-import getCategories from '../../../../api/getCategories';
+import getItems from '../../../../api/Warehouse/item/getItems';
+import getStores from '../../../../api/Warehouse/store/getStores';
+import getCategories from '../../../../api/Warehouse/category/getCategories';
 export default function SBFilters(props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,

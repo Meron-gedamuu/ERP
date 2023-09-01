@@ -14,21 +14,22 @@ import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation} from '@tanstack/react-query';
-import getVoucherDocument from '../../api/getVoucherDocument';
+import getVoucherDocument from '../../api/voucher/getVoucherDocument';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
 import { sampleVouchers } from '../../Utils/sampleVouchers';
-import updateVoucherState from '../../api/updateVoucherState';
+import updateVoucherState from '../../api/voucher/updateVoucherState';
 import CustomAlert from '../../components/common/alert';
-import getStores from '../../api/getStores';
+import getStores from '../../api/Warehouse/store/getStores';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import getUsers from '../../api/getUsers';
+import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
 import Dialog from '@mui/material/Dialog';
-import { useReactToPrint } from 'react-to-print';
+import getVoucherInfo from '../../api/voucher/getVoucherInfo';
+
 const objectstates = [
   {
     id:"OSD000000045",
@@ -113,11 +114,26 @@ const Transition = React.forwardRef(function Transition(
 
 export default function VBrowser() {
   const voucherToPrintRef = React.useRef('')
-  const [previewOpen,setPreviewOpen] = React.useState(false)
-  const handlePrviewOpen = () => {
-    setPreviewOpen(true);
+  const [selectedRow,setSelectedRow] = React.useState<string>()
+  console.log(selectedRow)
+  const [contextMenu, setContextMenu] = React.useState<{
+    mouseX: number;
+    mouseY: number;
+  } | null>(null);
+  const handleContextMenu = (event: React.MouseEvent) => {
+    event.preventDefault();
+    setSelectedRow(String(event.currentTarget.getAttribute('data-id')));
+    setContextMenu(
+      contextMenu === null
+        ? { mouseX: event.clientX - 2, mouseY: event.clientY - 4 }
+        : null,
+    );
   };
 
+  const handleContextMenuClose = () => {
+    setContextMenu(null);
+  };
+  const [previewOpen,setPreviewOpen] = React.useState(false)
   const handlePreviewClose = () => {
     setPreviewOpen(false);
   };
@@ -224,7 +240,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
     }),
     
   })
- 
+  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
+    queryKey:['voucher_info',vId],
+    queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string}),
+   })
  
   return (
     <>  
@@ -488,13 +507,50 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
             setPreviewOpen(true)
            
           }}
+          slotProps={{
+            row: {
+              onContextMenu: handleContextMenu,
+              style: { cursor: 'context-menu' },
+            },
+          }}
           rowSelectionModel={rowSelectionModel}
           rows={voucherDocuments?voucherDocuments:[]}
           columns={columns}  
           loading={isLoading || isRefetching}
           getRowId={(row:any)=>row?.voucherCode}
+          // disableSelectionOnClick 
           getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
         />
+         <Menu
+        open={contextMenu !== null}
+        onClose={handleContextMenuClose}
+        anchorReference="anchorPosition"
+        anchorPosition={
+          contextMenu !== null
+            ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
+            : undefined
+        }
+        slotProps={{
+          root: {
+            onContextMenu: (e) => {
+              e.preventDefault();
+              handleContextMenuClose();
+            },
+          },
+        }}
+      >
+        {
+          voucherInfo?.role_activity_privillage?.filter((ra:any)=>ra?.ADdescription !== 'PREPARED')?.map((roleActivity:any)=>(
+            <MenuItem onClick={handleContextMenuClose}>
+            {
+              roleActivity?.ADdescription
+            }
+            </MenuItem>
+          ))
+        }
+        
+        
+      </Menu>
     </>
   );
 }

@@ -19,7 +19,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer'
 import CategoryForm from './categoryForm';
-import getCategories from '../../api/getCategories';
+import getCategories from '../../api/Warehouse/category/getCategories';
 import { useQuery } from '@tanstack/react-query';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CloseIcon from '@mui/icons-material/Close';

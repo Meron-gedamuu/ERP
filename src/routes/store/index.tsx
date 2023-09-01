@@ -21,7 +21,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer'
 import StoreForm from './storeForm';
 import { useQuery } from '@tanstack/react-query';
-import getStores from '../../api/getStores';
+import getStores from '../../api/Warehouse/store/getStores';
   const rows = [
     {
         description:'Main store',

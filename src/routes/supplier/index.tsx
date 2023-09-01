@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem} from '@mui/material'
-import { DataGrid } from '@mui/x-data-grid';
+import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -8,31 +8,32 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useDemoData } from '@mui/x-data-grid-generator';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
-import SupplierForm from './supplierForm';
 import { useQuery } from '@tanstack/react-query';
-import getConsigneesByType from '../../api/getConsigneeInfo';
-import getConsigneesForDocumentBrowser from '../../api/getConsigneesForDocumentBrowser';
-const localArticles=[
-    {
-      label:'a1',
-      id:0
-    },
-    {
-      label:'a2',
-      id:1
-    }
-  ]
-export default function Suppliers(){
-const { data } = useDemoData({
-        dataSet: 'Employee',
-        visibleFields:['name', 'rating', 'country', 'dateCreated', 'isAdmin'],
-        rowLength: 100,
-      });
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
+import dayjs from 'dayjs';
+import SupplierForm from './supplierForm';
+const columns:GridColDef[] = [
+    {field:'OrganizationCode',headerName:'Code',width:150},
+    {field:'tradeName',headerName:'Customer Name',width:150},
+    {field:'taxTypeDesc',headerName:'Tax',width:150},
+    {field:'TIN',headerName:'Tin Number',width:150},
+    { field: 'PhoneNumber', headerName: 'Phone Number', width: 150 },
+    { field: 'objectStateDefnDesc', headerName: 'State', width: 150 },
+]
+
+export default function Customers(){
 const theme = useTheme()
+const [tin,setTin] = React.useState('')
+const [code,setCode] = React.useState('')
+const [state, setState] = React.useState('');
+const [phone,setPhone] =React.useState('')
+const handleStateChange = (event: SelectChangeEvent) => {
+  setState(event.target.value as string);
+};
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
 const handleDateCriterialChange = (e:SelectChangeEvent)=>{
@@ -44,16 +45,24 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
-const queryData = 6
-// const {data:suppliers,isLoading:suppliersLoading} = useQuery({
-//     queryKey:['suppliers',queryData],
-//     queryFn:()=>getConsigneesByType(queryData)
-// })
-const {data:suppliersForDB,isLoading} = useQuery({
-    queryKey:['suppliersForDb',{}],
-    queryFn:()=>getConsigneesForDocumentBrowser({gslType:7})
+const consigneeType = 6
+const {data:customerInfo,} = useQuery(({
+    queryKey:['customer_info',consigneeType],
+    queryFn:()=>getConsigneeInfo(consigneeType)
+  }))
+const {data:customersForDB,isLoading,refetch} = useQuery({
+    queryKey:['customersForDb',tin,code,state,phone,fromDate,toDate],
+    queryFn:()=>getConsigneesForDocumentBrowser({
+        gslType:7,
+        id:tin,
+        code,
+        state,
+        PhoneNumber:phone,
+        startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+        endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+    })
 })
-console.log(suppliersForDB)
+console.log(state)
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Suppliers</h2>
@@ -61,7 +70,9 @@ console.log(suppliersForDB)
             <Grid item xs={12} sm={3}>
             <Stack direction="row">
             <Tooltip title="Show">
-           <IconButton >
+           <IconButton 
+           onClick={()=>refetch()}
+           >
                <VisibilityIcon fontSize='large'/>
            </IconButton>
            </Tooltip>
@@ -134,27 +145,54 @@ console.log(suppliersForDB)
             </Grid>
             <Grid item xs={12} sm={3}>
                 <Stack gap={1}>
-                <TextField label="Code"/>
-                <TextField sx={{mt:.5}} label="Tin Number"/>
+                <TextField 
+                value={code}
+                onChange={(e)=>setCode(e.target.value)}
+                label="Code"/>
+                <TextField 
+                value={tin}
+                onChange={(e)=>setTin(e.target.value)}
+                sx={{mt:.5}} label="Tin Number"/>
                 </Stack>
             </Grid>
             <Grid item xs={12} sm={3}>
-            <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='State' />}
-                />
+                <Stack sx={{gap:1}}>
+                <FormControl fullWidth>
+        <InputLabel id="demo-simple-select-label">State</InputLabel>
+        <Select
+          labelId="demo-simple-select-label"
+          id="demo-simple-select"
+          value={state}
+          label="Age"
+          onChange={handleStateChange}
+        >
+            <MenuItem value="">none</MenuItem>
+            {
+                customerInfo?.object_state_dfn_by_type?.map((state:any)=>(
+                    <MenuItem key = {state?.id} value={state?.code}>
+                        {state?.description}
+                    </MenuItem>
+                ))
+            }
+          
+        </Select>
+      </FormControl>
+      <TextField 
+                value={phone}
+                onChange={(e)=>setPhone(e.target.value)}
+                sx={{mt:.5}} label="Phone Number"/>
+                </Stack>
             </Grid>
-            {/* <Grid item xs={12} sm={2}>
-            <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='Category' />}
-                />
-            </Grid> */}
-           
+          
         </Grid>
         <Box sx={{height:555,mt:1}}>
     
-        <DataGrid {...data} />
+        <DataGrid
+        columns={columns}
+        rows={customersForDB?customersForDB:[]}
+        loading={isLoading}
+        getRowId={(row)=>row?.OrganizationCode}
+        />
    {
                     openDrawer&&(
                         <Drawer

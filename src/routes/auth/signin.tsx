@@ -13,8 +13,8 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete/';
 import { useQuery,useMutation } from '@tanstack/react-query';
-import getUsers from '../../api/getUsers';
-import loginUser from '../../api/loginUser';
+import getUsers from '../../api/User/getUsers';
+import loginUser from '../../api/User/loginUser';
 import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
 function Copyright(props: any) {

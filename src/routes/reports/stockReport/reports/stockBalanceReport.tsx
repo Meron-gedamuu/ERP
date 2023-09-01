@@ -3,7 +3,7 @@ import SBFilters from "../filters/stockBalanceFilter"
 import SBGrid from "../grids/stockBalanceGrid"
 import Box from '@mui/material/Box'
 import { Divider,Stack } from "@mui/material"
-import getStockBalanceOfItem from '../../../../api/getStockBalanceOfItem';
+import getStockBalanceReport from '../../../../api/report/stock report/getStockBalanceReport';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PrintIcon from '@mui/icons-material/Print';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
@@ -66,7 +66,7 @@ export default function StockBalanceReport(){
     }
     const {data:stockBalances,refetch,isRefetching} = useQuery({
         queryKey:['stock_balance',queryData],
-        queryFn:()=>getStockBalanceOfItem(queryData),
+        queryFn:()=>getStockBalanceReport(queryData),
         enabled:false
    })
    console.log(isRefetching)

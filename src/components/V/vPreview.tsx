@@ -10,13 +10,14 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
 import { useQuery } from '@tanstack/react-query';
-import getAttachmentOfVoucher from '../../api/getAttachementOfVoucher';
+import getAttachmentOfVoucher from '../../api/voucher/getAttachementOfVoucher';
 import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useReactToPrint } from 'react-to-print';
+import getCompanyInfo from '../../api/consignees/getCompanyInfo';
 const ConsigneeAttachmentValues = [
     {
     desc:'Actor',
@@ -97,6 +98,11 @@ interface previewProps {
 }
 function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,voucherAttachment:any,voucherCode:string})){
   const theme = useTheme()
+  const {data:companyInfo} = useQuery({
+    queryKey:['companyInfo'],
+    queryFn:getCompanyInfo,
+  })
+  console.log(companyInfo)
   return (
     <>
     <>
@@ -196,7 +202,9 @@ function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,vouch
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleDateString()}
+                        {
+                          `${new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleDateString()} ${new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleTimeString()}`
+                        } 
                     </Typography>
                         </Box>
                    </Box>

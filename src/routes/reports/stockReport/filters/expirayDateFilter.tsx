@@ -1,5 +1,5 @@
 import {Grid,Autocomplete,TextField,Box,useTheme} from '@mui/material'
-import getStores from '../../../../api/getStores';
+import getStores from '../../../../api/Warehouse/store/getStores';
 import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';

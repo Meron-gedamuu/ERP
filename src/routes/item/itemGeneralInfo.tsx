@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem} from '@mui/material'
+import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem, OutlinedInput, Checkbox, ListItemText} from '@mui/material'
 import { DataGrid,GridColDef } from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
@@ -13,10 +13,12 @@ import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
 import useDate from '../../Utils/useDate';
 import { useQuery } from '@tanstack/react-query';
-import getItemsForDocumentBrowser from '../../api/getItemsForDocumentBrowser';
+import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
-import getCategories from '../../api/getCategories';
+import getCategories from '../../api/Warehouse/category/getCategories';
+import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+import { filterItemData } from './itemForm';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code', width: 150 },
     {field:'ArticleName',headerName:'Name',width:150},
@@ -24,18 +26,18 @@ const columns: GridColDef[] = [
     {field:'uomDesc',headerName:'UOM',width:150},
     {field:'ObjectStateDefnDesc',headerName:'State',width:150},  
   ];
-const localArticles=[
-    {
-      label:'a1',
-      id:0
-    },
-    {
-      label:'a2',
-      id:1
-    }
-  ]
+
 export default function GeneralItemInfo(props:{filterPannelVissible:boolean}){
+const [code,setCode] = useState('')
 const {filterPannelVissible} = props
+const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+  queryKey:['item'],
+  queryFn:getItemInfo,
+})
+const [state, setState] = React.useState('');
+const handleStateChange = (event: SelectChangeEvent) => {
+  setState(event.target.value as string);
+};
 const categoryQueryData = {component:'CoMP000000060',reference:"1"}
 const [category,setcategory] = useState<{
     code:string;
@@ -51,15 +53,24 @@ const [category,setcategory] = useState<{
     const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
         setcategoryInputValue(newInputValue);
     }
-const itemQueryData = {category:category?.code as string}
-const {data:itemsForDB,isLoading} = useQuery({
-    queryKey:['items_for_DB',itemQueryData],
-    queryFn:()=>getItemsForDocumentBrowser(itemQueryData),
+
+const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
+    queryKey:['items_for_DB',category?.code],
+    queryFn:()=>getItemsForDocumentBrowser(
+      {
+        category:category?.code,
+        code,
+        uom:uom?.code
+      }
+    ),
+    
 })
 const {data:categories} = useQuery({
     queryKey:['category',categoryQueryData],
     queryFn:()=>getCategories(categoryQueryData),
   })
+const [uom,setUom] = React.useState<any>(null)
+const [uomInputValue,setUomInputValue] = React.useState('')  
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
@@ -78,10 +89,12 @@ handleToDate,
           {
             filterPannelVissible&&(
               <Grid container spacing={2} sx={{border:'1px solid black',pr:1}}>
-              <Grid item xs={12} sm={2.5}>
+              <Grid item xs={12} sm={3}>
               <Stack direction="row">
               <Tooltip title="Show">
-             <IconButton >
+             <IconButton 
+             onClick={()=>refetch()}
+             >
                  <VisibilityIcon fontSize='large'/>
              </IconButton>
              </Tooltip>
@@ -106,7 +119,7 @@ handleToDate,
              <Divider orientation='vertical' flexItem/>
          </Stack>
               </Grid>
-              <Grid item xs={12} sm={3.5}>
+              <Grid item xs={12} sm={3}>
               <Stack gap={1} sx={{pb:1,pr:1}}>
               <FormControl fullWidth>
                           <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
@@ -153,24 +166,76 @@ handleToDate,
                        </Stack>
               </Stack>
               </Grid>
-              <Grid item xs={12} sm={1.5}>
+              <Grid item xs={12} sm={3}>
                   <Stack gap={2}>
-                  <TextField label="Code"/>
+                  <TextField 
+                  value={code}
+                  onChange={(e)=>setCode(e.target.value)}
+                  label="Code"/>
                   <Autocomplete
-                  options={localArticles}
-                  renderInput={params=><TextField {...params} label='UOM' />}
-                  />
+                          value={uom}
+                          onChange={(event: any, newValue: any) => {
+                            setUom(newValue);
+                          }}
+                          inputValue={uomInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setUomInputValue(newInputValue);
+                          }}
+                          options={filterItemData(itemInfo,'uom')}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderInput={(params) => <TextField {...params} label="UOM" />}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
                   </Stack>
                   
               </Grid>
-              <Grid item xs={12} sm={2}>
-              <Autocomplete
-                  options={localArticles}
-                  renderInput={params=><TextField {...params} label='State' />}
-                  />
-              </Grid>
-              <Grid item xs={12} sm={2}>
-              <Autocomplete
+              <Grid item xs={12} sm={3}>
+                <Stack gap={2}>
+                <FormControl fullWidth>
+        <InputLabel id="demo-simple-select-label">State</InputLabel>
+        <Select
+          labelId="demo-simple-select-label"
+          id="demo-simple-select"
+          value={state}
+          label="Age"
+          onChange={handleStateChange}
+        >
+            <MenuItem value="">none</MenuItem>
+            {
+                itemInfo?.object_state_dfn_by_type?.map((state:any)=>(
+                    <MenuItem key = {state?.id} value={state?.code}>
+                        {state?.description}
+                    </MenuItem>
+                ))
+            }
+          
+        </Select>
+      </FormControl>
+                  <Autocomplete
                             options={categories}
                             value={category}
                             onChange={handlecategoryChange}
@@ -204,7 +269,9 @@ handleToDate,
                               );
                             }}
                             />
+                </Stack>
               </Grid>
+              
              
           </Grid>
             )
@@ -212,7 +279,7 @@ handleToDate,
         <Box sx={{height:555,mt:1}}>
     
    <DataGrid
-   loading={isLoading}
+   loading={isLoading || isRefetching}
    columns={columns}
    rows={itemsForDB?itemsForDB:[]}
    getRowId={(row)=>row.ArticleCode}

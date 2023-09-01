@@ -5,12 +5,12 @@ import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
-import getConsigneeInfo from '../../api/getConsigneeInfo';
+import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import { useQuery,useMutation,QueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material'
-import saveConsignee from '../../api/saveConsignee';
+import saveConsignee from '../../api/consignees/saveConsignee';
 import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
 const queryClient = new QueryClient()
