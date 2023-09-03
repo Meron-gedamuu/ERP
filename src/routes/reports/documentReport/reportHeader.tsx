@@ -15,7 +15,7 @@ export default function ReportHeader(){
       </Box>
       <Box>
         <span>
-            {new Date().toLocaleDateString()}
+            {`${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`}
         </span>
       </Box>
       

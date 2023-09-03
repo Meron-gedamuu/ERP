@@ -102,7 +102,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,vouch
     queryKey:['companyInfo'],
     queryFn:getCompanyInfo,
   })
-  console.log(companyInfo)
+  console.log(voucherAttachment)
   return (
     <>
     <>

@@ -9,9 +9,10 @@ import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
-import catAndSummerized from '../../../../Utils/catandSum.json'
+import data from '../../../../Utils/catandSum.json'
 import ProcessData from '../../../../Utils/processReportData';
-export default function CategorizedAndSummrizedByItem() {
+import { IsAny } from 'react-hook-form';
+export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
     return (
      <>
       <Box sx={{display:'flex',justifyContent:'center'}}>
@@ -35,7 +36,7 @@ export default function CategorizedAndSummrizedByItem() {
           </TableHead>
           <TableBody>
             {
-              ProcessData(catAndSummerized)?.map((row:any)=>(
+              ProcessData(data)?.map((row:any)=>(
                 <>
                   <TableRow sx={{backgroundColor:'#A3E4D7'}}>
                   <TableCell sx={{textTransform:'capitalize',fontWeight:'bolder',border:'none'}}>{row?.parentCategory}</TableCell>
@@ -102,7 +103,7 @@ export default function CategorizedAndSummrizedByItem() {
               <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}>
                   {
                   
-                    catAndSummerized?.filter((catSum)=>catSum?.articleParentDesc === row.parentCategory).
+                    data?.filter((catSum:any)=>catSum?.articleParentDesc === row.parentCategory).
                     reduce((acc:any,cv:any)=>acc+cv?.quantity,0)
                   
                   }
@@ -110,7 +111,7 @@ export default function CategorizedAndSummrizedByItem() {
               <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}></TableCell>
               <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}>
               {
-                 formatToBirr( catAndSummerized?.filter((catSum)=>catSum?.articleParentDesc === row.parentCategory).
+                 formatToBirr( data?.filter((catSum:any)=>catSum?.articleParentDesc === row.parentCategory).
                  reduce((acc:any,cv:any)=>acc+cv?.totalAmount,0))
                   }
               </TableCell>
@@ -134,7 +135,7 @@ export default function CategorizedAndSummrizedByItem() {
            <TableCell sx={{border:'1px solid black'}}>Subtotal</TableCell>
            <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(catAndSummerized?.reduce((acc,cv)=>acc+cv?.totalAmount,0))
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0))
               }
             </TableCell>
            </TableRow>
@@ -142,7 +143,7 @@ export default function CategorizedAndSummrizedByItem() {
             <TableCell sx={{border:'1px solid black'}}>Additional Charge</TableCell>
             <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(catAndSummerized?.reduce((acc,cv)=>acc+cv.totalServCharge,0))
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv.totalServCharge,0))
               }
               </TableCell>
             </TableRow>
@@ -150,7 +151,7 @@ export default function CategorizedAndSummrizedByItem() {
            <TableCell sx={{border:'1px solid black'}}>Discount</TableCell>
            <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(catAndSummerized?.reduce((acc,cv)=>acc+cv?.totalDiscount,0))
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalDiscount,0))
               }
             </TableCell>
            </TableRow>
@@ -158,7 +159,7 @@ export default function CategorizedAndSummrizedByItem() {
             <TableCell sx={{border:'1px solid black'}}>TotalTax</TableCell>
             <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(catAndSummerized.reduce((acc,cv)=>acc+cv.taxAmount,0))
+                formatToBirr(data.reduce((acc:number,cv:any)=>acc+cv.taxAmount,0))
               }
             </TableCell>
             </TableRow>
@@ -166,7 +167,7 @@ export default function CategorizedAndSummrizedByItem() {
            <TableCell sx={{border:'1px solid black'}}>Grand Total</TableCell>
            <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(catAndSummerized?.reduce((acc,cv)=>acc+cv?.totalAmount,0) + catAndSummerized?.reduce((acc,cv)=>acc+cv?.taxAmount,0))
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0) + data?.reduce((acc:number,cv:any)=>acc+cv?.taxAmount,0))
               }
             </TableCell>
            </TableRow>

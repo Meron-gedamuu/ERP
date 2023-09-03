@@ -12,15 +12,41 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import getItems from '../../../../api/Warehouse/item/getItems';
+import PreviewDialog from '../../../../components/common/previewDialog';
+import Vpreview from '../../../../components/V/vPreview';
+import { sampleVouchers } from '../../../../Utils/sampleVouchers';
   function getItemNameAndUnit(items:any,itemCode:any){
     const item = items?.find((it:any)=>it.ArticleCode === itemCode)
     return {name:item?.ArticleName,unit:item?.Unit}
   }
   function Row(props:any) {
-    const { row,voucherData,open,handleOpen } = props;
+  const [previewOpen,setPreviewOpen] = React.useState(false)
+  const handlePreviewClose = () => {
+    setPreviewOpen(false);
+  };
+  const [selectedRow,setSelectedRow] = React.useState<{
+    documentName:string,
+    documentCode:string
+  }>()
+  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,documentInfo:typeof selectedRow)=>{
+    if(e.detail===1){
+        // setSelectedRow(rowId)
+        return
+    }
+    setSelectedRow(documentInfo)
+    setPreviewOpen(true)
+}
+console.log(selectedRow)
+  const { row,voucherData,open,handleOpen } = props;
   let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0
     return (
       <React.Fragment>
+        <PreviewDialog
+        previewOpen={previewOpen}
+        handlePreviewClose={handlePreviewClose}
+        >
+          <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string}/>
+        </PreviewDialog>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>
             <IconButton
@@ -84,17 +110,22 @@ import getItems from '../../../../api/Warehouse/item/getItems';
                          }
 
                         previousBalance = modifiedData.balance
-                        console.log(modifiedData.balance)
+                        
                         return (
-                          <TableRow key={modifiedData.code}>
+                          <TableRow 
+                          key={modifiedData.code}
+                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.code as string})}
+                          >
                           <TableCell>
                           {modifiedData?.code}
                         </TableCell>
                          <TableCell>
-                         {modifiedData?.voucherExtension}
+                         {modifiedData?.number}
                        </TableCell>
                        <TableCell>
-                         {modifiedData?.consignee?modifiedData.consignee:"-"}
+                         {
+                         (modifiedData?.consignee && modifiedData?.consignee?.toUpperCase() !== 'NULL')?modifiedData.consignee:"-"
+                         }
                        </TableCell>
                        <TableCell>
                          {modifiedData?.VoucherDefName}

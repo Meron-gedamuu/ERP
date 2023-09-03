@@ -1,6 +1,6 @@
 import * as React from 'react'
 import Box from '@mui/material/Box'
-import { Button, Divider, Grid, Typography } from '@mui/material'
+import { Button, CircularProgress, Divider, Grid, Typography } from '@mui/material'
 import IconButton from '@mui/material/IconButton';
 import { styled } from '@mui/material/styles';
 import { Paper } from '@mui/material';
@@ -16,6 +16,8 @@ import ReportHeader from './reportHeader';
 import DocumentList from './documentList';
 import ReportTypes from './reporTypeList';
 import documentReportTypes from '../../../Utils/documentReportTypes';
+import getDocumentReports from '../../../api/report/document report/documentReport';
+import { useQuery } from '@tanstack/react-query';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement;
@@ -69,6 +71,15 @@ export default function DocumentReports(){
     setSelectedIndex(index);
   };
   const selectedReportType = documentReportTypes?.find(reportType=>reportType.id === selectedIndex)
+  const {data:reportData,isLoading} = useQuery({
+    queryKey:['documentReport',selectedReportType,checked],
+    queryFn:()=>getDocumentReports({
+     voucherDefinition:String(checked[0]),
+     path:selectedReportType?.apiPath as string,
+    }),
+    enabled:open,
+  })
+  
     return (
       <>
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
@@ -141,12 +152,20 @@ export default function DocumentReports(){
               <FileDownloadIcon />
             </IconButton>
         </Box>
-        <Box ref={printRef} sx={{border:'1px solid black',p:1}}>
+          {
+            isLoading?
+            <Box sx={{alignSelf:'center',mt:2,display:'flex',flexDirection:'column',alignItems:'center'}}>
+            <CircularProgress/>
+            <span style={{marginTop:'4px'}}>Loading Report...</span>
+          </Box>
+            :
+            <Box ref={printRef} sx={{border:'1px solid black',p:1}}>
         <ReportHeader/>
          {
-          selectedReportType?.reportComponent()
+          selectedReportType?.reportComponent(reportData)
          }
         </Box>
+          }
         </Box>
       </Dialog>
       </>

@@ -25,11 +25,8 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
-import Slide from '@mui/material/Slide';
-import { TransitionProps } from '@mui/material/transitions';
-import Dialog from '@mui/material/Dialog';
 import getVoucherInfo from '../../api/voucher/getVoucherInfo';
-
+import PreviewDialog from '../../components/common/previewDialog';
 const objectstates = [
   {
     id:"OSD000000045",
@@ -103,14 +100,7 @@ const columns: GridColDef[] = [
   // }
   }
 ];
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement;
-  },
-  ref: React.Ref<unknown>,
-) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
+;
 
 export default function VBrowser() {
   const voucherToPrintRef = React.useRef('')
@@ -253,14 +243,12 @@ const [userInputValue,setUserInputValue] = React.useState('')
         sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
       }
     </h2>
-     <Dialog
-      fullScreen
-      open={previewOpen}
-      onClose={handlePreviewClose}
-      TransitionComponent={Transition}
+     <PreviewDialog
+      previewOpen={previewOpen}
+      handlePreviewClose={handlePreviewClose}   
      >
      <Vpreview handlePreviewClose={handlePreviewClose} title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={voucherToPrintRef.current}/>
-     </Dialog>
+     </PreviewDialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
           <Grid item xs={12} sm={2.5}>

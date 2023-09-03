@@ -20,7 +20,6 @@ import * as React from 'react'
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
-import Vpreview from '../../components/V/vPreview'
 import { useReactToPrint } from 'react-to-print'
 import getVoucherInfo from '../../api/voucher/getVoucherInfo'
 import { useQuery,useMutation } from '@tanstack/react-query';
@@ -320,28 +319,10 @@ const handleConsigneeChange = (e:any,newValue:{
   
 }
 
-const [article,setArticle] = React.useState<
-{
-  articleCde:string
-  articleName:string
-  articleUom:string
-  articleCategory:string,
-  articleUOMCode:string
-  articleTax:number
-}
-| null
->()
+const [article,setArticle] = React.useState<any>(null)
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
-  setArticle({
-    articleCde:newValue?.ArticleCode,
-    articleName:newValue?.ArticleName,
-    articleUom:newValue?.Unit,
-    articleCategory:newValue?.preferenceDesc,
-    articleUOMCode:newValue?.uom,
-    articleTax:newValue?.tax 
-
-  })
+  setArticle(newValue)
 }
 const  handleAddLineitem = (item:LINEITEM)=>{
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
@@ -372,7 +353,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    }
    )
    setArticleInputValue('')
-   setArticle(null)
+   setArticle(undefined)
    reset()
 }
 const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
@@ -683,6 +664,7 @@ return(
                   onInputChange={(event, newInputValue) => {
                     setArticleInputValue(newInputValue);
                   }}
+                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
                   filterOptions = {articleFilterOptions}
                   onChange={handleArticleChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
