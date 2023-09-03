@@ -215,6 +215,7 @@ export default function Vform(){
     control,
     formState:{errors},
     resetField,
+    setValue,
     reset
   } = useForm({
     defaultValues:{
@@ -275,12 +276,15 @@ export default function Vform(){
 
 const handleRemoveLineItem = ()=>{
   const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow)
+  const selectedLineItem = lineItems.find(lt=>lt.code == selectedRow)
   setLineItems(
     lineItems.filter(lt=>lt.code !== selectedRow)
   )
   setArticle(selectedArticle)
+  setValue('qty',selectedLineItem?.Qty as number)
+  setValue('unitPrice',selectedLineItem?.unitPrice as number)
   setSelectedRow(-1)
- reset()
+//  reset()
 }
 const handleClearLineItem = ()=>{
   setLineItems([])
@@ -488,10 +492,10 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
   handleOpenMandatoryFieldAlerts('destinationStore')
   return
  }
- if(enableSourceStore&&mandatorySourceStore&&!sourceStore){
-  handleOpenMandatoryFieldAlerts('sourceStore')
-  return
- }
+//  if(enableSourceStore&&mandatorySourceStore&&!sourceStore){
+//   handleOpenMandatoryFieldAlerts('sourceStore')
+//   return
+//  }
  for (let i=0;i<voucherInfo?.vouher_extension_by_defn?.length;i++){
   let vExt = voucherInfo?.vouher_extension_by_defn[i]
   if(vExt?.IsMandatory){
@@ -506,6 +510,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
  mutation.mutate(vData)
 }
 React.useEffect(()=>{
+  setArticle(null)
   setLineItems([])
 },[vId])
 React.useEffect(()=>{
@@ -526,11 +531,11 @@ React.useEffect(()=>{
   setItemCode(article?.ArticleCode)
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
-  reset()
+  // reset()
   
 },[article])
 const disableSave = (lineItems.length === 0) || !consignee 
-
+console.log(voucherInfo?.source_store)
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -562,6 +567,27 @@ return(
               <DialogActions>
                 <Button size='small'
                 onClick={()=>handleCloseMandatoryFieldAlerts('destinationStore')}
+                >
+                  Ok
+                </Button>
+              </DialogActions>
+            </Dialog>
+          )
+         }
+           {
+          mandatoryFieldAlert['sourceStore']&&(
+            <Dialog
+            open={mandatoryFieldAlert['sourceStore']}
+            onClose={()=>handleCloseMandatoryFieldAlerts('sourceStore')}
+            >
+              <DialogContent>
+                <DialogContentText>
+                  Source Store is Mandatory
+                </DialogContentText>
+              </DialogContent>
+              <DialogActions>
+                <Button size='small'
+                onClick={()=>handleCloseMandatoryFieldAlerts('sourceStore')}
                 >
                   Ok
                 </Button>
@@ -872,21 +898,24 @@ return(
                     <Autocomplete
                     value={sourceStore}
                     onChange={handleSourceStoreChange}
-                     options={voucherInfo?.source_store}
+                    options={voucherInfo?.source_store}
                      getOptionLabel={(option:any)=>option?.description}
                      renderInput={(params) => <TextField {...params} label="Source Store" />}
                     />
                   )
                   }
                   
-                  {/* to store */}
-                  <Autocomplete
-                   value={destinationStore}
-                   onChange={handleDestinationStoreChange}
-                   options={voucherInfo?.destination_store}
-                   getOptionLabel={(option:any)=>option?.description}
-                   renderInput={(params) => <TextField {...params} label="Destination Store" />}
-                  />
+                  {
+                    enableDestinationStore&&(
+                      <Autocomplete
+                      value={destinationStore}
+                      onChange={handleDestinationStoreChange}
+                      options={voucherInfo?.destination_store}
+                      getOptionLabel={(option:any)=>option?.description}
+                      renderInput={(params) => <TextField {...params} label="Destination Store" />}
+                     />
+                    )
+                  }
                    {/* voucher extenssions */}
                   
                    {

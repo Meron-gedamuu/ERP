@@ -52,6 +52,10 @@ interface previewProps {
       queryFn:()=>getAttachmentOfVoucher(voucherCode as string),
       // enabled:Boolean(voucherCode)
     })
+    const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
+      queryKey:['companyInfo'],
+      queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
+    })
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current
@@ -86,25 +90,20 @@ interface previewProps {
             </IconButton> */}
         </Box>
            {
-            isLoading?
+            isLoading||companyInfoLoading?
             <Box sx={{alignSelf:'center',mt:2,display:'flex',flexDirection:'column',alignItems:'center'}}>
               <CircularProgress/>
               <span style={{marginTop:'4px'}}>Loading Preview...</span>
             </Box>
             : <Box sx={{border:'1px solid black',alignSelf:'center'}}>
-              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy  title={title} voucherAttachment={voucherAttachment} voucherCode={voucherCode as string}/></Box>
+              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy companyInfo={companyInfo}  title={title} voucherAttachment={voucherAttachment} voucherCode={voucherCode as string}/></Box>
             </Box>
            }
         </Box>
       )
 }
-function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,voucherAttachment:any,voucherCode:string})){
+function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:string,voucherAttachment:any,voucherCode:string,companyInfo:any})){
   const theme = useTheme()
-  const {data:companyInfo} = useQuery({
-    queryKey:['companyInfo'],
-    queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
-  })
-
   return (
     <>
     <>
@@ -162,23 +161,23 @@ function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,vouch
      <Grid container spacing={2}>
         <Grid item xs={12} sm={7} sx={{}}>
             <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
-                {/* consignee name */}
-                   {
-                    ConsigneeAttachmentValues.map((atv)=>(
-                        <Box key={atv.desc} sx={{display:'flex',alignItems:'center'}}>
+                {
+                  voucherAttachment?.at(0)?.consignee&&(
+                    <Box  sx={{display:'flex',alignItems:'center'}}>
                       <Box sx={{width:150}}>
                       <Typography variant="body2">
-                        {atv.desc}
+                        Consignee
                     </Typography>
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {atv.value}
+                        {voucherAttachment?.at(0).consignee}
                     </Typography>
                         </Box>
                         </Box>
-                    ))
-                   }
+                  )
+                }
+
                </Box>
         </Grid>
         <Grid item xs={12} sm={5} sx={{}}>
