@@ -65,10 +65,10 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 // Grid columns
 const columns: GridColDef[] = [
   { field: 'voucherCode', headerName: 'Code', width: 150 },
-  { field: 'IssuedDate', headerName: 'Date', width: 150 ,type:'date',
+  { field: 'IssuedDate', headerName: 'Date', width: 150,
     valueGetter:((params)=>{
       const date = new Date(params.row.IssuedDate);
-      return date
+      return `${date.toLocaleString()} ${date.toLocaleTimeString()}`
     })
     },
   {field:'userName',headerName:'User',width:150},
@@ -105,7 +105,6 @@ const columns: GridColDef[] = [
 export default function VBrowser() {
   const voucherToPrintRef = React.useRef('')
   const [selectedRow,setSelectedRow] = React.useState<string>()
-  console.log(selectedRow)
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
     mouseY: number;
@@ -146,7 +145,7 @@ export default function VBrowser() {
       setNotificationSnackbarOpen(true)
     }
   })
-  const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -218,7 +217,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     mutation.mutate(updateData)
   }
   const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['voucher_document',vId],
+    queryKey:['voucher_document',vId,fromDate,toDate,sourceStore,destinationStore,user],
     queryFn:() => getVoucherDocument({
       voucherDefnition:vId as string,
       code,
@@ -345,7 +344,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                  label='Code'/>
                 <Autocomplete
                 options={localArticles}
-                renderInput={params=><TextField {...params} label='Actors' />}
+                renderInput={params=><TextField {...params} label='Consignees' />}
                 />
                 
               </Stack>

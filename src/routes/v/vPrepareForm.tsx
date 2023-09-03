@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle,} from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle, selectClasses,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
@@ -199,7 +199,6 @@ return(
 }
 export default function Vform(){
   const loggedinUserCode = localStorage.getItem('code')
-  console.log(loggedinUserCode)
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -229,39 +228,30 @@ export default function Vform(){
     onSuccess:()=> {
       setNotficationSeverity('success')
       setLineItems([])
-      setSourceStore({storeCode:''})
-      setDestinationStore({storeCode:''})
-      setVoucherExtenssions(prev=>{
+      setSourceStore(null)
+      setDestinationStore(null)
+      setDocumentNote('')
+      setVoucherExtenssions((prev:any)=>{
         let emptyExt:any = {}
         for(let key in prev){
           emptyExt[key] = ""
         }
         return emptyExt
       })
-      setConsignee({
-        name:'',
-        code:'',
-        idNumber:''
-      })
-      setArticle({
-        articleUOMCode:'',
-        articleName:'',
-        articleUom:'',
-        articleCategory:'',
-        articleCde:'',
-        articleTax:0,
-      })
+      setConsignee(null)
+      setArticle(null)
       queryClient.invalidateQueries({queryKey:['voucher_info']})
     },
     onError:()=>{
       setNotficationSeverity('error')
-      // console.log('error occured')
+      
     },
     onSettled:()=>{
       setNotificationSnackbarOpen(true)
     }
   })
   const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
+
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
@@ -278,52 +268,49 @@ export default function Vform(){
       }
       handleRemoveLineItem()
   }
+  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
+    queryKey:['voucher_info',vId],
+    queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
+   })
 
 const handleRemoveLineItem = ()=>{
+  const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow)
   setLineItems(
     lineItems.filter(lt=>lt.code !== selectedRow)
   )
+  setArticle(selectedArticle)
+  setSelectedRow(-1)
  reset()
 }
 const handleClearLineItem = ()=>{
-  setLineItems(
-   []
-  )
+  setLineItems([])
   reset()
 }
 
-  const componentRef= React.useRef(null)   
-   const handlePrint = useReactToPrint({
-      content:()=>componentRef.current
-   })
- const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
-  queryKey:['voucher_info',vId],
-  queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
- })
  // change handler functions and states  bellow
- const [consignee,setConsignee] = React.useState<{
-  name: string;
-  code:string,
-  idNumber:string
- } | null>();
-const handleConsigneeChange = (e:any,newValue:{
-  name: string;
-  code:string,
-  idNumber:string
-}|null) =>{
-  setConsignee({
-    code:newValue?.code as string,
-    idNumber:newValue?.idNumber as string,
-    name:newValue?.name as string
-  })
-  
+ const [consignee,setConsignee] = React.useState<any>(null)
+const handleConsigneeChange = (e:any,newValue:any)=>{
+   setConsignee(newValue)
 }
+  
+
 
 const [article,setArticle] = React.useState<any>(null)
 const [articleInputValue,setArticleInputValue] = React.useState('')
+const [itemCode,setItemCode] = React.useState('')
+const [itemUomDescription,setItemUomDescription] = React.useState('')
+const [itemCategoryDescription,setItemCategoryDescription] = React.useState('')
+const [doucumentNote,setDocumentNote] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
+  if(newValue === null){
+    setArticle(newValue)
+    setItemCode('')
+    setItemUomDescription('')
+    setItemCategoryDescription('')
+  }
   setArticle(newValue)
 }
+
 const  handleAddLineitem = (item:LINEITEM)=>{
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
      setZeroPriceAlert(true)
@@ -353,27 +340,19 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    }
    )
    setArticleInputValue('')
-   setArticle(undefined)
+   setArticle(null)
    reset()
 }
-const [sourceStore,setSourceStore] = React.useState<{storeCode:string}|null>()
+const [sourceStore,setSourceStore] = React.useState<any>(null)
 const handleSourceStoreChange = (e:any,newValue:any)=>{
-  setSourceStore({
-    storeCode:newValue?.code
-  })
+  setSourceStore(newValue)
 }
-const [destinationStore,setDestinationStore] = React.useState<typeof sourceStore>()
+const [destinationStore,setDestinationStore] = React.useState<typeof sourceStore>(null)
 const handleDestinationStoreChange = (e:any,newValue:any)=>{
-  setDestinationStore({
-    storeCode:newValue?.code
-  })
+  setDestinationStore(newValue)
 }
 
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}|undefined>(
-  voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-    ...acc, [cv?.code]:""
-  }),{})
-)
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}|any>()
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -382,6 +361,22 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     [name]:value
   })
 }
+function mandatoryFieldsInitialValues(){
+  let obj = {sourceStore:false,destinationStore:false, }
+  voucherInfo?.vouher_extension_by_defn?.forEach((ext:any)=>{
+    obj =  ({...obj,[ext.description]:false})
+  })
+  return obj
+}
+
+const [mandatoryFieldAlert,setMandatoryFieldAlerts] = React.useState<{[key:string]:any}>(mandatoryFieldsInitialValues())
+const handleOpenMandatoryFieldAlerts = (fieldName:string)=>{
+  setMandatoryFieldAlerts(()=>({...mandatoryFieldAlert,[fieldName]:true}));
+}
+const handleCloseMandatoryFieldAlerts = (fieldName:string)=>{
+  setMandatoryFieldAlerts(()=>({...mandatoryFieldAlert,[fieldName]:false}));
+}
+console.log(mandatoryFieldAlert)
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
 
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
@@ -393,6 +388,7 @@ const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attrib
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
 const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(false)
 const handleSuccessSnackBarClose = ()=>{
   setOpenSuccessSnackBar(false)
@@ -401,10 +397,22 @@ const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
 const handleErrorSnackBarClose = ()=>{
   setOpenErrorSnackBar(false)
 }
-
 // handle voucher save
 const handleVSave = async ()=>{
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
+  const createExtenssionObject = (extenssionDescriptonData:any)=>{
+    let extenssionValues = []
+    for(let i=0;i<extenssionDescriptonData?.length;i++){
+      let extD = extenssionDescriptonData[i]
+      if(voucherExtenssions[extD]){
+        extenssionValues.push({
+          voucherExtension:extD,
+          number:voucherExtenssions[extD],
+        })
+        break;
+      }
+    }
+  }
   const vData = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
@@ -414,16 +422,16 @@ const handleVSave = async ()=>{
       year:dayjs(issueDate).get('year'),
       month:dayjs(issueDate).get('month'),
       date:dayjs(issueDate).get('date'),
-      IsIssued:'True',
+      IsIssued:voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
       IsVoid:'False',
       grandTotal:lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0),
-      period:'Per-123',
-      remark:'test from ui',
+      period:null,
+      remark:'',
       iscinema:'False',
       type:'LKUP000000853',
       objectType:"comp1234",
-      latestObj: "ob1234566",
-      latActivity: "act123456",
+      // latestObj: "ob1234566",
+      // latActivity: "act123456",
     },
     line_item_data:lineItems.map(lt=>(
       {
@@ -447,46 +455,82 @@ const handleVSave = async ()=>{
       orgUnitDef: "OUD000000049",
       device: null,
       user:localStorage.getItem('code'),
-      remark: "Test from ui",
-      activitiyDefinition:'AD-000000079',
+      // remark: "Test from ui",
+      activitiyDefinition:voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition,
   },
   voucher_value_data: {
     discount: 0,
     subTotal:lineItems.reduce((acc,cv)=>(acc+cv.total),0),
     additionalCharge: 0,
-    remark: 'test from ui'
+    // remark: 'test from ui'
 },
 
 tax_transaction_data: {    
   taxType: 1,
   taxableAmount: lineItems.reduce((acc,cv)=>(acc+cv.total),0),
   taxAmount: lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0),
-  remark:" Test from ui"
+  // remark:" Test from ui"
 },
 store_taransaction_data: {
         
-  source: sourceStore?.storeCode?sourceStore?.storeCode:null,
-  destination: destinationStore?.storeCode?destinationStore?.storeCode:null,
+  source: sourceStore?sourceStore?.code:null,
+  destination: destinationStore?destinationStore?.code:null,
   hasEffet: isStoreMoving?"True":"False",
-  remark: "Test from ui"
+  // remark: "Test from ui"
 },
 voucher_note_data: {
-  remark:"d"  ,
-  note: "test note from ui"
+  // remark:"d"  ,
+  note:doucumentNote
 },
-voucher_extension_transaction_data:extenssionDescription?extenssionDescription.map(extD=>(
-  {
-    voucherExtension:extD,
-    number:voucherExtenssions![extD],
-    remark: "Test from ui"
+voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null
   }
-)):null
+ if(enableDestinationStore&&mandatoryDestinationStore&&!destinationStore){
+  handleOpenMandatoryFieldAlerts('destinationStore')
+  return
+ }
+ if(enableSourceStore&&mandatorySourceStore&&!sourceStore){
+  handleOpenMandatoryFieldAlerts('sourceStore')
+  return
+ }
+ for (let i=0;i<voucherInfo?.vouher_extension_by_defn?.length;i++){
+  let vExt = voucherInfo?.vouher_extension_by_defn[i]
+  if(vExt?.IsMandatory){
+    if(!voucherExtenssions![`${vExt?.code}`]){
+      handleOpenMandatoryFieldAlerts(`${vExt?.description}`)
+      return
+    }
+    
   }
+  // console.log(voucherExtenssions)
+ }
  mutation.mutate(vData)
 }
 React.useEffect(()=>{
   setLineItems([])
 },[vId])
+React.useEffect(()=>{
+  setVoucherExtenssions(
+    voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+      ...acc, [cv?.code]:""
+    }),{})
+  )
+},[voucherInfo])
+React.useEffect(()=>{
+  if(article === null){
+    setItemCode('')
+    setItemUomDescription('')
+    setItemCategoryDescription('')
+    reset()
+    return
+  }
+  setItemCode(article?.ArticleCode)
+  setItemUomDescription(article?.Unit)
+  setItemCategoryDescription(article?.preferenceDesc)
+  reset()
+  
+},[article])
+const disableSave = (lineItems.length === 0) || !consignee 
+
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -504,6 +548,49 @@ return(
             </Button>
           </DialogActions>
         </Dialog>
+         {
+          mandatoryFieldAlert['destinationStore']&&(
+            <Dialog
+            open={mandatoryFieldAlert['destinationStore']}
+            onClose={()=>handleCloseMandatoryFieldAlerts('destinationStore')}
+            >
+              <DialogContent>
+                <DialogContentText>
+                  Destination Store is Mandatory
+                </DialogContentText>
+              </DialogContent>
+              <DialogActions>
+                <Button size='small'
+                onClick={()=>handleCloseMandatoryFieldAlerts('destinationStore')}
+                >
+                  Ok
+                </Button>
+              </DialogActions>
+            </Dialog>
+          )
+         }
+         {
+             voucherInfo?.vouher_extension_by_defn?.map((vExt:any)=>{
+               return   vExt?.IsMandatory?  
+               <Dialog
+               open={mandatoryFieldAlert[`${vExt?.description}`]}
+               onClose={()=>handleCloseMandatoryFieldAlerts(`${vExt?.description}`)}
+               >
+                 <DialogContent>
+                   <DialogContentText>
+                     {vExt?.description} is Mandatory
+                   </DialogContentText>
+                 </DialogContent>
+                 <DialogActions>
+                   <Button size='small'
+                   onClick={()=>handleCloseMandatoryFieldAlerts(`${vExt?.description}`)}
+                   >
+                     Ok
+                   </Button>
+                 </DialogActions>
+               </Dialog>:null
+             })
+         }
        {
         voucherInfoLoading ?(
           <VSkeleton/>
@@ -558,10 +645,10 @@ return(
                 <Paper sx={{padding:theme.spacing(1)}}>
                 {
             [
-            {objectKey:'first_consignee',label:'Frist Consignee'},
-            {objectKey:'second_consignee',label:'Second Consignee'},
-            {objectKey:'thired_consignee',label:'Third Consignee'},
-            {objectKey:'fourth_consignee',label:'Fourth Consignee'},
+            {objectKey:'first_consignee',label:'Consignee'},
+            // {objectKey:'second_consignee',label:'Second Consignee'},
+            // {objectKey:'thired_consignee',label:'Third Consignee'},
+            // {objectKey:'fourth_consignee',label:'Fourth Consignee'},
           ].map((con,index)=>{
             
             return (
@@ -664,7 +751,7 @@ return(
                   onInputChange={(event, newInputValue) => {
                     setArticleInputValue(newInputValue);
                   }}
-                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
+                  isOptionEqualToValue={(option,value)=>option?.ArticleCode === value?.ArticleCode}
                   filterOptions = {articleFilterOptions}
                   onChange={handleArticleChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
@@ -715,11 +802,11 @@ return(
                 />
                   <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
                  {/* article name */}
-                <TextField value={article?.articleCde} placeholder="Code" inputProps={{readonly:true}}/>
+                <TextField value={itemCode} placeholder="Code" inputProps={{readonly:true}}/>
                 {/* UOM */}
-                <TextField value={article?.articleUom} placeholder="UOM" inputProps={{readonly:true}}/>
+                <TextField value={itemUomDescription} placeholder="UOM" inputProps={{readonly:true}}/>
                 {/* article Category */}
-                <TextField value={article?.articleCategory} placeholder="Description" inputProps={{readonly:true}}/>
+                <TextField value={itemCategoryDescription} placeholder="Description" inputProps={{readonly:true}}/>
                 </Box>
                 <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
                   {/* add remove clear buttons */}
@@ -729,14 +816,14 @@ return(
                   variant="text"
                   onClick={()=>handleAddLineitem(
                     {
-                      code:article?.articleCde as string,
-                      name:article?.articleName as string,
+                      code:article?.ArticleCode as string,
+                      name:article?.ArticleName as string,
                       unitPrice:watch('unitPrice'),
                       Qty:watch('qty'),
                       total:watch('qty') * watch('unitPrice'),
-                      taxAmount:0.15*(watch('qty') * watch('unitPrice')),
-                      uom:article?.articleUOMCode as string,
-                      taxType:article?.articleTax as number
+                      taxAmount:(article?.TaxValue/100)*(watch('qty') * watch('unitPrice')),
+                      uom:article?.uom as string,
+                      taxType:article?.tax as number
                     }
                   )}
                   >Add</Button>
@@ -754,7 +841,10 @@ return(
                  >Clear all</Button>
                 </Stack>
                 <LineitemTable lineItems={lineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
-                <TextField  sx={{mt:3,width:'100%'}} label="Note" placeholder='Some note about the document' />
+                <TextField 
+                value={doucumentNote}
+                onChange={(e)=>setDocumentNote(e.target.value)}
+                sx={{mt:3,width:'100%'}} label="Note" placeholder='Some note about the document' />
                 </Paper>
                 </Grid>
                 <Grid  item sm={4} xs={12}>
@@ -866,9 +956,15 @@ return(
           </Box>
           <Button
           onClick={handleVSave}
-          disabled={mutation.isLoading}
+          disabled={mutation.isLoading || disableSave}
           size='small'
-          sx={{borderRadius:'20px',mr:1}}
+          sx={{
+            borderRadius:'20px',mr:1,
+            '&:disabled':{
+              color:'white',
+              border:'1px solid green'
+            }
+          }}
           >
            {
              mutation.isLoading?'Saving...':'Save'

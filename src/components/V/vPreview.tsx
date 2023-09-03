@@ -17,7 +17,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useReactToPrint } from 'react-to-print';
-import getCompanyInfo from '../../api/consignees/getCompanyInfo';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 const ConsigneeAttachmentValues = [
     {
     desc:'Actor',
@@ -91,7 +91,9 @@ interface previewProps {
               <CircularProgress/>
               <span style={{marginTop:'4px'}}>Loading Preview...</span>
             </Box>
-            : <Box sx={{alignSelf:'center',p:1}} ref={componentRef}><PreviewBoddy  title={title} voucherAttachment={voucherAttachment} voucherCode={voucherCode as string}/></Box>
+            : <Box sx={{border:'1px solid black',alignSelf:'center'}}>
+              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy  title={title} voucherAttachment={voucherAttachment} voucherCode={voucherCode as string}/></Box>
+            </Box>
            }
         </Box>
       )
@@ -100,21 +102,21 @@ function PreviewBoddy({title,voucherAttachment,voucherCode}:({title:string,vouch
   const theme = useTheme()
   const {data:companyInfo} = useQuery({
     queryKey:['companyInfo'],
-    queryFn:getCompanyInfo,
+    queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
   })
-  console.log(voucherAttachment)
+
   return (
     <>
     <>
              <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={7} sx={{}}>
         <Typography sx={{fontSize:'16px'}} variant="h6">
-            Long Long Ass Theater Name
-            {/* Short Name */}
+            {companyInfo?.at(0)?.name}
+            {/* NA Metal Industry & Engineering_spare part */}
             </Typography>
             <Typography sx={{fontSize:'16px'}} variant="h6">
-            Number : 2562255445522
-            {/* Short Name */}
+            {companyInfo?.at(0)?.TIN}
+            
             </Typography>
         </Grid>
         <Grid item xs={12} sm={5} sx={{border:'1px solid black'}}>
