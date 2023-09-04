@@ -19,6 +19,7 @@ import parse from 'autosuggest-highlight/parse';
 import getCategories from '../../api/Warehouse/category/getCategories';
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
 import { filterItemData } from './itemForm';
+import dayjs from 'dayjs';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code', width: 150 },
     {field:'ArticleName',headerName:'Name',width:150},
@@ -39,32 +40,16 @@ const handleStateChange = (event: SelectChangeEvent) => {
   setState(event.target.value as string);
 };
 const categoryQueryData = {component:'CoMP000000060',reference:"1"}
-const [category,setcategory] = useState<{
-    code:string;
-    description:string;
-  }|null>()
+const [category,setcategory] = useState<any>(null)
   const [categoryInputValue,setcategoryInputValue] = useState('')
   const handlecategoryChange = (event: any, newValue: any) => {
-    setcategory({
-      description:newValue?.description,
-      code:newValue?.code
-    });
+    setcategory(newValue);
 }
     const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
         setcategoryInputValue(newInputValue);
     }
 
-const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['items_for_DB',category?.code],
-    queryFn:()=>getItemsForDocumentBrowser(
-      {
-        category:category?.code,
-        code,
-        uom:uom?.code
-      }
-    ),
-    
-})
+
 const {data:categories} = useQuery({
     queryKey:['category',categoryQueryData],
     queryFn:()=>getCategories(categoryQueryData),
@@ -73,7 +58,7 @@ const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')  
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const handleDateCriterialChange = (e:SelectChangeEvent)=>{
   setDateCriterion(e.target.value)
 }
@@ -83,7 +68,20 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
-
+const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
+  queryKey:['items_for_DB',category,fromDate,toDate,uom,state],
+  queryFn:()=>getItemsForDocumentBrowser(
+    {
+      category:category?.code,
+      code,
+      state,
+      uom:uom?.code,
+      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+    }
+  ),
+  
+})
     return (
         <div style={{padding:theme.spacing(4),paddingRight:0}}>
           {
@@ -221,13 +219,13 @@ handleToDate,
           labelId="demo-simple-select-label"
           id="demo-simple-select"
           value={state}
-          label="Age"
+          label="State"
           onChange={handleStateChange}
         >
             <MenuItem value="">none</MenuItem>
             {
                 itemInfo?.object_state_dfn_by_type?.map((state:any)=>(
-                    <MenuItem key = {state?.id} value={state?.code}>
+                    <MenuItem key = {state?.id} value={state?.description}>
                         {state?.description}
                     </MenuItem>
                 ))
@@ -236,7 +234,13 @@ handleToDate,
         </Select>
       </FormControl>
                   <Autocomplete
-                            options={categories}
+                            options={
+                              categories?
+                              categories.filter((obj:any, index:any, self:any) =>
+                              index === self.findIndex((t:any) => t.description === obj.description))
+                              :
+                              []
+                            }
                             value={category}
                             onChange={handlecategoryChange}
                             inputValue={categoryInputValue}

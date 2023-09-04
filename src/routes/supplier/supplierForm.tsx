@@ -13,6 +13,7 @@ import {useTheme} from '@mui/material'
 import saveConsignee from '../../api/consignees/saveConsignee';
 import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;

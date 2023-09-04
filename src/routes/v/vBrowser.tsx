@@ -27,6 +27,7 @@ import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
 import getVoucherInfo from '../../api/voucher/getVoucherInfo';
 import PreviewDialog from '../../components/common/previewDialog';
+import getDocumentToUpdateInfo from '../../api/voucher/getVoucherToUpdateInfo';
 const objectstates = [
   {
     id:"OSD000000045",
@@ -76,29 +77,6 @@ const columns: GridColDef[] = [
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
   { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
-  {
-    field:"actions",
-    headerName:'',
-    sortable: false,
-    filterable: false,
-    width: 120,
-  //   renderCell: (params) => { 
-  //     return (
-  //       <>
-  //        <Tooltip title="print preview">
-  //        <IconButton
-  //        onClick={()=>{
-         
-  //        }}
-  //        >
-  //         <VisibilityIcon fontSize='small'/>
-  //       </IconButton>
-  //      </Tooltip>
-        
-  //       </>
-  //     )
-  // }
-  }
 ];
 ;
 
@@ -233,7 +211,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
     queryKey:['voucher_info',vId],
     queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string}),
    })
- 
+   const [documentToUpdateCode,setDocumentToUpdateCode] = React.useState('')
+   const {data:documentToUpdateInfo}  = useQuery({
+    queryKey:['voucherToUpdate',documentToUpdateCode],
+    queryFn:()=>getDocumentToUpdateInfo(documentToUpdateCode)
+   })
   return (
     <>  
 

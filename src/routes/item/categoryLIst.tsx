@@ -26,6 +26,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import createCategoryTree from '../../Utils/createCategoryTree';
+
 // category row to display in parent child fashion
 function CategoryRow(props:any){
   const {row} = props
@@ -62,7 +63,21 @@ function CategoryRow(props:any){
                   row?.subcategories?.map((subCat:any)=> (
                     
           <Collapse in={open} timeout="auto" unmountOnExit>
-          <CategoryRow rows = {subCat}/>
+            <Table>
+            <TableHead>
+          <TableRow>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+            <TableCell></TableCell>
+          </TableRow>
+        </TableHead>
+         <TableBody>
+         <CategoryRow rows = {subCat}/>
+         </TableBody>
+            </Table>
           </Collapse>
         
                     

@@ -51,7 +51,7 @@ const {data:customerInfo,} = useQuery(({
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
 const {data:customersForDB,isLoading,refetch} = useQuery({
-    queryKey:['customersForDb',tin,code,state,phone,fromDate,toDate],
+    queryKey:['customersForDb',state,fromDate,toDate],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:6,
         id:tin,
@@ -62,7 +62,7 @@ const {data:customersForDB,isLoading,refetch} = useQuery({
         endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
     })
 })
-console.log(state)
+
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Customers</h2>

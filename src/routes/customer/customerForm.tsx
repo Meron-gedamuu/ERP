@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -13,6 +13,7 @@ import {useTheme} from '@mui/material'
 import saveConsignee from '../../api/consignees/saveConsignee';
 import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -44,10 +45,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       typeof value === 'string' ? value.split(',') : value,
     );
   };
-  const [tax,setTax] = React.useState<{
-    description:string,
-    taxCode:number
-  }|null>(null)
+  const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const consigneeType = 6
   const {data:customerInfo,isLoading:customerInfoLoading,refetch} = useQuery(({
@@ -92,13 +90,43 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         isActive: true,
         remark,
         organizationUnit:'OUD000000049',
-        tax:tax?.taxCode,
+        tax:tax?.code,
         objectStateDefinition:selectedStates,
         user:localStorage.getItem('code'),
         identification:{idNumber:tinNumber} 
     }
     mutation.mutate(customerData)
   }
+  const customerFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.name + option.OrganizationCode
+  });
+  const [code,setCode] = React.useState(Boolean(customerInfo)?customerInfo?.new_organization_code:'')
+  const [customer,setCustomer] = React.useState<any>(null)
+  const [customerInputValue,setCustomerInputValue] = React.useState('')
+  const handleCustomerChange = (e:any,newValue:any)=>{
+    if(newValue === null){
+      setCode(customerInfo?.new_organization_code)
+      setTradeName('')
+      setTinNumber('')
+      setPhoneNumber('')
+    }
+    setCustomer(newValue)
+  }
+  const {data:customersForDB} = useQuery({
+    queryKey:['customersForDb'],
+    queryFn:()=>getConsigneesForDocumentBrowser({
+        gslType:6,
+      })
+})
+React.useEffect(()=>{
+ setCode(customer?.OrganizationCode as string)
+ setTradeName(customer?.tradeName)
+ setTinNumber(customer?.TIN)
+ setPhoneNumber(customer?.PhoneNumber?customer?.PhoneNumber:'')
+ const selectedTax = customerInfo?.tax_by_catagory?.find((tax:any)=>tax.code === customer?.taxType)
+ 
+},[customer])
+console.log(customerInfo?.tax_by_catagory)
     return (
        <>
        {
@@ -106,8 +134,70 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         <ItemSkeleton/>:
         <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'bold',flexGrow:1}}>Customer</h3>
+<Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
+                <Box>
+                <h3 style={{fontWeight:'bold'}}>Customer</h3>
+                </Box>
+                <Box sx={{flexGrow:1}}>
+                <Autocomplete
+                  options={customersForDB?customersForDB:[]}
+                  renderInput={(params) => <TextField {...params}
+                  label={`Customer`} 
+                   />}
+                  value={customer}
+                  inputValue={customerInputValue}
+                  onInputChange={(event, newInputValue) => {
+                    setCustomerInputValue(newInputValue);
+                  }}
+                  filterOptions = {customerFilterOptions}
+                  onChange={handleCustomerChange}
+                  getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.OrganizationCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
+                </Box>
                 <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>
@@ -118,8 +208,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                         <TextField 
                            defaultValue={customerInfo?.new_organization_code}
                            InputProps={{readOnly:true}}
-                          // value={code}
-                          // onChange={(e)=>setCode(e.target.value)}
+                          value={code}
+                          onChange={(e)=>setCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code'/>
                         <FormControlLabel control={<Checkbox defaultChecked />} label="Active" />
                         </Box>
@@ -132,10 +222,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                           options={customerInfo?.tax_by_catagory}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
-                            setTax({
-                              description:newValue?.description,
-                              taxCode:newValue?.code
-                            });
+                            setTax(newValue);
                           }}
                           inputValue={taxInputValue}
                           onInputChange={(event, newInputValue) => {

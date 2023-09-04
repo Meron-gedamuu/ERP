@@ -58,23 +58,18 @@ const {closeForm} = props
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
 if(newValue === null){
-  setArticle(newValue)
+  // setArticle(newValue)
   setCode(itemInfo?.new_article_code)
-  // setUom(null)
-  // setUomInputValue('')
-  setUomIndex(-1)
   setName('')
 }
 setArticle(newValue)
 }
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
-const [name,setName] = React.useState<string>()
-const [uomIndex,setUomIndex] = React.useState(-1)
+const [name,setName] = React.useState('')
 const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')
 const [tax,setTax] = React.useState<any>(null)
 const [taxInputValue,setTaxInputValue] = React.useState('')
-const [categoryIndex,setCategoryIndex] = React.useState()
 const [category,setCategory] = React.useState<any>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [isActive,setIsActive] = React.useState<boolean>(article?.isActive!==undefined?article.isActive:true)
@@ -128,10 +123,10 @@ const handleErrorSnackBarClose = ()=>{
       code,
       gslType:1,
       description:name,
-      preference:category?.categoryCode,
-      uom:uom,
+      preference:category?.code,
+      uom:uom?.code,
       isActive,
-      tax:tax?.taxCode ,
+      tax:tax?.code ,
       organizationUnit:'OUD000000049',
       remark:'item test',
       objectStateDefinition:selectedStates,
@@ -142,15 +137,14 @@ const handleErrorSnackBarClose = ()=>{
   React.useEffect(()=>{
     setCode(article?.ArticleCode as string)
     setName(article?.ArticleName as string)
-    setUomIndex(filterItemData(itemInfo,'uom')?.findIndex((data:any)=>data?.code === article?.uom))
-    if(uomIndex !== -1){
-      setUom(filterItemData(itemInfo,'uom')?.at(uomIndex))
-    }
-    setCategoryIndex(filterItemData(itemInfo,'category')?.findIndex((data:any)=>data?.code === article?.preference))
-    setCategory(filterItemData(itemInfo,'category')?.at(categoryIndex))
+    const selectedPreference = itemInfo?.Preference_by_compand_refer?.find((category:any)=>category?.code === article?.preference)
+    const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
+    const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
+    setTax(selectdTax)
+    setUom(selectedUom)
+    setCategory(selectedPreference)
   },[article])
-  // console.log(filterItemData(itemInfo)[uomIndex])
-  console.log(categoryIndex)
+  
     return (
        <Box sx={{padding:1,width:455}}>
 
@@ -173,7 +167,7 @@ const handleErrorSnackBarClose = ()=>{
                     setArticleInputValue(newInputValue);
                   }}
                   filterOptions = {articleFilterOptions}
-                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
+                  // isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
                   onChange={handleArticleChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
                   renderOption={(props, option, { inputValue })=>{
@@ -247,7 +241,7 @@ const handleErrorSnackBarClose = ()=>{
                            
                           value={name}
                           onChange={(e)=>setName(e.target.value)}
-                          label={article?"":"Name"}
+                          label={"Name"}
                           />
                           <Autocomplete
                           value={uom}
@@ -395,11 +389,11 @@ const handleErrorSnackBarClose = ()=>{
                           </Select>
                           </FormControl>
                             <Button 
-                             disabled={mutuation.isLoading}
+                            disabled={mutuation.isLoading}
                             onClick={handleItemSave}
                             disableElevation sx={{height:'40px'}}>
                               {
-                                mutuation.isLoading?'Saving':'Save'
+                                article?'Update':'Save'
                               }
                             </Button>
                           </Box>
