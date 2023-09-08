@@ -22,8 +22,6 @@ import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
-import Test from './components/layout/reportTest';
-import Vpreview from './components/V/vPreview';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -41,17 +39,18 @@ const router = createBrowserRouter(
           index:true,
           element:<Index/>,
         },
-        // {
-        //   path:'/test',
-        //   element:<Vpreview voucherCode='IGRV-00014-22' title='test'/>
-        // },
+       
         {
           path:'v/:vId/view',
           element:<AuthLayout><VBrowser/></AuthLayout>
         },
         {
           path:'v/:vId/create',
-          element:<AuthLayout><Vform/></AuthLayout>
+          element:<AuthLayout><Vform mode='CREATE'/></AuthLayout>
+        },
+        {
+          path:'v/:vId/:vCode?/edit',
+          element:<AuthLayout><Vform mode='EDIT'/></AuthLayout>
         },
         {
           path:'stockReports',

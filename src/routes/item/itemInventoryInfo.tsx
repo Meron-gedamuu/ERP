@@ -18,6 +18,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import getItems from '../../api/Warehouse/item/getItems';
 import getBeggningBalance from '../../api/Warehouse/item/getBeggningBalance';
 import getBegnningCost from '../../api/Warehouse/item/getBeggningCost';
+import { useReactToPrint } from 'react-to-print';
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -55,6 +56,10 @@ export default function ItemInvetoryInfo(){
     const [value, setValue] = React.useState(0);
     const [open,setOpen] = React.useState(false)
     const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
+    const componentRef = React.useRef(null)
+    const handlePrint = useReactToPrint({
+      content:()=>componentRef.current
+    })
     const articleFilterOptions = createFilterOptions({
       stringify: (option:any) => option.ArticleName + option.ArticleCode
     });
@@ -110,7 +115,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
       setPeriodAnchorEl(null)
     }
     const queryData = {item:article?.articleCde as string,period:period?.code as string}
-    const {data:beggningList,isLoading,refetch} = useQuery({
+    const {data:beggningList,isLoading,refetch:refetchBalance} = useQuery({
       queryKey : ['balance_list',queryData],
       queryFn : ()=> getBeggningBalance(queryData),
       enabled:showData,
@@ -161,7 +166,9 @@ const handleArticleChange = (e:any,newValue:any)=>{
             </Tooltip>
             <Divider orientation='vertical' flexItem/>
             <Tooltip title="Print">
-            <IconButton >
+            <IconButton 
+            onClick={handlePrint}
+            >
                 <PrintIcon color='primary' fontSize='large'/>
             </IconButton>
             </Tooltip>
@@ -188,8 +195,9 @@ const handleArticleChange = (e:any,newValue:any)=>{
                           setPeriodInputValue(newInputValue);
                         }}
                         options={
-                          accountingPeriod?.filter((obj:any, index:any, self:any) =>
+                          accountingPeriod?accountingPeriod?.filter((obj:any, index:any, self:any) =>
                           index === self.findIndex((t:any) => t.periodName === obj.periodName))
+                          : []
                         }
                         getOptionLabel={(option:any)=>option?.periodName}
                         renderInput={(params) => <TextField {...params} label="Period" />}
@@ -330,17 +338,30 @@ const handleArticleChange = (e:any,newValue:any)=>{
             </Tabs>
           </Box>
           <CustomTabPanel value={value} index={0}>
-            <BeggningCostList beggningCost={begnningCostData}/>
+            <div ref={componentRef}>
+            <BeggningCostList refetch={refetchCost} beggningCost={begnningCostData}/>
+            </div>
           </CustomTabPanel>
           <CustomTabPanel value={value} index={1}>
-            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} />
+            <div ref={componentRef}>
+            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} refetch={refetchBalance} />
+            </div>
           </CustomTabPanel>
            </Box>
           {
             open
             &&
             (
-               value===0?<BeggningCostForm refetch={refetchCost} selectedPeriod={period?.code as string} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> :<BeggningBalanceForm selectedPeriod={period?.code as string} refetch ={refetch} selectedItem={article?.articleCde as string} open={open} handleClose={()=>setOpen(false)}/> 
+               value===0?
+               <BeggningCostForm
+                refetch={refetchCost} selectedPeriod={period?.code as string} 
+                selectedItem={article?.articleCde as string} open={open} 
+                handleClose={()=>setOpen(false)}/>
+                :
+                <BeggningBalanceForm 
+                    selectedPeriod={period?.code as string} refetch ={refetchBalance}
+                    selectedItem={article?.articleCde as string} open={open} 
+                    handleClose={()=>setOpen(false)}/> 
             )
            
           }

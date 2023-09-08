@@ -19,7 +19,7 @@ export default function EDFilters(props:any){
         <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={4}>
        <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

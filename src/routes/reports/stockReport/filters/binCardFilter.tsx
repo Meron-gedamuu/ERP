@@ -140,7 +140,7 @@ export default function BCFilters (props:any){
         </Grid> */}
         <Grid item xs={12} sm={4}>
         <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

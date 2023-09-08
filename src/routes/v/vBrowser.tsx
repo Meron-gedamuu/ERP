@@ -13,7 +13,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
-import { useQuery,useMutation} from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import getVoucherDocument from '../../api/voucher/getVoucherDocument';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
@@ -25,20 +25,36 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
-import getVoucherInfo from '../../api/voucher/getVoucherInfo';
 import PreviewDialog from '../../components/common/previewDialog';
-import getDocumentToUpdateInfo from '../../api/voucher/getVoucherToUpdateInfo';
+import getDocumentPrivelages from '../../api/voucher/getDocumentPrivielages';
+const queryClient = new QueryClient()
 const objectstates = [
   {
-    id:"OSD000000045",
-    label:'Approve',
+    userid: 'User000000001',
+    activityDefinition: 'AD-000001343',
+    ADdescription: 'APPROVED',
+    hasIssuingEffect: true,
+    isManual: false,
+    maxRepeat: 1,
+    sequence: true,
+    isPrint: true,
+    id: 'OSD000000045',
+    objectstate: 'APPROVED',
     color:'green'
-  },
-  {
-    id:"OSD000000044",
-    label:'Void',
-    color:'red'
-  },
+},
+{
+  userid: 'User000000001',
+  activityDefinition: 'AD-000001350',
+  ADdescription: 'VOID',
+  hasIssuingEffect: false,
+  isManual: false,
+  maxRepeat: 1,
+  sequence: true,
+  isPrint: false,
+  id: 'OSD000000044',
+  objectstate: 'VOID',
+  color:'red'
+}
 ]
 const localArticles=[
   {
@@ -82,6 +98,22 @@ const columns: GridColDef[] = [
 
 export default function VBrowser() {
   const voucherToPrintRef = React.useRef('')
+  const mutation = useMutation({
+    mutationFn:updateVoucherState,
+    onSuccess:()=>{
+      setNotficationSeverity('success')
+      queryClient.invalidateQueries(['document_list'])
+      refetch()
+    },
+    onError:()=>{
+      setNotficationSeverity('error')
+    },
+    onSettled:()=>{
+      setNotificationSnackbarOpen(true)
+      handleClose()
+      handleContextMenuClose()
+    }
+  })
   const [selectedRow,setSelectedRow] = React.useState<string>()
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
@@ -96,10 +128,25 @@ export default function VBrowser() {
         : null,
     );
   };
-
+ 
   const handleContextMenuClose = () => {
     setContextMenu(null);
   };
+  const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
+    const updateData = {
+      ids:[selectedRow],
+      isvoid:activityData.stateCode==='OSD000000044'?true:false,
+      isissued:activityData.hasEffect,
+      objectstate:activityData.stateCode,
+      user:localStorage.getItem('code') as string,
+      activitiyDefinition:activityData.activityDef,
+    }
+    if(activityData?.stateCode === 'OSD000000051'){
+      navigate(`/v/${vId}/${selectedRow}/edit`)
+      return
+    }
+    mutation.mutate(updateData)
+  }
   const [previewOpen,setPreviewOpen] = React.useState(false)
   const handlePreviewClose = () => {
     setPreviewOpen(false);
@@ -111,18 +158,7 @@ export default function VBrowser() {
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-  const mutation = useMutation({
-    mutationFn:updateVoucherState,
-    onSuccess:()=>{
-      setNotficationSeverity('success')
-    },
-    onError:()=>{
-      setNotficationSeverity('error')
-    },
-    onSettled:()=>{
-      setNotificationSnackbarOpen(true)
-    }
-  })
+
   const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -169,12 +205,7 @@ const {data:forLoopUsers} = useQuery({
   queryKey:['4loop_users'],
   queryFn:getUsers,
 })
-const [user,setUser] = React.useState<
-{
-  code:string;
-  userName:string;
-}|null
->()
+const [user,setUser] = React.useState<any>(null)
 const [userInputValue,setUserInputValue] = React.useState('')
   const navigate = useNavigate()
   const theme = useTheme()
@@ -182,20 +213,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setDateCriterion(e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-  const handleObjectstateClick = (objectState:string)=>{
+  const handleObjectstateClick = (OS:typeof objectstates[0])=>{
     if(rowSelectionModel?.length === 0){
       return 
     }
     const updateData = {
       ids:rowSelectionModel,
-      isvoid:objectState==='OSD000000045'?false:true,
-      isissued:true,
-      objectstate:objectState,
+      isvoid:OS.objectstate==='OSD000000045'?false:true,
+      isissued:OS.hasIssuingEffect,
+      objectstate:OS.id,
+      user:OS.userid,
+      activitiyDefinition:OS.activityDefinition,
     }
     mutation.mutate(updateData)
   }
   const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['voucher_document',vId,fromDate,toDate,sourceStore,destinationStore,user],
+    queryKey:['document_list',vId,fromDate,toDate,sourceStore,destinationStore,user],
     queryFn:() => getVoucherDocument({
       voucherDefnition:vId as string,
       code,
@@ -207,15 +240,17 @@ const [userInputValue,setUserInputValue] = React.useState('')
     }),
     
   })
-  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
-    queryKey:['voucher_info',vId],
-    queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string}),
+
+   const {data:activityPrevilages} = useQuery({
+    queryKey:['documentPrevilages',vId],
+    queryFn:()=>getDocumentPrivelages({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string})
    })
+   
    const [documentToUpdateCode,setDocumentToUpdateCode] = React.useState('')
-   const {data:documentToUpdateInfo}  = useQuery({
-    queryKey:['voucherToUpdate',documentToUpdateCode],
-    queryFn:()=>getDocumentToUpdateInfo(documentToUpdateCode)
-   })
+  //  const {data:documentToUpdateInfo}  = useQuery({
+  //   queryKey:['voucherToUpdate',documentToUpdateCode],
+  //   queryFn:()=>getDocumentToUpdateInfo(documentToUpdateCode)
+  //  })
   return (
     <>  
 
@@ -334,7 +369,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           <Grid item xs={12} sm={2} >
             <Stack spacing={1}>
             <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={sourceStore}
                           onChange={handleSourceStoreChange}
                           inputValue={sourceStoreInputValue}
@@ -413,10 +448,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               <Autocomplete
              value={user}
              onChange={(e:any,newValue:any)=>{
-              setUser({
-                code:newValue?.code,
-                userName:newValue?.userName
-              })
+              setUser(newValue)
              }}
              inputValue={userInputValue}
              onInputChange={(e:any,newValue:any)=>{
@@ -445,9 +477,9 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
       >
         {
           objectstates.map((os)=>(
-            <MenuItem key={os.id}  onClick={()=>handleObjectstateClick(os.id)}>
+            <MenuItem key={os.id}  onClick={()=>handleObjectstateClick(os)}>
               <span style={{color:os.color}}>
-                {os.label}
+                {os.objectstate}
               </span>
               </MenuItem>
           ))
@@ -456,6 +488,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
       {
            notificationSnackbarOpen&&(
             <CustomAlert
+            successMessage='Document successfully updated'
             open={notificationSnackbarOpen}
             handleSnackBarClose = {handleNotificationSnackbarClose}
             severity={notificationSeverity}
@@ -487,8 +520,9 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           columns={columns}  
           loading={isLoading || isRefetching}
           getRowId={(row:any)=>row?.voucherCode}
-          // disableSelectionOnClick 
+          isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
           getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
+          
         />
          <Menu
         open={contextMenu !== null}
@@ -509,8 +543,12 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
         }}
       >
         {
-          voucherInfo?.role_activity_privillage?.filter((ra:any)=>ra?.ADdescription !== 'PREPARED')?.map((roleActivity:any)=>(
-            <MenuItem onClick={handleContextMenuClose}>
+          activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED')?.map((roleActivity:any)=>(
+            <MenuItem onClick={()=>handleContextMenuClick({
+              stateCode:roleActivity?.objectstateCode,
+              activityDef:roleActivity?.activityDefinition,
+              hasEffect:roleActivity?.hasIssuingEffect,
+            })}>
             {
               roleActivity?.ADdescription
             }

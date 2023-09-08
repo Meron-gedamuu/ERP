@@ -29,7 +29,7 @@ const Specialization = [
 export default function StoreForm(props:formProps){
     const {closeForm} = props
     const theme = useTheme()
-    const [specialization,setSpecialization] = useState()
+    const [specialization,setSpecialization] = useState<any>(null)
     const [specializationInputValue,setSpecializationInputValue] = useState('')
     const [responsiblePerson,setResponsiblePerson] = useState<
     {
@@ -98,7 +98,7 @@ export default function StoreForm(props:formProps){
                         placeholder="Description" label="Description"/>
                        
                         <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={parentStore}
                           onChange={(event: any, newValue: any) => {
                             setParentStore({
@@ -147,7 +147,7 @@ export default function StoreForm(props:formProps){
                         onInputChange={(e,newValue:any)=>{
                           setSpecializationInputValue(newValue)
                         }}
-                        options={Specialization}
+                        options={Specialization?Specialization:[]}
                         renderInput={(params) => <TextField {...params} label="Specialization" />}
                         />
                         
@@ -155,22 +155,7 @@ export default function StoreForm(props:formProps){
                             value={abbrevation}
                             onChange = {(e)=>setAbbrevation(e.target.value)}
                             label="Abbrevation"/>
-                            {/* <Autocomplete
-                        options={[]}
-                        value={responsiblePerson}
-                        onChange = {(e,newValue:any)=>{
-                          setResponsiblePerson({
-                            name:newValue?.name,
-                            code:newValue?.code
-                          })
                           
-                        }}
-                        inputValue={responsiblePersonInputValue}
-                        onInputChange = {(e,newValue:any)=>(
-                          setResponsiblePersonInputValue(newValue)
-                        )}
-                        renderInput={(params) => <TextField {...params} label="Responsible Person" />}
-                        /> */}
                            <TextField
                             value={remark}
                             onChange = {(e)=>setRemark(e.target.value)}

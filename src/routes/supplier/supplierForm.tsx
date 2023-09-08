@@ -130,7 +130,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                         placeholder="supplier's name" label="Trade Name"/>
                        
                         <Autocomplete
-                          options={supplierInfo?.tax_by_catagory}
+                          options={ supplierInfo?supplierInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
                             setTax({

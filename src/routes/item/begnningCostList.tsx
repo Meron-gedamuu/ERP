@@ -7,11 +7,20 @@ import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CloseIcon from '@mui/icons-material/Close';
-
-
+import BeggningCostForm from './itemBeggningCostForm';
+import { useState } from 'react';
 export default function BList(props:any){
-  const {beggningCost} = props
-  console.log(beggningCost)
+  const {beggningCost,refetch} = props
+  const [rowInfo,setRowInfo] = useState<any>()
+  const [open,setOpen] = useState(false)
+  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
+    if(e.detail===1){
+        return
+    }
+    setRowInfo(row)
+    setOpen(true)
+}
+
 return (
     <Box sx={{display:'flex',flexDirection:'column'}}>
 
@@ -30,6 +39,7 @@ return (
           <TableBody>
           {beggningCost.map((row:any) => (
             <TableRow
+              onClick = {(e)=>handleRowClick(e,row)}
               key={row.id}
               sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
             >
@@ -50,6 +60,16 @@ return (
        }
       </Table>
     </TableContainer>
+      {
+        open&&(
+          <BeggningCostForm 
+           providedRemark = {rowInfo?.remark}
+           refetch = {refetch} isEdit providedCost={rowInfo?.value} code={rowInfo?.code}
+           selectedPeriod={rowInfo?.period as string} selectedItem={rowInfo?.reference as string} 
+           open={open} handleClose={()=>setOpen(false)} providedIsProvisional = {rowInfo?.isProvisional}
+           /> 
+        )
+      }
     </Box>
 )
 }

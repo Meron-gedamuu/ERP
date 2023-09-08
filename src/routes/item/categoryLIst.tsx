@@ -28,6 +28,32 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import createCategoryTree from '../../Utils/createCategoryTree';
 
 // category row to display in parent child fashion
+ function Test(){
+  return (
+    <>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableCell>Hello</TableCell>
+          <TableCell>Hello</TableCell>
+          <TableCell>Hello</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+       {
+        [1,2,3,5].map(num=>(
+          <TableRow>
+          <TableCell>{num}</TableCell>
+          <TableCell>{num}</TableCell>
+          <TableCell>{num}</TableCell>
+        </TableRow>
+        ))
+       }
+      </TableBody>
+    </Table>
+    </>
+  )
+}
 function CategoryRow(props:any){
   const {row} = props
   const [open, setOpen] = React.useState(false);
@@ -57,39 +83,26 @@ function CategoryRow(props:any){
           }</TableCell>
         <TableCell>{row?.remark}</TableCell>
       </TableRow>
-      
-      {
-                  row?.subcategories?.length>0&&
-                  row?.subcategories?.map((subCat:any)=> (
-                    
-          <Collapse in={open} timeout="auto" unmountOnExit>
-            <Table>
-            <TableHead>
-          <TableRow>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-            <TableCell></TableCell>
-          </TableRow>
-        </TableHead>
-         <TableBody>
-         <CategoryRow rows = {subCat}/>
-         </TableBody>
-            </Table>
+      <TableRow>
+        <TableCell>
+        <Collapse in={open} timeout="auto" unmountOnExit>
+          {
+            row?.subcategories?.length>0&&
+            row?.subcategories?.map((subCat:any)=>(
+              <Table size='small'>
+                  <TableBody>
+                  <CategoryRow rows = {subCat}/>
+                </TableBody>
+              </Table>
+            ))
+          }
           </Collapse>
-        
-                    
-                  ))
-                 
-                }
-        
-      
+        </TableCell>
+        </TableRow>   
     </>
   )
 }
- export default function CategoryList(){
+  export default function CategoryList(){
     const theme = useTheme()
     const [confirmDelete,setConfirmDelete] = React.useState(false)
     const fullScreen = useMediaQuery(theme.breakpoints.down('md'))
@@ -149,40 +162,7 @@ function CategoryRow(props:any){
         </TableHead>
         <TableBody>
           {createCategoryTree(categories)?.map((category:any) => (
-            // <TableRow
-            //   key={category.description}
-            // //   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-            // >
-            //   <TableCell component="th" scope="category">
-            //     {category.description}
-            //   </TableCell>
-            //   <TableCell>{
-            //     category.parent?getCategoryName(category.parent):"-"
-            //     }</TableCell>
-            //   <TableCell>
-            //     {
-            //       category.isActive?
-            //       <CheckBoxIcon color='primary'/>:
-            //       <CloseIcon color='error'/>
-            //     }
-            //   </TableCell>
-            //   <TableCell >{category.remark}</TableCell>
-              
-            //   <TableCell>
-            //     <Box sx={{display:'flex',gap:1}}>
-            //     {/* <Tooltip title="Edit">
-            //   <IconButton>
-            //         <EditIcon/>
-            //     </IconButton>
-            //   </Tooltip> */}
-            //   <Tooltip title="Delete">
-            //   <IconButton onClick={handleClickConfirmOpen}>
-            //         <DeleteIcon color='error'/>
-            //     </IconButton>
-            //   </Tooltip>
-            //         </Box>
-            //   </TableCell>
-            // </TableRow>
+          
             <CategoryRow key={category.id} row={category}/>
           ))}
         </TableBody>

@@ -38,7 +38,7 @@ export default function SBFilters(props:any){
         <Grid container spacing={4} sx={{mb:1,pt:2}}>
         <Grid  item xs={12} sm={3}>
         <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
@@ -74,7 +74,7 @@ export default function SBFilters(props:any){
         </Grid>
         <Grid  item xs={12} sm={3}>
         <Autocomplete
-                          options={categories}
+                          options={categories?categories:[]}
                           value={category}
                           onChange={handleCategoryValueChange}
                           inputValue={categoryInputValue}

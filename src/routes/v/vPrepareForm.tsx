@@ -9,7 +9,7 @@ import Stack from '@mui/material/Stack';
 import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle, selectClasses,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
-import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
+// import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 //imported for table 
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -20,7 +20,7 @@ import * as React from 'react'
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
-import { useReactToPrint } from 'react-to-print'
+// import { useReactToPrint } from 'react-to-print'
 import getVoucherInfo from '../../api/voucher/getVoucherInfo'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
@@ -46,6 +46,7 @@ import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
 import { sampleVouchers } from '../../Utils/sampleVouchers';
+import getDocumentToUpdateInfo from '../../api/voucher/getDocumentToUpdateInfo';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -197,13 +198,20 @@ return(
     </TableContainer>
 )
 }
-export default function Vform(){
+export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
+  const {vId,vCode} = useParams()
+  const {data:documentInfo} = useQuery({
+    queryKey:['document_info',vCode],
+    queryFn:()=>getDocumentToUpdateInfo(vCode as string),
+    enabled:!!vCode
+    },
+  )
+  console.log(documentInfo)
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
   const date = dayjs()
-  const {vId} = useParams()
   const navigate = useNavigate()
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
@@ -768,7 +776,7 @@ return(
                   }
                    <Autocomplete
                   sx={{mt:1}}
-                  options={removeDuplicates(voucherInfo['article'])}
+                  options={voucherInfo?removeDuplicates(voucherInfo['article']):[]}
                   renderInput={(params) => <TextField {...params}
                   label={`Item`} 
                    />}
@@ -898,7 +906,7 @@ return(
                     <Autocomplete
                     value={sourceStore}
                     onChange={handleSourceStoreChange}
-                    options={voucherInfo?.source_store}
+                    options={voucherInfo?voucherInfo?.source_store:[]}
                      getOptionLabel={(option:any)=>option?.description}
                      renderInput={(params) => <TextField {...params} label="Source Store" />}
                     />
@@ -910,7 +918,7 @@ return(
                       <Autocomplete
                       value={destinationStore}
                       onChange={handleDestinationStoreChange}
-                      options={voucherInfo?.destination_store}
+                      options={voucherInfo?voucherInfo?.destination_store:[]}
                       getOptionLabel={(option:any)=>option?.description}
                       renderInput={(params) => <TextField {...params} label="Destination Store" />}
                      />

@@ -252,7 +252,7 @@ const handleErrorSnackBarClose = ()=>{
                           onInputChange={(event, newInputValue) => {
                             setUomInputValue(newInputValue);
                           }}
-                          options={filterItemData(itemInfo,'uom')}
+                          options={itemInfo?filterItemData(itemInfo,'uom'):[]}
                           getOptionLabel={(option:any)=>option?.description}
                           renderInput={(params) => <TextField {...params} label="UOM" />}
                           renderOption={(props, option, { inputValue })=>{
@@ -282,7 +282,8 @@ const handleErrorSnackBarClose = ()=>{
                           }}
                           />
                           <Autocomplete
-                          options={filterItemData(itemInfo,'category')}
+                          options={itemInfo?
+                            filterItemData(itemInfo,'category'):[]}
                           value={category}
                           onChange={(event: any, newValue: any) => {
                             setCategory(newValue);
@@ -320,7 +321,7 @@ const handleErrorSnackBarClose = ()=>{
                           }}
                           />
                           <Autocomplete
-                          options={itemInfo?.tax_by_catagory}
+                          options={itemInfo?itemInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
                             setTax(newValue)

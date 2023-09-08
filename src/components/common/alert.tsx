@@ -9,12 +9,17 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   });
   interface alertProps {
     handleSnackBarClose:()=>void,
-    open:boolean,
-    severity:'error'|'success'|undefined,
-    errorMessage?:string
+    open:boolean;
+    severity:'error'|'success'|undefined;
+    errorMessage?:string;
+    successMessage?:string;
   }
   export default function CustomAlert(props:alertProps){
-    const {open,severity,handleSnackBarClose,errorMessage="Something went wrong"} = props
+    const {
+      open,severity,handleSnackBarClose,
+      errorMessage="Something went wrong",
+      successMessage="Saved Successfully"
+        } = props
   return (
     <Snackbar anchorOrigin={{
         vertical:'top',
@@ -22,7 +27,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
       }} open={open} autoHideDuration={2000} onClose={handleSnackBarClose}>
       <Alert onClose={handleSnackBarClose} severity={severity} sx={{ width: '100%' }}>
         {
-         severity==="error" ?errorMessage.toString():'Saved Successfully'
+         severity==="error" ?errorMessage.toString():successMessage
         }
       </Alert>
     </Snackbar>

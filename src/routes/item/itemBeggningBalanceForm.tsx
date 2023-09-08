@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useEffect, useState} from 'react';
 import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
 import Dialog from '@mui/material/Dialog';
@@ -15,6 +15,7 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getStores from '../../api/Warehouse/store/getStores';
 import CustomAlert from '../../components/common/alert';
+import updateBeggningBalance from '../../api/Warehouse/item/updateBeggningBalance';
 const queryClient = new QueryClient()
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
@@ -59,20 +60,22 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     selectedItem:string,
     selectedPeriod:string,
     refetch:any;
+    isEdit?:boolean
+    providedStore?:string
+    providedBalance?:boolean,
+    code?:string,
+    providedRemark?:string
   }
   export default function NewBeggningBalance(props:newBeggningBalanceProps) {
-    const {open,handleClose,selectedItem,selectedPeriod,refetch} = props
-    const [balance,setBalance] = useState('')
-    const [remark,setRemark] = useState('')
+    const {open,handleClose,selectedItem,selectedPeriod,refetch,providedBalance,providedStore,code,providedRemark,isEdit} = props
+    const [balance,setBalance] = useState(providedBalance?providedBalance:'')
+    const [remark,setRemark] = useState(providedRemark?providedRemark:'')
     const theme = useTheme()
     const {data:stores} = useQuery({
       queryFn:getStores,
       queryKey:['store']
     })
-    const [store,setStore] = useState<{
-      code:string;
-      description:string;
-    }|null>(null)
+    const [store,setStore] = useState<any>(null)
     const [storeInputValue,setStoreInputValue] = useState('')
     const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
     const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
@@ -80,15 +83,12 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       setNotificationSnackbarOpen(false)
     }
     const mutation = useMutation({
-      mutationFn:saveItemStockBalance,
+      mutationFn:isEdit?updateBeggningBalance:saveItemStockBalance,
       onSuccess:()=>{
         setNotficationSeverity('success')
         setBalance('');
         setRemark('');
-        setStore({
-          code:'',
-          description:'',
-        })
+        setStore(null)
         queryClient.invalidateQueries({
           queryKey:['balance_list']
         })
@@ -111,9 +111,15 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
         type:'LKUP000000783',
         remark,
       }
-      mutation.mutate(stockBalanceData)
+      mutation.mutate(isEdit?{...stockBalanceData,code}:stockBalanceData)
     }
-    
+    useEffect(()=>{
+      if(providedStore){
+        const selectedStore = stores?.find((store:any)=>store.code === providedStore)
+      setStore(selectedStore)
+      }
+    },[providedStore,stores])
+    console.log(selectedItem)
     return (
       <div>
         <BootstrapDialog
@@ -126,13 +132,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
           <DialogContent dividers>
             <Box sx={{display:'flex',flexDirection:'column',gap:1,width:400}}>
             <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={store}
                           onChange={(event: any, newValue: any) => {
-                            setStore({
-                              description:newValue?.description,
-                              code:newValue?.code
-                            });
+                           setStore(newValue)
                           }}
                           inputValue={storeInputValue}
                           onInputChange={(event, newInputValue) => {

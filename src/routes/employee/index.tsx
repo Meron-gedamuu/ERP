@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem} from '@mui/material'
+import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,MenuItem} from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
@@ -115,18 +115,7 @@ handleToDate,
                 {/* <TextField sx={{mt:.5}} label="Id"/> */}
                 </Stack>
             </Grid>
-            {/* <Grid item xs={12} sm={2}>
-            <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='State' />}
-                />
-            </Grid>
-            <Grid item xs={12} sm={2}>
-            <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='Category' />}
-                />
-            </Grid> */}
+           
            
         </Grid>
         <Box sx={{height:555,mt:1}}>

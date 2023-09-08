@@ -1,6 +1,6 @@
-import React,{useState} from 'react'
-import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem, OutlinedInput, Checkbox, ListItemText} from '@mui/material'
-import { DataGrid,GridColDef } from '@mui/x-data-grid';
+import React,{useRef, useState} from 'react'
+import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem, OutlinedInput, Checkbox, ListItemText, Button} from '@mui/material'
+import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -20,6 +20,14 @@ import getCategories from '../../api/Warehouse/category/getCategories';
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
 import { filterItemData } from './itemForm';
 import dayjs from 'dayjs';
+
+function CustomToolbar() {
+  return (
+    <GridToolbarContainer>
+      <GridToolbarExport printOptions={{disableToolbarButton:true}} />
+    </GridToolbarContainer>
+  );
+}
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code', width: 150 },
     {field:'ArticleName',headerName:'Name',width:150},
@@ -82,6 +90,8 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
   ),
   
 })
+
+
     return (
         <div style={{padding:theme.spacing(4),paddingRight:0}}>
           {
@@ -103,11 +113,12 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
              </IconButton>
              </Tooltip>
              <Divider orientation='vertical' flexItem/>
-             <Tooltip title="Print">
-             <IconButton >
+             {/* <Tooltip title="Print">
+             <IconButton 
+             >
                  <PrintIcon fontSize='large' />
              </IconButton>
-             </Tooltip>
+             </Tooltip> */}
              <Divider orientation='vertical' flexItem/>
              <Tooltip title="New">
              <IconButton onClick={()=>setOPenDrawer(true)}>
@@ -179,7 +190,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                           onInputChange={(event, newInputValue) => {
                             setUomInputValue(newInputValue);
                           }}
-                          options={filterItemData(itemInfo,'uom')}
+                          options={itemInfo?filterItemData(itemInfo,'uom'):[]}
                           getOptionLabel={(option:any)=>option?.description}
                           renderInput={(params) => <TextField {...params} label="UOM" />}
                           renderOption={(props, option, { inputValue })=>{
@@ -282,12 +293,17 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
           }
         <Box sx={{height:555,mt:1}}>
     
-   <DataGrid
+  
+  <DataGrid
    loading={isLoading || isRefetching}
    columns={columns}
    rows={itemsForDB?itemsForDB:[]}
    getRowId={(row)=>row.ArticleCode}
+   slots={{
+    toolbar:CustomToolbar
+   }}
    />
+  
    {
                     openDrawer&&(
                         <Drawer

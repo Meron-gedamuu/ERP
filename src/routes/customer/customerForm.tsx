@@ -219,7 +219,7 @@ console.log(customerInfo?.tax_by_catagory)
                         placeholder="customer's name" label="Trade Name"/>
                        
                         <Autocomplete
-                          options={customerInfo?.tax_by_catagory}
+                          options={customerInfo?customerInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
                             setTax(newValue);

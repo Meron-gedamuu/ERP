@@ -1,3 +1,4 @@
+import * as React from 'react'
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -7,13 +8,23 @@ import TableRow from '@mui/material/TableRow';
 import {Box,Paper} from '@mui/material'
 import { useQuery } from '@tanstack/react-query';
 import getStores from '../../api/Warehouse/store/getStores';  
+import BeggningBalanceForm from './itemBeggningBalanceForm';
 interface balanceListProps {
   beggningList:any;
-  isLoading:boolean
+  isLoading:boolean;
+  refetch:any
 }
 export default function BeggningBalanceList(props:balanceListProps){
-  const {beggningList,isLoading} = props
-  
+  const {beggningList,isLoading,refetch} = props
+  const [rowInfo,setRowInfo] = React.useState<any>()
+  const [open,setOpen] = React.useState(false)
+  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
+    if(e.detail===1){
+        return
+    }
+    setRowInfo(row)
+    setOpen(true)
+}
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
@@ -21,21 +32,27 @@ export default function BeggningBalanceList(props:balanceListProps){
 
   const beggningData = stores?.map((store:any)=>{
     const storeHasBalance = beggningList?.find((bl:any)=>bl?.store === store?.code)
+    console.log(storeHasBalance)
     return {
-      store:store.description,
+      // ...storeHasBalance,
+      period:storeHasBalance?.period,
+      code:storeHasBalance?.code,
+      article:storeHasBalance?.article,
+      storeCode:store?.code,
+      storeName:store.description,
       beggningBalance:storeHasBalance?storeHasBalance?.quantity:0,
       remark:storeHasBalance?.remark?storeHasBalance?.remark:''
     }
   })
-  
+  console.log(rowInfo)
     return (
         <Box sx={{display:'flex',flexDirection:'column'}}>
         <TableContainer component={Paper} sx={{mt:1,overflow:'auto',maxHeight:210}}>
-          <Table aria-label="simple table">
+          <Table size='small' aria-label="simple table">
             <TableHead>
               <TableRow>
                 <TableCell >Store</TableCell>
-                <TableCell >Beggning Balance</TableCell>
+                <TableCell>Beggning Balance</TableCell>
                 <TableCell >Remark</TableCell>
                 
               </TableRow>
@@ -49,11 +66,12 @@ export default function BeggningBalanceList(props:balanceListProps){
                 <>
                 {beggningData.map((begData:any) => (
                 <TableRow
+                  onClick = {(e)=>handleRowClick(e,begData)}
                   key={begData.name}
                   sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                 >
                   
-                  <TableCell >{begData?.store}</TableCell>
+                  <TableCell >{begData?.storeName}</TableCell>
                   <TableCell >{begData?.beggningBalance}</TableCell>
                   <TableCell >{begData?.remark}</TableCell>
                 </TableRow>
@@ -63,6 +81,20 @@ export default function BeggningBalanceList(props:balanceListProps){
             </TableBody>
           </Table>
         </TableContainer>
+            {
+              open&&
+              (
+                <BeggningBalanceForm 
+                isEdit
+                providedStore={rowInfo?.storeCode}
+                providedBalance={rowInfo?.beggningBalance}
+                providedRemark={rowInfo?.remark}
+                code={rowInfo?.code}
+                selectedPeriod={rowInfo.period as string} refetch ={refetch}
+                selectedItem={rowInfo?.article as string} open={open} 
+                handleClose={()=>setOpen(false)}/> 
+              )
+            }
         </Box>
     )
     }

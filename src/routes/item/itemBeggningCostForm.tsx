@@ -8,13 +8,12 @@ import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import Box from '@mui/material/Box';
-import { Autocomplete,TextField,FormControlLabel, useTheme,createFilterOptions} from '@mui/material';
+import {TextField,FormControlLabel, useTheme} from '@mui/material';
 import Checkbox from '@mui/material/Checkbox';
 import { useMutation,useQuery } from '@tanstack/react-query';
 import saveItemBeggning from '../../api/Warehouse/item/saveItemBeggning';
 import CustomAlert from '../../components/common/alert';
-import parse from 'autosuggest-highlight/parse';
-import match from 'autosuggest-highlight/match';
+import updateBeggningCost from '../../api/Warehouse/item/updateBeggningCost';
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
       padding: theme.spacing(2),
@@ -58,21 +57,27 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     selectedItem:string,
     selectedPeriod:string,
     refetch:any
+    isEdit?:boolean
+    providedCost?:string
+    providedIsProvisional?:boolean,
+    code?:string
+    providedRemark?:string
   }
   export default function NewBeggningCost(props:newBProps) {
-    const {open,handleClose,selectedItem,selectedPeriod,refetch} = props
+    const {open,handleClose,selectedItem,selectedPeriod,refetch,isEdit,providedCost,providedIsProvisional,code,providedRemark} = props
     const theme = useTheme()
-    const [isProvisional,setIsProvisional] = React.useState(false)
-    const [cost,setCost] = React.useState('')
-    const [remark,setRemark] = React.useState('')
+    const [isProvisional,setIsProvisional] = React.useState(providedIsProvisional?providedIsProvisional:false)
+    const [cost,setCost] = React.useState(providedCost?providedCost:'')
+    const [remark,setRemark] = React.useState(providedRemark?providedRemark:'')
     const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
     const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
     const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(false)
     }
     const mutation = useMutation({
-      mutationFn:saveItemBeggning,
+      mutationFn:isEdit?updateBeggningCost:saveItemBeggning,
       onSuccess:()=>{
+        // alert('saved')
         setNotficationSeverity('success')
         setCost('');
         setRemark('');
@@ -84,6 +89,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
         setNotficationSeverity('error')
       },
       onSettled:()=>{
+        console.log('settled')
         setNotificationSnackbarOpen(true)
       }
     })
@@ -96,7 +102,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
         type:null,
         remark,
       }
-      mutation.mutate(beggningData)
+      mutation.mutate(isEdit?{...beggningData,code}:beggningData)
     }
     return (
       <div>
@@ -113,7 +119,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
            value={cost}
            onChange = {e=>setCost(e.target.value)}
            placeholder='' label="Cost"/>
-           <FormControlLabel control={<Checkbox  value={isProvisional} onChange={(e)=>setIsProvisional(e.target.checked)} />} label="Is Provisional" />
+           <FormControlLabel control={<Checkbox defaultChecked = {providedIsProvisional}  value={isProvisional} onChange={(e)=>setIsProvisional(e.target.checked)} />} label="Is Provisional" />
            <TextField 
            value={remark}
            onChange = {e=>setRemark(e.target.value)}
