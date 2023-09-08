@@ -95,7 +95,7 @@ function AmountInfo(props:AMOUNTS){
           </Box>
           <Box sx={{mr:1}}>
           <Typography fontWeight={'bold'}>
-            {props.subT.toLocaleString('en-US')}
+            {props.subT?.toLocaleString('en-US')}
             </Typography>
           </Box>
        </Box>
@@ -201,13 +201,13 @@ return(
 export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {vId,vCode} = useParams()
-  const {data:documentInfo} = useQuery({
-    queryKey:['document_info',vCode],
+  const {data:documentInfo,isRefetching:documentInfoLoading} = useQuery({
+    queryKey:['document_info'],
     queryFn:()=>getDocumentToUpdateInfo(vCode as string),
-    enabled:!!vCode
+    enabled:!!vCode&&mode==='EDIT'
     },
   )
-  console.log(documentInfo)
+
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -388,7 +388,7 @@ const handleOpenMandatoryFieldAlerts = (fieldName:string)=>{
 const handleCloseMandatoryFieldAlerts = (fieldName:string)=>{
   setMandatoryFieldAlerts(()=>({...mandatoryFieldAlert,[fieldName]:false}));
 }
-console.log(mandatoryFieldAlert)
+
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
 
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
@@ -425,7 +425,7 @@ const handleVSave = async ()=>{
       }
     }
   }
-  const vData = {
+  let vData:any = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
       voucherDefinition:Number(vId),
@@ -490,12 +490,14 @@ store_taransaction_data: {
   hasEffet: isStoreMoving?"True":"False",
   // remark: "Test from ui"
 },
-voucher_note_data: {
-  // remark:"d"  ,
-  note:doucumentNote
-},
+// voucher_note_data: {
+//   note:doucumentNote
+// },
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null
   }
+ if(doucumentNote)(
+  vData.voucher_note_data = {note:doucumentNote}
+ )
  if(enableDestinationStore&&mandatoryDestinationStore&&!destinationStore){
   handleOpenMandatoryFieldAlerts('destinationStore')
   return
@@ -513,10 +515,11 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
     }
     
   }
-  // console.log(voucherExtenssions)
+  
  }
  mutation.mutate(vData)
 }
+
 React.useEffect(()=>{
   setArticle(null)
   setLineItems([])
@@ -542,8 +545,50 @@ React.useEffect(()=>{
   // reset()
   
 },[article])
-const disableSave = (lineItems.length === 0) || !consignee 
-console.log(voucherInfo?.source_store)
+React.useEffect(()=>{
+  const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss.code === documentInfo?.store_taransaction_data?.source)
+  const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds.code === documentInfo?.store_taransaction_data?.destination)
+  const providedNote = documentInfo?.voucher_note_data?.note
+  const providedExtenssions = documentInfo?.voucher_extension_transaction_data
+  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
+    {
+      code:ltData?.article,
+      name:ltData?.name,
+      unitPrice:ltData?.unitAmt,
+      Qty:ltData?.quantity,
+      total:Number(ltData?.quantity)*Number(ltData.unitAmt),
+      taxAmount:ltData?.taxableAmount,
+      uom:'LKUP000000879',
+      taxType:ltData?.tax,
+    }
+  ))
+  setVoucherExtenssions({
+    ...voucherExtenssions,[providedExtenssions?.voucherExtension]:providedExtenssions?.number
+  })
+  setDocumentNote(providedNote)
+  setConsignee(providedConsignee)
+  setSourceStore(providedSourceStore)
+  setDestinationStore(providedDestinationStore)
+  // setLineItems(providedLineItems)
+},[documentInfo,voucherInfo,vCode,vId])
+React.useEffect(()=>{
+  setLineItems([])
+  setSourceStore(null)
+  setDestinationStore(null)
+  setDocumentNote('')
+  setVoucherExtenssions((prev:any)=>{
+    let emptyExt:any = {}
+    for(let key in prev){
+      emptyExt[key] = ""
+    }
+    return emptyExt
+  })
+  setConsignee(null)
+  setArticle(null)
+
+},[mode])
+const disableSave = (lineItems?.length === 0) || !consignee 
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
@@ -626,7 +671,7 @@ return(
              })
          }
        {
-        voucherInfoLoading ?(
+        voucherInfoLoading||documentInfoLoading ?(
           <VSkeleton/>
         ):
         error?
@@ -650,7 +695,7 @@ return(
               <Box>
               <TextField
             sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-            defaultValue={voucherInfo?.voucher_code}
+            defaultValue={mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code}
             InputProps={{
               readOnly: true,
             }}
@@ -870,7 +915,7 @@ return(
                  <Button 
                  sx={{height:'32px',borderRadius:'20px'}} 
                  variant="text"
-                 disabled={lineItems.length===0}
+                 disabled={lineItems?.length===0}
                  onClick={handleClearLineItem}
                  >Clear all</Button>
                 </Stack>
@@ -963,12 +1008,12 @@ return(
                 </Paper>
                 <Paper>
                 <AmountInfo 
-                subT={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
+                subT={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 additionalCharge={0}
                 discount={0}
-                taxableAmnt={lineItems.reduce((acc,cv)=>(acc+cv.total),0)}
-                taxAmnt={lineItems.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
-                grandTotal={lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+                taxableAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
+                taxAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
+                grandTotal={lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
                 />
                 </Paper>
                 
