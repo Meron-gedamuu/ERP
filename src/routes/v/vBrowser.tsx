@@ -27,6 +27,7 @@ import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
 import PreviewDialog from '../../components/common/previewDialog';
 import getDocumentPrivelages from '../../api/voucher/getDocumentPrivielages';
+import getDocumentStates from '../../api/voucher/getDocumentStateList';
 const queryClient = new QueryClient()
 const objectstates = [
   {
@@ -102,6 +103,7 @@ export default function VBrowser() {
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')
+      setRowSelectionModel([])
       queryClient.invalidateQueries(['document_list'])
       refetch()
     },
@@ -227,30 +229,33 @@ const [userInputValue,setUserInputValue] = React.useState('')
     }
     mutation.mutate(updateData)
   }
-  const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['document_list',vId,fromDate,toDate,sourceStore,destinationStore,user],
-    queryFn:() => getVoucherDocument({
-      voucherDefnition:vId as string,
-      code,
-      user:user?.code,
-      issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-      issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
-      Source:sourceStore?.code,
-      Destination:destinationStore?.code,
-    }),
-    
-  })
 
    const {data:activityPrevilages} = useQuery({
     queryKey:['documentPrevilages',vId],
     queryFn:()=>getDocumentPrivelages({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string})
    })
-   
-   const [documentToUpdateCode,setDocumentToUpdateCode] = React.useState('')
-  //  const {data:documentToUpdateInfo}  = useQuery({
-  //   queryKey:['voucherToUpdate',documentToUpdateCode],
-  //   queryFn:()=>getDocumentToUpdateInfo(documentToUpdateCode)
-  //  })
+   const {data:documetnSates} = useQuery({
+    queryKey:['documetn_states',vId],
+    queryFn:()=>getDocumentStates(vId as string)
+   })
+   const [state, setState] = React.useState('');
+  const handleStateChange = (event: SelectChangeEvent) => {
+    setState(event.target.value as string);
+    }
+    const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
+      queryKey:['document_list',vId,fromDate,toDate,sourceStore,destinationStore,user,state],
+      queryFn:() => getVoucherDocument({
+        voucherDefnition:vId as string,
+        code,
+        user:user?.code,
+        issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+        issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+        Source:sourceStore?.code,
+        Destination:destinationStore?.code,
+        ObjectStateDescription:state
+      }),
+      
+    })
   return (
     <>  
 
@@ -444,7 +449,26 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           </Grid>
             <Grid item xs={12} sm={2}>
               <Stack gap={1}>
-              <TextField label='State'/>
+              <FormControl fullWidth>
+        <InputLabel id="demo-simple-select-label">State</InputLabel>
+        <Select
+          labelId="demo-simple-select-label"
+          id="demo-simple-select"
+          value={state}
+          label="State"
+          onChange={handleStateChange}
+        >
+            <MenuItem value="">none</MenuItem>
+            {
+                documetnSates?.map((state:any)=>(
+                    <MenuItem key = {state?.objectstateDefCode} value={state?.description}>
+                        {state?.description}
+                    </MenuItem>
+                ))
+            }
+          
+        </Select>
+      </FormControl>
               <Autocomplete
              value={user}
              onChange={(e:any,newValue:any)=>{
