@@ -1,5 +1,6 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
+import dayjs from 'dayjs'
 interface queryDataType {
     voucherDefnition :string
     code?:string,
@@ -24,7 +25,7 @@ Destination,
 } = queryData
 let url = `${BASE_URL}voucher/lightvoucher/?voucherDefnition=${voucherDefnition}`
 if(code) url = `${url}&code=${code}`
-if(issuedDate&&!issueDateEnd) url = `${url}&issuedDate=${issuedDate}`
+if(issuedDate&&!issueDateEnd) url = `${url}&issuedDate=${issuedDate}&issueDateEnd=${issuedDate}`
 if(issueDateEnd&&issuedDate) url= `${url}&issueDateEnd=${issueDateEnd}&issuedDate=${issuedDate}`
 if(user) url = `${url}&user=${user}`
 if(ObjectStateDescription) url = `${url}&ObjectStateDescription=${ObjectStateDescription}`

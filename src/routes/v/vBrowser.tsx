@@ -192,16 +192,10 @@ export default function VBrowser() {
       code:newValue?.code
     });
 }
-const [destinationStore,setDestinationStore] = React.useState<{
-  code:string;
-  description:string;
-}|null>()
+const [destinationStore,setDestinationStore] = React.useState<any>(null)
 const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
 const handleDestinationStoreChange = (event: any, newValue: any) => {
-  setDestinationStore({
-    description:newValue?.description,
-    code:newValue?.code
-  });
+  setDestinationStore(newValue)
 }
 const {data:forLoopUsers} = useQuery({
   queryKey:['4loop_users'],
@@ -243,7 +237,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setState(event.target.value as string);
     }
     const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',vId,fromDate,toDate,sourceStore,destinationStore,user,state],
+      queryKey:['document_list',vId,sourceStore,destinationStore,user,state],
       queryFn:() => getVoucherDocument({
         voucherDefnition:vId as string,
         code,
@@ -256,6 +250,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       }),
       
     })
+  
   return (
     <>  
 
@@ -410,7 +405,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                           }}
                           />
             <Autocomplete
-                          options={stores}
+                          options={stores?stores:[]}
                           value={destinationStore}
                           onChange={handleDestinationStoreChange}
                           inputValue={destinationStoreInputValue}

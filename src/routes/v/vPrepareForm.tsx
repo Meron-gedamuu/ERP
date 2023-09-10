@@ -201,10 +201,10 @@ return(
 export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {vId,vCode} = useParams()
-  const {data:documentInfo,isRefetching:documentInfoLoading} = useQuery({
+  const {data:documentInfo,isInitialLoading} = useQuery({
     queryKey:['document_info'],
     queryFn:()=>getDocumentToUpdateInfo(vCode as string),
-    enabled:!!vCode&&mode==='EDIT'
+    enabled:!!vCode
     },
   )
 
@@ -521,8 +521,20 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
 }
 
 React.useEffect(()=>{
-  setArticle(null)
   setLineItems([])
+    setSourceStore(null)
+    setDestinationStore(null)
+    setDocumentNote('')
+    setVoucherExtenssions((prev:any)=>{
+      let emptyExt:any = {}
+      for(let key in prev){
+        emptyExt[key] = ""
+      }
+      return emptyExt
+    })
+    setConsignee(null)
+    setArticle(null)
+
 },[vId])
 React.useEffect(()=>{
   setVoucherExtenssions(
@@ -546,21 +558,22 @@ React.useEffect(()=>{
   
 },[article])
 React.useEffect(()=>{
-  const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  if(vCode){
+    const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss.code === documentInfo?.store_taransaction_data?.source)
   const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds.code === documentInfo?.store_taransaction_data?.destination)
   const providedNote = documentInfo?.voucher_note_data?.note
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data
   const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
     {
-      code:ltData?.article,
-      name:ltData?.name,
+      code:ltData?.articleCode,
+      name:ltData?.articleName,
       unitPrice:ltData?.unitAmt,
       Qty:ltData?.quantity,
       total:Number(ltData?.quantity)*Number(ltData.unitAmt),
       taxAmount:ltData?.taxableAmount,
-      uom:'LKUP000000879',
-      taxType:ltData?.tax,
+      uom:ltData?.UOM,
+      taxType:ltData?.taxId,
     }
   ))
   setVoucherExtenssions({
@@ -570,24 +583,26 @@ React.useEffect(()=>{
   setConsignee(providedConsignee)
   setSourceStore(providedSourceStore)
   setDestinationStore(providedDestinationStore)
-  // setLineItems(providedLineItems)
-},[documentInfo,voucherInfo,vCode,vId])
-React.useEffect(()=>{
-  setLineItems([])
-  setSourceStore(null)
-  setDestinationStore(null)
-  setDocumentNote('')
-  setVoucherExtenssions((prev:any)=>{
-    let emptyExt:any = {}
-    for(let key in prev){
-      emptyExt[key] = ""
-    }
-    return emptyExt
-  })
-  setConsignee(null)
-  setArticle(null)
+  setLineItems(providedLineItems)
+  }
+},[vCode,vId])
 
-},[mode])
+// React.useEffect(()=>{
+//   setLineItems([])
+//   setSourceStore(null)
+//   setDestinationStore(null)
+//   setDocumentNote('')
+//   setVoucherExtenssions((prev:any)=>{
+//     let emptyExt:any = {}
+//     for(let key in prev){
+//       emptyExt[key] = ""
+//     }
+//     return emptyExt
+//   })
+//   setConsignee(null)
+//   setArticle(null)
+
+// },[mode])
 const disableSave = (lineItems?.length === 0) || !consignee 
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
@@ -671,7 +686,7 @@ return(
              })
          }
        {
-        voucherInfoLoading||documentInfoLoading ?(
+        voucherInfoLoading||isInitialLoading ?(
           <VSkeleton/>
         ):
         error?

@@ -257,8 +257,9 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
     >
       {
       sideNavs.map((nav)=>(
-        <>
+        <React.Fragment key={nav.name}>
         <NavLink 
+        
          to={nav.path==='*'?location.pathname:nav.path}
          style={({isActive})=>{
           return {
@@ -284,6 +285,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
               {
               nav.children.map((child)=>(
                 <NavLink 
+                key={child.name}
                 to={child.path}
                 style={({isActive})=>{
                   return {
@@ -306,7 +308,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
           </Collapse>
           )
         }
-      </>
+      </React.Fragment>
       ))
       }
       

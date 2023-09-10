@@ -50,7 +50,7 @@ const {data:customerInfo,} = useQuery(({
     queryKey:['customer_info',consigneeType],
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
-const {data:customersForDB,isLoading,refetch} = useQuery({
+const {data:customersForDB,isLoading,refetch,isRefetching} = useQuery({
     queryKey:['customersForDb',state,fromDate,toDate],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:6,
@@ -169,7 +169,7 @@ const {data:customersForDB,isLoading,refetch} = useQuery({
             <MenuItem value="">none</MenuItem>
             {
                 customerInfo?.object_state_dfn_by_type?.map((state:any)=>(
-                    <MenuItem key = {state?.id} value={state?.code}>
+                    <MenuItem key = {state?.id} value={state?.description}>
                         {state?.description}
                     </MenuItem>
                 ))
@@ -190,7 +190,7 @@ const {data:customersForDB,isLoading,refetch} = useQuery({
         <DataGrid
         columns={columns}
         rows={customersForDB?customersForDB:[]}
-        loading={isLoading}
+        loading={isLoading || isRefetching}
         getRowId={(row)=>row?.OrganizationCode}
         />
    {

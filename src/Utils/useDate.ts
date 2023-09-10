@@ -4,7 +4,7 @@ import { Dayjs } from 'dayjs';
 
 function useDate(dateCriterion:string){
     const date = dayjs()
-    const [fromDate,setFromDate] = React.useState<Dayjs | null>(null)
+    const [fromDate,setFromDate] = React.useState<Dayjs | null>(date)
     const [toDate,setToDate] = React.useState<Dayjs | null>(date)
     React.useEffect(()=>{
         switch(dateCriterion){

@@ -91,9 +91,13 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         remark,
         organizationUnit:'OUD000000049',
         tax:tax?.code,
+        activitiyDefinition:'ad-0001',
         objectStateDefinition:selectedStates,
         user:localStorage.getItem('code'),
-        identification:{idNumber:tinNumber} 
+        identification:{idNumber:tinNumber} ,
+        address:{
+          value:phoneNumber,
+        }
     }
     mutation.mutate(customerData)
   }

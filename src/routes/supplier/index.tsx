@@ -50,7 +50,7 @@ const {data:customerInfo,} = useQuery(({
     queryKey:['customer_info',consigneeType],
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
-const {data:customersForDB,isLoading,refetch} = useQuery({
+const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
     queryKey:['customersForDb',tin,code,state,phone,fromDate,toDate],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:7,
@@ -190,7 +190,7 @@ console.log(state)
         <DataGrid
         columns={columns}
         rows={customersForDB?customersForDB:[]}
-        loading={isLoading}
+        loading={isLoading||isRefetching}
         getRowId={(row)=>row?.OrganizationCode}
         />
    {
