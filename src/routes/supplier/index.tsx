@@ -169,7 +169,7 @@ console.log(state)
             <MenuItem value="">none</MenuItem>
             {
                 customerInfo?.object_state_dfn_by_type?.map((state:any)=>(
-                    <MenuItem key = {state?.id} value={state?.code}>
+                    <MenuItem key = {state?.id} value={state?.description}>
                         {state?.description}
                     </MenuItem>
                 ))

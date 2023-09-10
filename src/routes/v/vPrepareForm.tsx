@@ -134,12 +134,12 @@ function AmountInfo(props:AMOUNTS){
           </Box>
            <Box>
            <Typography fontWeight={'bold'}>
-                {props.taxableAmnt.toLocaleString('en-US')}
+                {props?.taxableAmnt?.toLocaleString('en-US')}
               </Typography>
            </Box>
           <Box sx={{mr:1}}>
             <Typography fontWeight={'bold'}>
-            {props.taxAmnt.toLocaleString('en-US')}
+            {props?.taxAmnt?.toLocaleString('en-US')}
             </Typography>
           </Box>
        </Box>
@@ -153,7 +153,7 @@ function AmountInfo(props:AMOUNTS){
           <Box sx={{mr:1}}>
           <Typography fontWeight={'bold'}>
             {/* {new Intl.NumberFormat('en-US',{style:'currency',currency:"ETB"}).format(props.grandTotal)} */}
-            {props.grandTotal.toLocaleString('en-US')}
+            {props?.grandTotal?.toLocaleString('en-US')}
             </Typography>
           </Box>
        </Box>
@@ -177,7 +177,7 @@ return(
           </TableRow>
         </TableHead>
         <TableBody>
-          {lineItems.map((row) => (
+          {lineItems?.map((row) => (
             <TableRow
               key={row.code}
               sx={{border:selectedRow===row.code?'2px solid green':'none',background:selectedRow===row.code?'#EAECEE':''}}
@@ -424,7 +424,9 @@ const handleVSave = async ()=>{
         break;
       }
     }
+    return extenssionValues
   }
+ 
   let vData:any = {
     voucher_data:{
       code:voucherInfo?.voucher_code,
@@ -517,11 +519,13 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
   }
   
  }
- mutation.mutate(vData)
+//  mutation.mutate(vData)
+console.log(vData)
 }
 
 React.useEffect(()=>{
-  setLineItems([])
+    
+    setLineItems([])
     setSourceStore(null)
     setDestinationStore(null)
     setDocumentNote('')
@@ -535,6 +539,7 @@ React.useEffect(()=>{
     setConsignee(null)
     setArticle(null)
 
+    
 },[vId])
 React.useEffect(()=>{
   setVoucherExtenssions(
@@ -559,7 +564,7 @@ React.useEffect(()=>{
 },[article])
 React.useEffect(()=>{
   if(vCode){
-    const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss.code === documentInfo?.store_taransaction_data?.source)
   const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds.code === documentInfo?.store_taransaction_data?.destination)
   const providedNote = documentInfo?.voucher_note_data?.note
@@ -585,7 +590,7 @@ React.useEffect(()=>{
   setDestinationStore(providedDestinationStore)
   setLineItems(providedLineItems)
   }
-},[vCode,vId])
+},[vCode,vId,documentInfo])
 
 // React.useEffect(()=>{
 //   setLineItems([])

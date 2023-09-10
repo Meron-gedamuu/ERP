@@ -14,6 +14,7 @@ import {useTheme } from '@mui/material/styles';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import getItems from '../../api/Warehouse/item/getItems';
+import CustomAlert from '../../components/common/alert';
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
     return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
@@ -105,19 +106,26 @@ const handleErrorSnackBarClose = ()=>{
   const mutuation = useMutation({
     mutationFn:saveBasicItemInfo,
     onSuccess:()=>{
-      setOpenSuccessSnackBar(true)
+      setNotficationSeverity('success')
       clearFields()
       queryClient.invalidateQueries({queryKey:['item']})
     },
     onError:()=>{
-      setOpenErrorSnackBar(true)
+      setNotficationSeverity('error')
+    },
+    onSettled:()=>{
+      setNotificationSnackbarOpen(true)
     }
   })
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
   const [code,setCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
-
+  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleNotificationSnackbarClose = ()=>{
+    setNotificationSnackbarOpen(false)
+  }
   const handleItemSave = ()=>{
     const itemData = {
       code,
@@ -413,17 +421,15 @@ const handleErrorSnackBarClose = ()=>{
             )
           }
           {
-            openErrorSnackBar&&(
-              <Snackbar anchorOrigin={{
-                vertical:'top',
-                horizontal:'right'
-              }} open={openErrorSnackBar} autoHideDuration={2000} onClose={handleErrorSnackBarClose}>
-              <Alert onClose={handleErrorSnackBarClose} severity="error" sx={{ width: '100%' }}>
-                Saving failed!
-              </Alert>
-            </Snackbar>
-            )
-          }
+                                notificationSnackbarOpen&&(
+                                 <CustomAlert
+                                 open={notificationSnackbarOpen}
+                                 handleSnackBarClose = {handleNotificationSnackbarClose}
+                                 severity={notificationSeverity}
+                                 errorMessage={mutuation.error as string}
+                                 />
+                                )
+                               }
                         </Box>
     )
 }
