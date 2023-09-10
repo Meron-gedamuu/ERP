@@ -26,10 +26,11 @@ const MenuProps = {
   },
 }
 type formProps = {
-    closeForm:()=>void
+    closeForm:()=>void,
+    refetchData?:any,
 }
 export default function SupplierForm(props:formProps){
-const {closeForm} = props
+const {closeForm,refetchData} = props
 const theme = useTheme()
 const [tradeName,setTradeName] = React.useState('')
 const [tinNumber,setTinNumber] = React.useState('')
@@ -73,8 +74,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
-      queryClient.invalidateQueries({queryKey:['supplier_info']})
+      queryClient.invalidateQueries({queryKey:['supplier_info','supplierssForDb']})
       refetch()
+      refetchData()
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -84,7 +86,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     }
   })
   const handleSupplierSave = ()=>{
-    const supplierData = {
+    let supplierData:any = {
         tradeName,
         brandName:tradeName,
         businessType:'LKUP000000121',
@@ -93,10 +95,16 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         isActive: true,
         remark,
         organizationUnit:'OUD000000049',
+        activitiyDefinition:'AD-000000009',
         tax:tax?.taxCode,
         objectStateDefinition:selectedStates,
         user:localStorage.getItem('code'),
-        identification:{idNumber:tinNumber} 
+        identification:{idNumber:tinNumber} , 
+    }
+    if(phoneNumber) {
+      supplierData.address = {
+        value:phoneNumber,
+      }
     }
     mutation.mutate(supplierData)
   }

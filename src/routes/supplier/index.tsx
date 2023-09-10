@@ -51,7 +51,7 @@ const {data:customerInfo,} = useQuery(({
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
 const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
-    queryKey:['customersForDb',tin,code,state,phone,fromDate,toDate],
+    queryKey:['supplierssForDb',tin,code,state,phone,fromDate,toDate],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:7,
         id:tin,
@@ -203,7 +203,7 @@ console.log(state)
                             sx:{borderRadius:'12px'}
                         }}
                         >
-                        <SupplierForm closeForm={()=>setOPenDrawer(false)}/>
+                        <SupplierForm refetchData={refetch} closeForm={()=>setOPenDrawer(false)}/>
                         </Drawer>
                     )
                 }

@@ -203,7 +203,7 @@ const {data:customersForDB,isLoading,refetch,isRefetching} = useQuery({
                             sx:{borderRadius:'12px'}
                         }}
                         >
-                        <CustomerForm closeForm={()=>setOPenDrawer(false)}/>
+                        <CustomerForm refetchData = {refetch} closeForm={()=>setOPenDrawer(false)}/>
                         </Drawer>
                     )
                 }
