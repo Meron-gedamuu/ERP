@@ -1,6 +1,6 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function saveV(vData:any){
+async function saveDocument(vData:any){
 try {
     return await axios.post(`${BASE_URL}voucher`,vData)
 } catch (error:any) {
@@ -8,4 +8,4 @@ try {
     throw new Error(error?.response.data.message)
 }
 }
-export default saveV
+export default saveDocument

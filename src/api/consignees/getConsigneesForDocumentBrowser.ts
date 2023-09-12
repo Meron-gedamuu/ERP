@@ -16,6 +16,7 @@ let url = `${BASE_URL}organization/header/?GslType=${gslType}`
 if(id) url = `${url}&TIN=${id}`
 if(state) url = `${url}&objectStateDefnDesc=${state}`
 if(code) url = `${url}&OrganizationCode=${code}`
+if(startDate&&!endDate) url =  `${url}&startDate=${startDate}&endDate=${startDate}`
 if(startDate && endDate) url = `${url}&startDate=${startDate}&endDate=${endDate}`
 if(taxType) url = `${url}&taxType=${taxType}`
 if(PhoneNumber) url = `${url}&PhoneNumber=${PhoneNumber}`

@@ -15,6 +15,7 @@ import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import getItems from '../../api/Warehouse/item/getItems';
 import CustomAlert from '../../components/common/alert';
+import updateItem from '../../api/Warehouse/item/updateItem';
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
     return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
@@ -31,7 +32,8 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 });
 const queryClient = new QueryClient()
 type formProps = {
-    closeForm:()=>void
+    closeForm:()=>void,
+    reftechDocumentBrowserData?:any
 }
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -44,17 +46,18 @@ const MenuProps = {
   },
 }
 export default function ItemForm(props:formProps){
-  const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+  const {closeForm,reftechDocumentBrowserData} = props
+  const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo} = useQuery({
     queryKey:['item'],
     queryFn:getItemInfo,
   })
-  const {data:items,} = useQuery({
+  const {data:items,refetch:refetchItemList} = useQuery({
     queryFn:getItems,
     queryKey:['allItems']
 })
 const [article,setArticle] = React.useState<any>(null)
 const theme = useTheme()
-const {closeForm} = props
+
 
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
@@ -87,11 +90,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
 const handleSuccessSnackBarClose = ()=>{
   setOpenSuccessSnackBar(false)
 }
-const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
-const handleErrorSnackBarClose = ()=>{
-  setOpenErrorSnackBar(false)
-}
- 
   const clearFields = ()=>{
  
     setUom(null)
@@ -104,11 +102,15 @@ const handleErrorSnackBarClose = ()=>{
     setSelctedStates(['OSD000000001'])
   }
   const mutuation = useMutation({
-    mutationFn:saveBasicItemInfo,
+    mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
-      queryClient.invalidateQueries({queryKey:['item']})
+      queryClient.invalidateQueries({queryKey:['item','items_for_DB','allItems']})
+      reftechDocumentBrowserData()
+      refetchItemInfo()
+      refetchItemList()
+      setArticle(null)
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -175,7 +177,7 @@ const handleErrorSnackBarClose = ()=>{
                     setArticleInputValue(newInputValue);
                   }}
                   filterOptions = {articleFilterOptions}
-                  // isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
+                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
                   onChange={handleArticleChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
                   renderOption={(props, option, { inputValue })=>{

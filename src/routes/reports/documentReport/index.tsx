@@ -18,6 +18,7 @@ import ReportTypes from './reporTypeList';
 import documentReportTypes from '../../../Utils/documentReportTypes';
 import getDocumentReports from '../../../api/report/document report/documentReport';
 import { useQuery } from '@tanstack/react-query';
+import Criteria from './reportCriteria';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement;
@@ -114,7 +115,9 @@ export default function DocumentReports(){
           <Typography>
             Report Criteria
           </Typography>
-          <Item/>
+            <Item>
+            <Criteria/>
+            </Item>
           </Grid>
         </Grid>
     </Box>

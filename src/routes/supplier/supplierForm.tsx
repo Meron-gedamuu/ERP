@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, createFilterOptions } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -14,6 +14,7 @@ import saveConsignee from '../../api/consignees/saveConsignee';
 import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import updateConsignee from '../../api/consignees/updateConsignee';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -37,6 +38,9 @@ const [tinNumber,setTinNumber] = React.useState('')
 const [phoneNumber,setPhoneNumber] = React.useState('')
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000022'])
+const supplierFilterOptions = createFilterOptions({
+  stringify: (option:any) => option.name + option.OrganizationCode
+});
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -46,10 +50,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       typeof value === 'string' ? value.split(',') : value,
     );
   };
-  const [tax,setTax] = React.useState<{
-    description:string,
-    taxCode:number
-  }|null>(null)
+  const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const consigneeType = 7
   const {data:supplierInfo,isLoading:supplierInfoLoading,refetch} = useQuery(({
@@ -69,8 +70,26 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
+  const [code,setCode] = React.useState(Boolean(supplierInfo)?supplierInfo?.new_organization_code:'')
+  const [supplier,setsupplier] = React.useState<any>(null)
+  const [supplierInputValue,setsupplierInputValue] = React.useState('')
+  const handlesupplierChange = (e:any,newValue:any)=>{
+    if(newValue === null){
+      setCode(supplierInfo?.new_organization_code)
+      setTradeName('')
+      setTinNumber('')
+      setPhoneNumber('')
+    }
+    setsupplier(newValue)
+  }
+  const {data:suppliersForDB} = useQuery({
+    queryKey:['suppliersForDb'],
+    queryFn:()=>getConsigneesForDocumentBrowser({
+        gslType:7,
+      })
+})
   const mutation = useMutation({
-    mutationFn:saveConsignee,
+    mutationFn:Boolean(supplier)?updateConsignee:saveConsignee,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
@@ -96,7 +115,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         remark,
         organizationUnit:'OUD000000049',
         activitiyDefinition:'AD-000000009',
-        tax:tax?.taxCode,
+        tax:tax?.code,
         objectStateDefinition:selectedStates,
         user:localStorage.getItem('code'),
         identification:{idNumber:tinNumber} , 
@@ -105,9 +124,25 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       supplierData.address = {
         value:phoneNumber,
       }
+    if(Boolean(supplier)){
+      supplierData.code = code
+    }
     }
     mutation.mutate(supplierData)
   }
+  React.useEffect(()=>{
+    setCode(supplier?.OrganizationCode as string)
+    setTradeName(supplier?.tradeName)
+    setTinNumber(supplier?.TIN)
+    setPhoneNumber(supplier?.PhoneNumber?supplier?.PhoneNumber:'')
+    const selectedTax = supplierInfo?.tax_by_catagory?.find((tax:any)=>{
+     const description = `${tax.description} = ${tax?.amount?.toFixed(2)} %`
+     return supplier?.taxTypeDesc === description
+    })
+    setTax(selectedTax)
+    
+   },[supplier])
+  
     return (
        <>
        {
@@ -115,8 +150,70 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         <ItemSkeleton/>:
         <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'bold',flexGrow:1}}>Supplier</h3>
+<Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
+                <Box>
+                <h3 style={{fontWeight:'bold'}}>Supplier</h3>
+                </Box>
+                <Box sx={{flexGrow:1}}>
+                <Autocomplete
+                  options={suppliersForDB?suppliersForDB:[]}
+                  renderInput={(params) => <TextField {...params}
+                  label={`Supplier`} 
+                   />}
+                  value={supplier}
+                  inputValue={supplierInputValue}
+                  onInputChange={(event, newInputValue) => {
+                    setsupplierInputValue(newInputValue);
+                  }}
+                  filterOptions = {supplierFilterOptions}
+                  onChange={handlesupplierChange}
+                  getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.OrganizationCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
+                </Box>
                 <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>
@@ -127,8 +224,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                         <TextField 
                            defaultValue={supplierInfo?.new_organization_code}
                            InputProps={{readOnly:true}}
-                          // value={code}
-                          // onChange={(e)=>setCode(e.target.value)}
+                          value={code}
+                          onChange={(e)=>setCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code'/>
                         <FormControlLabel control={<Checkbox defaultChecked />} label="Active" />
                         </Box>
@@ -141,10 +238,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                           options={ supplierInfo?supplierInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
-                            setTax({
-                              description:newValue?.description,
-                              taxCode:newValue?.code
-                            });
+                           setTax(newValue)
                           }}
                           inputValue={taxInputValue}
                           onInputChange={(event, newInputValue) => {

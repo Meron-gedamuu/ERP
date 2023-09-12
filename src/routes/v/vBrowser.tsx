@@ -14,11 +14,11 @@ import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
-import getVoucherDocument from '../../api/voucher/getVoucherDocument';
+import getVoucherDocument from '../../api/document/getVoucherDocument';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
 import { sampleVouchers } from '../../Utils/sampleVouchers';
-import updateVoucherState from '../../api/voucher/updateVoucherState';
+import updateVoucherState from '../../api/document/upateDocumentState';
 import CustomAlert from '../../components/common/alert';
 import getStores from '../../api/Warehouse/store/getStores';
 import parse from 'autosuggest-highlight/parse';
@@ -26,8 +26,8 @@ import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsers';
 import Vpreview from '../../components/V/vPreview';
 import PreviewDialog from '../../components/common/previewDialog';
-import getDocumentPrivelages from '../../api/voucher/getDocumentPrivielages';
-import getDocumentStates from '../../api/voucher/getDocumentStateList';
+import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
+import getDocumentStates from '../../api/document/getDocumentStateList';
 const queryClient = new QueryClient()
 const objectstates = [
   {
@@ -98,7 +98,12 @@ const columns: GridColDef[] = [
 ;
 
 export default function VBrowser() {
-  const voucherToPrintRef = React.useRef('')
+  const documentToPrintRef = React.useRef('')
+  const [consigneeInfo,setConsigneeInfo] = React.useState({
+    name:'',
+    tin:'',
+    phone:''
+  })
   const mutation = useMutation({
     mutationFn:updateVoucherState,
     onSuccess:()=>{
@@ -263,7 +268,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       previewOpen={previewOpen}
       handlePreviewClose={handlePreviewClose}   
      >
-     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={voucherToPrintRef.current}/>
+     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
@@ -524,7 +529,12 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
             setRowSelectionModel(newRowSelectionModel);
           }}
           onRowDoubleClick={(params)=>{
-            voucherToPrintRef.current = params.row.voucherCode
+            documentToPrintRef.current = params.row.voucherCode
+            setConsigneeInfo({
+              name:params.row.consigneeName,
+              tin:params.row.consigneeTIN,
+              phone:params.row.consigneeTelephone,
+            })
             setPreviewOpen(true)
            
           }}
@@ -563,7 +573,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
       >
         {
           activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED')?.map((roleActivity:any)=>(
-            <MenuItem onClick={()=>handleContextMenuClick({
+            <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
               stateCode:roleActivity?.objectstateCode,
               activityDef:roleActivity?.activityDefinition,
               hasEffect:roleActivity?.hasIssuingEffect,

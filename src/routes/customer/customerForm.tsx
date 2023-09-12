@@ -14,6 +14,7 @@ import saveConsignee from '../../api/consignees/saveConsignee';
 import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import updateConsignee from '../../api/consignees/updateConsignee';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -66,43 +67,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-  const mutation = useMutation({
-    mutationFn:saveConsignee,
-    onSuccess:()=>{
-      setNotficationSeverity('success')
-      clearFields()
-      queryClient.invalidateQueries({queryKey:['customer_info','customersForDb']})
-      refetch()
-      refetchData()
-    },
-    onError:()=>{
-      setNotficationSeverity('error')
-    },
-    onSettled:()=>{
-        setNotificationSnackbarOpen(true)
-    }
-  })
-  const handleCustomerSave = ()=>{
-    let customerData:any = {
-        tradeName,
-        brandName:tradeName,
-        businessType:'LKUP000000121',
-        type: 6,
-        preference:'PREFE000001057',
-        isActive: true,
-        remark,
-        organizationUnit:'OUD000000049',
-        tax:tax?.code,
-        activitiyDefinition:'AD-000000009',
-        objectStateDefinition:selectedStates,
-        user:localStorage.getItem('code'),
-        identification:{idNumber:tinNumber} ,
-    }
-    if(phoneNumber){
-      customerData.address = { value:phoneNumber,}
-    }
-    mutation.mutate(customerData)
-  }
+  
   const customerFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.OrganizationCode
   });
@@ -124,15 +89,58 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         gslType:6,
       })
 })
+const mutation = useMutation({
+  mutationFn:Boolean(customer)?updateConsignee:saveConsignee,
+  onSuccess:()=>{
+    setNotficationSeverity('success')
+    clearFields()
+    queryClient.invalidateQueries({queryKey:['customer_info','customersForDb']})
+    refetch()
+    refetchData()
+  },
+  onError:()=>{
+    setNotficationSeverity('error')
+  },
+  onSettled:()=>{
+      setNotificationSnackbarOpen(true)
+  }
+})
+const handleCustomerSave = ()=>{
+  let customerData:any = {
+      tradeName,
+      brandName:tradeName,
+      businessType:'LKUP000000121',
+      type: 6,
+      preference:'PREFE000001057',
+      isActive: true,
+      remark,
+      organizationUnit:'OUD000000049',
+      tax:tax?.code,
+      activitiyDefinition:'AD-000000009',
+      objectStateDefinition:selectedStates,
+      user:localStorage.getItem('code'),
+      identification:{idNumber:tinNumber} ,
+  }
+  if(phoneNumber){
+    customerData.address = { value:phoneNumber,}
+  }
+  if(Boolean(customer)){
+    customerData.code = code
+  }
+  mutation.mutate(customerData)
+}
 React.useEffect(()=>{
  setCode(customer?.OrganizationCode as string)
  setTradeName(customer?.tradeName)
  setTinNumber(customer?.TIN)
  setPhoneNumber(customer?.PhoneNumber?customer?.PhoneNumber:'')
- const selectedTax = customerInfo?.tax_by_catagory?.find((tax:any)=>tax.code === customer?.taxType)
+ const selectedTax = customerInfo?.tax_by_catagory?.find((tax:any)=>{
+  const description = `${tax.description} = ${tax?.amount?.toFixed(2)} %`
+  return customer?.taxTypeDesc === description
+ })
+ setTax(selectedTax)
  
 },[customer])
-console.log(customerInfo?.tax_by_catagory)
     return (
        <>
        {

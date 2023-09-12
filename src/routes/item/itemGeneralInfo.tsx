@@ -77,7 +77,7 @@ handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
 const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
-  queryKey:['items_for_DB',category,fromDate,toDate,uom,state],
+  queryKey:['items_for_DB',category,uom,state],
   queryFn:()=>getItemsForDocumentBrowser(
     {
       category:category?.code,
@@ -314,7 +314,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                             sx:{borderRadius:'12px'}
                         }}
                         >
-                        <ItemForm closeForm={()=>setOPenDrawer(false)}/>
+                        <ItemForm reftechDocumentBrowserData={refetch} closeForm={()=>setOPenDrawer(false)}/>
                         </Drawer>
                     )
                 }

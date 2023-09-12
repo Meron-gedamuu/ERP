@@ -21,7 +21,7 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Divder from '@mui/material/Divider'
 // import { useReactToPrint } from 'react-to-print'
-import getVoucherInfo from '../../api/voucher/getVoucherInfo'
+import getVoucherInfo from '../../api/document/initializeDocument'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -31,7 +31,7 @@ import { useForm,Controller} from 'react-hook-form';
 import Vtitle from '../../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate } from 'react-router-dom';
-import saveV from '../../api/voucher/saveV'
+import saveV from '../../api/document/saveDocument'
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -46,7 +46,9 @@ import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
 import { sampleVouchers } from '../../Utils/sampleVouchers';
-import getDocumentToUpdateInfo from '../../api/voucher/getDocumentToUpdateInfo';
+import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
+import updateDocument from '../../api/document/updateDocumentByCode';
+import ArticleIcon from '@mui/icons-material/Article';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -164,7 +166,7 @@ function AmountInfo(props:AMOUNTS){
 function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
 
 return(
-    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:220}} component={Paper}>
+    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',height:150}} component={Paper}>
       <Table size='small'>
         <TableHead>
           <TableRow>
@@ -233,7 +235,7 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     resolver:yupResolver(schema)
   })
   const mutation = useMutation({
-    mutationFn:saveV,
+    mutationFn:mode==='CREATE'?saveV:updateDocument,
     onSuccess:()=> {
       setNotficationSeverity('success')
       setLineItems([])
@@ -250,6 +252,8 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
       setConsignee(null)
       setArticle(null)
       queryClient.invalidateQueries({queryKey:['voucher_info']})
+      refetch()
+      navigate(`/v/${vId}/create`)
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -277,7 +281,7 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
       }
       handleRemoveLineItem()
   }
-  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
+  const {data:voucherInfo,isLoading:voucherInfoLoading,error,refetch} = useQuery({
     queryKey:['voucher_info',vId],
     queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
    })
@@ -359,7 +363,7 @@ const [sourceStore,setSourceStore] = React.useState<any>(null)
 const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore(newValue)
 }
-const [destinationStore,setDestinationStore] = React.useState<typeof sourceStore>(null)
+const [destinationStore,setDestinationStore] = React.useState<any>(null)
 const handleDestinationStoreChange = (e:any,newValue:any)=>{
   setDestinationStore(newValue)
 }
@@ -416,20 +420,20 @@ const handleVSave = async ()=>{
     let extenssionValues = []
     for(let i=0;i<extenssionDescriptonData?.length;i++){
       let extD = extenssionDescriptonData[i]
-      if(voucherExtenssions[extD]){
-        extenssionValues.push({
-          voucherExtension:extD,
-          number:voucherExtenssions[extD],
-        })
+      if(!voucherExtenssions[extD]){
         break;
       }
+      extenssionValues.push({
+        voucherExtension:extD,
+        number:voucherExtenssions[extD],
+      })
     }
     return extenssionValues
   }
  
   let vData:any = {
     voucher_data:{
-      code:voucherInfo?.voucher_code,
+      code:mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code,
       voucherDefinition:Number(vId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -441,10 +445,9 @@ const handleVSave = async ()=>{
       grandTotal:lineItems.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0),
       period:null,
       remark:'',
-      iscinema:'False',
       type:'LKUP000000853',
-      objectType:"comp1234",
-      // latestObj: "ob1234566",
+      
+      latestObj:mode==='CREATE'?"OSD000000043":"OSD000000051",
       // latActivity: "act123456",
     },
     line_item_data:lineItems.map(lt=>(
@@ -470,7 +473,10 @@ const handleVSave = async ()=>{
       device: null,
       user:localStorage.getItem('code'),
       // remark: "Test from ui",
-      activitiyDefinition:voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition,
+      activitiyDefinition:mode === 'CREATE'?
+          voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition
+          :voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition
+          ,
   },
   voucher_value_data: {
     discount: 0,
@@ -492,14 +498,16 @@ store_taransaction_data: {
   hasEffet: isStoreMoving?"True":"False",
   // remark: "Test from ui"
 },
-// voucher_note_data: {
-//   note:doucumentNote
-// },
+
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null
   }
  if(doucumentNote)(
   vData.voucher_note_data = {note:doucumentNote}
  )
+ if(mode==='CREATE'){
+  vData.iscinema = 'False'
+  vData.objectType = "CoMP000000129"
+ }
  if(enableDestinationStore&&mandatoryDestinationStore&&!destinationStore){
   handleOpenMandatoryFieldAlerts('destinationStore')
   return
@@ -524,7 +532,6 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
 }
 
 React.useEffect(()=>{
-    
     setLineItems([])
     setSourceStore(null)
     setDestinationStore(null)
@@ -568,7 +575,9 @@ React.useEffect(()=>{
   const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss.code === documentInfo?.store_taransaction_data?.source)
   const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds.code === documentInfo?.store_taransaction_data?.destination)
   const providedNote = documentInfo?.voucher_note_data?.note
-  const providedExtenssions = documentInfo?.voucher_extension_transaction_data
+  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
+    ...acc, [cv?.voucherExtension]:cv?.number
+  }),{})
   const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
     {
       code:ltData?.articleCode,
@@ -576,14 +585,12 @@ React.useEffect(()=>{
       unitPrice:ltData?.unitAmt,
       Qty:ltData?.quantity,
       total:Number(ltData?.quantity)*Number(ltData.unitAmt),
-      taxAmount:ltData?.taxableAmount,
+      taxAmount:ltData?.taxAmount,
       uom:ltData?.UOM,
       taxType:ltData?.taxId,
     }
   ))
-  setVoucherExtenssions({
-    ...voucherExtenssions,[providedExtenssions?.voucherExtension]:providedExtenssions?.number
-  })
+  setVoucherExtenssions(providedExtenssions)
   setDocumentNote(providedNote)
   setConsignee(providedConsignee)
   setSourceStore(providedSourceStore)
@@ -592,22 +599,24 @@ React.useEffect(()=>{
   }
 },[vCode,vId,documentInfo])
 
-// React.useEffect(()=>{
-//   setLineItems([])
-//   setSourceStore(null)
-//   setDestinationStore(null)
-//   setDocumentNote('')
-//   setVoucherExtenssions((prev:any)=>{
-//     let emptyExt:any = {}
-//     for(let key in prev){
-//       emptyExt[key] = ""
-//     }
-//     return emptyExt
-//   })
-//   setConsignee(null)
-//   setArticle(null)
+React.useEffect(()=>{
+ if(mode==='CREATE') {
+  setLineItems([])
+  setSourceStore(null)
+  setDestinationStore(null)
+  setDocumentNote('')
+  setVoucherExtenssions((prev:any)=>{
+    let emptyExt:any = {}
+    for(let key in prev){
+      emptyExt[key] = ""
+    }
+    return emptyExt
+  })
+  setConsignee(null)
+  setArticle(null)
+ }
 
-// },[mode])
+},[mode])
 const disableSave = (lineItems?.length === 0) || !consignee 
 return(
        <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
@@ -672,7 +681,7 @@ return(
              voucherInfo?.vouher_extension_by_defn?.map((vExt:any)=>{
                return   vExt?.IsMandatory?  
                <Dialog
-               open={mandatoryFieldAlert[`${vExt?.description}`]}
+               open={mandatoryFieldAlert[`${vExt?.description}`] as boolean}
                onClose={()=>handleCloseMandatoryFieldAlerts(`${vExt?.description}`)}
                >
                  <DialogContent>
@@ -715,7 +724,7 @@ return(
               <Box>
               <TextField
             sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-            defaultValue={mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code}
+            defaultValue={mode==='CREATE'?voucherInfo?.voucher_code:vCode}
             InputProps={{
               readOnly: true,
             }}
@@ -723,6 +732,14 @@ return(
           />
               </Box>
              <Box sx={{display:'flex',gap:1}}>
+             <Tooltip title={`New Document}`}>
+              <IconButton 
+              onClick={()=>navigate(`/v/${vId}/create`)}
+              size='large'
+              >
+              <ArticleIcon fontSize='inherit'/>
+              </IconButton >
+              </Tooltip>
               <Tooltip title={`Browse ${sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}`}>
               <IconButton 
               onClick={()=>navigate(`/v/${vId}/view`)}
@@ -996,7 +1013,8 @@ return(
                      
                       return  (
                         ve.ExDataType === 'Date Time'?
-                        <input 
+                        <input
+                        key={ve.description}
                         id={ve.description}
                         style={{
                           borderRadius: 4,

@@ -10,7 +10,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
 import { useQuery } from '@tanstack/react-query';
-import getAttachmentOfVoucher from '../../api/voucher/getAttachementOfVoucher';
+import getAttachmentOfVoucher from '../../api/document/getDocumentAttachment';
 import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
@@ -18,48 +18,31 @@ import { IconButton } from '@mui/material';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
-const ConsigneeAttachmentValues = [
-    {
-    desc:'Actor',
-    value: 'Actors Name'
-},  {
-    desc:'Num',
-    value: '0202252333'
-},
-{
-    desc:'Address',
-    value: 'Actors adress'
-},
-{
-    desc:'ext',
-    value: 'ext1,ext2'
-},
-{
-    desc:'Remark',
-    value: 'some shit about your diet'
-}
-]
+import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 interface previewProps {
   voucherCode:string;
   data?:any[];
   title:string;
-  handlePreviewClose:()=>void
+  handlePreviewClose:()=>void,
+  consigneeInfo:any
 }
  const Vpreview = (props:previewProps)=>{
-    const {voucherCode,title,handlePreviewClose} = props
-    const {data:voucherAttachment,isLoading,isSuccess} = useQuery({
+    const {voucherCode,title,handlePreviewClose,consigneeInfo} = props
+    const {data:documentAttachmentInfo,isLoading,isSuccess} = useQuery({
       queryKey:['attachment',voucherCode],
-      queryFn:()=>getAttachmentOfVoucher(voucherCode as string),
+      queryFn:()=>getDocumentInfoByCode(voucherCode as string),
       // enabled:Boolean(voucherCode)
     })
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
       queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
     })
+    
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current
     })
+    
     return(
         <Box  sx={{display:'flex',flexDirection:'column',gap:1,m:1}}>
             <Box sx={{border:'1px solid black',display:'flex',alignItems:'center',gap:2,p:1}}>
@@ -96,13 +79,13 @@ interface previewProps {
               <span style={{marginTop:'4px'}}>Loading Preview...</span>
             </Box>
             : <Box sx={{border:'1px solid black',alignSelf:'center'}}>
-              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy companyInfo={companyInfo}  title={title} voucherAttachment={voucherAttachment} voucherCode={voucherCode as string}/></Box>
+              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
             </Box>
            }
         </Box>
       )
 }
-function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:string,voucherAttachment:any,voucherCode:string,companyInfo:any})){
+function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any})){
   const theme = useTheme()
   return (
     <>
@@ -162,7 +145,8 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
         <Grid item xs={12} sm={7} sx={{}}>
             <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
                 {
-                  voucherAttachment?.at(0)?.consignee&&(
+                  consigneeInfo&&(
+                    <>
                     <Box  sx={{display:'flex',alignItems:'center'}}>
                       <Box sx={{width:150}}>
                       <Typography variant="body2">
@@ -171,10 +155,56 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {voucherAttachment?.at(0).consignee}
+                        {consigneeInfo.name}
                     </Typography>
                         </Box>
                         </Box>
+                         <Box  sx={{display:'flex',alignItems:'center'}}>
+                         <Box sx={{width:150}}>
+                         <Typography variant="body2">
+                           TIN
+                       </Typography>
+                         </Box>
+                           <Box>
+                           <Typography variant="body2" >
+                           {consigneeInfo.tin}
+                       </Typography>
+                           </Box>
+                           </Box>
+                            <Box  sx={{display:'flex',alignItems:'center'}}>
+                            <Box sx={{width:150}}>
+                            <Typography variant="body2">
+                              Phone Number
+                          </Typography>
+                            </Box>
+                              <Box>
+                              <Typography variant="body2" >
+                              {consigneeInfo.phone}
+                          </Typography>
+                              </Box>
+                              </Box>
+                              {
+                                (Array.isArray(documentAttachment?.voucher_extension_transaction_data)&&documentAttachment.voucher_extension_transaction_data?.length>0)&&
+                                (
+                                  
+                                    documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
+                                      <Box  sx={{display:'flex',alignItems:'center'}}>
+                            <Box sx={{width:150}}>
+                            <Typography variant="body2">
+                              {ext?.voucherExtension}
+                          </Typography>
+                            </Box>
+                              <Box>
+                              <Typography variant="body2" >
+                              {ext.number}
+                          </Typography>
+                              </Box>
+                              </Box>
+                                    ))
+                                  
+                                )
+                              }
+                              </>
                   )
                 }
 
@@ -186,7 +216,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                        <Box sx={{display:'flex',alignItems:'center'}}>
                       <Box sx={{width:150}}>
                       <Typography variant="body2">
-                        Voucher Code
+                        Document No
                     </Typography>
                       </Box>
                         <Box>
@@ -204,13 +234,14 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                         <Box>
                         <Typography variant="body2" >
                         {
-                          `${new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleDateString()} ${new Date(voucherAttachment?.at(0)?.IssuedDate).toLocaleTimeString()}`
+                          `${new Date(documentAttachment?.voucher_data?.IssuedDate).toLocaleDateString()} ${new Date(documentAttachment?.voucher_data?.IssuedDate).toLocaleTimeString()}`
                         } 
                     </Typography>
                         </Box>
                    </Box>
                    {
-                    voucherAttachment?.at(0)?.source&& (
+                    Boolean(documentAttachment?.store_taransaction_data?.source)&&
+                     (
                       <Box sx={{display:'flex',alignItems:'center'}}>
                       <Box sx={{width:150}}>
                       <Typography variant="body2">
@@ -220,7 +251,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                         <Box>
                         <Typography variant="body2" >
                         
-                          {voucherAttachment?.at(0)?.source}
+                          {documentAttachment?.store_taransaction_data?.source}
                         
                     </Typography>
                         </Box>
@@ -228,7 +259,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                     )
                    }
                   {
-                    voucherAttachment?.at(0)?.destination&&(
+                    documentAttachment?.store_taransaction_data?.destination&&(
                       <Box sx={{display:'flex',alignItems:'center'}}>
                       <Box sx={{width:150}}>
                       <Typography variant="body2">
@@ -237,7 +268,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {voucherAttachment?.at(0)?.destination}
+                        {documentAttachment?.store_taransaction_data?.destination}
                     </Typography>
                         </Box>
                    </Box>
@@ -260,9 +291,9 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
     </TableRow>
   </TableHead>
   <TableBody>
-    {voucherAttachment?.map((lt:any,index:number) => (
+    {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
       <TableRow
-        key={`${lt.description} ${index}`}
+        key={lt?.lineItemCode}
         
       >
         <TableCell component="th" scope="row">
@@ -270,7 +301,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
         </TableCell>
         <TableCell >{lt?.name}</TableCell>
         <TableCell align='center'>{lt?.quantity}</TableCell>
-        <TableCell align='center'>{lt?.uom}</TableCell>
+        <TableCell align='center'>{lt?.unit}</TableCell>
         <TableCell align='center'>{lt?.unitAmt}</TableCell>
         <TableCell align='center'>{lt?.quantity*lt?.unitAmt}</TableCell>
       </TableRow>
@@ -281,7 +312,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
       <TableCell colSpan={2}>Subtotal</TableCell>
       <TableCell>
         {
-          formatToBirr(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+          formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
         }
       </TableCell>
     </TableRow>
@@ -289,13 +320,13 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
       <TableCell>Tax</TableCell>
       <TableCell >
         {
-        formatToBirr( voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+        formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
         }
       </TableCell>
       <TableCell >
         {
         formatToBirr(
-          (voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))-(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.subTotal,0))
+          (documentAttachment?.voucher_data?.grandTotal)-(documentAttachment?.voucher_value_data?.subTotal)
         )
         }
       </TableCell>
@@ -304,7 +335,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
       <TableCell colSpan={2}>Total</TableCell>
       <TableCell>
         {
-          formatToBirr(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))
+          formatToBirr(documentAttachment?.voucher_data?.grandTotal)
         }
       </TableCell>
     </TableRow>
@@ -313,7 +344,7 @@ function PreviewBoddy({title,voucherAttachment,voucherCode,companyInfo}:({title:
 </TableContainer>
       <Box sx={{mt:1}}>
       <Typography variant='h6' fontStyle={'italic'}>
-{convertToWords(voucherAttachment?.reduce((acc:number,cv:any)=>acc+cv?.grandTotal,0))} only
+{convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
 </Typography>
       </Box>
 

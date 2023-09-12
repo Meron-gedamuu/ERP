@@ -35,7 +35,7 @@ const handleStateChange = (event: SelectChangeEvent) => {
   setState(event.target.value as string);
 };
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const handleDateCriterialChange = (e:SelectChangeEvent)=>{
   setDateCriterion(e.target.value)
 }
@@ -51,7 +51,7 @@ const {data:customerInfo,} = useQuery(({
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
 const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
-    queryKey:['supplierssForDb',tin,code,state,phone,fromDate,toDate],
+    queryKey:['supplierssForDb',,state],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:7,
         id:tin,

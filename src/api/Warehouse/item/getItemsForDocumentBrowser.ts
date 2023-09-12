@@ -17,6 +17,7 @@ if(category) url = `${url}&preferenceCode=${category}`
 if(state) url = `${url}&ObjectStateDefnDesc=${state}`
 if(uom) url = `${url}&uomCode=${uom}`
 if(code) url = `${url}&ArticleCode=${code}`
+if(startDate&&!endDate) url =  `${url}&startTimStamp=${startDate}&endTimStamp=${startDate}`
 if(startDate && endDate) url = `${url}&startTimStamp=${startDate}&endTimStamp=${endDate}`
 // if(dateCriteria) url =  `${url}&startTimStamp=${startDate}&endTimStamp=${startDate}`
 try {

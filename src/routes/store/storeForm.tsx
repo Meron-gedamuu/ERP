@@ -1,6 +1,6 @@
 
-import React,{ useState } from 'react';
-import { Box, TextField,Autocomplete, Divider, Button,IconButton} from '@mui/material'
+import React,{ useEffect, useState } from 'react';
+import { Box, TextField,Autocomplete, Divider, Button,IconButton, Tooltip} from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
@@ -31,22 +31,21 @@ export default function StoreForm(props:formProps){
     const theme = useTheme()
     const [specialization,setSpecialization] = useState<any>(null)
     const [specializationInputValue,setSpecializationInputValue] = useState('')
-    const [responsiblePerson,setResponsiblePerson] = useState<
-    {
-      name:string,
-      code:string
-    }|null
-    >(null)
-    const [responsiblePersonInputValue,setResponsiblePersonInputValue] = useState('')
+    // const [responsiblePerson,setResponsiblePerson] = useState<
+    // {
+    //   name:string,
+    //   code:string
+    // }|null
+    // >(null)
+    // const [responsiblePersonInputValue,setResponsiblePersonInputValue] = useState('')
     const {data:stores} = useQuery({
         queryFn:getStores,
         queryKey:['store']
       })
-      const [parentStore,setParentStore] = useState<{
-        code:string;
-        description:string;
-      }|null>(null)
+      const [parentStore,setParentStore] = useState<any>(null)
       const [parentStoreInputValue,setParentStoreInputValue] = useState('')
+      const [selectedStore,setSelectedStore] = useState<any>(null)
+      const [selectedStoreInputValue,setSelectedStoreInputValue] = useState('')
       const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
       const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
       const handleNotificationSnackbarClose = ()=>{
@@ -81,14 +80,75 @@ export default function StoreForm(props:formProps){
       console.log(storeData)
       mutation.mutate(storeData)
     }
+    useEffect(()=>{
+      const selectedParent = stores?.find((store:any)=>store.parentId === selectedStore?.parentId)
+      const selectedSpecialization = Specialization?.find((spec)=>spec.id === selectedStore?.specialization)
+      setDescription(selectedStore?.description)
+      setRemark(selectedStore?.remark)
+      setAbbrevation(selectedStore?.abbriviation)
+      setParentStore(selectedParent)
+      setSpecialization(selectedSpecialization)
+    },[selectedStore])
+    console.log(selectedStore)
     return (
         <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'lighter',flexGrow:1}}>Create New Store</h3>
+                <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                <Box>
+                <h3 style={{fontWeight:'bold',flexGrow:1}}>Store</h3>
+                </Box>
+                <Box sx={{flexGrow:1}}>
+                <Autocomplete
+                          options={stores?stores:[]}
+                          value={selectedStore}
+                          onChange={(event: any, newValue: any) => {
+                            if(newValue===null){
+                              setAbbrevation('')
+                              setRemark('')
+                              setParentStore('')
+                              setSpecialization('')
+                              setDescription('')
+                            }
+                            setSelectedStore(newValue)
+                          }}
+                          inputValue={selectedStoreInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setSelectedStoreInputValue(newInputValue);
+                          }}
+                          renderInput={(params) => <TextField {...params} label="Select Store" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+                </Box>
+                
                 <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>
+                
                 </Box>
                 <Divider/>
                         <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
@@ -101,10 +161,7 @@ export default function StoreForm(props:formProps){
                           options={stores?stores:[]}
                           value={parentStore}
                           onChange={(event: any, newValue: any) => {
-                            setParentStore({
-                              description:newValue?.description,
-                              code:newValue?.code
-                            });
+                            setParentStore(newValue)
                           }}
                           inputValue={parentStoreInputValue}
                           onInputChange={(event, newInputValue) => {
