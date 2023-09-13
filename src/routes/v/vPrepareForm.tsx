@@ -493,8 +493,8 @@ tax_transaction_data: {
 },
 store_taransaction_data: {
         
-  source: sourceStore?sourceStore?.code:null,
-  destination: destinationStore?destinationStore?.code:null,
+  source: sourceStore?sourceStore?.store:null,
+  destination: destinationStore?destinationStore?.store:null,
   hasEffet: isStoreMoving?"True":"False",
   // remark: "Test from ui"
 },
@@ -554,6 +554,15 @@ React.useEffect(()=>{
       ...acc, [cv?.code]:""
     }),{})
   )
+const defaultSourceStore = voucherInfo?.source_store?.find((store:any)=>store?.isDefault)
+const defaultDestinationStore = voucherInfo?.destination_store?.find((store:any)=>store?.isDefault)
+console.log(defaultSourceStore)
+if(defaultSourceStore){
+  setSourceStore(defaultSourceStore)
+}
+if(defaultDestinationStore){
+  setDestinationStore(defaultDestinationStore)
+}
 },[voucherInfo])
 React.useEffect(()=>{
   if(article === null){
@@ -989,7 +998,7 @@ return(
                     value={sourceStore}
                     onChange={handleSourceStoreChange}
                     options={voucherInfo?voucherInfo?.source_store:[]}
-                     getOptionLabel={(option:any)=>option?.description}
+                     getOptionLabel={(option:any)=>option?.remark}
                      renderInput={(params) => <TextField {...params} label="Source Store" />}
                     />
                   )
@@ -1001,7 +1010,7 @@ return(
                       value={destinationStore}
                       onChange={handleDestinationStoreChange}
                       options={voucherInfo?voucherInfo?.destination_store:[]}
-                      getOptionLabel={(option:any)=>option?.description}
+                      getOptionLabel={(option:any)=>option?.remark}
                       renderInput={(params) => <TextField {...params} label="Destination Store" />}
                      />
                     )
