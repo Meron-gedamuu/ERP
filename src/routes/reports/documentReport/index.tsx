@@ -1,6 +1,6 @@
 import * as React from 'react'
 import Box from '@mui/material/Box'
-import { Button, CircularProgress, Divider, Grid, Typography } from '@mui/material'
+import { Button, CircularProgress, Divider, Grid, SelectChangeEvent, Typography } from '@mui/material'
 import IconButton from '@mui/material/IconButton';
 import { styled } from '@mui/material/styles';
 import { Paper } from '@mui/material';
@@ -16,9 +16,11 @@ import ReportHeader from './reportHeader';
 import DocumentList from './documentList';
 import ReportTypes from './reporTypeList';
 import documentReportTypes from '../../../Utils/documentReportTypes';
-import getDocumentReports from '../../../api/report/document report/documentReport';
+import getDocumentReports from '../../../api/report/document report/getDocumentReports';
 import { useQuery } from '@tanstack/react-query';
 import Criteria from './reportCriteria';
+import useDate from '../../../Utils/useDate';
+import dayjs from 'dayjs';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement;
@@ -72,15 +74,28 @@ export default function DocumentReports(){
     setSelectedIndex(index);
   };
   const selectedReportType = documentReportTypes?.find(reportType=>reportType.id === selectedIndex)
+
+  // report criteria props
+  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+const {
+    fromDate,
+    toDate,
+    handleFromDate,
+    handleToDate
+  } = useDate(dateCriterion)
+  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+    setDateCriterion(e.target.value)
+  }
   const {data:reportData,isLoading} = useQuery({
     queryKey:['documentReport',selectedReportType,checked],
     queryFn:()=>getDocumentReports({
      voucherDefinition:String(checked[0]),
      path:selectedReportType?.apiPath as string,
+     startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+     endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
     enabled:open,
   })
-  
     return (
       <>
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
@@ -116,7 +131,14 @@ export default function DocumentReports(){
             Report Criteria
           </Typography>
             <Item>
-            <Criteria/>
+            <Criteria
+            dateCriterion={dateCriterion}
+            fromDate={fromDate}
+            handleFromDate={handleFromDate}
+            toDate = {toDate}
+            handleToDate={handleToDate}
+            handleDateCriterialChange = {handleDateCriterialChange}
+            />
             </Item>
           </Grid>
         </Grid>

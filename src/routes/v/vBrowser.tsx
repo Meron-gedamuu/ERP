@@ -186,16 +186,10 @@ export default function VBrowser() {
     queryFn:getStores,
     queryKey:['store'],
   })
-  const [sourceStore,setSourceStore] = React.useState<{
-    code:string;
-    description:string;
-  }|null>()
+  const [sourceStore,setSourceStore] = React.useState<any>(null)
   const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
   const handleSourceStoreChange = (event: any, newValue: any) => {
-    setSourceStore({
-      description:newValue?.description,
-      code:newValue?.code
-    });
+   setSourceStore(newValue)
 }
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
 const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
