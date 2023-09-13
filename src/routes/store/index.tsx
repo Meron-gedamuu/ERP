@@ -3,13 +3,7 @@ import { useTheme } from '@mui/material/styles'
 import Box from '@mui/material/Box'
 import { IconButton, Paper , Tooltip,Button} from '@mui/material'
 import PrintIcon from '@mui/icons-material/Print';
-import AddIcon from '@mui/icons-material/Add';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import AddIcon from '@mui/icons-material/Add';;
 import Drawer from '@mui/material/Drawer'
 import StoreForm from './storeForm';
 import { useQuery } from '@tanstack/react-query';
@@ -56,11 +50,12 @@ export default function StoreList(){
             </Box>
             <Box sx={{mt:2}}>
             <DataGrid
-        columns={columns}
-        rows={stores?stores:[]}
-        loading={isLoading}
-        getRowId={(row)=>row?.id}
-        disableRowSelectionOnClick
+                hideFooter={true}   
+                columns={columns}
+                rows={stores?stores:[]}
+                loading={isLoading}
+                getRowId={(row)=>row?.id}
+                disableRowSelectionOnClick
         />
             </Box>
       {

@@ -299,7 +299,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
         <TableCell component="th" scope="row">
           {index+1}
         </TableCell>
-        <TableCell >{lt?.name}</TableCell>
+        <TableCell >{lt?.articleName}</TableCell>
         <TableCell align='center'>{lt?.quantity}</TableCell>
         <TableCell align='center'>{lt?.unit}</TableCell>
         <TableCell align='center'>{lt?.unitAmt}</TableCell>
