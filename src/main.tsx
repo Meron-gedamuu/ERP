@@ -27,7 +27,7 @@ const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
 })
-queryClient.setMutationDefaults([],{
+queryClient.setMutationDefaults(['add_supplier'],{
   networkMode:'always'
 })
 const router = createBrowserRouter(
@@ -99,12 +99,14 @@ const router = createBrowserRouter(
 )
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
+    <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
-   <QueryClientProvider client={queryClient} >
+   
     <ThemeProvider theme={theme}>
     <RouterProvider router={router} />
     </ThemeProvider>
-    </QueryClientProvider>
+    
    </LocalizationProvider>
+   </QueryClientProvider>
   </React.StrictMode>,
 )

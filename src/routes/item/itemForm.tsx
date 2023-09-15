@@ -102,6 +102,7 @@ const handleSuccessSnackBarClose = ()=>{
     setSelctedStates(['OSD000000001'])
   }
   const mutuation = useMutation({
+    networkMode:'always',
     mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')

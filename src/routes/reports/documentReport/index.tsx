@@ -86,6 +86,64 @@ const {
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
   }
+  const [item,setItem] = React.useState<any>([])
+  const [itemInputValue,setItemInputValue] = React.useState('')
+  const handleItemChange = (e:any,newValue:any)=>{
+    setItem(newValue)
+  }
+  const handleItemInputValueChange = (e:any,newValue:any)=>{
+    setItemInputValue(newValue)
+  }
+  const [state, setState] = React.useState('');
+  const handleStateChange = (event: SelectChangeEvent) => {
+    setState(event.target.value as string);
+  };
+  const [category,setCategory] = React.useState<any>(null)
+  const [categoryInputValue,setCategoryInputValue] = React.useState('')
+  const handleCategoryChange = (e:any,newValue:any)=>{
+    setCategory(newValue)
+  }
+  const handleCategoryInputValueChange = (e:any,newValue:any)=>{
+    setCategoryInputValue(newValue)
+  }
+const [supplier,setsupplier] = React.useState<any>(null)
+const [supplierInputValue,setsupplierInputValue] = React.useState('')
+const handlesupplierChange = (e:any,newValue:any)=>{
+  
+  setsupplier(newValue)
+}
+const handlesupplierInputChange = (e:any,newValue:any)=>{
+  
+  setsupplierInputValue(newValue)
+}
+const [user,setUser] = React.useState<any>(null)
+const [userInputValue,setUserInputValue] = React.useState('')
+const handleUserChange = (e:any,newValue:any)=>{
+  setUser(newValue)
+}
+const handleUserInputChange = (e:any,newValue:any)=>{
+  setUserInputValue(newValue)
+}
+const [sourceStore,setSourceStore] = React.useState<any>(null)
+const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
+const handleSourceStoreChange = (event: any, newValue: any) => {
+ setSourceStore(newValue)
+}
+const handleSourceStoreInputChange = (event: any, newValue: any) => {
+  setStoreInputValue(newValue)
+ }
+const [destinationStore,setDestinationStore] = React.useState<any>(null)
+const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
+const handleDestinationStoreChange = (event: any, newValue: any) => {
+setDestinationStore(newValue)
+}
+const handleDestinationStoreInputChange = (event: any, newValue: any) => {
+  setDestinatinStoreInputValue(newValue)
+  }
+  const [voidState, setVoidState] = React.useState('Not Void');
+  const handleVoidStateChange = (event: SelectChangeEvent) => {
+    setVoidState(event.target.value as string);
+  };
   const {data:reportData,isLoading} = useQuery({
     queryKey:['documentReport',selectedReportType,checked],
     queryFn:()=>getDocumentReports({
@@ -96,7 +154,8 @@ const {
     }),
     enabled:open,
   })
-    return (
+console.log(item.map((item:any)=>item?.ArticleCode).join(','))
+return (
       <>
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
     <Box sx={{ml:2,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
@@ -138,6 +197,34 @@ const {
             toDate = {toDate}
             handleToDate={handleToDate}
             handleDateCriterialChange = {handleDateCriterialChange}
+            item={item}
+            handleItemChange={handleItemChange}
+            itemInputValue={itemInputValue}
+            handleItemInputValueChange={handleItemInputValueChange}
+            state={state}
+            handleStateChange={handleStateChange}
+            category={category}
+            categoryInputValue = {categoryInputValue}
+            handleCategoryChange = {handleCategoryChange}
+            handleCategoryInputValueChange = {handleCategoryInputValueChange}
+            supplier={supplier}
+            handlesupplierChange = {handlesupplierChange}
+            handlesupplierInputChange = {handlesupplierInputChange}
+            supplierInputValue={supplierInputValue}
+            user={user}
+            handleUserChange={handleUserChange}
+            userInputValue={userInputValue}
+            handleUserInputChange={handleUserInputChange}
+            sourceStore={sourceStore}
+            destinationStore={destinationStore}
+            sourceStoreInputValue= {sourceStoreInputValue}
+            destinationStoreInputValue = {destinationStoreInputValue}
+            handleSourceStoreChange = {handleSourceStoreChange}
+            handleDestinationStoreChange = {handleDestinationStoreChange}
+            handleSourceStoreInputChange = {handleSourceStoreInputChange}
+            handleDestinationStoreInputChange = {handleDestinationStoreInputChange}
+            voidState = {voidState}
+            handleVoidStateChange = {handleVoidStateChange}
             />
             </Item>
           </Grid>

@@ -38,12 +38,7 @@ const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
   const [password,setPassword] = React.useState('')
-  const [user,setUser] = React.useState<
-  {
-    code:string;
-    userName:string;
-  }|null
-  >(null)
+  const [user,setUser] = React.useState<any>(null)
   const [userInputValue,setUserInputValue] = React.useState('')
   const {data:forLoopUsers,isLoading} = useQuery({
     queryKey:['4loop_users'],
@@ -51,6 +46,7 @@ const handleNotificationSnackbarClose = ()=>{
   })
   const mutation = useMutation({
     mutationFn:loginUser,
+    networkMode:'always',
     onSuccess:(response:any)=>{
       localStorage.setItem('token',response?.data?.token)
       localStorage.setItem('code',response?.data?.user?.code)
@@ -62,6 +58,7 @@ const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(true)
       setNotficationSeverity('error')
     },
+  
   })
   const handleLogin = ()=>{
     const loginData = {
@@ -110,10 +107,7 @@ const handleNotificationSnackbarClose = ()=>{
              <Autocomplete
              value={user}
              onChange={(e:any,newValue:any)=>{
-              setUser({
-                code:newValue?.code,
-                userName:newValue?.userName
-              })
+                setUser(newValue)  
              }}
              inputValue={userInputValue}
              onInputChange={(e:any,newValue:any)=>{

@@ -75,6 +75,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       setNotificationSnackbarOpen(false)
     }
     const mutation = useMutation({
+      networkMode:'always',
       mutationFn:isEdit?updateBeggningCost:saveItemBeggning,
       onSuccess:()=>{
         // alert('saved')

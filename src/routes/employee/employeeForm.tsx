@@ -37,6 +37,7 @@ const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
 const mutation = useMutation({
+  networkMode:'always',
   mutationFn:saveUser,
   onSuccess:()=>{
 setNotficationSeverity('success')

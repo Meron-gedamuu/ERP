@@ -105,6 +105,7 @@ export default function VBrowser() {
     phone:''
   })
   const mutation = useMutation({
+    networkMode:'always',
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')

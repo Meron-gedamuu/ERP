@@ -89,6 +89,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       })
 })
   const mutation = useMutation({
+    mutationKey:['add_supplier'],
+    networkMode:'always',
     mutationFn:Boolean(supplier)?updateConsignee:saveConsignee,
     onSuccess:()=>{
       setNotficationSeverity('success')

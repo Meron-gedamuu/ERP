@@ -45,7 +45,7 @@ console.log(selectedRow)
         previewOpen={previewOpen}
         handlePreviewClose={handlePreviewClose}
         >
-          <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string}/>
+          {/* <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string}/> */}
         </PreviewDialog>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>
@@ -71,10 +71,10 @@ console.log(selectedRow)
                 <Table size="small" aria-label="purchases">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Voucher Code</TableCell>
-                      <TableCell>Voucher Ext</TableCell>
+                      <TableCell>Document Code</TableCell>
+                      <TableCell>Document Ext</TableCell>
                       <TableCell >Consignee</TableCell>
-                      <TableCell >Voucher Name</TableCell>
+                      <TableCell >Document Name</TableCell>
                       <TableCell>Date</TableCell>
                       <TableCell>Unit Amount</TableCell>
                       <TableCell >Debit Quantity</TableCell>

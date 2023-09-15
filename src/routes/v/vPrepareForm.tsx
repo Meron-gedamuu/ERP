@@ -235,6 +235,7 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     resolver:yupResolver(schema)
   })
   const mutation = useMutation({
+    networkMode:'always',
     mutationFn:mode==='CREATE'?saveV:updateDocument,
     onSuccess:()=> {
       setNotficationSeverity('success')

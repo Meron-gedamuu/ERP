@@ -191,7 +191,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                                       <Box  sx={{display:'flex',alignItems:'center'}}>
                             <Box sx={{width:150}}>
                             <Typography variant="body2">
-                              {ext?.voucherExtension}
+                              {ext?.name?.toUpperCase()}
                           </Typography>
                             </Box>
                               <Box>

@@ -35,46 +35,47 @@ export default function Criteria(props:any){
   handleFromDate,
   toDate,
   handleToDate,
-  handleDateCriterialChange
+  handleDateCriterialChange,
+  item,
+  handleItemChange,
+  itemInputValue,
+  handleItemInputValueChange,
+  state,
+  handleStateChange,
+  category,
+  categoryInputValue,
+  handleCategoryChange ,
+  handleCategoryInputValueChange,
+  supplier,
+  handlesupplierChange,
+  handlesupplierInputChange ,
+  supplierInputValue,
+  user,
+  handleUserChange,
+  userInputValue,
+  handleUserInputChange,
+  sourceStore,
+  destinationStore,
+  sourceStoreInputValue,
+  destinationStoreInputValue,
+  handleSourceStoreChange ,
+  handleDestinationStoreChange ,
+  handleSourceStoreInputChange ,
+  handleDestinationStoreInputChange,
+  voidState,
+  handleVoidStateChange,
  } = props
     const itemFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
 const theme = useTheme()
 
-  const [item,setItem] = React.useState<any>([])
-  const [itemInputValue,setItemInputValue] = React.useState('')
-  const [category,setCategory] = React.useState<any>(null)
-  const [categoryInputValue,setCategoryInputValue] = React.useState('')
-  const [state, setState] = React.useState('');
-const handleStateChange = (event: SelectChangeEvent) => {
-  setState(event.target.value as string);
-};
-const [voidState, setVoidState] = React.useState('Not Void');
-const handleVoidStateChange = (event: SelectChangeEvent) => {
-  setVoidState(event.target.value as string);
-};
 const supplierFilterOptions = createFilterOptions({
   stringify: (option:any) => option.name + option.OrganizationCode
 });
-const [supplier,setsupplier] = React.useState<any>(null)
-const [supplierInputValue,setsupplierInputValue] = React.useState('')
-const handlesupplierChange = (e:any,newValue:any)=>{
-  
-  setsupplier(newValue)
-}
-const [sourceStore,setSourceStore] = React.useState<any>(null)
-const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
-const handleSourceStoreChange = (event: any, newValue: any) => {
- setSourceStore(newValue)
-}
-const [destinationStore,setDestinationStore] = React.useState<any>(null)
-const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
-const handleDestinationStoreChange = (event: any, newValue: any) => {
-setDestinationStore(newValue)
-}
-const [user,setUser] = React.useState<any>(null)
-const [userInputValue,setUserInputValue] = React.useState('')
+
+
+
   const {data:items} = useQuery({
     queryFn:getItems,
     queryKey:['allItems'],
@@ -115,9 +116,9 @@ return (
                    />}
                   value={item}
                   inputValue={itemInputValue}
-                  onInputChange={(e:any,newValue:any)=>setItemInputValue(newValue)}
+                  onInputChange={handleItemInputValueChange}
                   filterOptions = {itemFilterOptions}
-                  onChange={(e:any,newValue:any)=>setItem(newValue)}
+                  onChange={handleItemChange}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
                   renderOption={(props, option, { inputValue })=>{
                     const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
@@ -187,9 +188,9 @@ return (
                 <Autocomplete
                           options={categories?categories:[]}
                           value={category}
-                          onChange={(e:any,newValue:any)=>setCategory(newValue)}
+                          onChange={handleCategoryChange}
                           inputValue={categoryInputValue}
-                          onInputChange={(e:any,newValue:any)=>setCategoryInputValue(newValue)}
+                          onInputChange={handleCategoryInputValueChange}
                           renderInput={(params) => <TextField {...params} label="Category" />}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{
@@ -225,9 +226,7 @@ return (
                    />}
                   value={supplier}
                   inputValue={supplierInputValue}
-                  onInputChange={(event, newInputValue) => {
-                    setsupplierInputValue(newInputValue);
-                  }}
+                  onInputChange={handlesupplierInputChange}
                   filterOptions = {supplierFilterOptions}
                   onChange={handlesupplierChange}
                   getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
@@ -278,13 +277,9 @@ return (
                 /> 
                   <Autocomplete
              value={user}
-             onChange={(e:any,newValue:any)=>{
-              setUser(newValue)
-             }}
+             onChange={handleUserChange}
              inputValue={userInputValue}
-             onInputChange={(e:any,newValue:any)=>{
-              setUserInputValue(newValue)
-             }}
+             onInputChange={handleUserInputChange}
              
              options={forLoopUsers?forLoopUsers:[]}
              getOptionLabel={(option:any)=>option?.userName}
@@ -295,9 +290,7 @@ return (
                           value={sourceStore}
                           onChange={handleSourceStoreChange}
                           inputValue={sourceStoreInputValue}
-                          onInputChange={(e:any,newValue:any)=>{
-                            setStoreInputValue(newValue)
-                          }}
+                          onInputChange={handleSourceStoreInputChange}
                           renderInput={(params) => <TextField {...params} label="Source Store" />}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{
@@ -331,9 +324,7 @@ return (
                           value={destinationStore}
                           onChange={handleDestinationStoreChange}
                           inputValue={destinationStoreInputValue}
-                          onInputChange={(e:any,newValue:any)=>{
-                            setDestinatinStoreInputValue(newValue)
-                          }}
+                          onInputChange={handleDestinationStoreInputChange}
                           renderInput={(params) => <TextField {...params} label="Destination Store" />}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{

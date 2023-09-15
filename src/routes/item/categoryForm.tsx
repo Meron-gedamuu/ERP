@@ -38,6 +38,7 @@ export default function CategoryForm(props:formProps){
       setNotificationSnackbarOpen(false)
     }
     const mutation = useMutation({
+        networkMode:'always',
         mutationFn:Boolean(selectedCategory)?updateCategory:saveCategory,
         onSuccess:(newData)=>{
             setNotficationSeverity('success')
