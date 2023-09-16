@@ -344,7 +344,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
           </CustomTabPanel>
           <CustomTabPanel value={value} index={1}>
             <div ref={componentRef}>
-            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} refetch={refetchBalance} />
+            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} refetch={refetchBalance} selectedItem={article?.articleCde as string} selectedPeriod={period?.code as string} />
             </div>
           </CustomTabPanel>
            </Box>

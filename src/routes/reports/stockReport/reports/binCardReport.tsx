@@ -13,55 +13,35 @@ const date = dayjs()
 export default function BinCardReport(){
     const [filterDate,setFilterDate] = useState(date)
     const [open,setOpen] = useState(false)
-    const [store,setStore] = useState<{
-        code:string;
-        description:string;
-      }|null>()
+    const [store,setStore] = useState<any>(null)
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
-        setStore({
-          description:newValue?.description,
-          code:newValue?.code
-        });
+        setStore(newValue)
     }
         const handleStoreInputValueChange = (event:any, newInputValue:any) => {
             setStoreInputValue(newInputValue);
         }
-        const [category,setcategory] = useState<{
-          code:string;
-          description:string;
-        }|null>()
+        const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
-          setcategory({
-            description:newValue?.description,
-            code:newValue?.code
-          });
+         setcategory(newValue)
       }
           const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
               setcategoryInputValue(newInputValue);
           }
-        const [article,setArticle] = useState<
-        {
-          articleCde:string
-          articleName:string
-        }
-        | null
-        >()
+        const [article,setArticle] = useState<any>(null)
           const [articleInputValue,setArticleInputValue] = useState('')
           const handleArticleChange = (e:any,newValue:any)=>{
-            setArticle({
-              articleCde:newValue?.ArticleCode,
-              articleName:newValue?.ArticleName,
-             })
+            setArticle(newValue)
           }      
           const handleArticleInputValueChange = (event:any, newInputValue:any) => {
             setArticleInputValue(newInputValue);
           }
           const queryData = {
             store:store?.code as string,
-            article:article?.articleCde as string,
+            article:article?.ArticleCode as string,
             date:dayjs(filterDate).format('YYYY-MM-DD'),
+            category:category?.code
         }
           const {data:binCardData,isLoading,refetch} = useQuery({
             queryKey:['bin_card',queryData],
@@ -71,7 +51,7 @@ export default function BinCardReport(){
               setOpen(true)
             },
           })
-    
+    console.log(category)
     return (
        <>
               <Stack direction={'row'} spacing={1} sx={{mt:1}}>

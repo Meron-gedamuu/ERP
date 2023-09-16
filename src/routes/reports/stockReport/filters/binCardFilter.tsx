@@ -41,7 +41,7 @@ export default function BCFilters (props:any){
        
        
         <Grid container spacing={2} sx={{mt:1}}>
-        <Grid item xs={12} sm={4}>
+        <Grid item xs={12} sm={3}>
         <Autocomplete
                   options={
                     items?items?.filter((obj:any, index:any, self:any) =>
@@ -102,7 +102,7 @@ export default function BCFilters (props:any){
                   }}
                 /> 
         </Grid>
-        {/* <Grid item xs={12} sm={4}>
+        <Grid item xs={12} sm={3}>
         <Autocomplete
                           options={categories}
                           value={category}
@@ -137,8 +137,8 @@ export default function BCFilters (props:any){
                             );
                           }}
                           />
-        </Grid> */}
-        <Grid item xs={12} sm={4}>
+        </Grid>
+        <Grid item xs={12} sm={3}>
         <Autocomplete
                           options={stores?stores:[]}
                           value={storeValue}
@@ -174,7 +174,7 @@ export default function BCFilters (props:any){
                           }}
                           />
         </Grid>
-        <Grid item xs={12} sm={4}>
+        <Grid item xs={12} sm={3}>
         
       <Stack gap={1}>
       {/* <FormControl fullWidth>

@@ -36,9 +36,10 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
     setSelectedRow(documentInfo)
     setPreviewOpen(true)
 }
-console.log(selectedRow)
+
   const { row,voucherData,open,handleOpen } = props;
-  let previousBalance = voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0
+  let previousBalance = voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:0
+  
     return (
       <React.Fragment>
         <PreviewDialog
@@ -88,18 +89,20 @@ console.log(selectedRow)
                     <TableCell>-</TableCell>
                     <TableCell>-</TableCell>
                     <TableCell>Beggning</TableCell>
-                    <TableCell>-</TableCell>
+                    <TableCell>{
+                      voucherData?.at(-1)?.previos_balance?.PeriodEnd?new Date(voucherData?.at(-1)?.previos_balance?.PeriodEnd).toLocaleDateString():'-'
+                      }</TableCell>
                     <TableCell>-</TableCell>
                     <TableCell>
-                      {voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:'-'}
+                      {voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:'-'}
                     </TableCell>
                     <TableCell>-</TableCell>
                     <TableCell>
-                    {voucherData?.previos_balance[0]?.quantity?voucherData.previos_balance[0]?.quantity:0}
+                    {voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:0}
                     </TableCell>
                     </TableRow>
                     {
-                      voucherData?.stock_balance?.map((data:any)=>{
+                      voucherData?.slice(0,voucherData?.length-1).map((data:any)=>{
                         
                         let modifiedData:any = {}
                          if(data?.destination){
@@ -170,8 +173,8 @@ export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string
     queryFn:getItems,
     queryKey:['allItems'],
   })
-  console.log(items)
-  console.log(getItemNameAndUnit(items,item)?.unit)
+  // console.log(items)
+  // console.log(getItemNameAndUnit(items,item)?.unit)
     return (
         <TableContainer component={Paper}>
      <Table>

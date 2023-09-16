@@ -144,7 +144,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setTax(selectedTax)
     
    },[supplier])
-  
+  console.log(supplier )
     return (
        <>
        {

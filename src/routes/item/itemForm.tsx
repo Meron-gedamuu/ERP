@@ -155,7 +155,7 @@ const handleSuccessSnackBarClose = ()=>{
     setUom(selectedUom)
     setCategory(selectedPreference)
   },[article])
-  
+  console.log(article)
     return (
        <Box sx={{padding:1,width:455}}>
 

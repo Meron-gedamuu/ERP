@@ -12,15 +12,20 @@ import BeggningBalanceForm from './itemBeggningBalanceForm';
 interface balanceListProps {
   beggningList:any;
   isLoading:boolean;
-  refetch:any
+  refetch:any,
+  selectedItem:string,
+  selectedPeriod:string,
 }
 export default function BeggningBalanceList(props:balanceListProps){
-  const {beggningList,isLoading,refetch} = props
+  const {beggningList,isLoading,refetch,selectedItem,selectedPeriod} = props
   const [rowInfo,setRowInfo] = React.useState<any>()
   const [open,setOpen] = React.useState(false)
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
     if(e.detail===1){
         return
+    }
+    if(row?.beggningBalance === '-'){
+      return
     }
     setRowInfo(row)
     setOpen(true)
@@ -40,7 +45,7 @@ export default function BeggningBalanceList(props:balanceListProps){
       article:storeHasBalance?.article,
       storeCode:store?.code,
       storeName:store.description,
-      beggningBalance:storeHasBalance?storeHasBalance?.quantity:0,
+      beggningBalance:storeHasBalance?storeHasBalance?.quantity:'-',
       remark:storeHasBalance?.remark?storeHasBalance?.remark:''
     }
   })
@@ -64,7 +69,7 @@ export default function BeggningBalanceList(props:balanceListProps){
                 // <p>Loading...</p>
                 :
                 <>
-                {beggningData.map((begData:any) => (
+                {beggningData?.map((begData:any) => (
                 <TableRow
                   onClick = {(e)=>handleRowClick(e,begData)}
                   key={begData.name}
@@ -90,8 +95,8 @@ export default function BeggningBalanceList(props:balanceListProps){
                 providedBalance={rowInfo?.beggningBalance}
                 providedRemark={rowInfo?.remark}
                 code={rowInfo?.code}
-                selectedPeriod={rowInfo.period as string} refetch ={refetch}
-                selectedItem={rowInfo?.article as string} open={open} 
+                selectedPeriod={selectedPeriod} refetch ={refetch}
+                selectedItem={selectedItem} open={open} 
                 handleClose={()=>setOpen(false)}/> 
               )
             }
