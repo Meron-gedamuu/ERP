@@ -85,7 +85,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
             PaperProps={{
                 sx:{borderRadius:'12px'}
             }}
-            onClose={handleClickConfirmClose}
+            onClose={()=>setOpenDrawer(false)}
             >
                 <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch}/>
             </Drawer>
