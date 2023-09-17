@@ -55,6 +55,15 @@ export default function ItemInvetoryInfo(){
     const theme = useTheme()
     const [value, setValue] = React.useState(0);
     const [open,setOpen] = React.useState(false)
+    const [selectedCost,setSelectedCost] = useState('')
+    const [selectedBalance,setSelectedBalance] = useState('')
+    const handleCostSelection = (costCode:string)=>{
+      setSelectedCost(costCode)
+    }
+    const handleBalanceSelection = (balanceCode:string)=>{
+      setSelectedBalance(balanceCode)
+    }
+
     const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
@@ -131,6 +140,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
       }
       return
     },[article])
+
     return (
         <Box sx={{ width: '100%'}}>
          <Box sx={{
@@ -339,12 +349,12 @@ const handleArticleChange = (e:any,newValue:any)=>{
           </Box>
           <CustomTabPanel value={value} index={0}>
             <div ref={componentRef}>
-            <BeggningCostList refetch={refetchCost} beggningCost={begnningCostData}/>
+            <BeggningCostList handleCostSelection = {handleCostSelection} refetch={refetchCost} beggningCost={begnningCostData}/>
             </div>
           </CustomTabPanel>
           <CustomTabPanel value={value} index={1}>
             <div ref={componentRef}>
-            <BeggningBalanceList beggningList={beggningList} isLoading={isLoading} refetch={refetchBalance} selectedItem={article?.articleCde as string} selectedPeriod={period?.code as string} />
+            <BeggningBalanceList handleBalanceSelection = {handleBalanceSelection} beggningList={beggningList} isLoading={isLoading} refetch={refetchBalance} selectedItem={article?.articleCde as string} selectedPeriod={period?.code as string} />
             </div>
           </CustomTabPanel>
            </Box>
@@ -361,7 +371,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
                 <BeggningBalanceForm 
                     selectedPeriod={period?.code as string} refetch ={refetchBalance}
                     selectedItem={article?.articleCde as string} open={open} 
-                    handleClose={()=>setOpen(false)}/> 
+                    handleClose={()=>setOpen(false)}
+                    /> 
             )
            
           }

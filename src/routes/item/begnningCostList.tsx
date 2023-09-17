@@ -8,19 +8,25 @@ import {Box,Paper} from '@mui/material'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CloseIcon from '@mui/icons-material/Close';
 import BeggningCostForm from './itemBeggningCostForm';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 export default function BList(props:any){
-  const {beggningCost,refetch} = props
+  const {beggningCost,refetch,handleCostSelection} = props
   const [rowInfo,setRowInfo] = useState<any>()
   const [open,setOpen] = useState(false)
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
     if(e.detail===1){
-        return
+      setRowInfo(row)  
+      return
     }
-    setRowInfo(row)
+    
     setOpen(true)
 }
 
+useEffect(()=>{
+  if(rowInfo?.code){
+    handleCostSelection(rowInfo?.code)
+  }
+},[rowInfo])
 return (
     <Box sx={{display:'flex',flexDirection:'column'}}>
 
@@ -41,7 +47,12 @@ return (
             <TableRow
               onClick = {(e)=>handleRowClick(e,row)}
               key={row.id}
-              sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+              sx={{
+                 '&:last-child td, &:last-child th': { border: 0 } ,
+                 border:rowInfo?.code?rowInfo?.code===row.code?'2px solid green':'none':"none",
+                 background:rowInfo?.code?rowInfo?.code===row.code?'#EAECEE':'':''
+
+                }}
             >
               <TableCell component="th" scope="row">
                 {row.period}

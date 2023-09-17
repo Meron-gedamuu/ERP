@@ -15,20 +15,24 @@ interface balanceListProps {
   refetch:any,
   selectedItem:string,
   selectedPeriod:string,
+  handleBalanceSelection:(balanceCode:string)=>void
 }
 export default function BeggningBalanceList(props:balanceListProps){
-  const {beggningList,isLoading,refetch,selectedItem,selectedPeriod} = props
+  const {beggningList,isLoading,refetch,selectedItem,selectedPeriod,handleBalanceSelection} = props
   const [rowInfo,setRowInfo] = React.useState<any>()
   const [open,setOpen] = React.useState(false)
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
-    if(e.detail===1){
-        return
-    }
     if(row?.beggningBalance === '-'){
       return
     }
-    setRowInfo(row)
+   else {
+    if(e.detail===1){
+      setRowInfo(row)
+      return
+    }
     setOpen(true)
+   }  
+    
 }
   const {data:stores} = useQuery({
     queryFn:getStores,
@@ -37,7 +41,7 @@ export default function BeggningBalanceList(props:balanceListProps){
 
   const beggningData = stores?.map((store:any)=>{
     const storeHasBalance = beggningList?.find((bl:any)=>bl?.store === store?.code)
-    console.log(storeHasBalance)
+    
     return {
       // ...storeHasBalance,
       period:storeHasBalance?.period,
@@ -49,7 +53,11 @@ export default function BeggningBalanceList(props:balanceListProps){
       remark:storeHasBalance?.remark?storeHasBalance?.remark:''
     }
   })
-  console.log(rowInfo)
+  React.useEffect(()=>{
+    if(rowInfo?.code){
+      handleBalanceSelection(rowInfo?.code)
+    }
+  },[rowInfo])
     return (
         <Box sx={{display:'flex',flexDirection:'column'}}>
         <TableContainer component={Paper} sx={{mt:1,overflow:'auto',maxHeight:210}}>
@@ -73,7 +81,11 @@ export default function BeggningBalanceList(props:balanceListProps){
                 <TableRow
                   onClick = {(e)=>handleRowClick(e,begData)}
                   key={begData.name}
-                  sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                  sx={{
+                    '&:last-child td, &:last-child th': { border: 0 },
+                  border:rowInfo?.code?rowInfo?.code===begData.code?'2px solid green':'none':"none",
+                  background:rowInfo?.code?rowInfo?.code===begData.code?'#EAECEE':'':''
+                }}
                 >
                   
                   <TableCell >{begData?.storeName}</TableCell>
