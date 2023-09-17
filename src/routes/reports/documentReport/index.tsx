@@ -106,7 +106,7 @@ const {
   const handleCategoryInputValueChange = (e:any,newValue:any)=>{
     setCategoryInputValue(newValue)
   }
-const [supplier,setsupplier] = React.useState<any>(null)
+const [supplier,setsupplier] = React.useState<any>([])
 const [supplierInputValue,setsupplierInputValue] = React.useState('')
 const handlesupplierChange = (e:any,newValue:any)=>{
   
@@ -116,7 +116,7 @@ const handlesupplierInputChange = (e:any,newValue:any)=>{
   
   setsupplierInputValue(newValue)
 }
-const [user,setUser] = React.useState<any>(null)
+const [user,setUser] = React.useState<any>([])
 const [userInputValue,setUserInputValue] = React.useState('')
 const handleUserChange = (e:any,newValue:any)=>{
   setUser(newValue)
@@ -140,21 +140,28 @@ setDestinationStore(newValue)
 const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   setDestinatinStoreInputValue(newValue)
   }
-  const [voidState, setVoidState] = React.useState('Not Void');
+  const [voidState, setVoidState] = React.useState('False');
   const handleVoidStateChange = (event: SelectChangeEvent) => {
     setVoidState(event.target.value as string);
   };
   const {data:reportData,isLoading} = useQuery({
     queryKey:['documentReport',selectedReportType,checked],
     queryFn:()=>getDocumentReports({
-     voucherDefinition:String(checked[0]),
+     voucherDefinition:String(checked?.join(',')),
      path:selectedReportType?.apiPath as string,
+     user:user?.map((user:any)=>`'${user?.code}'`)?.join(','),
+     item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
+     consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`),
+     voidState:voidState,
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
     enabled:open,
   })
-console.log(item.map((item:any)=>item?.ArticleCode).join(','))
+// console.log(item.map((item:any)=>item?.ArticleCode).join(','))
+// console.log(user?.map((user:any)=>user?.code)?.join(','))
+// console.log(`'${user?.map((user:any)=>user?.code)?.join(',')}'`)
+console.log(supplier)
 return (
       <>
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>

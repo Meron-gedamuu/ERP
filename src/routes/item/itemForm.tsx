@@ -151,9 +151,13 @@ const handleSuccessSnackBarClose = ()=>{
     const selectedPreference = itemInfo?.Preference_by_compand_refer?.find((category:any)=>category?.code === article?.preference)
     const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
     const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
+    const providedStates = article?.object_state?.map((os:any)=>os.objectStateDefinition)
     setTax(selectdTax)
     setUom(selectedUom)
     setCategory(selectedPreference)
+    if(providedStates){
+      setSelctedStates(providedStates)
+    }
   },[article])
   console.log(article)
     return (

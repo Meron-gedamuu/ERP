@@ -16,15 +16,15 @@ import getStores from '../../../api/Warehouse/store/getStores'
 import getUsers from '../../../api/User/getUsers'
 const voidStates = [
   {
-    id:'1',
+    id:'True',
     state:'Void',
   },
   {
-    id:'2',
+    id:'False',
     state:'Not Void',
   },
   {
-    id:'3',
+    id:'',
     state:'Show All',
   }
 ]
@@ -224,12 +224,13 @@ return (
                   renderInput={(params) => <TextField {...params}
                   label={`Consignee`} 
                    />}
+                   multiple
                   value={supplier}
                   inputValue={supplierInputValue}
                   onInputChange={handlesupplierInputChange}
                   filterOptions = {supplierFilterOptions}
                   onChange={handlesupplierChange}
-                  getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+                  getOptionLabel={(option:any)=> `${option?.tradeName}`}
                   renderOption={(props, option, { inputValue })=>{
                     const nameMatches = match(option.name, inputValue, { insideWords: true });
                     const nameParts = parse(option.name, nameMatches);
@@ -277,6 +278,7 @@ return (
                 /> 
                   <Autocomplete
              value={user}
+             multiple
              onChange={handleUserChange}
              inputValue={userInputValue}
              onInputChange={handleUserInputChange}
@@ -365,7 +367,7 @@ return (
             <MenuItem value="">none</MenuItem>
             {
                 voidStates.map((voidState)=>(
-                    <MenuItem key = {voidState?.id} value={voidState.state}>
+                    <MenuItem key = {voidState?.id} value={voidState.id}>
                         {voidState.state}
                     </MenuItem>
                 ))

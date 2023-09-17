@@ -37,9 +37,11 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
     setPreviewOpen(true)
 }
 
-  const { row,voucherData,open,handleOpen } = props;
-  let previousBalance = voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:0
-  
+  const { row,documentData,open,handleOpen } = props;
+  let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
+  let creditedAmnts:any = []
+  let debitedAmnts:any = []
+  let balance = 0
     return (
       <React.Fragment>
         <PreviewDialog
@@ -90,30 +92,32 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
                     <TableCell>-</TableCell>
                     <TableCell>Beggning</TableCell>
                     <TableCell>{
-                      voucherData?.at(-1)?.previos_balance?.PeriodEnd?new Date(voucherData?.at(-1)?.previos_balance?.PeriodEnd).toLocaleDateString():'-'
+                      documentData?.previous_balacne?.PeriodEnd?new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString():'-'
                       }</TableCell>
                     <TableCell>-</TableCell>
                     <TableCell>
-                      {voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:'-'}
+                      {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:'-'}
                     </TableCell>
                     <TableCell>-</TableCell>
                     <TableCell>
-                    {voucherData?.at(-1)?.previos_balance?.quantity?voucherData?.at(-1)?.previos_balance?.quantity:0}
+                    {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0}
                     </TableCell>
                     </TableRow>
                     {
-                      voucherData?.slice(0,voucherData?.length-1).map((data:any)=>{
+                      documentData?.transaction?.map((data:any)=>{
                         
                         let modifiedData:any = {}
                          if(data?.destination){
                           modifiedData = {...data,balance:data?.quantity+previousBalance}
+                          debitedAmnts.push(modifiedData?.quantity)
                          }
                          if(data?.source){
                           modifiedData = {...data,balance:previousBalance-data?.quantity}
+                          creditedAmnts.push(modifiedData?.quantity)
                          }
 
                         previousBalance = modifiedData.balance
-                        
+                        balance = modifiedData?.balance
                         return (
                           <TableRow 
                           key={modifiedData.code}
@@ -159,6 +163,25 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
                         )
                       })
                     }
+                    <TableRow>
+                      <TableCell/>
+                      <TableCell/>
+                      <TableCell/>
+                      <TableCell/>
+                      <TableCell/>
+                      <TableCell/>
+                      <TableCell style={{fontWeight:'bolder'}}>
+                        {debitedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)+documentData?.previous_balacne?.quantity}
+                      </TableCell>
+                      <TableCell style={{fontWeight:'bolder'}}>
+                      {creditedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)}
+                      </TableCell>
+                      <TableCell style={{fontWeight:'bolder'}}>
+                        {
+                        balance
+                        }
+                      </TableCell>
+                    </TableRow>
                   </TableBody>
                 </Table>
               </Box>
@@ -169,12 +192,6 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
     );
   }
 export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string|undefined,open:boolean,handleOpen:()=>void}){
-  const {data:items} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems'],
-  })
-  // console.log(items)
-  // console.log(getItemNameAndUnit(items,item)?.unit)
     return (
         <TableContainer component={Paper}>
      <Table>
@@ -185,24 +202,20 @@ export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string
                 <TableCell>Name</TableCell>
                 <TableCell >UOM</TableCell>
               </TableRow>
-              <TableBody>
-    
-              </TableBody>
+
             </TableHead>
             <TableBody>
                 {
+                  data?.map((reportData:any)=>(
+                    <>
                    
-                    <Row 
+                     <Row 
                     open={open}
                     handleOpen={handleOpen}
-                    voucherData={data}
-                    row={
-                      {name:getItemNameAndUnit(items,item)?.name,
-                        uom:getItemNameAndUnit(items,item)?.unit,
-                        code:item
-                        }
-                    }/>
-                   
+                    documentData={reportData}
+                    row={reportData?.article}/>
+                    </>
+                  )) 
                 }
             </TableBody>
      </Table>

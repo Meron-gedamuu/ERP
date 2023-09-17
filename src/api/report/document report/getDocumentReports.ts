@@ -5,12 +5,20 @@ path:string,
 voucherDefinition:string;
 startDateTime?:string;
 endDateTime?:string;
+user?:string;
+item?:string;
+consignee?:string;
+voidState?:string;
 }
 async function getDocumentReports(queryData:queryDataType){
-const {voucherDefinition,path,startDateTime,endDateTime} = queryData
+const {voucherDefinition,path,startDateTime,endDateTime,user,item,consignee,voidState} = queryData
 let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
 if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
 if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
+if(user) url = `${url}&userCode=${user}`
+if(item) url = `${url}&articleCode=${item}`
+if(consignee) url = `${url}&consigneeCode=${consignee}`
+if(voidState) url = `${url}&voidSate=${voidState}`
 try {
     const {data} = await axios.get(
         url
