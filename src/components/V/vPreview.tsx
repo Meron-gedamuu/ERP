@@ -103,25 +103,25 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
         </Grid>
         <Grid item xs={12} sm={5} sx={{border:'1px solid black'}}>
           <Typography sx={{fontSize:'13px'}} variant="h6">
-            Long Long Ass Theater Name
+          {companyInfo?.at(0)?.name}
             
             </Typography>
             <Typography sx={{fontSize:'13px'}} variant="h6">
-            Address1 : address value
+            Addis Abbaba Ethiopia
             
             </Typography>
             <Typography sx={{fontSize:'13px'}} variant="h6">
-            Address2 : address value
+            Tel:0911106633
             
             </Typography>
-            <Typography sx={{fontSize:'13px'}} variant="h6">
+            {/* <Typography sx={{fontSize:'13px'}} variant="h6">
             Address3 : address value
             
             </Typography>
             <Typography sx={{fontSize:'13px'}} variant="h6">
             Address4 : address value
             
-            </Typography>
+            </Typography> */}
         </Grid>
        
     </Grid>

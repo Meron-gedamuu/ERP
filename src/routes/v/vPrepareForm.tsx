@@ -49,6 +49,7 @@ import { sampleVouchers } from '../../Utils/sampleVouchers';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
 import ArticleIcon from '@mui/icons-material/Article';
+import getLifoAndBalance from '../../api/document/getLifoAndBalance';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -406,14 +407,12 @@ const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute 
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-const [openSuccessSnackBar,setOpenSuccessSnackBar] = React.useState(false)
-const handleSuccessSnackBarClose = ()=>{
-  setOpenSuccessSnackBar(false)
-}
-const [openErrorSnackBar,setOpenErrorSnackBar] = React.useState(false)
-const handleErrorSnackBarClose = ()=>{
-  setOpenErrorSnackBar(false)
-}
+const {data:lifoAndBalance} = useQuery({
+  queryKey:['lifoAndBalance',article,sourceStore],
+  queryFn:()=>getLifoAndBalance(sourceStore?.store,article?.ArticleCode)
+})
+console.log(lifoAndBalance)
+
 // handle voucher save
 const handleVSave = async ()=>{
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
@@ -531,7 +530,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
  mutation.mutate(vData)
 // console.log(vData)
 }
-
+const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -629,7 +628,10 @@ React.useEffect(()=>{
 },[mode])
 const disableSave = (lineItems?.length === 0) || !consignee 
 return(
-       <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
+      <>
+      {
+        hasPrepareAccess?(
+<Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
         open={zeroPriceAlert}
         onClose={()=>setZeroPriceAlert(false)}
@@ -1141,5 +1143,15 @@ return(
           }
          
        </Box>
+        ):
+        (
+          <div style={{marginTop:200,display:'flex',justifyContent:'center'}}>
+          <Alert severity="error">
+            Sorry! You Don't Have Access to this Document
+          </Alert>
+ </div>
+        )
+      }
+      </>
     )
 }
