@@ -12,7 +12,7 @@ import IconButton from '@mui/material/IconButton';
 const date = dayjs()
 export default function BinCardReport(){
     const [filterDate,setFilterDate] = useState(date)
-    const [open,setOpen] = useState(false)
+    // const [open,setOpen] = useState(false)
     const [store,setStore] = useState<any>(null)
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
@@ -47,16 +47,21 @@ export default function BinCardReport(){
             queryKey:['bin_card',queryData],
             queryFn:()=>getBinCardReport(queryData),
             enabled:false,
-            onSuccess(data) {
-              setOpen(true)
-            },
+            // onSuccess(data) {
+            //   setOpen(true)
+            // },
           })
-    console.log(category)
+    // console.log(category)
     return (
        <>
               <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
-             onClick={()=>refetch()}
+             onClick={()=>{
+              if(!((store&&article)||(store&&category))){
+                return 
+              }
+              refetch()
+             }}
             >
             <VisibilityIcon fontSize='large'/>
             </IconButton>
@@ -85,7 +90,7 @@ export default function BinCardReport(){
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <BCGrid data={binCardData} item={article?.articleCde} open={open} handleOpen ={()=>setOpen(!open)}/>
+        <BCGrid data={binCardData} />
         </Box>
        </>
     )

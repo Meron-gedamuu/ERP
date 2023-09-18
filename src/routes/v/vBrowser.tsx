@@ -209,15 +209,15 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setDateCriterion(e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-  const handleObjectstateClick = (OS:typeof objectstates[0])=>{
+  const handleObjectstateClick = (OS:any)=>{
     if(rowSelectionModel?.length === 0){
       return 
     }
     const updateData = {
       ids:rowSelectionModel,
-      isvoid:OS.objectstate==='OSD000000045'?false:true,
+      isvoid:OS?.objectstateCode==='OSD000000045'?false:true,
       isissued:OS.hasIssuingEffect,
-      objectstate:OS.id,
+      objectstate:OS?.objectstateCode,
       user:OS.userid,
       activitiyDefinition:OS.activityDefinition,
     }
@@ -495,9 +495,9 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
         }}
       >
         {
-          objectstates.map((os)=>(
-            <MenuItem key={os.id}  onClick={()=>handleObjectstateClick(os)}>
-              <span style={{color:os.color}}>
+          activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
+            <MenuItem key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}>
+              <span>
                 {os.objectstate}
               </span>
               </MenuItem>
@@ -520,7 +520,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           sx={{mt:1}}
           disableRowSelectionOnClick
           checkboxSelection
-          onRowSelectionModelChange={(newRowSelectionModel) => {
+          onRowSelectionModelChange={(newRowSelectionModel) => {  
             setRowSelectionModel(newRowSelectionModel);
           }}
           onRowDoubleClick={(params)=>{

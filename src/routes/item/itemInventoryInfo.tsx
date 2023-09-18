@@ -7,7 +7,7 @@ import BeggningCostList from './begnningCostList';
 import BeggningBalanceList from './beggningBalanceList';
 import BeggningCostForm from './itemBeggningCostForm';
 import BeggningBalanceForm from './itemBeggningBalanceForm';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material/styles'
@@ -19,6 +19,10 @@ import getItems from '../../api/Warehouse/item/getItems';
 import getBeggningBalance from '../../api/Warehouse/item/getBeggningBalance';
 import getBegnningCost from '../../api/Warehouse/item/getBeggningCost';
 import { useReactToPrint } from 'react-to-print';
+import deleteCost from '../../api/Warehouse/item/deleteItemCost';
+import deleteStockBalance from '../../api/Warehouse/item/deleteItemStockBalance';
+import CustomAlert from '../../components/common/alert';
+const queryClient = new QueryClient()
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -123,6 +127,11 @@ const handleArticleChange = (e:any,newValue:any)=>{
     const handlePeriodPopoverClose = ()=>{
       setPeriodAnchorEl(null)
     }
+    const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+    const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+    const handleNotificationSnackbarClose = ()=>{
+      setNotificationSnackbarOpen(false)
+    }
     const queryData = {item:article?.articleCde as string,period:period?.code as string}
     const {data:beggningList,isLoading,refetch:refetchBalance} = useQuery({
       queryKey : ['balance_list',queryData],
@@ -134,13 +143,34 @@ const handleArticleChange = (e:any,newValue:any)=>{
       queryFn:()=>getBegnningCost(article?.articleCde as string),
       enabled:false
     })
+    const mutation = useMutation({
+      mutationKey:['costAndBalanceDelete'],
+      mutationFn:value===0?deleteCost:deleteStockBalance,
+      networkMode:'always',
+      onSuccess:()=>{
+        setNotficationSeverity('success')
+        queryClient.invalidateQueries(['balance_list','begnning_cost'])
+        refetchCost()
+        refetchBalance()
+      },
+      onError:()=>{
+        setNotficationSeverity('error')
+      },
+      onSettled:()=>{
+        setNotificationSnackbarOpen(true)
+      }
+      
+    })
     useEffect(()=>{
       if(article){
         refetchCost()
       }
       return
     },[article])
-
+ useEffect(()=>{
+  setSelectedBalance('')
+  setSelectedCost('')
+ },[value])
     return (
         <Box sx={{ width: '100%'}}>
          <Box sx={{
@@ -184,7 +214,18 @@ const handleArticleChange = (e:any,newValue:any)=>{
             </Tooltip>
             <Divider orientation='vertical' flexItem/>
             <Tooltip title="Delete">
-            <IconButton>
+            <IconButton
+            onClick={()=>{
+              if(value===0){
+                if(selectedCost){
+                  mutation.mutate(selectedCost)
+                }
+              }
+              if(selectedBalance){
+                mutation.mutate(selectedBalance)
+              }
+            }}
+            >
                 <DeleteIcon color='error' fontSize='large'/>
             </IconButton>
             </Tooltip>
@@ -408,6 +449,17 @@ const handleArticleChange = (e:any,newValue:any)=>{
       </Popover>
         )
       }
+       {
+                                notificationSnackbarOpen&&(
+                                 <CustomAlert
+                                 successMessage = {'Successfully Deleted'}
+                                 open={notificationSnackbarOpen}
+                                 handleSnackBarClose = {handleNotificationSnackbarClose}
+                                 severity={notificationSeverity}
+                                 errorMessage={mutation.error as string}
+                                 />
+                                )
+                               }
         </Box>
       );
 }

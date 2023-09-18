@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import getItems from '../../../../api/Warehouse/item/getItems';
 import PreviewDialog from '../../../../components/common/previewDialog';
 import Vpreview from '../../../../components/V/vPreview';
-import { sampleVouchers } from '../../../../Utils/sampleVouchers';
+import getVoucherDocument from '../../../../api/document/getVoucherDocument';
   function getItemNameAndUnit(items:any,itemCode:any){
     const item = items?.find((it:any)=>it.ArticleCode === itemCode)
     return {name:item?.ArticleName,unit:item?.Unit}
@@ -26,7 +26,8 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
   };
   const [selectedRow,setSelectedRow] = React.useState<{
     documentName:string,
-    documentCode:string
+    documentCode:string,
+    documentDef:string|number
   }>()
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,documentInfo:typeof selectedRow)=>{
     if(e.detail===1){
@@ -37,27 +38,47 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
     setPreviewOpen(true)
 }
 
-  const { row,documentData,open,handleOpen } = props;
+  const { row,documentData,} = props;
+  const [open,setOpen] = React.useState('')
+  const handleOpen = (item:string)=>{
+    setOpen(item)
+  }
+  const [consigneeInfo,setConsigneeInfo] = React.useState<any>()
+  const {data:selectedDocument} = useQuery({
+    queryKey:['documentForAttachment',selectedRow],
+    queryFn:()=>getVoucherDocument({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
+    enabled:!!selectedRow
+    
+  })
   let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
   let creditedAmnts:any = []
   let debitedAmnts:any = []
   let balance = 0
+ React.useEffect(()=>{
+  if(selectedDocument){
+    setConsigneeInfo({
+      name:selectedDocument[0].consigneeName,
+      tin:selectedDocument[0].consigneeTIN,
+      phone:selectedDocument[0].consigneeTelephone,
+    })
+  }
+ },[selectedDocument])
     return (
       <React.Fragment>
         <PreviewDialog
         previewOpen={previewOpen}
         handlePreviewClose={handlePreviewClose}
         >
-          {/* <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string}/> */}
+          <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string} consigneeInfo = {consigneeInfo}/>
         </PreviewDialog>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>
             <IconButton
               aria-label="expand row"
               size="small"
-              onClick={handleOpen}
+              onClick={()=>handleOpen(open===''?row?.code:'')}
             >
-              {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+              {open===row?.code ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
             </IconButton>
           </TableCell>
           <TableCell component="th" scope="row">
@@ -68,7 +89,7 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
         </TableRow>
         <TableRow>
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
-            <Collapse in={open} timeout="auto" unmountOnExit>
+            <Collapse in={open===row?.code} timeout="auto" unmountOnExit>
               <Box sx={{ margin: 1 }}>
                     
                 <Table size="small" aria-label="purchases">
@@ -121,7 +142,7 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
                         return (
                           <TableRow 
                           key={modifiedData.code}
-                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.code as string})}
+                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.code as string,documentDef:modifiedData?.VoucherDefCode as string|number})}
                           >
                           <TableCell>
                           {modifiedData?.code}
@@ -131,7 +152,7 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
                        </TableCell>
                        <TableCell>
                          {
-                         (modifiedData?.consignee && modifiedData?.consignee?.toUpperCase() !== 'NULL')?modifiedData.consignee:"-"
+                         (modifiedData?.consigneeName && modifiedData?.consigneeName?.toUpperCase() !== 'NULL')?modifiedData.consigneeName:"-"
                          }
                        </TableCell>
                        <TableCell>
@@ -191,7 +212,7 @@ import { sampleVouchers } from '../../../../Utils/sampleVouchers';
       </React.Fragment>
     );
   }
-export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string|undefined,open:boolean,handleOpen:()=>void}){
+export default function BCGrid({data}:{data:any}){
     return (
         <TableContainer component={Paper}>
      <Table>
@@ -210,8 +231,8 @@ export default function BCGrid({data,item,open,handleOpen}:{data:any,item:string
                     <>
                    
                      <Row 
-                    open={open}
-                    handleOpen={handleOpen}
+                    // open={open}
+                    // handleOpen={handleOpen}
                     documentData={reportData}
                     row={reportData?.article}/>
                     </>
