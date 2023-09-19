@@ -28,6 +28,8 @@ import ExpandLess from '@mui/icons-material/ExpandLess';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
+import { useQuery } from '@tanstack/react-query';
+import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -99,6 +101,10 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 );
 
 export default function Root() {
+  const {data:companyInfo,} = useQuery({
+    queryKey:['companyInfo'],
+    queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
+  })
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(false);
@@ -174,7 +180,9 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="h5" noWrap component="div">
-                 Company name here
+                 {
+                  companyInfo?.at(0)?.name
+                 }
                </Typography>
                 
                  </Box>

@@ -17,8 +17,8 @@ if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endD
 if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
 if(user) url = `${url}&userCode=${user}`
 if(item) url = `${url}&articleCode=${item}`
-if(consignee) url = `${url}&consigneeCode=${consignee}`
-if(voidState) url = `${url}&voidSate=${voidState}`
+// if(consignee) url = `${url}&consigneeCode=${consignee}`
+// if(voidState) url = `${url}&voidSate=${voidState}`
 try {
     const {data} = await axios.get(
         url

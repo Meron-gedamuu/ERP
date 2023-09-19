@@ -36,6 +36,7 @@ interface previewProps {
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
       queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
+      
     })
     
     const componentRef = React.useRef(null)
@@ -249,11 +250,16 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                     </Typography>
                       </Box>
                         <Box>
-                        <Typography variant="body2" >
-                        
-                          {documentAttachment?.store_taransaction_data?.source}
-                        
-                    </Typography>
+                          
+                            
+                              <Typography variant="body2" >
+                                {
+                                  documentAttachment?.store_taransaction_data?.sourceName
+                                }
+                              </Typography>
+                            
+                          
+                      
                         </Box>
                    </Box>
                     )
@@ -268,7 +274,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {documentAttachment?.store_taransaction_data?.destination}
+                        {documentAttachment?.store_taransaction_data?.destinationName}
                     </Typography>
                         </Box>
                    </Box>

@@ -1,12 +1,6 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function updatePassword(
-    data:{
-        code:string
-        old_password:string
-        new_password:string
-    }
-){
+async function updatePassword(data:any){
 try {
     return await axios.post(`${BASE_URL}user/changePassword`,data)
 } catch (error:any) {

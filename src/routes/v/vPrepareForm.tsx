@@ -167,7 +167,7 @@ function AmountInfo(props:AMOUNTS){
 function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
 
 return(
-    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',height:150}} component={Paper}>
+    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:150}} component={Paper}>
       <Table size='small'>
         <TableHead>
           <TableRow>
@@ -408,10 +408,10 @@ const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribu
 const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
 const {data:lifoAndBalance} = useQuery({
-  queryKey:['lifoAndBalance',article,sourceStore],
-  queryFn:()=>getLifoAndBalance(sourceStore?.store,article?.ArticleCode)
+  queryKey:['lifoAndBalance',article,destinationStore],
+  queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
 })
-console.log(lifoAndBalance)
+
 
 // handle voucher save
 const handleVSave = async ()=>{
@@ -457,7 +457,7 @@ const handleVSave = async ()=>{
         unitAmt:lt.unitPrice,
         quantity:lt.Qty,
         UOM:lt.uom,
-        totalAmount:lt.taxAmount,
+        totalAmount:lt.total,
         taxableAmount:lt.total,
         taxAmount:lt.taxAmount,
         calculatedCost:0,
@@ -530,6 +530,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
  mutation.mutate(vData)
 // console.log(vData)
 }
+const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 React.useEffect(()=>{
     setLineItems([])
@@ -575,6 +576,7 @@ React.useEffect(()=>{
   setItemCode(article?.ArticleCode)
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
+  setCurrentStockBalance(undefined)
   // reset()
   
 },[article])
@@ -626,7 +628,15 @@ React.useEffect(()=>{
  }
 
 },[mode])
-const disableSave = (lineItems?.length === 0) || !consignee 
+React.useEffect(()=>{
+  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt){
+    setValue('unitPrice', lifoAndBalance?.LIFO?.at(0)?.unitAmt as number)
+  }
+  if(lifoAndBalance?.stock_balance?.at(0)?.currentBalance){
+    setCurrentStockBalance(lifoAndBalance?.stock_balance?.at(0)?.currentBalance)
+  }
+},[lifoAndBalance])
+const disableSave = (lineItems?.length === 0) 
 return(
       <>
       {
@@ -1009,13 +1019,26 @@ return(
                   
                   {
                     enableDestinationStore&&(
-                      <Autocomplete
+                     <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                        {
+                          currentStockBalance&&(
+                            <Box>
+                              <span style={{border:'1px solid black',padding:'4px',borderRadius:'4px',color:'white',background:theme.palette.primary.main}}>
+                                {currentStockBalance}
+                              </span>
+                            </Box>
+                          )
+                        }
+                       <Box sx={{flexGrow:1}}>
+                       <Autocomplete
                       value={destinationStore}
                       onChange={handleDestinationStoreChange}
                       options={voucherInfo?voucherInfo?.destination_store:[]}
                       getOptionLabel={(option:any)=>option?.remark}
                       renderInput={(params) => <TextField {...params} label="Destination Store" />}
                      />
+                       </Box>
+                     </Box>
                     )
                   }
                    {/* voucher extenssions */}

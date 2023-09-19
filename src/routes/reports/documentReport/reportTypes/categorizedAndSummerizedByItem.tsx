@@ -17,7 +17,7 @@ export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
      <>
       <Box sx={{display:'flex',justifyContent:'center'}}>
         <Typography>
-            Categorized And Summerized By Article
+            Categorized And Summerized By Item
         </Typography>
       </Box>
      <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>

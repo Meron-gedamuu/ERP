@@ -23,10 +23,10 @@ const voidStates = [
     id:'False',
     state:'Not Void',
   },
-  {
-    id:'',
-    state:'Show All',
-  }
+  // {
+  //   id:'',
+  //   state:'Show All',
+  // }
 ]
 export default function Criteria(props:any){
  const {
@@ -364,7 +364,7 @@ return (
           label="State"
           onChange={handleVoidStateChange}
         >
-            <MenuItem value="">none</MenuItem>
+            <MenuItem value="">Show All</MenuItem>
             {
                 voidStates.map((voidState)=>(
                     <MenuItem key = {voidState?.id} value={voidState.id}>

@@ -15,7 +15,7 @@ export default function SummerizedByItem({data}:{data:any}){
     <>
       <Box sx={{display:'flex',justifyContent:'center'}}>
         <Typography>
-            Summerized By Article
+            Summerized By Item
         </Typography>
       </Box>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
@@ -32,7 +32,7 @@ export default function SummerizedByItem({data}:{data:any}){
        </TableHead>
        <TableBody>
          {
-           data?.slice(0,10).map((data:any)=>(
+           data?.map((data:any)=>(
              <TableRow>
              <TableCell >{data?.articleCode}</TableCell>
              <TableCell >{data?.articleName?.toUpperCase()}</TableCell>

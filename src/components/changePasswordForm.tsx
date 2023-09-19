@@ -58,7 +58,7 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
   })
   const handlePasswordUpdate = ()=>{
     const data = {
-       code:localStorage.getItem('code') as string,
+       userId:localStorage.getItem('code') as string,
        old_password:oldPassword,
        new_password:confirmPassword
     }

@@ -120,7 +120,7 @@ handleToDate,
         </Grid>
         <Box sx={{height:555,mt:1}}>
     
-        <DataGrid {...data} />
+        {/* <DataGrid {...data} /> */}
    {
                     openDrawer&&(
                         <Drawer

@@ -1,9 +1,10 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
+import dayjs from 'dayjs'
 async function getLifoAndBalance(store?:string,item?:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/stock/?article=${item||''}&storeCode=${store||''}`
+        `${BASE_URL}voucher/stock/?article=${item||''}&store=${store||''}&enquiryDate=${dayjs().format('YYYY-MM-DD')}`
     )
     return data
 } catch (error:any) {
