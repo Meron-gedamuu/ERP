@@ -40,13 +40,13 @@ export default function StoreList(){
                 {/* <IconButton>
                     <PrintIcon fontSize='large'/>
                 </IconButton> */}
-               <Tooltip title="New Store">
+               {/* <Tooltip title="New Store">
                <IconButton
                     onClick={handleNewStoreModalOpen}
                 >
                     <AddIcon fontSize='large'/>
                 </IconButton>
-               </Tooltip>
+               </Tooltip> */}
             </Box>
             <Box sx={{mt:2}}>
             <DataGrid
@@ -59,18 +59,18 @@ export default function StoreList(){
         />
             </Box>
       {
-        openDrawer&&(
-            <Drawer
-            open={openDrawer}
-            anchor='right'
-            PaperProps={{
-                sx:{borderRadius:'12px'}
-            }}
-            onClose={handleNewStoreModalClose}
-            >
-                <StoreForm closeForm={handleNewStoreModalClose}/>
-            </Drawer>
-        )
+        // openDrawer&&(
+        //     <Drawer
+        //     open={openDrawer}
+        //     anchor='right'
+        //     PaperProps={{
+        //         sx:{borderRadius:'12px'}
+        //     }}
+        //     onClose={handleNewStoreModalClose}
+        //     >
+        //         <StoreForm closeForm={handleNewStoreModalClose}/>
+        //     </Drawer>
+        // )
       }
         </div>
         </>
