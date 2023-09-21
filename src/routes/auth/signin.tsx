@@ -17,6 +17,7 @@ import getUsers from '../../api/User/getUsers';
 import loginUser from '../../api/User/loginUser';
 import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
+import { StateContext } from '../../components/common/globalStateProvider';
 function Copyright(props: any) {
   return (
     <Typography variant="body2" color="text.secondary" align="center" {...props}>
@@ -51,6 +52,7 @@ const handleNotificationSnackbarClose = ()=>{
       localStorage.setItem('token',response?.data?.token)
       localStorage.setItem('code',response?.data?.user?.code)
       localStorage.setItem('userName',response?.data?.user?.userName)
+      localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
       console.log('logged in ')
       navigate('/')
     },

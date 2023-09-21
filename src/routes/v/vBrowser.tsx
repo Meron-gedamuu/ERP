@@ -17,7 +17,7 @@ import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import getVoucherDocument from '../../api/document/getVoucherDocument';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
-import { sampleVouchers } from '../../Utils/sampleVouchers';
+import { sampleDocuments } from '../../Utils/sampleDocuments';
 import updateVoucherState from '../../api/document/upateDocumentState';
 import CustomAlert from '../../components/common/alert';
 import getStores from '../../api/Warehouse/store/getStores';
@@ -256,14 +256,14 @@ const [userInputValue,setUserInputValue] = React.useState('')
 
     <h2>
       {
-        sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
+        sampleDocuments.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
       }
     </h2>
      <PreviewDialog
       previewOpen={previewOpen}
       handlePreviewClose={handlePreviewClose}   
      >
-     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleVouchers.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>

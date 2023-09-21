@@ -1,0 +1,10 @@
+@media print {
+    .print-footer {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background-color: #ff5733;
+      color: white;
+      text-align: center;
+    }
+  }

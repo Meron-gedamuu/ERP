@@ -9,11 +9,14 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import GroupsIcon from '@mui/icons-material/Groups';
 import ReceiptIcon from '@mui/icons-material/Receipt';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
-import { sampleVouchers } from './sampleVouchers';
+import { sampleDocuments } from './sampleDocuments';
 import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import { Tooltip } from '@mui/material';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import TableChartIcon from '@mui/icons-material/TableChart';
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
+const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -32,13 +35,15 @@ const sideNavs = [
                 description:"Item",
                 icon:<Tooltip title="item"><InventoryIcon color='inherit'/></Tooltip>,
                 path:'/items',
-                name:'item'
+                name:'item',
+                hidden:false
             },
             {
                 description:"Store",
                 icon:<Tooltip title="store"><StoreIcon color='inherit'/></Tooltip>,
                 path:'/stores',
-                name:'store'
+                name:'store',
+                hidden:false
             },
 
         ]
@@ -53,19 +58,22 @@ const sideNavs = [
                 description:"Suppliers",
                 icon:<Tooltip title="supplier"><CorporateFareIcon color='inherit'/></Tooltip>,
                 path:'/suppliers',
-                name:'supplier'
+                name:'supplier',
+                hidden:false
             },
             {
                 description:"Customers",
                 icon:<Tooltip title="customer"><GroupsIcon color='inherit'/></Tooltip>,
                 path:'/customers',
-                name:'customer'
+                name:'customer',
+                hidden:false
             },
             {
                 description:"Employees",
                 icon:<Tooltip title="employee"><BadgeIcon color='inherit'/></Tooltip>,
                 path:'/employee',
-                name:'employee'
+                name:'employee',
+                hidden:false
             },
         ]
     },
@@ -75,12 +83,13 @@ const sideNavs = [
         icon:<Tooltip title="document"><WorkIcon color='inherit'/></Tooltip>,
         path:'*',
         name:'document',
-        children:sampleVouchers.map(sv=>(
+        children:sampleDocuments.map(sv=>(
             {
                 description:sv.name,
                 icon:<ReceiptIcon color='inherit'/>,
                 path:`/v/${sv.voucherDef}/create`,
                 name:sv.name,
+                hidden:false
             }
         )
         )
@@ -95,13 +104,15 @@ const sideNavs = [
                 description:"Stock Reports",
                 icon:<Tooltip title="Stock Report"><SummarizeIcon color='inherit'/></Tooltip>,
                 path:'/stockReports',
-                name:'stockReport'
+                name:'stockReport',
+                hidden:!Boolean(hasStockReportAccess)
             },
             {
                 description:"Document Reports",
                 icon:<Tooltip title="Document Report"><TableChartIcon color='inherit'/></Tooltip>,
                 path:'/documentReports',
-                name:'documentReport'
+                name:'documentReport',
+                hidden:!Boolean(hasDocumentReportAccess)
             },
         ],
     },

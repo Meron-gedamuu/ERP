@@ -12,11 +12,17 @@ import StockLevelList from './stockLevels';
 import {useMediaQuery} from "@mui/material"
 import RemoveIcon from '@mui/icons-material/Remove';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(3)
 const [showFilterPanel,setShowFilterPanel] = useState(true)
 const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasGeneralTabAccess = access?.find((acc:any)=>acc.description === 'Item General Tab')
+const hasInventoryTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
+const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
+console.log(hasStockLevelTabAccess)
     return(
         <>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>
@@ -46,28 +52,40 @@ const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
                         <Typography>Category</Typography>
                         
                         </Box>
-                    <Box 
-                    onClick={()=>setActiveTab(1)}
-                    sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
-                    {!smallScreen&&<AppRegistrationIcon/>}
-                        <Typography>General Information</Typography>
-                        
-                        </Box>
+                   {
+                    hasGeneralTabAccess&&(
+                        <Box 
+                        onClick={()=>setActiveTab(1)}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
+                        {!smallScreen&&<AppRegistrationIcon/>}
+                            <Typography>General Information</Typography>
+                            
+                            </Box>
+                    )
+                   }
                         <Divider orientation='vertical' flexItem />
-                        <Box
-                        onClick={()=>setActiveTab(2)}
-                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
-                   {!smallScreen&&<WarehouseIcon/>}
-                        <Typography>Inventory</Typography>
-                        
-                        </Box>
-                        <Box
-                        onClick={()=>setActiveTab(4)}
-                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===4?theme.palette.primary.main:'',color:activeTab===4?'white':'',p:1}}>
-                    {!smallScreen&&<HourglassEmptyIcon/>}
-                        <Typography>Stock Level</Typography>
-                        
-                        </Box>
+                        {
+                            hasInventoryTabAccess&&(
+                                <Box
+                                onClick={()=>setActiveTab(2)}
+                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
+                           {!smallScreen&&<WarehouseIcon/>}
+                                <Typography>Inventory</Typography>
+                                
+                                </Box>
+                            )
+                        }
+                        {
+                            hasStockLevelTabAccess&&(
+                                <Box
+                                onClick={()=>setActiveTab(4)}
+                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===4?theme.palette.primary.main:'',color:activeTab===4?'white':'',p:1}}>
+                            {!smallScreen&&<HourglassEmptyIcon/>}
+                                <Typography>Stock Level</Typography>
+                                
+                                </Box>
+                            )
+                        }
                 </Box>
                 {
                     activeTab===1&&(

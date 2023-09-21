@@ -62,7 +62,8 @@ const {data:customersForDB,isLoading,refetch,isRefetching} = useQuery({
         endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
     })
 })
-
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer  General Tab')
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Customers</h2>
@@ -89,11 +90,15 @@ const {data:customersForDB,isLoading,refetch,isRefetching} = useQuery({
            </IconButton>
            </Tooltip>
            <Divider orientation='vertical' flexItem/>
-           <Tooltip title="New">
+            {
+                hasCustomerGeneralAccess&&(
+                    <Tooltip title="New">
            <IconButton onClick={()=>setOPenDrawer(true)}>
                <AddIcon fontSize='large'/>
            </IconButton>
            </Tooltip>
+                )
+            }
            <Divider orientation='vertical' flexItem/>
        </Stack>
             </Grid>

@@ -31,111 +31,120 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
-    return (
-        <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
-        <h2>Employees</h2>
-        <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
-            <Grid item xs={12} sm={4}>
-            <Stack direction="row">
-            <Tooltip title="Show">
-           <IconButton >
-               <VisibilityIcon fontSize='large'/>
-           </IconButton>
-           </Tooltip>
-           <Divider orientation='vertical' flexItem/>
-           <Tooltip title="Refresh">
-           <IconButton >
-               <RefreshIcon fontSize='large'/>
-           </IconButton>
-           </Tooltip>
-           <Divider orientation='vertical' flexItem/>
-           <Tooltip title="Print">
-           <IconButton >
-               <PrintIcon fontSize='large' />
-           </IconButton>
-           </Tooltip>
-           <Divider orientation='vertical' flexItem/>
-           <Tooltip title="New">
-           <IconButton onClick={()=>setOPenDrawer(true)}>
-               <AddIcon fontSize='large'/>
-           </IconButton>
-           </Tooltip>
-           <Divider orientation='vertical' flexItem/>
-       </Stack>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-            <Stack gap={1} sx={{pb:1,pr:1}}>
-            <FormControl fullWidth>
-                        <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
-                        <Select
-                            labelId="demo-simple-select-label"
-                            id="demo-simple-select"
-                            value={dateCriterion}
-                            label="Date criteria"
-                            onChange={handleDateCriterialChange}
-                            // defaultValue={'showAll'}
-                        >
-                            {
-                        
-                            
-                            dateCriteria.map((Dc,index)=>{
-                            const modifiedDc = {...Dc,dummy:`dummy ${index}`}
-                            return (
-                                <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
-                            )
-                            
-                        })
-                            }
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
 
-                        </Select>
-                        </FormControl>
-                        
-                        <Stack direction={'row'} gap={2} sx={{mt:.5}}>
-                        <DatePicker
-                        slotProps={{textField:{size:'small',fullWidth:true}}}
-                        label={dateCriterion==='atdo'?'Date':"From"}
-                        value={fromDate}
-                        onChange={newValue=>handleFromDate(newValue)}
-                        disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
-                        />
-                        <DatePicker
-                            sx={{display:dateCriterion==='atdo'?'none':''}}
+    return (
+      <>
+      {
+        hasEmployeeGeneralAccess&&(
+            <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
+            <h2>Employees</h2>
+            <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
+                <Grid item xs={12} sm={4}>
+                <Stack direction="row">
+                <Tooltip title="Show">
+               <IconButton >
+                   <VisibilityIcon fontSize='large'/>
+               </IconButton>
+               </Tooltip>
+               <Divider orientation='vertical' flexItem/>
+               <Tooltip title="Refresh">
+               <IconButton >
+                   <RefreshIcon fontSize='large'/>
+               </IconButton>
+               </Tooltip>
+               <Divider orientation='vertical' flexItem/>
+               <Tooltip title="Print">
+               <IconButton >
+                   <PrintIcon fontSize='large' />
+               </IconButton>
+               </Tooltip>
+               <Divider orientation='vertical' flexItem/>
+               <Tooltip title="New">
+               <IconButton onClick={()=>setOPenDrawer(true)}>
+                   <AddIcon fontSize='large'/>
+               </IconButton>
+               </Tooltip>
+               <Divider orientation='vertical' flexItem/>
+           </Stack>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                <Stack gap={1} sx={{pb:1,pr:1}}>
+                <FormControl fullWidth>
+                            <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
+                            <Select
+                                labelId="demo-simple-select-label"
+                                id="demo-simple-select"
+                                value={dateCriterion}
+                                label="Date criteria"
+                                onChange={handleDateCriterialChange}
+                                // defaultValue={'showAll'}
+                            >
+                                {
+                            
+                                
+                                dateCriteria.map((Dc,index)=>{
+                                const modifiedDc = {...Dc,dummy:`dummy ${index}`}
+                                return (
+                                    <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
+                                )
+                                
+                            })
+                                }
+    
+                            </Select>
+                            </FormControl>
+                            
+                            <Stack direction={'row'} gap={2} sx={{mt:.5}}>
+                            <DatePicker
                             slotProps={{textField:{size:'small',fullWidth:true}}}
-                            label="To"
-                            value={toDate}
-                            onChange={newValue=>handleToDate(newValue)}
+                            label={dateCriterion==='atdo'?'Date':"From"}
+                            value={fromDate}
+                            onChange={newValue=>handleFromDate(newValue)}
                             disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                             />
-                     </Stack>
-            </Stack>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-                <Stack gap={1}>
-                <TextField label="Code"/>
-                {/* <TextField sx={{mt:.5}} label="Id"/> */}
+                            <DatePicker
+                                sx={{display:dateCriterion==='atdo'?'none':''}}
+                                slotProps={{textField:{size:'small',fullWidth:true}}}
+                                label="To"
+                                value={toDate}
+                                onChange={newValue=>handleToDate(newValue)}
+                                disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                                />
+                         </Stack>
                 </Stack>
+                </Grid>
+                <Grid item xs={12} sm={4}>
+                    <Stack gap={1}>
+                    <TextField label="Code"/>
+                    {/* <TextField sx={{mt:.5}} label="Id"/> */}
+                    </Stack>
+                </Grid>
+               
+               
             </Grid>
-           
-           
-        </Grid>
-        <Box sx={{height:555,mt:1}}>
-    
-        {/* <DataGrid {...data} /> */}
-   {
-                    openDrawer&&(
-                        <Drawer
-                        anchor='right'
-                        open={openDrawer}
-                        onClose={()=>setOPenDrawer(false)}
-                        PaperProps={{
-                            sx:{borderRadius:'12px'}
-                        }}
-                        >
-                        <EmployeeForm closeForm={()=>setOPenDrawer(false)}/>
-                        </Drawer>
-                    )
-                }
-</Box>
-        </div>
+            <Box sx={{height:555,mt:1}}>
+        
+            {/* <DataGrid {...data} /> */}
+       {
+                        openDrawer&&(
+                            <Drawer
+                            anchor='right'
+                            open={openDrawer}
+                            onClose={()=>setOPenDrawer(false)}
+                            PaperProps={{
+                                sx:{borderRadius:'12px'}
+                            }}
+                            >
+                            <EmployeeForm closeForm={()=>setOPenDrawer(false)}/>
+                            </Drawer>
+                        )
+                    }
+    </Box>
+            </div>
+        )
+      }
+      </>
     )
 }

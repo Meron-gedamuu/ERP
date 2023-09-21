@@ -1,4 +1,4 @@
-export const sampleVouchers = [
+export const sampleDocuments = [
     {
       name:'Goods Recieving',
       voucherDef:126,

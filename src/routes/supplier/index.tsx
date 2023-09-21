@@ -62,7 +62,8 @@ const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
         endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
     })
 })
-console.log(state)
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Supplier General Tab')
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Suppliers</h2>
@@ -89,11 +90,15 @@ console.log(state)
            </IconButton>
            </Tooltip>
            <Divider orientation='vertical' flexItem/>
-           <Tooltip title="New">
+           {
+            hasSupplierGeneralAccess&&(
+                <Tooltip title="New">
            <IconButton onClick={()=>setOPenDrawer(true)}>
                <AddIcon fontSize='large'/>
            </IconButton>
            </Tooltip>
+            )
+           }
            <Divider orientation='vertical' flexItem/>
        </Stack>
             </Grid>

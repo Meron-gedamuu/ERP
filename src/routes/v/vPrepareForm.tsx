@@ -45,7 +45,7 @@ import VSkeleton from './vSkeleton';
 import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
-import { sampleVouchers } from '../../Utils/sampleVouchers';
+import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
 import ArticleIcon from '@mui/icons-material/Article';
@@ -741,7 +741,7 @@ return(
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
               <Vtitle title=
-                {sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}
+                {sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}
               />
               </Box>
               <Box>
@@ -763,7 +763,7 @@ return(
               <ArticleIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-              <Tooltip title={`Browse ${sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}`}>
+              <Tooltip title={`Browse ${sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}`}>
               <IconButton 
               onClick={()=>navigate(`/v/${vId}/view`)}
               size='large'
@@ -1127,7 +1127,7 @@ return(
            }
            </Button>
            {/* <Box style={{display:'none'}}>
-         <Vpreview ref={componentRef} data={[]} title={sampleVouchers?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}/>
+         <Vpreview ref={componentRef} data={[]} title={sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}/>
        </Box> */}
        </Box>
         

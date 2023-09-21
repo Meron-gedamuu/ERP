@@ -291,7 +291,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
             <List component="div" disablePadding>
               {
-              nav.children.map((child)=>(
+              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
                 <NavLink 
                 key={child.name}
                 to={child.path}

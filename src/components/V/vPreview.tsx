@@ -19,6 +19,20 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import styled from '@emotion/styled';
+const PrintFooter = styled.div`
+  background-color: white;
+  color: white;
+
+  @media print {
+    position: fixed;
+    bottom: 20px;
+    width: 100%;
+    
+    color: black;
+    text-align: center;
+  }
+`; 
 interface previewProps {
   voucherCode:string;
   data?:any[];
@@ -89,9 +103,9 @@ interface previewProps {
 function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any})){
   const theme = useTheme()
   return (
-    <>
-    <>
-             <Grid container spacing={2} sx={{mt:1}}>
+    <Box sx={{display:'flex',flexDirection:'column'}}>
+        <Box sx={{flexGrow:1}}>
+        <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={7} sx={{}}>
         <Typography sx={{fontSize:'16px'}} variant="h6">
             {companyInfo?.at(0)?.name}
@@ -141,7 +155,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
     {title}
     </Typography>
   </Divider>
-        </>
+        
      <Grid container spacing={2}>
         <Grid item xs={12} sm={7} sx={{}}>
             <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
@@ -353,8 +367,56 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
 {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
 </Typography>
       </Box>
-
-      </>     
+      {
+        documentAttachment?.voucher_note_data?.note&&(
+          <Box sx={{mt:3}}>
+            <Typography >
+               Note:  
+            </Typography>
+            <Typography sx={{ml:1}}>
+              {
+                documentAttachment?.voucher_note_data?.note
+              }
+            </Typography>
+            </Box>
+        )
+      }
+        </Box>
+       
+        <PrintFooter>
+        <Box sx={{display:'flex',gap:4,mb:3}}>
+          {
+            documentAttachment?.activity_data?.activity_history?.map((history:any)=>(
+              <Box key={history?.id} sx={{display:'flex',gap:2}}>
+              <Typography>
+                {
+                  `${history?.ActivitiyDefinition_Desc?.toUpperCase()} By`
+                }
+              </Typography>
+              <Typography>
+                {
+                  history?.user_name
+                }
+              </Typography>
+             
+              </Box>
+            ))
+          }
+        </Box>
+        <Divider
+         sx={{
+          marginBottom:"20px",
+          "&::before, &::after": {
+            border: "solid #0A2A49",
+            borderWidth:'thin'
+          },
+        }}
+        />
+        <Typography variant='h6'>
+          System Provided by for loop ict solutions Addis Abbaba Ethiopia
+           </Typography>
+        </PrintFooter>
+      </Box>     
   )
 }
 

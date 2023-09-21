@@ -5,7 +5,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Checkbox from '@mui/material/Checkbox';
-import { sampleVouchers } from '../../../Utils/sampleVouchers'
+import { sampleDocuments } from '../../../Utils/sampleDocuments'
 interface documentListProps {
     checked:number[],
     handleToggle:(value:number)=>void
@@ -15,7 +15,7 @@ export default function DocumentList(props:documentListProps){
     return(
         <List sx={{ width: '100%',bgcolor: 'background.paper',height:'63vh'}}>
         {
-        sampleVouchers.map((value,index) => {
+        sampleDocuments.map((value,index) => {
           const labelId = `checkbox-list-label-${value.voucherDef}`;
   
           return (
