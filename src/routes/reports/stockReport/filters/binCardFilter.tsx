@@ -104,11 +104,12 @@ export default function BCFilters (props:any){
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={categories}
+                          options={categories?categories:[]}
                           value={category}
                           onChange={handleCategoryValueChange}
                           inputValue={categoryInputValue}
                           onInputChange={handlecategoryInputValueChange}
+                          groupBy={(option:any)=>option?.parent}
                           renderInput={(params) => <TextField {...params} label="Category" />}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{

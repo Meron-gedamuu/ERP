@@ -7,7 +7,7 @@ import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import {Box,IconButton} from '@mui/material'
+import {Box,CircularProgress,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
@@ -212,34 +212,47 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
       </React.Fragment>
     );
   }
-export default function BCGrid({data}:{data:any}){
+export default function BCGrid({data,loading}:{data:any,loading:boolean}){
     return (
+     <>
+     {
+      loading?
+      (
+< Box sx={{alignSelf:'center',mt:4,display:'flex',flexDirection:'column',alignItems:'center'}}>
+              <CircularProgress/>
+              <span style={{marginTop:'4px'}}>Loading Report...</span>
+            </Box>
+      ):
+      (
         <TableContainer component={Paper}>
-     <Table>
-     <TableHead>
-              <TableRow>
-                <TableCell />
-                <TableCell>Code</TableCell>
-                <TableCell>Name</TableCell>
-                <TableCell >UOM</TableCell>
-              </TableRow>
-
-            </TableHead>
-            <TableBody>
-                {
-                  data?.map((reportData:any)=>(
-                    <>
-                   
-                     <Row 
-                    // open={open}
-                    // handleOpen={handleOpen}
-                    documentData={reportData}
-                    row={reportData?.article}/>
-                    </>
-                  )) 
-                }
-            </TableBody>
-     </Table>
-    </TableContainer>
+        <Table>
+        <TableHead>
+                 <TableRow>
+                   <TableCell />
+                   <TableCell>Code</TableCell>
+                   <TableCell>Name</TableCell>
+                   <TableCell >UOM</TableCell>
+                 </TableRow>
+   
+               </TableHead>
+               <TableBody>
+                   {
+                     data?.map((reportData:any)=>(
+                       <>
+                      
+                        <Row 
+                       // open={open}
+                       // handleOpen={handleOpen}
+                       documentData={reportData}
+                       row={reportData?.article}/>
+                       </>
+                     )) 
+                   }
+               </TableBody>
+        </Table>
+       </TableContainer>
+      )
+     }
+     </>
     )
     }

@@ -1,4 +1,4 @@
-import {Grid,Box,Divider} from '@mui/material'
+import {Grid,Box,Divider, Alert} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -42,7 +42,7 @@ interface previewProps {
 }
  const Vpreview = (props:previewProps)=>{
     const {voucherCode,title,handlePreviewClose,consigneeInfo} = props
-    const {data:documentAttachmentInfo,isLoading,isSuccess} = useQuery({
+    const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
       queryKey:['attachment',voucherCode],
       queryFn:()=>getDocumentInfoByCode(voucherCode as string),
       // enabled:Boolean(voucherCode)
@@ -93,9 +93,20 @@ interface previewProps {
               <CircularProgress/>
               <span style={{marginTop:'4px'}}>Loading Preview...</span>
             </Box>
-            : <Box sx={{border:'1px solid black',alignSelf:'center'}}>
+            :
+            error?
+            (
+              <div style={{marginTop:100}}>
+              <Alert severity="error">
+               {error?.toString()}
+              </Alert>
+     </div>
+            ):
+            (
+              <Box sx={{border:'1px solid black',alignSelf:'center'}}>
               <Box sx={{p:1}} ref={componentRef}><PreviewBoddy consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
             </Box>
+            )
            }
         </Box>
       )

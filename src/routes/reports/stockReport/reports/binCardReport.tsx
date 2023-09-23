@@ -43,7 +43,7 @@ export default function BinCardReport(){
             date:dayjs(filterDate).format('YYYY-MM-DD'),
             category:category?.code
         }
-          const {data:binCardData,isLoading,refetch} = useQuery({
+          const {data:binCardData,isRefetching,refetch} = useQuery({
             queryKey:['bin_card',queryData],
             queryFn:()=>getBinCardReport(queryData),
             enabled:false,
@@ -90,7 +90,7 @@ export default function BinCardReport(){
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <BCGrid data={binCardData} />
+        <BCGrid data={binCardData} loading={isRefetching} />
         </Box>
        </>
     )

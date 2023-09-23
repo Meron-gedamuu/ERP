@@ -266,7 +266,7 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     }
   })
   const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
-
+  const [insufficientBalanceAlert,setInsufficientBalanceAlert] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
@@ -334,6 +334,10 @@ const  handleAddLineitem = (item:LINEITEM)=>{
      setZeroPriceAlert(true)
      return
   }
+  if(sourceStoreBalance!<=0){
+    setInsufficientBalanceAlert(true)
+    return
+   }
    setLineItems(prev=>{
     let duplicateIndex = -1
     let mergedValue=item
@@ -412,7 +416,10 @@ const {data:lifoAndBalance} = useQuery({
   queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
 })
 
-
+const {data:balanceOnSourceStore} = useQuery({
+  queryKey:['sourceStoreBalance',article,sourceStore],
+  queryFn:()=>getLifoAndBalance(sourceStore?.store,article?.ArticleCode)
+})
 // handle voucher save
 const handleVSave = async ()=>{
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
@@ -531,6 +538,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
 // console.log(vData)
 }
 const [currentStockBalance,setCurrentStockBalance] = React.useState()
+const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 React.useEffect(()=>{
     setLineItems([])
@@ -636,6 +644,12 @@ React.useEffect(()=>{
     setCurrentStockBalance(lifoAndBalance?.stock_balance?.at(0)?.currentBalance)
   }
 },[lifoAndBalance])
+React.useEffect(()=>{
+  if(balanceOnSourceStore?.stock_balance?.at(0)?.currentBalance){
+    setSourceStoreBalance(balanceOnSourceStore?.stock_balance?.at(0)?.currentBalance)
+  }
+},[balanceOnSourceStore])
+
 const disableSave = (lineItems?.length === 0) 
 return(
       <>
@@ -654,6 +668,21 @@ return(
           </DialogContent>
           <DialogActions>
             <Button size='small' onClick={()=>setZeroPriceAlert(false)}>
+              Ok
+            </Button>
+          </DialogActions>
+        </Dialog>
+        <Dialog
+        open={insufficientBalanceAlert}
+        onClose={()=>setInsufficientBalanceAlert(false)}
+        >
+          <DialogContent>
+            <DialogContentText>
+              You don't have enough balance on the selectd source store
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button size='small' onClick={()=>setInsufficientBalanceAlert(false)}>
               Ok
             </Button>
           </DialogActions>
@@ -1008,28 +1037,35 @@ return(
                   {
                   /* from store */
                   enableSourceStore&&(
-                    <Autocomplete
-                    value={sourceStore}
-                    onChange={handleSourceStoreChange}
-                    options={voucherInfo?voucherInfo?.source_store:[]}
-                     getOptionLabel={(option:any)=>option?.remark}
-                     renderInput={(params) => <TextField {...params} label="Source Store" />}
-                    />
+                    <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                      <Box>
+                              <span style={{border:'1px solid black',padding:'4px',borderRadius:'4px',color:'white',background:theme.palette.primary.main}}>
+                                {sourceStoreBalance}
+                              </span>
+                            </Box>
+                       <Box sx={{flexGrow:1}}>
+                          <Autocomplete
+                          value={sourceStore}
+                          onChange={handleSourceStoreChange}
+                          options={voucherInfo?voucherInfo?.source_store:[]}
+                          getOptionLabel={(option:any)=>option?.remark}
+                          renderInput={(params) => <TextField {...params} label="Source Store" />}
+                          />
+                    </Box>
+                   </Box>
                   )
                   }
                   
                   {
                     enableDestinationStore&&(
                      <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                        {
-                          currentStockBalance&&(
+                        
                             <Box>
                               <span style={{border:'1px solid black',padding:'4px',borderRadius:'4px',color:'white',background:theme.palette.primary.main}}>
                                 {currentStockBalance}
                               </span>
                             </Box>
-                          )
-                        }
+                        
                        <Box sx={{flexGrow:1}}>
                        <Autocomplete
                       value={destinationStore}

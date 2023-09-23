@@ -17,7 +17,7 @@ import getUsers from '../../api/User/getUsers';
 import loginUser from '../../api/User/loginUser';
 import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
-import { StateContext } from '../../components/common/globalStateProvider';
+
 function Copyright(props: any) {
   return (
     <Typography variant="body2" color="text.secondary" align="center" {...props}>
