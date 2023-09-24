@@ -22,7 +22,7 @@ const access = JSON.parse(localStorage.getItem('access') as string)
 const hasGeneralTabAccess = access?.find((acc:any)=>acc.description === 'Item General Tab')
 const hasInventoryTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
-console.log(hasStockLevelTabAccess)
+
     return(
         <>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>

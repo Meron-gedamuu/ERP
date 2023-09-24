@@ -445,7 +445,7 @@ const handleVSave = async ()=>{
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
       year:dayjs(issueDate).get('year'),
-      month:dayjs(issueDate).get('month'),
+      month:dayjs(issueDate).get('month')+1,
       date:dayjs(issueDate).get('date'),
       IsIssued:voucherInfo?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
       IsVoid:'False',
@@ -649,7 +649,6 @@ React.useEffect(()=>{
     setSourceStoreBalance(balanceOnSourceStore?.stock_balance?.at(0)?.currentBalance)
   }
 },[balanceOnSourceStore])
-
 const disableSave = (lineItems?.length === 0) 
 return(
       <>

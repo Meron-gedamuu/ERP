@@ -27,6 +27,7 @@ useEffect(()=>{
     handleCostSelection(rowInfo?.code)
   }
 },[rowInfo])
+
 return (
     <Box sx={{display:'flex',flexDirection:'column'}}>
 

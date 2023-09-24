@@ -11,10 +11,12 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import { IconButton, Typography } from "@mui/material";
 import MuiTooltip from '@mui/material/Tooltip'
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PreviewDialog from "../common/previewDialog";
 import CloseIcon from '@mui/icons-material/Close';
+import PrintIcon from '@mui/icons-material/Print'
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import { useReactToPrint } from "react-to-print";
 const data = [
     {
         "articlecode": "00018",
@@ -92,6 +94,10 @@ const data = [
 export default function MinStockItems(){
     const [view,setView] = useState<'tabular'|'chart'>('chart')
     const [showAll,setShowAll] = useState(false)
+    const printRef = useRef(null)
+    const handlePrint = useReactToPrint({
+      content:()=>printRef.current
+    })
     return(
         <>
           <Box sx={{mt:1}}>
@@ -154,13 +160,28 @@ export default function MinStockItems(){
         previewOpen={showAll}
         handlePreviewClose={()=>setShowAll(false)}
         >
-            <Box>
-            <IconButton
+            <Box sx={{display:'flex',gap:1,flexDirection:'column'}}>
+            <Box sx={{display:'flex',gap:1}}>
+           <MuiTooltip title='Close'>
+           <IconButton
             onClick={()=>setShowAll(false)}
             >
               <CloseIcon/>
             </IconButton>
+           </MuiTooltip>
+            <MuiTooltip title="Print">
+            <IconButton onClick={handlePrint}>
+              <PrintIcon/>
+            </IconButton>
+            </MuiTooltip>
+            </Box>
+           
+            <div style={{display:'flex',flexDirection:'column'}} ref={printRef}>
+            <Typography variant="h6" sx={{alignSelf:'center'}}>
+              Min Stock Items
+            </Typography>
             <MinStockItemsTable data={data}/>
+            </div>
            </Box>
         </PreviewDialog>
       }
@@ -169,7 +190,9 @@ export default function MinStockItems(){
 }
 function MinStockItemsTable({data}:{data:any}){
     return (
-        <TableContainer  component={Paper} 
+       <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+     
+         <TableContainer  component={Paper} 
         >
    <Table style={{border:'none'}}  size='small' aria-label="simple table">
      <TableHead>
@@ -196,5 +219,6 @@ function MinStockItemsTable({data}:{data:any}){
      </TableBody>
    </Table>
  </TableContainer>
+       </Box>
     )
 }

@@ -3,12 +3,16 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import CategoryIcon from '@mui/icons-material/Category';
-import InventoryIcon from '@mui/icons-material/Inventory';
-export default function InventoryInfo(){
+import numeral from 'numeral'
+import {useMediaQuery} from '@mui/material'
+import { useQuery } from "@tanstack/react-query";
+import inventorySummary from "../../api/dashBoard/inventorySummary";
+export default function InventoryInfo(props:any){
+  const {data} = props
 const theme = useTheme()
+console.log(data)
+// const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
+
     return(
         <>
         {/* <Grid container spacing={2}>
@@ -56,13 +60,13 @@ const theme = useTheme()
        <Grid item xs={12} sm={8}>
                 <Grid container spacing={2}>
                 <Grid item xs={12} sm={3}>
-                <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                <Card sx={{maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
       <CardContent>
         <Typography sx={{ mb: 1.5 }} color="text.secondary">
            Categories
         </Typography>
         <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          77
+          {data?.catagories}
         </Typography>
       </CardContent>
     </Card>
@@ -76,7 +80,7 @@ const theme = useTheme()
            Items
         </Typography>
         <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          77
+          {data?.items}
         </Typography>
       </CardContent>
     </Card>
@@ -85,30 +89,49 @@ const theme = useTheme()
                 </Grid>
             
                 <Grid item xs={12} sm={3}>
-                <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-      <CardContent>
-        <Typography sx={{ mb: 1.5 }} color="text.secondary">
-          Total  In
-        </Typography>
-        <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          56
-        </Typography>
-      </CardContent>
-    </Card>
+               {/* { */}
+                {/* data?.total_in?.quantity&&( */}
+                  <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                  <CardContent>
+                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
+                      Total  In
+                    </Typography>
+                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
+                     {
+                      `${
+                        data?.total_in?.quantity||0}/${numeral(data?.total_in?.value).format('0a')||0}
+                      `
+
+                     }
+                    </Typography>
+                  </CardContent>
+                </Card>
+                {/* ) */}
+               {/* } */}
                 </Grid>
             
             
                 <Grid item xs={12} sm={3}>
-                <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-      <CardContent>
-        <Typography sx={{ mb: 1.5 }} color="text.secondary">
-          Total  Out
-        </Typography>
-        <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          30
-        </Typography>
-      </CardContent>
-    </Card>
+              {/* {
+                data?.total_out.quantity&&( */}
+                  <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                  <CardContent>
+                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
+                      Total  Out
+                    </Typography>
+                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
+                     {
+                      `${
+                        data?.total_out?.quantity||0}/${numeral(data?.total_out?.value).format('0a')||0}
+                      `
+
+                     }
+                    </Typography>
+                   
+                  </CardContent>
+                </Card>
+                {/* )
+              } */}
         </Grid>
                 </Grid>
               </Grid>

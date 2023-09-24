@@ -10,8 +10,11 @@ import TableRow from "@mui/material/TableRow";
 import Grid from '@mui/material/Grid'
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import PreviewDialog from "../common/previewDialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import CloseIcon from '@mui/icons-material/Close';
+import PrintIcon from '@mui/icons-material/Print'
+import { useReactToPrint } from "react-to-print";
+import MuiTooltip from '@mui/material/Tooltip'
 const data = [
     {
         "articleCode":"JX0810/HA11303",
@@ -87,6 +90,14 @@ const data = [
 export default function SlowMovingItems(){
   const [openAllSlow,setOPenAllSlow] = useState(false)
   const [openAllFast,setOpenAllFast] = useState(false)
+  const slowPrintRef = useRef(null)
+  const fastPrintRef = useRef(null)
+  const handleSlowPrint = useReactToPrint({
+    content:()=>slowPrintRef.current
+  })
+  const handleFastPrint = useReactToPrint({
+    content:()=>fastPrintRef.current
+  })
     return (
      <>
         <Grid container spacing={4} sx={{mt:1}}>
@@ -138,13 +149,27 @@ export default function SlowMovingItems(){
           previewOpen={openAllSlow}
           handlePreviewClose={()=>setOPenAllSlow(false)}
           >
-           <Box>
-            <IconButton
+           <Box sx={{display:'flex',flexDirection:'column',gap:2}}>
+           <Box sx={{display:'flex',gap:1}}>
+          <MuiTooltip title="Close">
+          <IconButton
             onClick={()=>setOPenAllSlow(false)}
             >
               <CloseIcon/>
             </IconButton>
+          </MuiTooltip>
+          <MuiTooltip title="Print">
+          <IconButton
+            onClick={handleSlowPrint}
+          >
+              <PrintIcon/>
+            </IconButton>
+          </MuiTooltip>
+           </Box>
+          
+            <div ref={slowPrintRef}>
             <SlowMovingItemsTable data={data}/>
+            </div>
            </Box>
           </PreviewDialog>
         }
@@ -153,14 +178,29 @@ export default function SlowMovingItems(){
           previewOpen={openAllFast}
           handlePreviewClose={()=>setOpenAllFast(false)}
           >
-           <Box>
+           <Box sx={{display:'flex',flexDirection:'column'}}>
+            <Box sx={{display:'flex',gap:2}}>
+            <MuiTooltip title="Close">
             <IconButton
             onClick={()=>setOpenAllFast(false)}
             >
               <CloseIcon/>
             </IconButton>
+            </MuiTooltip>
+          <MuiTooltip title="Print">
+          <IconButton 
+            onClick={handleFastPrint}
+          >
+              <PrintIcon/>
+            </IconButton>
+          </MuiTooltip>
+            </Box>
+            
+            <div ref={fastPrintRef}>
             <FastMovingItemsTable data={data}/>
+            </div>
            </Box>
+           {/* <Divider/> */}
           </PreviewDialog>
         }
      </>
@@ -168,7 +208,10 @@ export default function SlowMovingItems(){
 }
 function SlowMovingItemsTable({data}:{data:any}){
   return(
-    <>
+    <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+ <Typography sx={{alignSelf:'center'}} variant="h6">
+              Slow Moving Items
+             </Typography>
       <TableContainer  component={Paper} 
     
     >
@@ -197,12 +240,16 @@ function SlowMovingItemsTable({data}:{data:any}){
  </TableBody>
 </Table>
 </TableContainer>
-    </>
+    </Box>
   )
 }
 function FastMovingItemsTable({data}:{data:any}){
   return (
-    <TableContainer  component={Paper} 
+  <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+     <Typography sx={{alignSelf:'center'}} variant="h6">
+              Fast Moving Items
+             </Typography>
+      <TableContainer  component={Paper} 
     >
 <Table style={{border:'none'}}  size='small' aria-label="simple table">
  <TableHead>
@@ -228,5 +275,6 @@ function FastMovingItemsTable({data}:{data:any}){
  </TableBody>
 </Table>
 </TableContainer>
+    </Box>
   )
 }

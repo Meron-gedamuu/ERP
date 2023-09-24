@@ -258,10 +258,11 @@ const handleArticleChange = (e:any,newValue:any)=>{
                           const codeMatches = match(option.code, inputValue, { insideWords: true });
                           const codeParts = parse(option.code, codeMatches);
                           return (
-                           
-                            <Box component='li' sx={{display:"flex"}} {...props} >
+                            <Tooltip title={`${new Date(option?.start).toDateString()} --> ${new Date(option?.end).toDateString()}`}>
+                                <Box component='li' sx={{display:"flex"}} {...props} >
                                <li style={{flexGrow:1}}>
-                              <div>
+                             
+                                 <div>
                                 {nameParts.map((part:any, index:number) => (
                                   <span
                                     key={index}
@@ -274,6 +275,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
                                   </span>
                                 ))}
                               </div>
+                             
                             </li>
           
                                <li>
@@ -293,6 +295,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
                             </li>
                               
                             </Box>
+                              </Tooltip>
+                          
                            
                           );
                         }}
