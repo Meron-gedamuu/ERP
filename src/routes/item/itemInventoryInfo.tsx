@@ -116,7 +116,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
   }|null>()
   const [periodInputValue,setPeriodInputValue] = useState('')
   const periodFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.periodName + option.code
+    stringify: (option:any) => `${new Date(option.start).toLocaleDateString()}` + `${new Date(option.end).toLocaleDateString()}`
   });
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
       setValue(newValue);
@@ -253,12 +253,12 @@ const handleArticleChange = (e:any,newValue:any)=>{
                         getOptionLabel={(option:any)=>option?.periodName}
                         renderInput={(params) => <TextField {...params} label="Period" />}
                         renderOption={(props, option, { inputValue })=>{
-                          const nameMatches = match(option.periodName, inputValue, { insideWords: true });
-                          const nameParts = parse(option.periodName, nameMatches);
-                          const codeMatches = match(option.code, inputValue, { insideWords: true });
-                          const codeParts = parse(option.code, codeMatches);
+                          const nameMatches = match(option.start, inputValue, { insideWords: true });
+                          const nameParts = parse(option.start, nameMatches);
+                          const codeMatches = match(option.end, inputValue, { insideWords: true });
+                          const codeParts = parse(option.end, codeMatches);
                           return (
-                            <Tooltip title={`${new Date(option?.start).toDateString()} --> ${new Date(option?.end).toDateString()}`}>
+                            
                                 <Box component='li' sx={{display:"flex"}} {...props} >
                                <li style={{flexGrow:1}}>
                              
@@ -271,7 +271,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
                                       color: part.highlight ? theme.palette.primary.main : 'inherit',
                                     }}
                                   >
-                                    {part.text.toLowerCase()}
+                                    {new Date(part.text).toLocaleDateString().toLowerCase()}
+                                    {/* {part.text.toLowerCase()} */}
                                   </span>
                                 ))}
                               </div>
@@ -288,14 +289,14 @@ const handleArticleChange = (e:any,newValue:any)=>{
                                       color: part.highlight ? theme.palette.primary.main : 'inherit',
                                     }}
                                   >
-                                    {part.text}
+                                    {new Date(part.text).toLocaleDateString().toLowerCase()}
                                   </span>
                                 ))}
                               </div>
                             </li>
                               
                             </Box>
-                              </Tooltip>
+                              
                           
                            
                           );

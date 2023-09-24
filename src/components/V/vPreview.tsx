@@ -397,7 +397,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
         <PrintFooter>
         <Box sx={{display:'flex',gap:4,mb:3}}>
           {
-            documentAttachment?.activity_data?.activity_history?.map((history:any)=>(
+            documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint)?.map((history:any)=>(
               <Box key={history?.id} sx={{display:'flex',gap:2}}>
               <Typography>
                 {
@@ -425,6 +425,9 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
         />
         <Typography variant='h6'>
           System Provided by for loop ict solutions Addis Abbaba Ethiopia
+           </Typography>
+           <Typography sx={{mt:1}}>
+            0927784322 , 0947552694 , 0945913839
            </Typography>
         </PrintFooter>
       </Box>     

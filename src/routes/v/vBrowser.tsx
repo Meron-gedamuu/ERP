@@ -28,35 +28,9 @@ import Vpreview from '../../components/V/vPreview';
 import PreviewDialog from '../../components/common/previewDialog';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
+import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 const queryClient = new QueryClient()
-const objectstates = [
-  {
-    userid: 'User000000001',
-    activityDefinition: 'AD-000001343',
-    ADdescription: 'APPROVED',
-    hasIssuingEffect: true,
-    isManual: false,
-    maxRepeat: 1,
-    sequence: true,
-    isPrint: true,
-    id: 'OSD000000045',
-    objectstate: 'APPROVED',
-    color:'green'
-},
-{
-  userid: 'User000000001',
-  activityDefinition: 'AD-000001350',
-  ADdescription: 'VOID',
-  hasIssuingEffect: false,
-  isManual: false,
-  maxRepeat: 1,
-  sequence: true,
-  isPrint: false,
-  id: 'OSD000000044',
-  objectstate: 'VOID',
-  color:'red'
-}
-]
+
 const localArticles=[
   {
     label:'a1',
@@ -128,10 +102,13 @@ export default function VBrowser() {
     mouseY: number;
   } | null>(null);
   const handleContextMenu = (event: React.MouseEvent) => {
+    // if(selectedDocument?.LastObjectState === 'OSD000000044'){
+    //   return 
+    // }
     event.preventDefault();
     setSelectedRow(String(event.currentTarget.getAttribute('data-id')));
     setContextMenu(
-      contextMenu === null
+      contextMenu === null && selectedDocument?.LastObjectState !== 'OSD000000044'
         ? { mouseX: event.clientX - 2, mouseY: event.clientY - 4 }
         : null,
     );
@@ -149,7 +126,11 @@ export default function VBrowser() {
       user:localStorage.getItem('code') as string,
       activitiyDefinition:activityData.activityDef,
     }
+    if(selectedDocument?.LastObjectState === 'OSD000000044'){
+      return
+    }
     if(activityData?.stateCode === 'OSD000000051'){
+     
       navigate(`/v/${vId}/${selectedRow}/edit`)
       return
     }
@@ -250,7 +231,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
       }),
       
     })
-  
+
+  // const {data:selectedDocument,isLoading:documentLoading} = useQuery({
+  //   queryKey:['selectedDocument',selectedRow],
+  //   queryFn:()=>getDocumentInfoByCode(selectedRow as string),
+    
+  // })
+  const selectedDocument = voucherDocuments?.find((document:any)=>document?.voucherCode === selectedRow)
   return (
     <>  
 

@@ -7,7 +7,7 @@ import StockBalanceReport from './reports/stockBalanceReport';
 import ExpirayDateReport from './reports/stockLevelReport';
 import BinCardReport from './reports/binCardReport';
 import BinCardSummrayReport from './reports/binCardSummrayReport';
-const histories = [
+const reports = [
     {
        label:'Stock Balance Report',
        key:'sb'
@@ -21,13 +21,13 @@ const histories = [
     //    key:'bcs'
     // },
     {
-       label:'Min Stock Level',
+       label:'Min Stock Level Report',
        key:'ed'
     },
-    // {
-    //    label:'Beggning',
-    //    key:'bg'
-    // }
+    {
+       label:'Beggning Report',
+       key:'bg'
+    }
    ]
 
 const renderReports = (reportType:string)=>{
@@ -35,6 +35,7 @@ const renderReports = (reportType:string)=>{
     else if(reportType==='bc') return <BinCardReport/>
     else if (reportType==='bg') return <BeggningBalanceReport/>
     else if(reportType === 'ed') return <ExpirayDateReport/>
+    else if(reportType === 'bg') return <BeggningBalanceReport/>
     else return <h1>Not Implemented Yet</h1>
  }
 function ReportList(){
@@ -58,7 +59,7 @@ function ReportList(){
            
         {
             
-            histories.map(h=>(
+            reports.map(h=>(
                 <MenuItem key={h.key} value ={h.key}>{h.label}</MenuItem>
             ))
         }
