@@ -201,12 +201,15 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                 </Box>
                  )
                } */}
-                 <Box>
+                 <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                  {/* <IconButton
                  onClick={hideToolbar}
                  >
                  <SettingsIcon/>
                </IconButton> */}
+               <Typography sx={{color:'black',fontWeight:'bolder'}}>
+                {localStorage.getItem('userName')}
+               </Typography>
                <IconButton
                 onClick={handleAccountMenuClick}
 
