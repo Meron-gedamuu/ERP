@@ -3,7 +3,8 @@ import Box from '@mui/material/Box'
 import { Button, Grid, IconButton, Stack, useMediaQuery, useTheme } from '@mui/material';
 import { LineChart,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import InventoryInfo from '../components/dashboard/inventoryInfo';
-import SalesAndPurchaseSummary from '../components/dashboard/salesAndPurchaseSummary';
+import SalesSummary from '../components/dashboard/salesSummray';
+import PurchaseSummary from '../components/dashboard/purchaseSummary';
 import SlowMovingItems from '../components/dashboard/slowAndFastmovingItems';
 import Divider from '@mui/material/Divider'
 import MinStockItems from '../components/dashboard/miniStockItems';
@@ -46,13 +47,19 @@ export default function Index(){
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     ),
   })
-  // console.log(inventorySummaryData)
+  const access = JSON.parse(localStorage.getItem('access') as string)
+  const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
+  console.log(hasDashboardAccess)
     return(
         <div style={{background:'#F8F9F9'}}>
           <h2 style={{marginLeft:'16px'}}>
             Dashboard
             </h2>    
-           <Box sx={{ml:1}}>
+          
+            {
+              hasDashboardAccess&&(
+                <>
+                 <Box sx={{ml:1}}>
             <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
              <InventoryInfo data={inventorySummaryData}/>
               <Grid item xs={12} sm={4}>
@@ -96,10 +103,15 @@ export default function Index(){
           </Grid>
         
            </Box>
-          <SalesAndPurchaseSummary/>
-          <BestSellingItems/>
+          <SalesSummary/>
+          <PurchaseSummary/>
+          {/* <BestSellingItems/> */}
           {/* <SlowMovingItems/> */}
           <MinStockItems/>
+                </>
+              )
+            }
+            
         </div>
     )
 }

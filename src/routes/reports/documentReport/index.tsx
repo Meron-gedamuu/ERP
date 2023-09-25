@@ -39,6 +39,10 @@ const Item = styled(Paper)(({ theme }) => ({
   color: theme.palette.text.secondary,
 }));
 export default function DocumentReports(){
+const access = JSON.parse(localStorage.getItem('access') as string)
+// const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
+const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
+
   const [open, setOpen] = React.useState(false);
   const printRef = React.useRef(null)
   const handleReportPrint = useReactToPrint({
@@ -164,7 +168,10 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
 console.log(supplier)
 return (
       <>
-        <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+       {
+        hasDocumentReportAccess&&(
+          <>
+           <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
     <Box sx={{ml:2,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
         <h1>Document Reports</h1>
         <Button
@@ -287,6 +294,9 @@ return (
           }
         </Box>
       </Dialog>
+          </>
+        )
+       }
       </>
     )
 }

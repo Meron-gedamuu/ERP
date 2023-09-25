@@ -39,13 +39,20 @@ const renderReports = (reportType:string)=>{
     else return <h1>Not Implemented Yet</h1>
  }
 function ReportList(){
+  const access = JSON.parse(localStorage.getItem('access') as string)
+  const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
+  // const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
+
     const [selectedReport, setSelectedReport] = React.useState('sb');
     const handleReportSelectionChange = (event: SelectChangeEvent) => {
       setSelectedReport(event.target.value as string);
     };
 
     return (
-        <Box sx={{ml:2}}>
+        <>
+        {
+          hasStockReportAccess&&(
+            <Box sx={{ml:2}}>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',mr:1}}>
         <h1>Stock Reports</h1>
         <FormControl sx={{width:220}}>
@@ -71,6 +78,9 @@ function ReportList(){
             {renderReports(selectedReport)}
         </Box>
         </Box>
+          )
+        }
+        </>
     )
 }
 

@@ -328,7 +328,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
   }
   setArticle(newValue)
 }
-
+// console.log(article)
 const  handleAddLineitem = (item:LINEITEM)=>{
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
      setZeroPriceAlert(true)
@@ -338,6 +338,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
     setInsufficientBalanceAlert(true)
     return
    }
+  //  console.log(item)
    setLineItems(prev=>{
     let duplicateIndex = -1
     let mergedValue=item

@@ -33,6 +33,7 @@ const [showPassword,setShowPassword] = React.useState<{[key:string]:any}>({
 const handleClickShowPassword = (passwordType:string) => {
  setShowPassword(()=>({...showPassword,[passwordType]:!showPassword[passwordType]}))
 }
+const [passwordsMatchError,setPasswordsMatchError] = React.useState(false)
 const [oldPassword,setOldPassword] = React.useState('')
 const [newPassword,setNewPassword] = React.useState('')
 const [confirmPassword,setConfirmPassword] = React.useState('')
@@ -43,6 +44,7 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
   }
   const mutation = useMutation({
     mutationFn:updatePassword,
+    networkMode:'always',
     onSuccess:()=>{
       setNotficationSeverity('success')
       setNewPassword('')
@@ -62,8 +64,17 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
        old_password:oldPassword,
        new_password:confirmPassword
     }
+    if(newPassword!==confirmPassword){
+      setPasswordsMatchError(true)
+      return
+    }
     mutation.mutate(data)
   }
+  React.useEffect(()=>{
+    if(newPassword === confirmPassword){
+      setPasswordsMatchError(false)
+    }
+  },[newPassword,confirmPassword])
     return (
        <>
      
@@ -128,7 +139,7 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
           
         </FormControl>
                        
-        <FormControl   fullWidth variant="outlined">
+        <FormControl error={passwordsMatchError} fullWidth variant="outlined">
           <InputLabel htmlFor="confirm-password">Confirm Password</InputLabel>
           <OutlinedInput
           required
@@ -150,7 +161,9 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
             }
             label="Confirm Password"
           />
-          {/* <span style={{color:'red'}}>passwords do not match</span> */}
+          {
+            passwordsMatchError&&(<span style={{color:'red'}}>passwords do not match</span>)
+          }
         </FormControl>
                           
                           <Button
