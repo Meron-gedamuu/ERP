@@ -6,6 +6,8 @@ import { Divider, IconButton, Stack } from "@mui/material"
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PrintIcon from '@mui/icons-material/Print';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import { useQuery } from "@tanstack/react-query"
+import getBeggningReport from "../../../../api/report/stock report/getBeggningReport"
 export default function BeggningBalanceReport(){
     const [store,setStore] = useState<any>(null)
     const [storeInputValue,setStoreInputValue] = useState('')
@@ -23,16 +25,21 @@ export default function BeggningBalanceReport(){
       const handlePeriodInputValueChange = (e:any,newValue:any)=>{
         setPeriodInputValue(newValue)
       }
+    const {data,refetch,isRefetching} = useQuery({
+      queryKey:['beggningReport'],
+      queryFn:()=>getBeggningReport(store?.code as string,period?.code as string),
+      enabled:false
+    })
     return (
        <>
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
-            //  onClick={()=>{
-            //   if(!((store&&article)||(store&&category))){
-            //     return 
-            //   }
-            //   refetch()
-            //  }}
+             onClick={()=>{
+              if(!(store&&period)){
+                return 
+              }
+              refetch()
+             }}
             >
             <VisibilityIcon fontSize='large'/>
             </IconButton>
@@ -55,7 +62,7 @@ export default function BeggningBalanceReport(){
        handleStoreInputValueChange = {handleStoreInputValueChange}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <BgGrid/>
+        <BgGrid beggningData={data} loading={isRefetching}/>
         </Box>
        </>
     )
