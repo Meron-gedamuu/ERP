@@ -296,6 +296,15 @@ const handleSuccessSnackBarClose = ()=>{
                             );
                           }}
                           />
+                          <TextField 
+                           type='number'
+                           inputProps={{
+                            min:0
+                           }}
+                          //  value={name}
+                          //  onChange={(e)=>setName(e.target.value)}
+                           label={"Price"}
+                           />
                           <Autocomplete
                           options={itemInfo?
                             filterItemData(itemInfo,'category'):[]}
