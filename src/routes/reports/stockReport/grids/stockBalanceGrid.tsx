@@ -12,13 +12,15 @@ const columns: GridColDef[] = [
 export default function SBGrid({data,loading}:{data:any,loading:boolean}){
    
       return (
-        <DataGrid
+      //  <div style={{width:'100%'}}>
+         <DataGrid
             loading={loading}
             rows={data?data:[]}
             getRowId={(row)=>row.articlecode}
             columns={columns}
             density='compact'
-            hideFooter
+            // hideFooter
       />
+      //  </div>
       )
     }

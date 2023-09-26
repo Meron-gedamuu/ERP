@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-export default function EDFilters(props:any){
+export default function MSLFilters(props:any){
   const {storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,date,handleDateChange
   } = props
  const theme = useTheme()
@@ -16,9 +16,11 @@ export default function EDFilters(props:any){
     return (
        
        
-        <Grid container spacing={2} sx={{mt:1}}>
-        <Grid item xs={12} sm={4}>
-       <Autocomplete
+      
+        <Box sx={{display:'flex',gap:3,mt:1}}>
+          <Box>
+          <Autocomplete
+                          sx={{width:250}}
                           options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
@@ -52,17 +54,12 @@ export default function EDFilters(props:any){
                             );
                           }}
                           />
-        </Grid>
-        <Grid item xs={12} sm={4}>
-       
-        </Grid>
- 
-        <Grid item xs={12} sm={4}>
-        <DatePicker label="Date" value={date} onChange={handleDateChange} sx={{ml:1}}/>
-        </Grid>
-
-
-       </Grid>
+          </Box>
+          <Box>
+          <DatePicker label="Date" value={date} onChange={handleDateChange} sx={{ml:1}}/>
+          </Box>
+        </Box>
+      
        
     )
 }

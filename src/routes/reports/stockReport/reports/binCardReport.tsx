@@ -43,7 +43,7 @@ export default function BinCardReport(){
             date:dayjs(filterDate).format('YYYY-MM-DD'),
             category:category?.code
         }
-          const {data:binCardData,isRefetching,refetch} = useQuery({
+          const {data:binCardData,isRefetching,refetch,isLoading} = useQuery({
             queryKey:['bin_card',queryData],
             queryFn:()=>getBinCardReport(queryData),
             enabled:false,

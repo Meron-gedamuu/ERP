@@ -4,9 +4,9 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import Divider from '@mui/material/Divider';
 import BeggningBalanceReport from './reports/beggningBalanceReport';
 import StockBalanceReport from './reports/stockBalanceReport';
-import ExpirayDateReport from './reports/stockLevelReport';
+import MinStockLevelReport from './reports/stockLevelReport';
 import BinCardReport from './reports/binCardReport';
-import BinCardSummrayReport from './reports/binCardSummrayReport';
+// import BinCardSummrayReport from './reports/binCardSummrayReport';
 const reports = [
     {
        label:'Stock Balance Report',
@@ -22,7 +22,7 @@ const reports = [
     // },
     {
        label:'Min Stock Level Report',
-       key:'ed'
+       key:'msl'
     },
     {
        label:'Beggning Report',
@@ -34,9 +34,8 @@ const renderReports = (reportType:string)=>{
     if(reportType==='sb') return <StockBalanceReport/>
     else if(reportType==='bc') return <BinCardReport/>
     else if (reportType==='bg') return <BeggningBalanceReport/>
-    else if(reportType === 'ed') return <ExpirayDateReport/>
-    else if(reportType === 'bg') return <BeggningBalanceReport/>
-    else return <h1>Not Implemented Yet</h1>
+    else if(reportType === 'msl') return <MinStockLevelReport/>
+    // else return <h1>Not Implemented Yet</h1>
  }
 function ReportList(){
   const access = JSON.parse(localStorage.getItem('access') as string)
@@ -52,7 +51,7 @@ function ReportList(){
         <>
         {
           hasStockReportAccess&&(
-            <Box sx={{ml:2}}>
+            <Box sx={{p:2,width:'100%'}}>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',mr:1}}>
         <h1>Stock Reports</h1>
         <FormControl sx={{width:220}}>

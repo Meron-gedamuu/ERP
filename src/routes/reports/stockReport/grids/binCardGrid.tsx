@@ -53,7 +53,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
   let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
   let creditedAmnts:any = []
   let debitedAmnts:any = []
-  let balance = 0
+  let balance = previousBalance||0
  React.useEffect(()=>{
   if(selectedDocument){
     setConsigneeInfo({
@@ -63,6 +63,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
     })
   }
  },[selectedDocument])
+ 
     return (
       <React.Fragment>
         <PreviewDialog
@@ -86,6 +87,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
           </TableCell>
           <TableCell>{row.name}</TableCell>
           <TableCell>{row.uom}</TableCell>
+          {/* <TableCell>{balance}</TableCell> */}
         </TableRow>
         <TableRow>
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
@@ -232,6 +234,7 @@ export default function BCGrid({data,loading}:{data:any,loading:boolean}){
                    <TableCell>Code</TableCell>
                    <TableCell>Name</TableCell>
                    <TableCell >UOM</TableCell>
+                   {/* <TableCell >Balance</TableCell> */}
                  </TableRow>
    
                </TableHead>

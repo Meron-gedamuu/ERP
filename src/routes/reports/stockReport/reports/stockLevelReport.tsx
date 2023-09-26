@@ -1,7 +1,7 @@
 import { useState } from "react"
 import dayjs from 'dayjs'
-import EDFilters from "../filters/expirayDateFilter"
-import EDGrid from "../grids/expiratDateGrid"
+import MSLFilters from "../filters/minStockLevelFilter"
+import MSLGrid from "../grids/minStockLevelGrid"
 import Box from '@mui/material/Box'
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import PrintIcon from '@mui/icons-material/Print';
@@ -11,7 +11,7 @@ import {Stack,Divider} from '@mui/material'
 import getMinStockLevelReport from "../../../../api/report/stock report/getMinStockLevelReport"
 import { useQuery } from "@tanstack/react-query"
 const date = dayjs()
-export default function ExpirayDateReport(){
+export default function MinStockLevelReport(){
     const [filterDate,setFilterDate] = useState(date)
     const [store,setStore] = useState<{
         code:string;
@@ -49,7 +49,7 @@ export default function ExpirayDateReport(){
             </IconButton>
         </Stack>
       <Divider/>
-       <EDFilters
+       <MSLFilters
                storeValue={store}
                storeInputValue={storeInputValue}
                handleStoreValueChange = {handleStoreChange}
@@ -58,7 +58,7 @@ export default function ExpirayDateReport(){
                handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <EDGrid
+        <MSLGrid
         data = {minStockLevel}
         loading={isRefetching}
         />
