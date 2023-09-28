@@ -9,16 +9,28 @@ user?:string;
 item?:string;
 consignee?:string;
 voidState?:string;
+category?:string;
+itemState?:string;
+sourceStore?:string;
+destinationStore?:string;
 }
 async function getDocumentReports(queryData:queryDataType){
-const {voucherDefinition,path,startDateTime,endDateTime,user,item,consignee,voidState} = queryData
+const {
+ voucherDefinition,path,startDateTime,
+ endDateTime,user,item,consignee,voidState,
+ category,itemState,sourceStore,destinationStore
+} = queryData
 let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
 if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
 if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
 if(user) url = `${url}&userCode=${user}`
 if(item) url = `${url}&articleCode=${item}`
-// if(consignee) url = `${url}&consigneeCode=${consignee}`
-// if(voidState) url = `${url}&voidSate=${voidState}`
+if(consignee) url = `${url}&consigneeCode=${consignee}`
+if(voidState) url = `${url}&voidSate=${voidState}`
+if(category) url = `${url}&artChildCategory=${category}`
+if(itemState) url = `${url}&objectStateCode=${itemState}`
+if(sourceStore) url = `${url}&sourceStoreCode=${sourceStore}`
+if(destinationStore) url = `${url}&destinationStoreCode=${destinationStore}`
 try {
     const {data} = await axios.get(
         url

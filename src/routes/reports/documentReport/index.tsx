@@ -98,9 +98,15 @@ const {
   const handleItemInputValueChange = (e:any,newValue:any)=>{
     setItemInputValue(newValue)
   }
-  const [state, setState] = React.useState('');
+  const [itemState, setItemState] = React.useState<string[]>([]);
   const handleStateChange = (event: SelectChangeEvent) => {
-    setState(event.target.value as string);
+    const {
+      target: { value },
+    } = event;
+    setItemState(
+      // On autofill we get a stringified value.
+      typeof value === 'string' ? value.split(',') : value,
+    );
   };
   const [category,setCategory] = React.useState<any>(null)
   const [categoryInputValue,setCategoryInputValue] = React.useState('')
@@ -128,7 +134,7 @@ const handleUserChange = (e:any,newValue:any)=>{
 const handleUserInputChange = (e:any,newValue:any)=>{
   setUserInputValue(newValue)
 }
-const [sourceStore,setSourceStore] = React.useState<any>(null)
+const [sourceStore,setSourceStore] = React.useState<any>([])
 const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
 const handleSourceStoreChange = (event: any, newValue: any) => {
  setSourceStore(newValue)
@@ -136,7 +142,7 @@ const handleSourceStoreChange = (event: any, newValue: any) => {
 const handleSourceStoreInputChange = (event: any, newValue: any) => {
   setStoreInputValue(newValue)
  }
-const [destinationStore,setDestinationStore] = React.useState<any>(null)
+const [destinationStore,setDestinationStore] = React.useState<any>([])
 const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
 const handleDestinationStoreChange = (event: any, newValue: any) => {
 setDestinationStore(newValue)
@@ -159,13 +165,15 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      voidState:voidState,
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+     category:category?.code,
+     itemState:itemState.length>0?`'${itemState?.join(',')}'`:'',
+     sourceStore:sourceStore?.map((source:any)=>`'${source?.code}'`)?.join(','),
+     destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(',')
     }),
     enabled:open,
   })
-// console.log(item.map((item:any)=>item?.ArticleCode).join(','))
-// console.log(user?.map((user:any)=>user?.code)?.join(','))
-// console.log(`'${user?.map((user:any)=>user?.code)?.join(',')}'`)
-console.log(supplier)
+
+
 return (
       <>
        {
@@ -215,7 +223,7 @@ return (
             handleItemChange={handleItemChange}
             itemInputValue={itemInputValue}
             handleItemInputValueChange={handleItemInputValueChange}
-            state={state}
+            state={itemState}
             handleStateChange={handleStateChange}
             category={category}
             categoryInputValue = {categoryInputValue}

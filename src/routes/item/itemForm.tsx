@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
@@ -159,11 +159,11 @@ const handleSuccessSnackBarClose = ()=>{
       setSelctedStates(providedStates)
     }
   },[article])
-  console.log(article)
+  
     return (
-       <Box sx={{padding:1,width:455}}>
+       <Box sx={{padding:1,}}>
 
-                <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
+                <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4,width:455}}>
                 <Box>
                 <h3 style={{fontWeight:'bold'}}>Item</h3>
                 </Box>
@@ -242,7 +242,8 @@ const handleSuccessSnackBarClose = ()=>{
                           <ItemSkeleton/>
                         ):
                         (
-                          <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
+                          <Box sx={{display:'flex',gap:16,mt:3,}}>
+                            <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
                           <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
                            defaultValue={itemInfo?.new_article_code}
@@ -252,12 +253,46 @@ const handleSuccessSnackBarClose = ()=>{
                           sx={{flexGrow:1}} placeholder='Code' />
                           <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
                           </Box>
+                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
-                           
-                          value={name}
-                          onChange={(e)=>setName(e.target.value)}
-                          label={"Name"}
-                          />
+                           fullWidth
+                           value={name}
+                           onChange={(e)=>setName(e.target.value)}
+                           label={"Name"}
+                           />
+                          <TextField 
+                          fullWidth
+                           type='number'
+                           inputProps={{
+                            min:0
+                           }}
+                          //  value={name}
+                          //  onChange={(e)=>setName(e.target.value)}
+                           label={"Price"}
+                           />
+                          </Box>
+                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                          <TextField 
+                          fullWidth
+                           type='number'
+                           inputProps={{
+                            min:0
+                           }}
+                          //  value={name}
+                          //  onChange={(e)=>setName(e.target.value)}
+                           label={"Life Time"}
+                           />
+                              <TextField 
+                          fullWidth
+                           type='number'
+                           inputProps={{
+                            min:0
+                           }}
+                          //  value={name}
+                          //  onChange={(e)=>setName(e.target.value)}
+                           label={"Time Factor"}
+                           />
+                            </Box>
                           <Autocomplete
                           value={uom}
                           onChange={(event: any, newValue: any) => {
@@ -296,15 +331,8 @@ const handleSuccessSnackBarClose = ()=>{
                             );
                           }}
                           />
-                          <TextField 
-                           type='number'
-                           inputProps={{
-                            min:0
-                           }}
-                          //  value={name}
-                          //  onChange={(e)=>setName(e.target.value)}
-                           label={"Price"}
-                           />
+                       
+                          
                           <Autocomplete
                           options={itemInfo?
                             filterItemData(itemInfo,'category'):[]}
@@ -422,6 +450,33 @@ const handleSuccessSnackBarClose = ()=>{
                               }
                             </Button>
                           </Box>
+                              
+                              <Box>
+                                <Typography>
+                                  Serial Definition
+                                </Typography>
+                                <Divider/>
+                                <Table size='small'>
+                                  <TableHead>
+                                   <TableRow>
+                                   <TableCell>Serial Name</TableCell>
+                                    <TableCell align='center'>Is Mandatory</TableCell>
+                                   </TableRow>
+                                  </TableHead>
+
+                                  <TableBody>
+                                    <TableRow>
+                                      <TableCell>serial 1</TableCell>
+                                      <TableCell align='center'>No</TableCell>
+                                    </TableRow>
+                                    <TableRow>
+                                      <TableCell>serial 2</TableCell>
+                                      <TableCell align='center'>Yes</TableCell>
+                                    </TableRow>
+                                  </TableBody>
+                                </Table>
+                              </Box>
+                            </Box>
                         )
                        }
                         {

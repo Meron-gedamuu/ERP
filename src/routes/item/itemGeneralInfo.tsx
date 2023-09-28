@@ -1,5 +1,5 @@
 import React,{useRef, useState} from 'react'
-import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem, OutlinedInput, Checkbox, ListItemText, Button} from '@mui/material'
+import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,Autocomplete,FormControl,InputLabel,MenuItem, OutlinedInput, Checkbox, ListItemText, Button, Dialog} from '@mui/material'
 import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
 import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
@@ -306,16 +306,17 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
   
    {
                     openDrawer&&(
-                        <Drawer
-                        anchor='right'
+                        <Dialog
+                        // anchor='right'
+                        fullScreen
                         open={openDrawer}
                         onClose={()=>setOPenDrawer(false)}
-                        PaperProps={{
-                            sx:{borderRadius:'12px'}
-                        }}
+                        // PaperProps={{
+                        //     sx:{borderRadius:'12px'}
+                        // }}
                         >
                         <ItemForm reftechDocumentBrowserData={refetch} closeForm={()=>setOPenDrawer(false)}/>
-                        </Drawer>
+                        </Dialog>
                     )
                 }
 </Box>

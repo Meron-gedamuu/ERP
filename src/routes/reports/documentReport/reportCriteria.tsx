@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import * as React from 'react'
 import useDate from '../../../Utils/useDate'
 import FormControl from '@mui/material/FormControl'
-import { Autocomplete, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TextField, createFilterOptions, useTheme } from '@mui/material'
+import { Autocomplete, Chip, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TextField, createFilterOptions, useTheme } from '@mui/material'
 import dateCriteria from '../../../Utils/dateCriteria'
 import { DatePicker } from '@mui/x-date-pickers'
 import getItems from '../../../api/Warehouse/item/getItems'
@@ -173,11 +173,28 @@ return (
           value={state}
           label="State"
           onChange={handleStateChange}
+          multiple
+          renderValue={(selected) => {
+            
+            return (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                    {selected.map((value:any) => {
+                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                                          return (
+                                              <Chip  key={selectedOne?.id} label={selectedOne?.description} />
+                                          )
+                                    }
+                                      
+                                    )}
+                                  </Box>
+            )
+          }
+        }
         >
             <MenuItem value="">none</MenuItem>
             {
                 itemInfo?.object_state_dfn_by_type?.map((state:any)=>(
-                    <MenuItem key = {state?.id} value={state?.description}>
+                    <MenuItem key = {state?.code} value={state?.code}>
                         {state?.description}
                     </MenuItem>
                 ))
@@ -186,6 +203,7 @@ return (
         </Select>
       </FormControl>
                 <Autocomplete
+                    
                           options={categories?categories:[]}
                           value={category}
                           onChange={handleCategoryChange}
@@ -290,6 +308,7 @@ return (
          <Autocomplete
                           options={stores?stores:[]}
                           value={sourceStore}
+                          multiple
                           onChange={handleSourceStoreChange}
                           inputValue={sourceStoreInputValue}
                           onInputChange={handleSourceStoreInputChange}
@@ -323,6 +342,7 @@ return (
                           />
             <Autocomplete
                           options={stores?stores:[]}
+                          multiple
                           value={destinationStore}
                           onChange={handleDestinationStoreChange}
                           inputValue={destinationStoreInputValue}
