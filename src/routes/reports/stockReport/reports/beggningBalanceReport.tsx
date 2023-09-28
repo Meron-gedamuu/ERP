@@ -35,7 +35,7 @@ export default function BeggningBalanceReport(){
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
              onClick={()=>{
-              if(!(store&&period)){
+              if(!(period)){
                 return 
               }
               refetch()

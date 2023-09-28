@@ -9,9 +9,7 @@ import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
-import data from '../../../../Utils/catandSum.json'
 import ProcessData from '../../../../Utils/processReportData';
-import { IsAny } from 'react-hook-form';
 export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
     return (
      <>

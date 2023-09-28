@@ -307,12 +307,10 @@ const handleClearLineItem = ()=>{
 
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<any>(null)
-const handleConsigneeChange = (e:any,newValue:any)=>{
-   setConsignee(newValue)
-}
-  
-
-
+ const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
+ const handleConsigneeChange = (e:any,newValue:any)=>{
+    setConsignee(newValue)
+ }
 const [article,setArticle] = React.useState<any>(null)
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const [itemCode,setItemCode] = React.useState('')
@@ -367,10 +365,12 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    reset()
 }
 const [sourceStore,setSourceStore] = React.useState<any>(null)
+const [sourceStoreInputValue,setSourceStoreInputValue] = React.useState('')
 const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore(newValue)
 }
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
+const [destinationStoreInputValue,setDestinationStoreInputValue] = React.useState('')
 const handleDestinationStoreChange = (e:any,newValue:any)=>{
   setDestinationStore(newValue)
 }
@@ -566,7 +566,7 @@ React.useEffect(()=>{
   )
 const defaultSourceStore = voucherInfo?.source_store?.find((store:any)=>store?.isDefault)
 const defaultDestinationStore = voucherInfo?.destination_store?.find((store:any)=>store?.isDefault)
-console.log(defaultSourceStore)
+
 if(defaultSourceStore){
   setSourceStore(defaultSourceStore)
 }
@@ -592,8 +592,8 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   if(vCode){
   const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss.code === documentInfo?.store_taransaction_data?.source)
-  const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds.code === documentInfo?.store_taransaction_data?.destination)
+  const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
+  const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const providedNote = documentInfo?.voucher_note_data?.note
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
@@ -617,7 +617,7 @@ React.useEffect(()=>{
   setDestinationStore(providedDestinationStore)
   setLineItems(providedLineItems)
   }
-},[vCode,vId,documentInfo])
+},[vCode,documentInfo])
 
 React.useEffect(()=>{
  if(mode==='CREATE') {
@@ -836,6 +836,8 @@ return(
                   value={consignee}
                   filterOptions = {consigneeFilterOptions}
                   onChange={handleConsigneeChange}
+                  inputValue={consigneeInputValue}
+                  onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
                   getOptionLabel={(option:any)=> `${option?.name}`}
                   renderOption={(props, option, { inputValue })=>{
                     const nameMatches = match(option.name, inputValue, { insideWords: true });
@@ -970,11 +972,11 @@ return(
                 />
                   <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
                  {/* article name */}
-                <TextField value={itemCode} placeholder="Code" inputProps={{readonly:true}}/>
+                <TextField value={itemCode} placeholder="Code" inputProps={{readOnly:true}}/>
                 {/* UOM */}
-                <TextField value={itemUomDescription} placeholder="UOM" inputProps={{readonly:true}}/>
+                <TextField value={itemUomDescription} placeholder="UOM" inputProps={{readOnly:true}}/>
                 {/* article Category */}
-                <TextField value={itemCategoryDescription} placeholder="Description" inputProps={{readonly:true}}/>
+                <TextField value={itemCategoryDescription} placeholder="Description" inputProps={{readOnly:true}}/>
                 </Box>
                 <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
                   {/* add remove clear buttons */}
@@ -1046,6 +1048,8 @@ return(
                        <Box sx={{flexGrow:1}}>
                           <Autocomplete
                           value={sourceStore}
+                          inputValue={sourceStoreInputValue}
+                          onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
                           onChange={handleSourceStoreChange}
                           options={voucherInfo?voucherInfo?.source_store:[]}
                           getOptionLabel={(option:any)=>option?.remark}
@@ -1069,6 +1073,8 @@ return(
                        <Box sx={{flexGrow:1}}>
                        <Autocomplete
                       value={destinationStore}
+                      inputValue={destinationStoreInputValue}
+                      onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
                       onChange={handleDestinationStoreChange}
                       options={voucherInfo?voucherInfo?.destination_store:[]}
                       getOptionLabel={(option:any)=>option?.remark}

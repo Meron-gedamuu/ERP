@@ -22,7 +22,7 @@ import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
-import Virtualize from './components/common/test';
+import Test from './components/common/test';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -71,7 +71,7 @@ const router = createBrowserRouter(
         },
         {
           path:'test',
-          element:<AuthLayout><Virtualize/></AuthLayout>
+          element:<AuthLayout><Test/></AuthLayout>
         },
         {
           path:'suppliers',

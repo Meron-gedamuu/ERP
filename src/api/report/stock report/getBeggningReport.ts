@@ -1,7 +1,7 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
 async function getBeggningReport(store:string,period:string){
-let url = `${BASE_URL}voucher/stockbalancePeriodOfStore/?store=${store}&period=${period}&type=LKUP000000783`
+let url = `${BASE_URL}voucher/stockbalancePeriodOfStore/?store=${store||''}&period=${period}&type=LKUP000000783`
 try {
     const {data} = await axios.get(
         url
