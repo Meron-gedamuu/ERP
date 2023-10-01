@@ -69,7 +69,7 @@ const columns: GridColDef[] = [
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
   { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
 ];
-;
+
 
 export default function VBrowser() {
   const documentToPrintRef = React.useRef('')

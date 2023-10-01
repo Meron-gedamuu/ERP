@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow } from '@mui/material'
+import { Box,Tooltip, TextField,Autocomplete,useMediaQuery, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow, Grid } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
@@ -16,6 +16,8 @@ import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import getItems from '../../api/Warehouse/item/getItems';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
+import SaveIcon from '@mui/icons-material/Save';
+import SerialDefinition from './serialDef';
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
     return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
@@ -47,6 +49,7 @@ const MenuProps = {
 }
 export default function ItemForm(props:formProps){
   const {closeForm,reftechDocumentBrowserData} = props
+  
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo} = useQuery({
     queryKey:['item'],
     queryFn:getItemInfo,
@@ -57,7 +60,7 @@ export default function ItemForm(props:formProps){
 })
 const [article,setArticle] = React.useState<any>(null)
 const theme = useTheme()
-
+const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
 
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
@@ -161,7 +164,7 @@ const handleSuccessSnackBarClose = ()=>{
   },[article])
   
     return (
-       <Box sx={{padding:1,}}>
+       <Box sx={{padding:1}}>
 
                 <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4,width:455}}>
                 <Box>
@@ -231,9 +234,20 @@ const handleSuccessSnackBarClose = ()=>{
                   }}
                 /> 
                 </Box>
-                <IconButton onClick={()=>closeForm()}>
-                <CloseIcon color='primary'/>
+               <Box>
+               <IconButton onClick={()=>closeForm()}>
+                <CloseIcon fontSize='large' />
                 </IconButton>
+                <Tooltip title="Save">
+                <IconButton 
+                disabled={mutuation.isLoading}
+                  onClick={handleItemSave}
+                
+                >
+                <SaveIcon fontSize='large' color='primary'/>
+                </IconButton>
+                </Tooltip>
+               </Box>
                 </Box>
                 <Divider/>
                        {
@@ -242,8 +256,10 @@ const handleSuccessSnackBarClose = ()=>{
                           <ItemSkeleton/>
                         ):
                         (
-                          <Box sx={{display:'flex',gap:16,mt:3,}}>
-                            <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
+                          <Box sx={{display:'flex',gap:smallScreen?8:16,mt:3,flexDirection:smallScreen?'column':'row'}}>
+                            <Grid container spacing={2}>
+                              <Grid item xs={12} sm={6}>
+                              <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
                           <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
                            defaultValue={itemInfo?.new_article_code}
@@ -441,41 +457,21 @@ const handleSuccessSnackBarClose = ()=>{
                               ))}
                           </Select>
                           </FormControl>
-                            <Button 
+                            {/* <Button 
                             disabled={mutuation.isLoading}
                             onClick={handleItemSave}
                             disableElevation sx={{height:'40px'}}>
                               {
                                 article?'Update':'Save'
                               }
-                            </Button>
+                            </Button> */}
                           </Box>
+                              </Grid>
                               
-                              <Box>
-                                <Typography>
-                                  Serial Definition
-                                </Typography>
-                                <Divider/>
-                                <Table size='small'>
-                                  <TableHead>
-                                   <TableRow>
-                                   <TableCell>Serial Name</TableCell>
-                                    <TableCell align='center'>Is Mandatory</TableCell>
-                                   </TableRow>
-                                  </TableHead>
-
-                                  <TableBody>
-                                    <TableRow>
-                                      <TableCell>serial 1</TableCell>
-                                      <TableCell align='center'>No</TableCell>
-                                    </TableRow>
-                                    <TableRow>
-                                      <TableCell>serial 2</TableCell>
-                                      <TableCell align='center'>Yes</TableCell>
-                                    </TableRow>
-                                  </TableBody>
-                                </Table>
-                              </Box>
+                              <Grid item xs={12} sm={6}>
+                              <SerialDefinition/>
+                              </Grid>
+                            </Grid>
                             </Box>
                         )
                        }

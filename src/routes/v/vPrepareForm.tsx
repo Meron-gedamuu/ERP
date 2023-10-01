@@ -150,7 +150,7 @@ function AmountInfo(props:AMOUNTS){
        <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
           <Box sx={{flexGrow:1}}>
             <Typography >
-            Grant total
+            Grand total
             </Typography>
           </Box>
           <Box sx={{mr:1}}>
@@ -192,7 +192,9 @@ return(
               <TableCell>{row.name}</TableCell>
               <TableCell>{row.unitPrice}</TableCell>
               <TableCell >{row.Qty}</TableCell>
-              <TableCell >{row.total}</TableCell>
+              <TableCell >{
+                row.total.toFixed(3)
+                }</TableCell>
               <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
             </TableRow>
           ))}
@@ -410,7 +412,7 @@ const mandatorySourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.a
 const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
 const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
-const valueIsTaxInclusive = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+const valueIsTaxInclusive =  voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',article,destinationStore],
@@ -990,8 +992,14 @@ return(
                       name:article?.ArticleName as string,
                       unitPrice:watch('unitPrice'),
                       Qty:watch('qty'),
-                      total:watch('qty') * watch('unitPrice'),
-                      taxAmount:(article?.TaxValue/100)*(watch('qty') * watch('unitPrice')),
+                      total:valueIsTaxInclusive?
+                      (watch('qty') * watch('unitPrice'))/(1+(article?.TaxValue/100))
+                      :
+                      watch('qty') * watch('unitPrice'),
+                      taxAmount:valueIsTaxInclusive?
+                      (watch('qty') * watch('unitPrice'))/(1+(article?.TaxValue/100))*(article?.TaxValue/100)
+                      :
+                      (article?.TaxValue/100)*(watch('qty') * watch('unitPrice')),
                       uom:article?.uom as string,
                       taxType:article?.tax as number
                     }
