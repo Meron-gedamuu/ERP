@@ -17,7 +17,101 @@ import getItems from '../../api/Warehouse/item/getItems';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
 import SaveIcon from '@mui/icons-material/Save';
-import SerialDefinition from './serialDef';
+import {
+  GridRowsProp,
+  GridRowModesModel,
+  GridRowModes,
+  DataGrid,
+  GridColDef,
+  GridToolbarContainer,
+  GridActionsCellItem,
+  GridEventListener,
+  GridRowId,
+  GridRowModel,
+  GridRowEditStopReasons,
+} from '@mui/x-data-grid';
+import {
+ randomId,
+} from '@mui/x-data-grid-generator';
+import AddIcon from '@mui/icons-material/Add'
+import CancelIcon from '@mui/icons-material/Cancel'
+import EditIcon from '@mui/icons-material/Edit'
+import DeleteIcon from '@mui/icons-material/Delete'
+import CheckBoxIcon from '@mui/icons-material/CheckBox';
+const serialDefValues = [
+{
+  value:'LKUP000000713',
+  label:'Chanses No'
+},
+{
+  value:'LKUP000000714',
+  label:'Engine No'
+},
+{
+  value:'LKUP000000715',
+  label:'Serial No'
+},
+{
+  value:'LKUP000000716',
+  label:'Plate No'
+},
+{
+  value:'LKUP000000717',
+  label:'Side Plate No'
+},
+{
+  value:'LKUP000000718',
+  label:'Batch No'
+},
+{
+  value:'LKUP000000719',
+  label:'Local Code'
+},
+{
+  value:'LKUP000116656',
+  label:'C/S Number'
+},
+
+]
+
+
+interface EditToolbarProps {
+  setRows: (newRows: (oldRows: GridRowsProp) => GridRowsProp) => void;
+  setRowModesModel: (
+    newModel: (oldModel: GridRowModesModel) => GridRowModesModel,
+  ) => void;
+}
+function EditToolbar(props: EditToolbarProps) {
+  const { setRows, setRowModesModel } = props;
+
+  const handleClick = () => {
+    const id = randomId();
+    setRows((oldRows) => [...oldRows, { id, name: 'LKUP000000718', mandatory: false, isNew: true }]);
+    setRowModesModel((oldModel) => ({
+      ...oldModel,
+      [id]: { mode: GridRowModes.Edit, fieldToFocus: 'name' },
+    }));
+  };
+
+  return (
+    <GridToolbarContainer>
+     <Box sx={{display:'flex',alignItems:'center'}}>
+      <Typography>
+          Batch Control
+      </Typography>
+     <Tooltip title="New">
+     <IconButton
+      sx={{ml:40}}
+      onClick={handleClick}
+      >
+      <AddIcon color='primary'/> 
+      </IconButton>
+     </Tooltip>
+     </Box>
+     <Divider/>
+    </GridToolbarContainer>
+  );
+}
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
     return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
@@ -47,6 +141,32 @@ const MenuProps = {
     },
   },
 }
+const timeFactors = [
+  {
+      value:'LKUP000000846',
+      label:'Minutes',
+  },
+  {
+    value:'LKUP000000847',
+    label:'Hour',
+},
+{
+  value:'LKUP000000848',
+  label:'Day',
+},
+{
+  value:'LKUP000000849',
+  label:'Week',
+},
+{
+  value:'LKUP000000850',
+  label:'Month',
+},
+{
+  value:'LKUP000000851',
+  label:'Year',
+}
+]
 export default function ItemForm(props:formProps){
   const {closeForm,reftechDocumentBrowserData} = props
   
@@ -66,12 +186,22 @@ const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
 if(newValue === null){
   // setArticle(newValue)
-  setCode(itemInfo?.new_article_code)
+  setItemCode(itemInfo?.new_article_code)
   setName('')
 }
 setArticle(newValue)
 }
+const initialRows: GridRowsProp = article?.serial_definition? article?.serial_definition?.map((sDef:any)=>(
+  {
+    id:randomId(),
+    mandatory:sDef?.isMandantory,
+    name:sDef?.description,
+  }
+)):[];
+console.log(initialRows)
+
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
+// const [code,setCode] = React.useState('')
 const [name,setName] = React.useState('')
 const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')
@@ -80,6 +210,12 @@ const [taxInputValue,setTaxInputValue] = React.useState('')
 const [category,setCategory] = React.useState<any>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [isActive,setIsActive] = React.useState<boolean>(article?.isActive!==undefined?article.isActive:true)
+const [factor,setFactor] = React.useState('')
+const handleFactorChange = (e:SelectChangeEvent)=>{
+  setFactor(e.target.value as string);
+}
+const [lifeTime,setLifeTime] = React.useState(0)
+const [price,setPrice] = React.useState(0)
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -103,6 +239,10 @@ const handleSuccessSnackBarClose = ()=>{
     setCategoryInputValue('')
     setTaxInputValue('')
     setSelctedStates(['OSD000000001'])
+    setRows([])
+    setLifeTime(0)
+    setFactor('')
+    setPrice(0)
   }
   const mutuation = useMutation({
     networkMode:'always',
@@ -126,15 +266,133 @@ const handleSuccessSnackBarClose = ()=>{
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
-  const [code,setCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
+  const [itemCode,setItemCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
+
+  const [rows, setRows] = React.useState(initialRows);
+  console.log(rows)
+    const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
+    console.log(rows)
+    const handleRowEditStop: GridEventListener<'rowEditStop'> = (params, event) => {
+        if (params.reason === GridRowEditStopReasons.rowFocusOut) {
+          event.defaultMuiPrevented = true;
+        }
+      };
+      const handleEditClick = (id: GridRowId) => () => {
+        setRowModesModel({ ...rowModesModel, [id]: { mode: GridRowModes.Edit } });
+      };
+      const handleSaveClick = (id: GridRowId) => () => {
+        setRowModesModel({ ...rowModesModel, [id]: { mode: GridRowModes.View } });
+      };
+    
+      const handleDeleteClick = (id: GridRowId) => () => {
+        setRows(rows.filter((row) => row.id !== id));
+      };
+      const handleCancelClick = (id: GridRowId) => () => {
+        setRowModesModel({
+          ...rowModesModel,
+          [id]: { mode: GridRowModes.View, ignoreModifications: true },
+        });
+    
+        const editedRow = rows.find((row) => row.id === id);
+        if (editedRow!.isNew) {
+          setRows(rows.filter((row) => row.id !== id));
+        }
+      };
+    
+      const processRowUpdate = (newRow: GridRowModel) => {
+        const updatedRow = { ...newRow, isNew: false };
+        setRows(rows.map((row) => (row.id === newRow.id ? updatedRow : row)));
+        return updatedRow;
+      };
+    
+      const handleRowModesModelChange = (newRowModesModel: GridRowModesModel) => {
+        setRowModesModel(newRowModesModel);
+      };
+      const columns: GridColDef[] = [
+        { 
+            field: 'name', 
+            headerName: 'Description',
+            editable:true,
+            type:'singleSelect',
+            valueOptions:serialDefValues,
+            width:180,
+          
+        },
+        { 
+            field: 'mandatory',
+            headerName: 'Is Mandatory',
+            type:'singleSelect',
+            valueOptions:['true','false'],
+            editable:true,
+            width:180,
+            renderCell:(params)=>{
+            const {value} = params
+            // console.log(value)
+            return(
+             <>
+             {
+                value==='true'?<CheckBoxIcon color='success'/>:<CloseIcon color='error'/>
+             }
+             </>
+            )
+            }
+        },
+        {
+            field: 'actions',
+            type: 'actions',
+            headerName: 'Actions',
+            width: 100,
+            cellClassName: 'actions',
+            getActions: ({ id }) => {
+              const isInEditMode = rowModesModel[id]?.mode === GridRowModes.Edit;
+      
+              if (isInEditMode) {
+                return [
+                  <GridActionsCellItem
+                    icon={<SaveIcon />}
+                    label="Save"
+                    sx={{
+                      color: 'primary.main',
+                    }}
+                    onClick={handleSaveClick(id)}
+                  />,
+                  <GridActionsCellItem
+                    icon={<CancelIcon />}
+                    label="Cancel"
+                    className="textPrimary"
+                    onClick={handleCancelClick(id)}
+                    color="inherit"
+                  />,
+                ];
+              }
+      
+              return [
+                <GridActionsCellItem
+                  icon={<EditIcon />}
+                  label="Edit"
+                  className="textPrimary"
+                  onClick={handleEditClick(id)}
+                  color="inherit"
+                />,
+                <GridActionsCellItem
+                  icon={<DeleteIcon />}
+                  label="Delete"
+                  onClick={handleDeleteClick(id)}
+                  color="inherit"
+                />,
+              ];
+            }
+            },
+      ];
   const handleItemSave = ()=>{
-    const itemData = {
-      code,
+    const factorDescription = timeFactors?.find((f)=>f.value === factor)?.label
+    let itemData:any = {
+      code:itemCode,
       gslType:1,
       description:name,
       preference:category?.code,
@@ -144,17 +402,48 @@ const handleSuccessSnackBarClose = ()=>{
       organizationUnit:'OUD000000049',
       remark:'item test',
       objectStateDefinition:selectedStates,
+      user:localStorage.getItem('code'),
+    }
+    if(price>0){
+      itemData.value = {
+        value:price,
+        isDefault:true,
+        currency:'Curr000000001',
+        priority:1,
+        description:'Default Price',
+        remark:'4loop price',
+      }
+    }
+    if(lifeTime>0&&factor){
+      itemData.life_time = {
+        description:factorDescription,
+        factor,
+        value:lifeTime
+      }
+    }
+    if(rows?.length>0){
+      itemData.serial_definition = rows.map((row)=>(
+        {
+          description:row.name,
+          isMandantory:row.mandatory==='true'?true:false
+        }
+      ))
     }
     mutuation.mutate(itemData)
   }
-  
   React.useEffect(()=>{
-    setCode(article?.ArticleCode as string)
+    setItemCode(article?.ArticleCode as string)
     setName(article?.ArticleName as string)
     const selectedPreference = itemInfo?.Preference_by_compand_refer?.find((category:any)=>category?.code === article?.preference)
     const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
     const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
     const providedStates = article?.object_state?.map((os:any)=>os.objectStateDefinition)
+    const providedLifeTime = article?.life_time?.map((lifeTime:any)=>lifeTime?.value)
+    const providedTimeFactor = article?.life_time?.map((lifeTime:any)=>lifeTime?.factor)
+    const providedPrice = article?.value?.map((v:any)=>v?.priceValue)
+    setPrice(providedPrice)
+    setFactor(providedTimeFactor)
+    setLifeTime(providedLifeTime)
     setTax(selectdTax)
     setUom(selectedUom)
     setCategory(selectedPreference)
@@ -162,7 +451,7 @@ const handleSuccessSnackBarClose = ()=>{
       setSelctedStates(providedStates)
     }
   },[article])
-  
+ 
     return (
        <Box sx={{padding:1}}>
 
@@ -264,8 +553,8 @@ const handleSuccessSnackBarClose = ()=>{
                           <TextField 
                            defaultValue={itemInfo?.new_article_code}
                            InputProps={{readOnly:true}}
-                          value={code}
-                          // onChange={(e)=>setCode(e.target.value)}
+                          value={itemCode}
+                          onChange={(e)=>setItemCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code' />
                           <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
                           </Box>
@@ -282,8 +571,8 @@ const handleSuccessSnackBarClose = ()=>{
                            inputProps={{
                             min:0
                            }}
-                          //  value={name}
-                          //  onChange={(e)=>setName(e.target.value)}
+                           value={price}
+                           onChange={(e)=>setPrice(Number(e.target.value))}
                            label={"Price"}
                            />
                           </Box>
@@ -294,20 +583,30 @@ const handleSuccessSnackBarClose = ()=>{
                            inputProps={{
                             min:0
                            }}
-                          //  value={name}
-                          //  onChange={(e)=>setName(e.target.value)}
+                           value={lifeTime}
+                           onChange={(e)=>setLifeTime(Number(e.target.value))}
                            label={"Life Time"}
                            />
-                              <TextField 
-                          fullWidth
-                           type='number'
-                           inputProps={{
-                            min:0
-                           }}
-                          //  value={name}
-                          //  onChange={(e)=>setName(e.target.value)}
-                           label={"Time Factor"}
-                           />
+                              <FormControl fullWidth>
+                              <InputLabel id="factorlabel">Time Factor</InputLabel>
+                              <Select
+                                labelId='factorlabel'
+                                
+                                onChange={handleFactorChange}
+                                input={<OutlinedInput label="Time Factor" />}
+                                 MenuProps={MenuProps}
+                                 value={factor}
+                          >
+                               {
+                               timeFactors.map((factor) => (
+                                  <MenuItem key={factor.value} value={factor.value}>
+                                    {
+                                      factor.label
+                                    }
+                                  </MenuItem>
+                              ))}
+                          </Select>
+                          </FormControl>
                             </Box>
                           <Autocomplete
                           value={uom}
@@ -469,7 +768,35 @@ const handleSuccessSnackBarClose = ()=>{
                               </Grid>
                               
                               <Grid item xs={12} sm={6}>
-                              <SerialDefinition/>
+                              <Box
+        sx={{
+          height: '100%',
+        //   width: 400,
+          '& .actions': {
+            color: 'text.secondary',
+          },
+          '& .textPrimary': {
+            color: 'text.primary',
+          },
+        }}
+      >
+        <DataGrid
+          hideFooter
+          rows={rows}
+          columns={columns}
+          editMode="row"
+          rowModesModel={rowModesModel}
+          onRowModesModelChange={handleRowModesModelChange}
+          onRowEditStop={handleRowEditStop}
+          processRowUpdate={processRowUpdate}
+          slots={{
+            toolbar: EditToolbar,
+          }}
+          slotProps={{
+            toolbar: { setRows, setRowModesModel },
+          }}
+        />
+      </Box>
                               </Grid>
                             </Grid>
                             </Box>

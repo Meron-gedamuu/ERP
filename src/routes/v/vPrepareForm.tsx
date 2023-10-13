@@ -9,7 +9,8 @@ import Stack from '@mui/material/Stack';
 import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle, selectClasses,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
-// import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
+import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
+import AddIcon from '@mui/icons-material/Add'
 //imported for table 
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -50,6 +51,8 @@ import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
 import ArticleIcon from '@mui/icons-material/Article';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
+import SerialDefModal from './serialDefModal';
+import { GridRowsProp } from '@mui/x-data-grid';
 const queryClient = new QueryClient()
 function PaperComponent(props: PaperProps) {
   return (
@@ -237,24 +240,27 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     },
     resolver:yupResolver(schema)
   })
+  const clearDocumentFields = ()=>{
+    setLineItems([])
+       setSourceStore(null)
+       setDestinationStore(null)
+       setDocumentNote('')
+       setVoucherExtenssions((prev:any)=>{
+         let emptyExt:any = {}
+         for(let key in prev){
+           emptyExt[key] = ""
+         }
+         return emptyExt
+       })
+       setConsignee(null)
+       setArticle(null)
+ 
+ }
   const mutation = useMutation({
     networkMode:'always',
     mutationFn:mode==='CREATE'?saveV:updateDocument,
     onSuccess:()=> {
-      setNotficationSeverity('success')
-      setLineItems([])
-      setSourceStore(null)
-      setDestinationStore(null)
-      setDocumentNote('')
-      setVoucherExtenssions((prev:any)=>{
-        let emptyExt:any = {}
-        for(let key in prev){
-          emptyExt[key] = ""
-        }
-        return emptyExt
-      })
-      setConsignee(null)
-      setArticle(null)
+      clearDocumentFields()
       queryClient.invalidateQueries({queryKey:['voucher_info']})
       refetch()
       navigate(`/v/${vId}/create`)
@@ -334,7 +340,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
      setZeroPriceAlert(true)
      return
   }
-  if(sourceStoreBalance!<=0){
+  if((sourceStoreBalance! < watch('qty')) && (useOnlyAvailableArticle)){
     setInsufficientBalanceAlert(true)
     return
    }
@@ -414,6 +420,9 @@ const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute 
 const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive =  voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
+const useOnlyAvailableArticle = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
+const enableNewConsignee = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
+const enableNewItem = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',article,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
@@ -543,6 +552,16 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
 const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
+const [openSerialModal,setSerialModal] = React.useState(false)
+const initialRows: GridRowsProp = [
+  {
+      serialDef:'Test1',
+      serialNumber:'',
+      remark:'',
+  }
+];
+const [rows, setRows] = React.useState(initialRows);
+console.log(rows)
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -652,6 +671,11 @@ React.useEffect(()=>{
     setSourceStoreBalance(balanceOnSourceStore?.stock_balance?.at(0)?.currentBalance)
   }
 },[balanceOnSourceStore])
+React.useEffect(()=>{
+  if(article===null){
+    setSourceStoreBalance(undefined)
+  }
+},[article,lineItems])
 const disableSave = (lineItems?.length === 0) 
 return(
       <>
@@ -788,7 +812,12 @@ return(
              <Box sx={{display:'flex',gap:1}}>
              <Tooltip title={`New Document}`}>
               <IconButton 
-              onClick={()=>navigate(`/v/${vId}/create`)}
+              onClick={
+                ()=>{
+                  navigate(`/v/${vId}/create`)
+                  clearDocumentFields()
+                }
+              }
               size='large'
               >
               <ArticleIcon fontSize='inherit'/>
@@ -893,16 +922,20 @@ return(
                         {consignee?.idNumber}
                       </Typography>
                       </Box>
-                     {/* <Box>
-                     <Tooltip title="Add new Consignee">
-                     <IconButton
-                     size='large'
-                     onClick={()=>setOPenNewConsigneeModal(true)}
-                     >
-                      <AddCircleOutlinedIcon fontSize='inherit'/>
-                      </IconButton>
-                     </Tooltip>
-                     </Box> */}
+                       {
+                        enableNewConsignee&&(
+                          <Box>
+                          <Tooltip title="Add new Consignee">
+                          <IconButton
+                          size='large'
+                          onClick={()=>setOPenNewConsigneeModal(true)}
+                          >
+                           <AddCircleOutlinedIcon fontSize='inherit'/>
+                           </IconButton>
+                          </Tooltip>
+                          </Box>
+                        )
+                       }
                      
                     </Box>
                   </Box>
@@ -912,7 +945,9 @@ return(
             )
                     
                   }
-                   <Autocomplete
+                 <Box sx={{display:'flex',alignItems:'center',gap:1}}>
+                  <Box sx={{flexGrow:1}}>
+                  <Autocomplete
                   sx={{mt:1}}
                   options={voucherInfo?removeDuplicates(voucherInfo['article']):[]}
                   renderInput={(params) => <TextField {...params}
@@ -972,6 +1007,22 @@ return(
                     );
                   }}
                 />
+                  </Box>
+                  {
+                    enableNewItem&&(
+                      <Box>
+                      <Tooltip title="Add new Item">
+                      <IconButton
+                      size='large'
+                      // onClick={()=>setOPenNewConsigneeModal(true)}
+                      >
+                       <AddCircleOutlinedIcon fontSize='inherit'/>
+                       </IconButton>
+                      </Tooltip>
+                      </Box>
+                    )
+                  }
+                 </Box>
                   <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
                  {/* article name */}
                 <TextField value={itemCode} placeholder="Code" inputProps={{readOnly:true}}/>
@@ -1044,6 +1095,24 @@ return(
                   inputProps={{min:0}}
                   {...field}/>}
                   />
+                  {
+                    <Box sx={{display:'flex',alignItems:'center',}}> 
+                     <Box sx={{flexGrow:1,display:'flex',alignItems:'center',gap:1}}>
+                     <Typography >
+                        Serial Number
+                      </Typography>
+                    
+                    <IconButton
+                    onClick={()=>setSerialModal(true)}
+                    >
+                        <AddIcon color='primary'/>
+                      </IconButton>
+                    </Box>
+                  <Box sx={{width:'50%'}}>
+                    <TextField/>
+                  </Box>
+                    </Box>  
+                  }
                   {
                   /* from store */
                   enableSourceStore&&(
@@ -1204,6 +1273,11 @@ return(
               </Dialog>
             )
 
+          }
+          {
+            openSerialModal&&(
+              <SerialDefModal rows={rows} setRows={setRows} open={openSerialModal} handleClose={()=>setSerialModal(false)}/>
+            )
           }
           {
            notificationSnackbarOpen&&(

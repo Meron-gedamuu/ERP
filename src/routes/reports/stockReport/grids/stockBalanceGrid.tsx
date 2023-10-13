@@ -19,6 +19,7 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
             getRowId={(row)=>row.articlecode}
             columns={columns}
             density='compact'
+            
             // hideFooter
       />
       //  </div>
