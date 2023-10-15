@@ -53,7 +53,20 @@ import ArticleIcon from '@mui/icons-material/Article';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
 import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
+import {
+  randomId,
+ } from '@mui/x-data-grid-generator';
 const queryClient = new QueryClient()
+function checkMandatorySerialFields(serials:any[]){
+  let mandatoriesAreFilled = false
+  serials.forEach((s:any)=>{
+    if(s.serialNumber){
+      mandatoriesAreFilled = true
+    }
+    return
+  })
+  return mandatoriesAreFilled
+}
 function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -333,17 +346,24 @@ const handleArticleChange = (e:any,newValue:any)=>{
     setItemCategoryDescription('')
   }
   setArticle(newValue)
+
 }
 // console.log(article)
 const  handleAddLineitem = (item:LINEITEM)=>{
+  const mandatorySerials = rows?.filter((r:any)=>r.isMandantory)
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
      setZeroPriceAlert(true)
      return
   }
+  
   if((sourceStoreBalance! < watch('qty')) && (useOnlyAvailableArticle)){
     setInsufficientBalanceAlert(true)
     return
    }
+   if(rows?.length>0 && rows?.map((ir:any)=>ir.isMandantory)?.includes(true) && !checkMandatorySerialFields(mandatorySerials)){
+    setSerialModal(true)
+    return
+  }
   //  console.log(item)
    setLineItems(prev=>{
     let duplicateIndex = -1
@@ -553,15 +573,10 @@ const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 const [openSerialModal,setSerialModal] = React.useState(false)
-const initialRows: GridRowsProp = [
-  {
-      serialDef:'Test1',
-      serialNumber:'',
-      remark:'',
-  }
-];
-const [rows, setRows] = React.useState(initialRows);
-console.log(rows)
+
+const [rows, setRows] = React.useState<GridRowsProp>([]);
+const [selectedSerials,setSelectedSerials] = React.useState('')
+// console.log(article)
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -596,18 +611,34 @@ if(defaultDestinationStore){
 }
 },[voucherInfo])
 React.useEffect(()=>{
+  const initialRows: GridRowsProp = article?.serial_definition?.map((sDef:any)=>(
+    {
+    
+      serialDef:sDef?.description,
+      serialNumber:'',
+      remark:'',
+      code:sDef.code,
+      isMandantory:sDef.isMandantory,
+    }
+  ));
   if(article === null){
     setItemCode('')
     setItemUomDescription('')
     setItemCategoryDescription('')
     reset()
+    setRows([])
     return
   }
+ 
   setItemCode(article?.ArticleCode)
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
   setCurrentStockBalance(undefined)
-  // reset()
+  if(Array.isArray(initialRows)&&initialRows?.length>0){
+   
+    setRows(initialRows)
+   
+  }
   
 },[article])
 React.useEffect(()=>{
@@ -676,7 +707,13 @@ React.useEffect(()=>{
     setSourceStoreBalance(undefined)
   }
 },[article,lineItems])
+React.useEffect(()=>{
+  const serials = rows?.map((r)=>r.serialNumber)
+  setSelectedSerials(serials?.join(','))
+},[rows])
 const disableSave = (lineItems?.length === 0) 
+console.log(rows)
+console.log(article)
 return(
       <>
       {
@@ -1103,13 +1140,18 @@ return(
                       </Typography>
                     
                     <IconButton
+                    disabled = {
+                      !Array.isArray(rows) || rows?.length === 0
+                    }
                     onClick={()=>setSerialModal(true)}
                     >
                         <AddIcon color='primary'/>
                       </IconButton>
                     </Box>
                   <Box sx={{width:'50%'}}>
-                    <TextField/>
+                    <TextField
+                    value={selectedSerials}
+                    inputProps={{readOnly:true}}/>
                   </Box>
                     </Box>  
                   }

@@ -38,43 +38,7 @@ import CancelIcon from '@mui/icons-material/Cancel'
 import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
-const serialDefValues = [
-{
-  value:'LKUP000000713',
-  label:'Chanses No'
-},
-{
-  value:'LKUP000000714',
-  label:'Engine No'
-},
-{
-  value:'LKUP000000715',
-  label:'Serial No'
-},
-{
-  value:'LKUP000000716',
-  label:'Plate No'
-},
-{
-  value:'LKUP000000717',
-  label:'Side Plate No'
-},
-{
-  value:'LKUP000000718',
-  label:'Batch No'
-},
-{
-  value:'LKUP000000719',
-  label:'Local Code'
-},
-{
-  value:'LKUP000116656',
-  label:'C/S Number'
-},
-
-]
-
-
+import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
 interface EditToolbarProps {
   setRows: (newRows: (oldRows: GridRowsProp) => GridRowsProp) => void;
   setRowModesModel: (
@@ -141,32 +105,7 @@ const MenuProps = {
     },
   },
 }
-const timeFactors = [
-  {
-      value:'LKUP000000846',
-      label:'Minutes',
-  },
-  {
-    value:'LKUP000000847',
-    label:'Hour',
-},
-{
-  value:'LKUP000000848',
-  label:'Day',
-},
-{
-  value:'LKUP000000849',
-  label:'Week',
-},
-{
-  value:'LKUP000000850',
-  label:'Month',
-},
-{
-  value:'LKUP000000851',
-  label:'Year',
-}
-]
+
 export default function ItemForm(props:formProps){
   const {closeForm,reftechDocumentBrowserData} = props
   
@@ -188,18 +127,13 @@ if(newValue === null){
   // setArticle(newValue)
   setItemCode(itemInfo?.new_article_code)
   setName('')
+  setPrice('')
+  setLifeTime('')
+  setFactor('')
+  setRows([])
 }
 setArticle(newValue)
 }
-const initialRows: GridRowsProp = article?.serial_definition? article?.serial_definition?.map((sDef:any)=>(
-  {
-    id:randomId(),
-    mandatory:sDef?.isMandantory,
-    name:sDef?.description,
-  }
-)):[];
-console.log(initialRows)
-
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
 // const [code,setCode] = React.useState('')
 const [name,setName] = React.useState('')
@@ -214,8 +148,8 @@ const [factor,setFactor] = React.useState('')
 const handleFactorChange = (e:SelectChangeEvent)=>{
   setFactor(e.target.value as string);
 }
-const [lifeTime,setLifeTime] = React.useState(0)
-const [price,setPrice] = React.useState(0)
+const [lifeTime,setLifeTime] = React.useState<string|undefined>()
+const [price,setPrice] = React.useState<string|undefined>()
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -240,9 +174,9 @@ const handleSuccessSnackBarClose = ()=>{
     setTaxInputValue('')
     setSelctedStates(['OSD000000001'])
     setRows([])
-    setLifeTime(0)
+    setLifeTime('')
     setFactor('')
-    setPrice(0)
+    setPrice('')
   }
   const mutuation = useMutation({
     networkMode:'always',
@@ -273,10 +207,8 @@ const handleSuccessSnackBarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
 
-  const [rows, setRows] = React.useState(initialRows);
-  console.log(rows)
+  const [rows, setRows] = React.useState<GridRowsProp>([]);
     const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
-    console.log(rows)
     const handleRowEditStop: GridEventListener<'rowEditStop'> = (params, event) => {
         if (params.reason === GridRowEditStopReasons.rowFocusOut) {
           event.defaultMuiPrevented = true;
@@ -332,11 +264,10 @@ const handleSuccessSnackBarClose = ()=>{
             width:180,
             renderCell:(params)=>{
             const {value} = params
-            // console.log(value)
             return(
              <>
              {
-                value==='true'?<CheckBoxIcon color='success'/>:<CloseIcon color='error'/>
+                value==='true'||value===true?<CheckBoxIcon color='success'/>:<CloseIcon color='error'/>
              }
              </>
             )
@@ -404,9 +335,9 @@ const handleSuccessSnackBarClose = ()=>{
       objectStateDefinition:selectedStates,
       user:localStorage.getItem('code'),
     }
-    if(price>0){
+    if(price){
       itemData.value = {
-        value:price,
+        value:Number(price),
         isDefault:true,
         currency:'Curr000000001',
         priority:1,
@@ -414,11 +345,11 @@ const handleSuccessSnackBarClose = ()=>{
         remark:'4loop price',
       }
     }
-    if(lifeTime>0&&factor){
+    if(lifeTime&&factor){
       itemData.life_time = {
         description:factorDescription,
         factor,
-        value:lifeTime
+        value:Number(lifeTime)
       }
     }
     if(rows?.length>0){
@@ -438,20 +369,36 @@ const handleSuccessSnackBarClose = ()=>{
     const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
     const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
     const providedStates = article?.object_state?.map((os:any)=>os.objectStateDefinition)
-    const providedLifeTime = article?.life_time?.map((lifeTime:any)=>lifeTime?.value)
-    const providedTimeFactor = article?.life_time?.map((lifeTime:any)=>lifeTime?.factor)
+    const providedLifeTime = article?.life_time?.find((lifeTime:any)=>lifeTime?.value)
+    const providedTimeFactor = article?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
     const providedPrice = article?.value?.map((v:any)=>v?.priceValue)
+    const initialRows: GridRowsProp = article?.serial_definition?.map((sDef:any)=>(
+      {
+        id:randomId(),
+        mandatory:sDef?.isMandantory,
+        name:sDef?.description,
+      }
+    ));
+    console.log(initialRows)
     setPrice(providedPrice)
-    setFactor(providedTimeFactor)
-    setLifeTime(providedLifeTime)
+    if(providedTimeFactor){
+      setFactor(providedTimeFactor?.factor)
+
+    }
+    if(providedLifeTime){
+      setLifeTime(providedLifeTime?.value)
+    }
     setTax(selectdTax)
     setUom(selectedUom)
     setCategory(selectedPreference)
     if(providedStates){
       setSelctedStates(providedStates)
     }
+    if(Array.isArray(initialRows)&&initialRows?.length>0){
+      setRows(initialRows)
+    }
   },[article])
- 
+ console.log(article)
     return (
        <Box sx={{padding:1}}>
 
@@ -567,24 +514,29 @@ const handleSuccessSnackBarClose = ()=>{
                            />
                           <TextField 
                           fullWidth
-                           type='number'
-                           inputProps={{
-                            min:0
-                           }}
+                          //  type='number'
+                          //  inputProps={{
+                          //   min:0
+                          //  }}
                            value={price}
-                           onChange={(e)=>setPrice(Number(e.target.value))}
+                           onChange={(e)=>{
+                            const value = e.target.value
+                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                            setPrice(sanitizedValue)
+                           }}
                            label={"Price"}
                            />
                           </Box>
                           <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
                           fullWidth
-                           type='number'
-                           inputProps={{
-                            min:0
-                           }}
+                         
                            value={lifeTime}
-                           onChange={(e)=>setLifeTime(Number(e.target.value))}
+                           onChange={(e)=>{
+                            const value = e.target.value
+                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                            setLifeTime(sanitizedValue)
+                           }}
                            label={"Life Time"}
                            />
                               <FormControl fullWidth>

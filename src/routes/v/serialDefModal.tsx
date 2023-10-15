@@ -1,4 +1,4 @@
-import  React,{useState} from 'react';
+import  React from 'react';
 import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
 import Dialog from '@mui/material/Dialog';
@@ -7,36 +7,15 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
-import Box from '@mui/material/Box';
-import {TextField,FormControlLabel, useTheme, Typography} from '@mui/material';
-import Checkbox from '@mui/material/Checkbox';
+import { serialDefValues } from '../../Utils/itemConstants';
 import {
-    GridRowsProp,
     GridRowModesModel,
-    GridRowModes,
     DataGrid,
     GridColDef,
-    GridToolbarContainer,
-    GridActionsCellItem,
-    GridEventListener,
-    GridRowId,
     GridRowModel,
-    GridRowEditStopReasons,
     GridValidRowModel,
   } from '@mui/x-data-grid';
-  import {
-   randomId,
-  } from '@mui/x-data-grid-generator';
-const samples = [
-    {
-        code:'c1',
-        label:'sample 1'
-    },
-    {
-        code:'c2',
-        label:'sample 2'
-    }
-]
+
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
       padding: theme.spacing(2),
@@ -89,9 +68,17 @@ const columns: GridColDef[] = [
     { 
         field: 'serialDef', 
         headerName: 'Serial Definition',
-        // type:'singleSelect',
-        // valueOptions:serialDefValues,
         width:180,
+        renderCell:(params)=>{
+          const {value} = params
+          const serialDescription = serialDefValues.find((sv)=>sv.value === value)?.label
+          return (
+            <span>
+              {serialDescription}
+            </span>
+          )
+        },
+       
         filterable:false,
         sortable:false
     },
@@ -140,6 +127,7 @@ const processRowUpdate = (newRow: GridRowModel) => {
           hideFooter
           disableColumnMenu
           rows={rows}
+          
           columns={columns}
           editMode="row"
           rowModesModel={rowModesModel}
@@ -156,6 +144,7 @@ const processRowUpdate = (newRow: GridRowModel) => {
         </DialogContent>
         <DialogActions>
           <Button
+          onClick={handleClose}
         >
            Save
           </Button>
