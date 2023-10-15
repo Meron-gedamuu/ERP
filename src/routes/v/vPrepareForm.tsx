@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle, selectClasses,} from '@mui/material';
+import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
@@ -53,9 +53,10 @@ import ArticleIcon from '@mui/icons-material/Article';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
 import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
-import {
-  randomId,
- } from '@mui/x-data-grid-generator';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import Collapse from '@mui/material/Collapse';
+import { serialDefValues } from '../../Utils/itemConstants';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -66,6 +67,10 @@ function checkMandatorySerialFields(serials:any[]){
     return
   })
   return mandatoriesAreFilled
+}
+function getSerialDefName(code:string){
+  const serialDef = serialDefValues.find((sd)=>sd.value === code)
+  return serialDef?.label
 }
 function PaperComponent(props: PaperProps) {
   return (
@@ -82,6 +87,13 @@ const schema = yup.object({
   qty:yup.number().positive().integer().required(),
   unitPrice:yup.number().positive().required()
 })
+interface serialData {
+  code:string,
+  description?:string
+  serialNumber:string;
+  remark?:string;
+  isMandantory?:boolean;
+}
 type LINEITEM = {
   code:string
   name:string
@@ -91,6 +103,7 @@ type LINEITEM = {
   taxAmount:number,
   uom:string,
   taxType:number
+  serial?:serialData[]
 }
 type AMOUNTS = {
   subT:number
@@ -181,12 +194,14 @@ function AmountInfo(props:AMOUNTS){
   )
 }
 function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
+  const [openSerialDetail, setOpenSerialDetail] = React.useState(false);
 
 return(
     <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:150}} component={Paper}>
       <Table size='small'>
         <TableHead>
           <TableRow>
+            <TableCell/>
             <TableCell>Code</TableCell>
             <TableCell >Name</TableCell>
             <TableCell>Price</TableCell>
@@ -197,11 +212,28 @@ return(
         </TableHead>
         <TableBody>
           {lineItems?.map((row) => (
+          <>
             <TableRow
               key={row.code}
               sx={{border:selectedRow===row.code?'2px solid green':'none',background:selectedRow===row.code?'#EAECEE':''}}
             onClick={(e)=>onRowClick(e,row.code)}
             >
+              {
+                row?.serial?(
+                  <TableCell>
+                  <IconButton
+                    aria-label="expand row"
+                    size="small"
+                    onClick={() => setOpenSerialDetail(!openSerialDetail)}
+                  >
+                    {openSerialDetail ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                  </IconButton>
+                </TableCell>
+                ):
+                (
+                  <TableCell/>
+                )
+              }
               <TableCell component="th" scope="row">
                 {row.code}
               </TableCell>
@@ -213,6 +245,44 @@ return(
                 }</TableCell>
               <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
             </TableRow>
+            <TableRow>
+       {
+        row?.serial&&(
+          <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
+          <Collapse in={openSerialDetail} timeout="auto" unmountOnExit>
+            <Box sx={{ margin: 1 }}>
+              <Table size="small" aria-label="purchases">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Description</TableCell>
+                    <TableCell>Number</TableCell>
+                    <TableCell>Remark</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {row?.serial?.map((serial) => (
+                    <TableRow key={serial?.serialNumber}>
+                       <TableCell component="th" scope="row">
+                        {
+                          getSerialDefName(serial?.description as string)
+                        }
+                      </TableCell>
+                      <TableCell component="th" scope="row">
+                        {serial?.serialNumber}
+                      </TableCell>
+                      <TableCell>{serial?.remark}</TableCell>
+                    
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Box>
+          </Collapse>
+        </TableCell>
+        )
+       }
+      </TableRow>
+          </>  
           ))}
         </TableBody>
       </Table>
@@ -312,14 +382,16 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
 const handleRemoveLineItem = ()=>{
   const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow)
   const selectedLineItem = lineItems.find(lt=>lt.code == selectedRow)
-  setLineItems(
-    lineItems.filter(lt=>lt.code !== selectedRow)
-  )
   setArticle(selectedArticle)
   setValue('qty',selectedLineItem?.Qty as number)
   setValue('unitPrice',selectedLineItem?.unitPrice as number)
   setSelectedRow(-1)
-//  reset()
+  if(selectedLineItem?.serial){
+    setRows(selectedLineItem?.serial)
+  }
+  setLineItems(
+    lineItems.filter(lt=>lt.code !== selectedRow)
+  )
 }
 const handleClearLineItem = ()=>{
   setLineItems([])
@@ -368,6 +440,18 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    setLineItems(prev=>{
     let duplicateIndex = -1
     let mergedValue=item
+    if(Array.isArray(rows)&&rows.length>0){
+      mergedValue.serial = rows?.map((r)=>(
+        {
+          description:r.serialDef,
+          code:r?.code,
+          isMandantory:r.isMandantory,
+          serialNumber:r.serialNumber,
+          remark:r.remark,
+          item:item?.code
+        }
+      ))
+    }
     let currentStaetCopy = [...lineItems]
     const duplicate = currentStaetCopy.find(lt=>lt.code===item.code)
     if(duplicate){
@@ -504,7 +588,7 @@ const handleVSave = async ()=>{
         remark:'test from ui',
         serialDefinition: "sd1234",
         serialRemark:'test from ui',
-        number: "1234",
+        number: "1234", 
       }
     )),
     activity_data: {
@@ -611,11 +695,13 @@ if(defaultDestinationStore){
 }
 },[voucherInfo])
 React.useEffect(()=>{
+  const removedItemSerialInfo = rows?.find((r)=>r.item === article?.ArticleCode)
   const initialRows: GridRowsProp = article?.serial_definition?.map((sDef:any)=>(
     {
     
       serialDef:sDef?.description,
       serialNumber:'',
+      item:sDef?.article,
       remark:'',
       code:sDef.code,
       isMandantory:sDef.isMandantory,
@@ -634,7 +720,7 @@ React.useEffect(()=>{
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
   setCurrentStockBalance(undefined)
-  if(Array.isArray(initialRows)&&initialRows?.length>0){
+  if(Array.isArray(initialRows)&&initialRows?.length>0 && !removedItemSerialInfo?.serialNumber){
    
     setRows(initialRows)
    
@@ -713,7 +799,6 @@ React.useEffect(()=>{
 },[rows])
 const disableSave = (lineItems?.length === 0) 
 console.log(rows)
-console.log(article)
 return(
       <>
       {
@@ -1089,7 +1174,7 @@ return(
                       :
                       (article?.TaxValue/100)*(watch('qty') * watch('unitPrice')),
                       uom:article?.uom as string,
-                      taxType:article?.tax as number
+                      taxType:article?.tax as number,
                     }
                   )}
                   >Add</Button>

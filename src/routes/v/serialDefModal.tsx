@@ -108,6 +108,7 @@ const handleRowModesModelChange = (newRowModesModel: GridRowModesModel) => {
   setRowModesModel(newRowModesModel);
 };
 const processRowUpdate = (newRow: GridRowModel) => {
+    console.log(newRow)
     const updatedRow = { ...newRow, isNew: false };
     setRows(rows.map((row) => (row.id === newRow.id ? updatedRow : row)));
     return updatedRow;

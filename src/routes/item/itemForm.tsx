@@ -148,8 +148,8 @@ const [factor,setFactor] = React.useState('')
 const handleFactorChange = (e:SelectChangeEvent)=>{
   setFactor(e.target.value as string);
 }
-const [lifeTime,setLifeTime] = React.useState<string|undefined>()
-const [price,setPrice] = React.useState<string|undefined>()
+const [lifeTime,setLifeTime] = React.useState<string>('')
+const [price,setPrice] = React.useState<string>('')
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -514,10 +514,7 @@ const handleSuccessSnackBarClose = ()=>{
                            />
                           <TextField 
                           fullWidth
-                          //  type='number'
-                          //  inputProps={{
-                          //   min:0
-                          //  }}
+                         
                            value={price}
                            onChange={(e)=>{
                             const value = e.target.value
