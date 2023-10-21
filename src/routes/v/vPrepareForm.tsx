@@ -801,9 +801,7 @@ const disableSave = (lineItems?.length === 0)
 console.log(rows)
 return(
       <>
-      {
-        hasPrepareAccess?
-        (
+     
 <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
         open={zeroPriceAlert}
@@ -1418,16 +1416,8 @@ return(
           }
          
        </Box>
-        )
-        :
-        (
-          <div style={{marginTop:200,display:'flex',justifyContent:'center'}}>
-          <Alert severity="error">
-            Sorry! You Don't Have Access to this Document
-          </Alert>
- </div>
-        )
-      }
+      
+    
       </>
     )
 }

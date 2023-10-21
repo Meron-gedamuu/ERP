@@ -87,7 +87,7 @@ const sideNavs = [
             {
                 description:sv.name,
                 icon:<ReceiptIcon color='inherit'/>,
-                path:`/v/${sv.voucherDef}/create`,
+                path:`/v/${sv.voucherDef}/view`,
                 name:sv.name,
                 hidden:false
             }
