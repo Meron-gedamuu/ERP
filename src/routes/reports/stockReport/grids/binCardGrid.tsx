@@ -11,14 +11,10 @@ import {Box,CircularProgress,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
-import getItems from '../../../../api/Warehouse/item/getItems';
 import PreviewDialog from '../../../../components/common/previewDialog';
 import Vpreview from '../../../../components/V/vPreview';
 import getVoucherDocument from '../../../../api/document/getVoucherDocument';
-  function getItemNameAndUnit(items:any,itemCode:any){
-    const item = items?.find((it:any)=>it.ArticleCode === itemCode)
-    return {name:item?.ArticleName,unit:item?.Unit}
-  }
+
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
   const handlePreviewClose = () => {

@@ -57,6 +57,12 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import Collapse from '@mui/material/Collapse';
 import { serialDefValues } from '../../Utils/itemConstants';
+import getItemDetail from '../../api/Warehouse/item/getItemDetail';
+import SourceIcon from '@mui/icons-material/Source';
+import ReferencesModal from './referencesModal';
+import {
+  randomId,
+ } from '@mui/x-data-grid-generator';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -89,12 +95,13 @@ const schema = yup.object({
 })
 interface serialData {
   code:string,
-  description?:string
+  serialDef?:string
   serialNumber:string;
   remark?:string;
   isMandantory?:boolean;
 }
 type LINEITEM = {
+  id:string,
   code:string
   name:string
   unitPrice:number
@@ -193,9 +200,11 @@ function AmountInfo(props:AMOUNTS){
     </Box>
   )
 }
-function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: number|string) => void,selectedRow:string|number}){
-  const [openSerialDetail, setOpenSerialDetail] = React.useState(false);
-
+function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: {code:string,id:string}) => void,selectedRow:{code:string,id:string}}){
+  const [openSerialDetail, setOpenSerialDetail] = React.useState('')
+  const handleSerialDetailOpen = (rowId:string)=>{
+    setOpenSerialDetail(rowId)
+  }
 return(
     <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:150}} component={Paper}>
       <Table size='small'>
@@ -214,9 +223,9 @@ return(
           {lineItems?.map((row) => (
           <>
             <TableRow
-              key={row.code}
-              sx={{border:selectedRow===row.code?'2px solid green':'none',background:selectedRow===row.code?'#EAECEE':''}}
-            onClick={(e)=>onRowClick(e,row.code)}
+              key={row.id}
+              sx={{border:selectedRow.id===row.id?'2px solid green':'none',background:selectedRow.id===row.id?'#EAECEE':''}}
+            onClick={(e)=>onRowClick(e,{id:row?.id as string,code:row?.code as string})}
             >
               {
                 row?.serial?(
@@ -224,9 +233,9 @@ return(
                   <IconButton
                     aria-label="expand row"
                     size="small"
-                    onClick={() => setOpenSerialDetail(!openSerialDetail)}
+                    onClick={()=>handleSerialDetailOpen(openSerialDetail===''?row.id:'')}
                   >
-                    {openSerialDetail ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                    {openSerialDetail === row.id ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
                   </IconButton>
                 </TableCell>
                 ):
@@ -249,7 +258,7 @@ return(
        {
         row?.serial&&(
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
-          <Collapse in={openSerialDetail} timeout="auto" unmountOnExit>
+          <Collapse in={openSerialDetail === row.id} timeout="auto" unmountOnExit>
             <Box sx={{ margin: 1 }}>
               <Table size="small" aria-label="purchases">
                 <TableHead>
@@ -264,7 +273,7 @@ return(
                     <TableRow key={serial?.serialNumber}>
                        <TableCell component="th" scope="row">
                         {
-                          getSerialDefName(serial?.description as string)
+                          getSerialDefName(serial?.serialDef as string)
                         }
                       </TableCell>
                       <TableCell component="th" scope="row">
@@ -298,7 +307,12 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     enabled:!!vCode
     },
   )
-
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(anchorEl ? null : event.currentTarget);
+  };
+  const openReference = Boolean(anchorEl);
+  const popperId = openReference ? 'simple-popper' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -365,11 +379,17 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
-  const [selectedRow,setSelectedRow] = React.useState<number|string>(-1)
+  const [selectedRow,setSelectedRow] = React.useState<{
+    id:string,
+    code:string,
+  }>({
+    id:'',
+    code:''
+  })
 
-  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,rowId:typeof selectedRow)=>{
+  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
       if(e.detail===1){
-          setSelectedRow(rowId)
+          setSelectedRow(row)
           return
       }
       handleRemoveLineItem()
@@ -380,17 +400,20 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
    })
 
 const handleRemoveLineItem = ()=>{
-  const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow)
-  const selectedLineItem = lineItems.find(lt=>lt.code == selectedRow)
+  const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
+  let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
+  console.log(selectedLineItem)
   setArticle(selectedArticle)
   setValue('qty',selectedLineItem?.Qty as number)
-  setValue('unitPrice',selectedLineItem?.unitPrice as number)
-  setSelectedRow(-1)
+  setValue('unitPrice',valueIsTaxInclusive?(selectedLineItem?.unitPrice as number)*(1+selectedArticle?.TaxValue/100) as number:selectedLineItem?.unitPrice as number)
+  setSelectedRow({
+    code:'',id:''
+  })
   if(selectedLineItem?.serial){
     setRows(selectedLineItem?.serial)
   }
   setLineItems(
-    lineItems.filter(lt=>lt.code !== selectedRow)
+    lineItems.filter(lt=>lt.id !== selectedRow?.id)
   )
 }
 const handleClearLineItem = ()=>{
@@ -423,6 +446,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
 // console.log(article)
 const  handleAddLineitem = (item:LINEITEM)=>{
   const mandatorySerials = rows?.filter((r:any)=>r.isMandantory)
+  const serialWithValues = rows?.filter((r:any)=>r.serialNumber)
   if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
      setZeroPriceAlert(true)
      return
@@ -440,10 +464,10 @@ const  handleAddLineitem = (item:LINEITEM)=>{
    setLineItems(prev=>{
     let duplicateIndex = -1
     let mergedValue=item
-    if(Array.isArray(rows)&&rows.length>0){
+    if(serialWithValues.length>0){
       mergedValue.serial = rows?.map((r)=>(
         {
-          description:r.serialDef,
+          serialDef:r.serialDef,
           code:r?.code,
           isMandantory:r.isMandantory,
           serialNumber:r.serialNumber,
@@ -454,7 +478,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
     }
     let currentStaetCopy = [...lineItems]
     const duplicate = currentStaetCopy.find(lt=>lt.code===item.code)
-    if(duplicate){
+    if(duplicate && !duplicate.serial && !item.serial){
       duplicateIndex = currentStaetCopy.findIndex(lt=>lt.code === duplicate.code)
       mergedValue = currentStaetCopy.splice(duplicateIndex,1).map(dup=>(
         {
@@ -465,7 +489,8 @@ const  handleAddLineitem = (item:LINEITEM)=>{
             total:(Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty)),
             taxAmount:0.15*((Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty))),
             uom:dup.uom,
-            taxType:dup.taxType
+            taxType:dup.taxType,
+            id:dup.id,
         }
     ))[0]
     }
@@ -531,6 +556,11 @@ const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',article,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
 })
+const {data:itemDetail} = useQuery({
+  queryKey:['item_detail',article],
+  queryFn:()=>getItemDetail(article?.ArticleCode as string),
+  enabled:Boolean(article)
+})
 
 const {data:balanceOnSourceStore} = useQuery({
   queryKey:['sourceStoreBalance',article,sourceStore],
@@ -586,9 +616,17 @@ const handleVSave = async ()=>{
         calculatedCost:0,
         tax:lt.taxType.toString(),
         remark:'test from ui',
-        serialDefinition: "sd1234",
-        serialRemark:'test from ui',
-        number: "1234", 
+        serial_data:lt.serial ?
+          lt.serial?.map((s)=>(
+            {
+              serialDefinition:s.code,
+              number:s.serialNumber,
+              remark:s.remark
+            }
+          ))
+          :
+          null
+        
       }
     )),
     activity_data: {
@@ -627,6 +665,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
  if(doucumentNote)(
   vData.voucher_note_data = {note:doucumentNote}
  )
+ 
  if(mode==='CREATE'){
   vData.iscinema = 'False'
   vData.objectType = "CoMP000000129"
@@ -695,18 +734,7 @@ if(defaultDestinationStore){
 }
 },[voucherInfo])
 React.useEffect(()=>{
-  const removedItemSerialInfo = rows?.find((r)=>r.item === article?.ArticleCode)
-  const initialRows: GridRowsProp = article?.serial_definition?.map((sDef:any)=>(
-    {
-    
-      serialDef:sDef?.description,
-      serialNumber:'',
-      item:sDef?.article,
-      remark:'',
-      code:sDef.code,
-      isMandantory:sDef.isMandantory,
-    }
-  ));
+ 
   if(article === null){
     setItemCode('')
     setItemUomDescription('')
@@ -720,19 +748,37 @@ React.useEffect(()=>{
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
   setCurrentStockBalance(undefined)
-  if(Array.isArray(initialRows)&&initialRows?.length>0 && !removedItemSerialInfo?.serialNumber){
-   
-    setRows(initialRows)
-   
-  }
+ 
   
 },[article])
+React.useEffect(()=>{
+  if(itemDetail){
+    const removedItemSerialInfo = rows?.find((r)=>r.item === article?.ArticleCode)
+    const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
+      {
+      
+        serialDef:sDef?.description,
+        serialNumber:'',
+        item:sDef?.article,
+        remark:'',
+        code:sDef.code,
+        isMandantory:sDef.isMandantory,
+      }
+    ));
+    if(Array.isArray(initialRows)&&initialRows?.length>0 && !removedItemSerialInfo?.serialNumber){
+   
+      setRows(initialRows)
+     
+    }
+  }
+},[itemDetail])
 React.useEffect(()=>{
   if(vCode){
   const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const providedNote = documentInfo?.voucher_note_data?.note
+  const providedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
@@ -748,6 +794,7 @@ React.useEffect(()=>{
       taxType:ltData?.taxId,
     }
   ))
+  setIssueDate(providedIssueDate)
   setVoucherExtenssions(providedExtenssions)
   setDocumentNote(providedNote)
   setConsignee(providedConsignee)
@@ -798,7 +845,7 @@ React.useEffect(()=>{
   setSelectedSerials(serials?.join(','))
 },[rows])
 const disableSave = (lineItems?.length === 0) 
-console.log(rows)
+console.log(lineItems)
 return(
       <>
      
@@ -897,6 +944,11 @@ return(
                </Dialog>:null
              })
          }
+         {
+          openReference&&(
+            <ReferencesModal open={openReference} id={popperId} anchorEl={anchorEl} />
+          )
+         }
        {
         voucherInfoLoading||isInitialLoading ?(
           <VSkeleton/>
@@ -951,6 +1003,15 @@ return(
               <PreviewIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
+               <Tooltip title="References">
+                <IconButton
+                aria-describedby={popperId}
+                 size='large'
+                 onClick={handleClick}
+                 >
+                  <SourceIcon fontSize='inherit'/>
+                </IconButton>
+               </Tooltip>
                 <Tooltip title="settings">
                 <IconButton size='large'>
               <SettingsIcon fontSize='inherit'/>
@@ -1159,9 +1220,14 @@ return(
                   variant="text"
                   onClick={()=>handleAddLineitem(
                     {
+                      id:randomId(),
                       code:article?.ArticleCode as string,
                       name:article?.ArticleName as string,
-                      unitPrice:watch('unitPrice'),
+                      unitPrice:valueIsTaxInclusive?
+                      watch('unitPrice')/(1+article?.TaxValue/100)
+                      :
+                      watch('unitPrice')
+                      ,
                       Qty:watch('qty'),
                       total:valueIsTaxInclusive?
                       (watch('qty') * watch('unitPrice'))/(1+(article?.TaxValue/100))
@@ -1177,7 +1243,7 @@ return(
                   )}
                   >Add</Button>
                  <Button
-                   disabled = {selectedRow === -1}
+                   disabled = {!selectedRow.code && !selectedRow.id}
                    sx={{height:'32px',borderRadius:'20px'}} 
                    variant="text"
                    onClick={handleRemoveLineItem}

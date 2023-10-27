@@ -63,7 +63,7 @@ interface serialDefModalProps {
 export default function SerialDefModal(props:serialDefModalProps){
 const {open,handleClose,rows,setRows} = props
 const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
-
+console.log(rows)
 const columns: GridColDef[] = [
     { 
         field: 'serialDef', 
@@ -124,7 +124,7 @@ const processRowUpdate = (newRow: GridRowModel) => {
         </BootstrapDialogTitle>
         <DialogContent dividers>
         <DataGrid
-          getRowId={(row)=>row.serialDef}
+          getRowId={(row)=>row.code}
           hideFooter
           disableColumnMenu
           rows={rows}
@@ -144,11 +144,11 @@ const processRowUpdate = (newRow: GridRowModel) => {
         />
         </DialogContent>
         <DialogActions>
-          <Button
+          {/* <Button
           onClick={handleClose}
         >
            Save
-          </Button>
+          </Button> */}
         </DialogActions>
       </BootstrapDialog>
     )

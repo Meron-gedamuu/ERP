@@ -123,9 +123,7 @@ export default function Root() {
     setAnchorEl(null);
   };
   const handleExpand = (name:string) => {
-    console.log(name)
     setExpand(()=>({...expand,[name]:!expand[name]}));
-    console.log(expand)
   };
  
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)

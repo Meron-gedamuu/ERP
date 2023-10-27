@@ -39,6 +39,7 @@ import EditIcon from '@mui/icons-material/Edit'
 import DeleteIcon from '@mui/icons-material/Delete'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
+import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 interface EditToolbarProps {
   setRows: (newRows: (oldRows: GridRowsProp) => GridRowsProp) => void;
   setRowModesModel: (
@@ -118,6 +119,12 @@ export default function ItemForm(props:formProps){
     queryKey:['allItems']
 })
 const [article,setArticle] = React.useState<any>(null)
+const {data:itemDetail} = useQuery({
+  queryKey:['item_detail',article],
+  queryFn:()=>getItemDetail(article?.ArticleCode as string),
+  enabled:Boolean(article)
+})
+console.log(itemDetail)
 const theme = useTheme()
 const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -368,37 +375,41 @@ const handleSuccessSnackBarClose = ()=>{
     const selectedPreference = itemInfo?.Preference_by_compand_refer?.find((category:any)=>category?.code === article?.preference)
     const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
     const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
-    const providedStates = article?.object_state?.map((os:any)=>os.objectStateDefinition)
-    const providedLifeTime = article?.life_time?.find((lifeTime:any)=>lifeTime?.value)
-    const providedTimeFactor = article?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
-    const providedPrice = article?.value?.map((v:any)=>v?.priceValue)
-    const initialRows: GridRowsProp = article?.serial_definition?.map((sDef:any)=>(
-      {
-        id:randomId(),
-        mandatory:sDef?.isMandantory,
-        name:sDef?.description,
-      }
-    ));
-    console.log(initialRows)
-    setPrice(providedPrice)
-    if(providedTimeFactor){
-      setFactor(providedTimeFactor?.factor)
-
-    }
-    if(providedLifeTime){
-      setLifeTime(providedLifeTime?.value)
-    }
     setTax(selectdTax)
     setUom(selectedUom)
     setCategory(selectedPreference)
-    if(providedStates){
-      setSelctedStates(providedStates)
-    }
-    if(Array.isArray(initialRows)&&initialRows?.length>0){
-      setRows(initialRows)
-    }
+
   },[article])
- console.log(article)
+  React.useEffect(()=>{
+    if(itemDetail){
+      const providedStates = itemDetail?.object_state?.map((os:any)=>os.objectStateDefinition)
+      const providedLifeTime = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.value)
+      const providedTimeFactor = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
+      const providedPrice = itemDetail?.value?.map((v:any)=>v?.priceValue)
+      const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
+        {
+          id:randomId(),
+          mandatory:sDef?.isMandantory,
+          name:sDef?.description,
+        }
+      ));
+      setPrice(providedPrice)
+      if(providedTimeFactor){
+        setFactor(providedTimeFactor?.factor)
+  
+      }
+      if(providedLifeTime){
+        setLifeTime(providedLifeTime?.value)
+      }
+      if(providedStates){
+        setSelctedStates(providedStates)
+      }
+      if(Array.isArray(initialRows)&&initialRows?.length>0){
+        setRows(initialRows)
+      }
+    }
+    
+  },[itemDetail])
     return (
        <Box sx={{padding:1}}>
 
@@ -524,39 +535,7 @@ const handleSuccessSnackBarClose = ()=>{
                            label={"Price"}
                            />
                           </Box>
-                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                          <TextField 
-                          fullWidth
-                         
-                           value={lifeTime}
-                           onChange={(e)=>{
-                            const value = e.target.value
-                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                            setLifeTime(sanitizedValue)
-                           }}
-                           label={"Life Time"}
-                           />
-                              <FormControl fullWidth>
-                              <InputLabel id="factorlabel">Time Factor</InputLabel>
-                              <Select
-                                labelId='factorlabel'
-                                
-                                onChange={handleFactorChange}
-                                input={<OutlinedInput label="Time Factor" />}
-                                 MenuProps={MenuProps}
-                                 value={factor}
-                          >
-                               {
-                               timeFactors.map((factor) => (
-                                  <MenuItem key={factor.value} value={factor.value}>
-                                    {
-                                      factor.label
-                                    }
-                                  </MenuItem>
-                              ))}
-                          </Select>
-                          </FormControl>
-                            </Box>
+                       
                           <Autocomplete
                           value={uom}
                           onChange={(event: any, newValue: any) => {
@@ -705,6 +684,39 @@ const handleSuccessSnackBarClose = ()=>{
                               ))}
                           </Select>
                           </FormControl>
+                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                          <TextField 
+                          fullWidth
+                         
+                           value={lifeTime}
+                           onChange={(e)=>{
+                            const value = e.target.value
+                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                            setLifeTime(sanitizedValue)
+                           }}
+                           label={"Life Time"}
+                           />
+                              <FormControl fullWidth>
+                              <InputLabel id="factorlabel">Time Factor</InputLabel>
+                              <Select
+                                labelId='factorlabel'
+                                
+                                onChange={handleFactorChange}
+                                input={<OutlinedInput label="Time Factor" />}
+                                 MenuProps={MenuProps}
+                                 value={factor}
+                          >
+                               {
+                               timeFactors.map((factor) => (
+                                  <MenuItem key={factor.value} value={factor.value}>
+                                    {
+                                      factor.label
+                                    }
+                                  </MenuItem>
+                              ))}
+                          </Select>
+                          </FormControl>
+                            </Box>
                             {/* <Button 
                             disabled={mutuation.isLoading}
                             onClick={handleItemSave}
