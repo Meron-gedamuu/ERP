@@ -403,9 +403,10 @@ const handleRemoveLineItem = ()=>{
   const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
   let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
   console.log(selectedLineItem)
+  const calculatedUnitPrice = Number(((selectedLineItem?.unitPrice as number)*(1+selectedArticle?.TaxValue/100)).toFixed(2))
   setArticle(selectedArticle)
   setValue('qty',selectedLineItem?.Qty as number)
-  setValue('unitPrice',valueIsTaxInclusive?(selectedLineItem?.unitPrice as number)*(1+selectedArticle?.TaxValue/100) as number:selectedLineItem?.unitPrice as number)
+  setValue('unitPrice',valueIsTaxInclusive?calculatedUnitPrice:selectedLineItem?.unitPrice as number)
   setSelectedRow({
     code:'',id:''
   })
@@ -699,7 +700,6 @@ const [openSerialModal,setSerialModal] = React.useState(false)
 
 const [rows, setRows] = React.useState<GridRowsProp>([]);
 const [selectedSerials,setSelectedSerials] = React.useState('')
-// console.log(article)
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -801,6 +801,7 @@ React.useEffect(()=>{
   setSourceStore(providedSourceStore)
   setDestinationStore(providedDestinationStore)
   setLineItems(providedLineItems)
+  
   }
 },[vCode,documentInfo])
 
@@ -1205,15 +1206,11 @@ return(
                   }
                  </Box>
                   <Box sx={{mt:3,display:'flex',flexDirection:matches?'column':'row',justifyContent:'space-between',gap:1}}>
-                 {/* article name */}
                 <TextField value={itemCode} placeholder="Code" inputProps={{readOnly:true}}/>
-                {/* UOM */}
                 <TextField value={itemUomDescription} placeholder="UOM" inputProps={{readOnly:true}}/>
-                {/* article Category */}
                 <TextField value={itemCategoryDescription} placeholder="Description" inputProps={{readOnly:true}}/>
                 </Box>
                 <Stack sx={{alignSelf:'start',mt:4,border:'1px solid black',p:.5}} direction="row" spacing={2}>
-                  {/* add remove clear buttons */}
                  <Button
                   disabled={!Boolean(article)}
                   sx={{height:'32px',borderRadius:'20px'}} 
@@ -1397,7 +1394,11 @@ return(
                 discount={0}
                 taxableAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 taxAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
-                grandTotal={lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+                grandTotal={
+                  documentInfo?.voucher_data?.grandTotal?
+                  documentInfo?.voucher_data?.grandTotal:
+                  lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)
+                }
                 />
                 </Paper>
                 
