@@ -788,7 +788,7 @@ React.useEffect(()=>{
       name:ltData?.articleName,
       unitPrice:ltData?.unitAmt,
       Qty:ltData?.quantity,
-      total:Number(ltData?.quantity)*Number(ltData.unitAmt),
+      total:Number((Number(ltData?.quantity)*Number(ltData.unitAmt)).toFixed(2)),
       taxAmount:ltData?.taxAmount,
       uom:ltData?.UOM,
       taxType:ltData?.taxId,
@@ -1395,8 +1395,8 @@ return(
                 taxableAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 taxAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
                 grandTotal={
-                  documentInfo?.voucher_data?.grandTotal?
-                  documentInfo?.voucher_data?.grandTotal:
+                  // documentInfo?.voucher_data?.grandTotal && mode==='EDIT'?
+                  // documentInfo?.voucher_data?.grandTotal:
                   lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)
                 }
                 />
