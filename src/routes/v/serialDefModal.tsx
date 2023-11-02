@@ -15,7 +15,19 @@ import {
     GridRowModel,
     GridValidRowModel,
   } from '@mui/x-data-grid';
-
+import Table from '@mui/material/Table';
+import TableCell from '@mui/material/TableCell';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableBody from '@mui/material/TableBody';
+function isSerialBatch(rows:any){
+  let isBatch = false
+  const batch = rows?.find((r:any)=>r?.serialDef === "LKUP000000718")
+  if(batch){
+  isBatch = true
+  }
+  return isBatch
+}
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
       padding: theme.spacing(2),
@@ -57,13 +69,18 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
 interface serialDefModalProps {
     open:boolean,
     handleClose:()=>void,
+    type:any,
     rows: readonly GridValidRowModel[];
     setRows:React.Dispatch<React.SetStateAction<readonly GridValidRowModel[]>>;
+    serialSelectionData:any;
+    setSerialSelectionData:any;
 }
 export default function SerialDefModal(props:serialDefModalProps){
-const {open,handleClose,rows,setRows} = props
+const {open,handleClose,rows,setRows,type,serialSelectionData,setSerialSelectionData} = props
 const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
-console.log(rows)
+const handleSerialSelection = (serialData:any)=>{
+   setSerialSelectionData(serialData)
+}
 const columns: GridColDef[] = [
     { 
         field: 'serialDef', 
@@ -100,7 +117,25 @@ const columns: GridColDef[] = [
         sortable:false
 
     },
-   
+    { 
+      field: 'productionDate',
+      headerName: 'Production Date',
+      type:'date',
+      editable:isSerialBatch(rows),
+      width:180,
+      filterable:false,
+      sortable:false
+
+  },
+  { 
+    field: 'expirationDate',
+    headerName: 'Expiration Date',
+    type:'date',
+    editable:isSerialBatch(rows),
+    width:180,
+    filterable:false,
+    sortable:false
+},
   ];
 ;
  
@@ -118,30 +153,75 @@ const processRowUpdate = (newRow: GridRowModel) => {
         <BootstrapDialog
         onClose={()=>handleClose()}
         open={open}
+       fullWidth
       >
         <BootstrapDialogTitle id="b-title" onClose={()=>handleClose()}>
           Batch Control
         </BootstrapDialogTitle>
         <DialogContent dividers>
-        <DataGrid
-          getRowId={(row)=>row.code}
-          hideFooter
-          disableColumnMenu
-          rows={rows}
-          
-          columns={columns}
-          editMode="row"
-          rowModesModel={rowModesModel}
-          onRowModesModelChange={handleRowModesModelChange}
-        //   onRowEditStop={handleRowEditStop}
-          processRowUpdate={processRowUpdate}
-        //   slots={{
-        //     toolbar: EditToolbar,
-        //   }}
-        //   slotProps={{
-        //     toolbar: { setRows, setRowModesModel },
-        //   }}
-        />
+          {
+            type==='NewInsert'?
+            (
+              <DataGrid
+              getRowId={(row)=>row.code}
+              hideFooter
+              disableColumnMenu
+              rows={rows}
+              
+              columns={columns}
+              editMode="row"
+              rowModesModel={rowModesModel}
+              onRowModesModelChange={handleRowModesModelChange}
+            //   onRowEditStop={handleRowEditStop}
+              processRowUpdate={processRowUpdate}
+            />
+            ):(
+             <Table size='small'>
+              <TableHead>
+          <TableRow>
+            <TableCell>Serial Code</TableCell>
+            <TableCell >Balance</TableCell>
+            <TableCell>Expiray Date</TableCell>
+          </TableRow>
+        </TableHead>
+            <TableBody>
+              <TableRow>
+                <TableCell>
+                  1112222
+                </TableCell>
+                <TableCell>
+                  44
+                </TableCell>
+                <TableCell>
+                  02/22/44
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell>
+                  1112222
+                </TableCell>
+                <TableCell>
+                  44
+                </TableCell>
+                <TableCell>
+                  02/22/44
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell>
+                  1112222
+                </TableCell>
+                <TableCell>
+                  44
+                </TableCell>
+                <TableCell>
+                  02/22/44
+                </TableCell>
+              </TableRow>
+            </TableBody>
+             </Table>
+            )
+          }
         </DialogContent>
         <DialogActions>
           {/* <Button

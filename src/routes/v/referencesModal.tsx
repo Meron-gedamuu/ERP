@@ -7,25 +7,18 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import Popper from '@mui/material/Popper';
 import FolderIcon from '@mui/icons-material/Folder';
-import { Avatar } from '@mui/material';
+import { Avatar, Typography } from '@mui/material';
 import { Skeleton,Box  } from "@mui/material";
 const documents = ['Refered Document 1', 'Refered Document 2'];
 interface referenceListProps {
     open:boolean;
     id:string|undefined;
     anchorEl:HTMLElement|null;
+    loading:boolean;
+    data:any
 }
 export default function ReferenceList(props:referenceListProps){
-    const {open,id,anchorEl} = props
-    const [loading,setLoading] = React.useState(true)
-    React.useEffect(()=>{
-    const timer = setTimeout(() => {
-        setLoading(false)
-    }, 3000);
-    return ()=>{
-        clearTimeout(timer)
-    }
-    },[])
+    const {open,id,anchorEl,loading,data} = props
     return (
     
           <Popper id={id} open={open} anchorEl={anchorEl} >
@@ -54,24 +47,39 @@ export default function ReferenceList(props:referenceListProps){
                     </Box>
                     ):
                     (
-                        <List>
-                        {
-                            documents.map((d)=>(
-                                <ListItem key={d}>
-                                    <ListItemButton>
-                                    <ListItemAvatar>
-                            <Avatar sizes='small'>
-                              <FolderIcon />
-                            </Avatar>
-                          </ListItemAvatar>
-                          <ListItemText
-                            primary={d}
-                          />
-                                    </ListItemButton>
-                                </ListItem>
-                            ))
-                        }
-                       </List>
+                       <>
+                       {
+                        data?.length===0 ?
+                        (
+                        <Box sx={{p:1}}> 
+                             <Typography>
+                            No References are set for this document type
+                         </Typography>
+                        </Box>
+                        ):
+                        (
+                            <List>
+                            {
+                                data?.map((d:any)=>(
+                                    <ListItem key={d?.code}>
+                                        <ListItemButton>
+                                        <ListItemAvatar>
+                                <Avatar sizes='small'>
+                                  <FolderIcon />
+                                </Avatar>
+                              </ListItemAvatar>
+                              <ListItemText
+                                primary={d?.name}
+                              />
+                                        </ListItemButton>
+                                    </ListItem>
+                                ))
+                            }
+                           </List>
+                        )
+                       }
+                       
+                       </>
                     )
                  }
                   

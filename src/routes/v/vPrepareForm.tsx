@@ -63,6 +63,7 @@ import ReferencesModal from './referencesModal';
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
+import getDocumentReference from '../../api/document/getDocumentReference';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -398,7 +399,11 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
     queryKey:['voucher_info',vId],
     queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
    })
-
+ const {data:documentReferences,isLoading:referenesLoading} = useQuery({
+  queryKey:['document_references'],
+  queryFn:()=>getDocumentReference(vId as string),
+  enabled:openReference
+ })
 const handleRemoveLineItem = ()=>{
   const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
   let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
@@ -444,7 +449,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
   setArticle(newValue)
 
 }
-// console.log(article)
+console.log(article)
 const  handleAddLineitem = (item:LINEITEM)=>{
   const mandatorySerials = rows?.filter((r:any)=>r.isMandantory)
   const serialWithValues = rows?.filter((r:any)=>r.serialNumber)
@@ -473,7 +478,9 @@ const  handleAddLineitem = (item:LINEITEM)=>{
           isMandantory:r.isMandantory,
           serialNumber:r.serialNumber,
           remark:r.remark,
-          item:item?.code
+          item:item?.code,
+          productionDate:r?.productionDate,
+          expirationDate:r?.expirationDate
         }
       ))
     }
@@ -553,6 +560,7 @@ const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>co
 const useOnlyAvailableArticle = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
+const serialInuptType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',article,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
@@ -616,7 +624,6 @@ const handleVSave = async ()=>{
         taxAmount:lt.taxAmount,
         calculatedCost:0,
         tax:lt.taxType.toString(),
-        remark:'test from ui',
         serial_data:lt.serial ?
           lt.serial?.map((s)=>(
             {
@@ -699,6 +706,7 @@ const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>r
 const [openSerialModal,setSerialModal] = React.useState(false)
 
 const [rows, setRows] = React.useState<GridRowsProp>([]);
+const [serialSelectionData,setSerialSelectionData] = React.useState([])
 const [selectedSerials,setSelectedSerials] = React.useState('')
 React.useEffect(()=>{
     setLineItems([])
@@ -741,6 +749,8 @@ React.useEffect(()=>{
     setItemCategoryDescription('')
     reset()
     setRows([])
+    setSerialSelectionData([])
+    setValue('unitPrice',0)
     return
   }
  
@@ -748,7 +758,7 @@ React.useEffect(()=>{
   setItemUomDescription(article?.Unit)
   setItemCategoryDescription(article?.preferenceDesc)
   setCurrentStockBalance(undefined)
- 
+  
   
 },[article])
 React.useEffect(()=>{
@@ -761,11 +771,13 @@ React.useEffect(()=>{
         serialNumber:'',
         item:sDef?.article,
         remark:'',
+        productionDate:null,
+        expirationDate:null,
         code:sDef.code,
         isMandantory:sDef.isMandantory,
       }
     ));
-    if(Array.isArray(initialRows)&&initialRows?.length>0 && !removedItemSerialInfo?.serialNumber){
+    if(Array.isArray(initialRows) && !removedItemSerialInfo?.serialNumber){
    
       setRows(initialRows)
      
@@ -788,10 +800,21 @@ React.useEffect(()=>{
       name:ltData?.articleName,
       unitPrice:ltData?.unitAmt,
       Qty:ltData?.quantity,
-      total:Number((Number(ltData?.quantity)*Number(ltData.unitAmt)).toFixed(2)),
+      total:ltData?.totalAmount,
       taxAmount:ltData?.taxAmount,
       uom:ltData?.UOM,
       taxType:ltData?.taxId,
+      serial:ltData?.serial_definition?.map((s:any)=>(
+        {
+          serialDef:s?.description,
+          code:s?.serialDefinition,
+          isMandantory:s?.isMandantory,
+          serialNumber:s?.number,
+          item:s?.article,
+          remark:'',
+        }
+      ))
+      
     }
   ))
   setIssueDate(providedIssueDate)
@@ -824,7 +847,7 @@ React.useEffect(()=>{
 
 },[mode])
 React.useEffect(()=>{
-  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt){
+  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE'){
     setValue('unitPrice', lifoAndBalance?.LIFO?.at(0)?.unitAmt as number)
   }
   if(lifoAndBalance?.stock_balance?.at(0)?.currentBalance){
@@ -849,7 +872,6 @@ const disableSave = (lineItems?.length === 0)
 console.log(lineItems)
 return(
       <>
-     
 <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
         open={zeroPriceAlert}
@@ -947,7 +969,7 @@ return(
          }
          {
           openReference&&(
-            <ReferencesModal open={openReference} id={popperId} anchorEl={anchorEl} />
+            <ReferencesModal data={documentReferences} loading={referenesLoading} open={openReference} id={popperId} anchorEl={anchorEl} />
           )
          }
        {
@@ -1468,7 +1490,11 @@ return(
           }
           {
             openSerialModal&&(
-              <SerialDefModal rows={rows} setRows={setRows} open={openSerialModal} handleClose={()=>setSerialModal(false)}/>
+              <SerialDefModal 
+              serialSelectionData={serialSelectionData}
+              setSerialSelectionData = {setSerialSelectionData}
+              type={serialInuptType} rows={rows} setRows={setRows} open={openSerialModal} handleClose={()=>setSerialModal(false)}
+              />
             )
           }
           {

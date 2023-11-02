@@ -5,7 +5,7 @@ export const sampleDocuments = [
     },
     
     {
-      name:'Store Issue Voucher',
+      name:'Sales',
       voucherDef:118
     },
     {

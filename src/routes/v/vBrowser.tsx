@@ -28,7 +28,6 @@ import Vpreview from '../../components/V/vPreview';
 import PreviewDialog from '../../components/common/previewDialog';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 const queryClient = new QueryClient()
 
 const localArticles=[
@@ -67,6 +66,7 @@ const columns: GridColDef[] = [
   {field:'consigneeName',headerName:'Consignee',width:150},
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
+  { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
   { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
 ];
 
@@ -126,7 +126,10 @@ export default function VBrowser() {
       user:localStorage.getItem('code') as string,
       activitiyDefinition:activityData.activityDef,
     }
-    if(selectedDocument?.LastObjectState === 'OSD000000044'){
+    if(mutation.isLoading){
+      return
+    }
+    if(selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')){
       return
     }
     if(activityData?.stateCode === 'OSD000000051'){
@@ -529,7 +532,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           rowSelectionModel={rowSelectionModel}
           rows={voucherDocuments?voucherDocuments:[]}
           columns={columns}  
-          loading={isLoading || isRefetching}
+          loading={isLoading || isRefetching || mutation.isLoading}
           getRowId={(row:any)=>row?.voucherCode}
           isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
           getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
