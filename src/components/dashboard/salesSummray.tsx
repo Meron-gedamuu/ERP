@@ -6,35 +6,30 @@ import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Toolti
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
-const data = [
-    { name: 'Jan', sales: 1000 },
-    { name: 'Feb', sales: 1500 },
-    { name: 'Mar', sales: 2000 },
-    { name: 'Apr', sales: 1200 },
-    { name: 'May', sales: 1800 },
-    { name: 'Jun', sales: 2500 },
-    { name: 'Jul', sales: 1300 },
-    { name: 'Aug', sales: 1900 },
-    { name: 'Sept', sales: 2500 },
-  ];
-export default function SalesSummary(){
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+interface SalesSummaryProps {
+  dDef:string,
+  title:string
+}
+export default function SalesSummary(props:SalesSummaryProps){
+  const {dDef,title} = props
+  const smallScreen = useSmallScreen()
   const [selectedCriterion,setSelectedCriterion] = useState<'weekly'|'monthly'|'yearly'>('weekly')
   const handleClick = (criterion:typeof selectedCriterion)=>{
     setSelectedCriterion(criterion)
   }
   const {data:salesData} = useQuery({
-    queryKey:['sales_dashboard_data',selectedCriterion],
-    queryFn:()=>salesAndPurchase('118',selectedCriterion)
+    queryKey:['sales_dashboard_data',selectedCriterion,dDef],
+    queryFn:()=>salesAndPurchase(dDef,selectedCriterion)
   })
-  // console.log(salesData)
     return (
         <>
-         {/* <Grid container spacing={2} sx={{mt:4}}> */}
-             {/* <Grid item xs={12} sm={12}> */}
-             <Box sx={{mt:4,display:'flex',flexDirection:'column',gap:2}}>
-              <Box sx={{display:'flex',gap:3,alignItems:'center'}}>
-              <Typography variant='h6'>
-              Sales
+        
+             <Box sx={{mt:4,display:'flex',flexDirection:'column',gap:2,overflow:'auto'}}>
+              
+                        <Box sx={{display:'flex',gap:3,alignItems:'center'}}>
+              <Typography variant={'h6'}>
+              {title}
              </Typography>
              <Stack direction={'row'} gap={1}>
               <Chip label="Weekly" size='small' 
@@ -53,31 +48,18 @@ export default function SalesSummary(){
               </Box>
              <Paper>
              <ResponsiveContainer width={'90%'} height={300}>
-             <BarChart data={salesData} >
+             <BarChart data={salesData}  >
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis dataKey="name" />
         <YAxis />
         <Tooltip />
         <Legend />
-        <Bar type="monotone" dataKey="total_sale" fill="#82ca9d" />
+        <Bar type="monotone" dataKey="total" fill="#82ca9d" />
       </BarChart>
              </ResponsiveContainer>
              </Paper>
              </Box>
-             {/* </Grid> */}
-             {/* <Grid item xs={12} sm={6}>
-            <Paper>
-            <LineChart width={600} height={300} data={data}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="name" />
-        <YAxis />
-        <Tooltip />
-        <Legend />
-        <Line type="monotone" dataKey="sales" stroke="#8884d8" />
-      </LineChart>
-            </Paper>
-             </Grid> */}
-            {/* </Grid> */}
+            
         </>
     )
 }

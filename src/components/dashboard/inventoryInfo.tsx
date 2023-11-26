@@ -4,100 +4,96 @@ import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import numeral from 'numeral'
-import {useMediaQuery} from '@mui/material'
-import { useQuery } from "@tanstack/react-query";
-import inventorySummary from "../../api/dashBoard/inventorySummary";
+import Skeleton from '@mui/material/Skeleton';
+import { NavLink } from "react-router-dom";
+import Tooltip from "@mui/material/Tooltip";
+import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 export default function InventoryInfo(props:any){
-  const {data} = props
+  const {data,loading,minstockLoading} = props
 const theme = useTheme()
-console.log(data)
-// const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-
+const smallScreen = useSmallScreen()
     return(
-        <>
-        {/* <Grid container spacing={2}>
-         <Grid item xs={12} sm={8}>
-            <Paper>
-                dsdsd
-            </Paper>
-         </Grid>
-         <Grid item xs={12} sm={4}>
-            <Grid container spacing={1}>
-             <Grid item xs={12} sm={6}>
-             <InventoryKpi
-            kpiTitle="Total in"
-            icon={<ArrowDownwardIcon fontSize="large" color="primary"/>}
-            value={69}
-            />
-             </Grid>
-             <Grid item xs={12} sm={6}>
-             <InventoryKpi
-            kpiTitle="Total out"
-            icon={<ArrowUpwardIcon fontSize="large" color="primary"/>}
-            value={69}
-            />
-             </Grid>
-            </Grid>
-            <Grid container spacing={1} sx={{mt:1}}>
-             <Grid item xs={12} sm={6}>
-             <InventoryKpi
-            kpiTitle=" Categories"
-            icon={<CategoryIcon fontSize="large" color="primary"/>}
-            value={69}
-            />
-             </Grid>
-             <Grid item xs={12} sm={6}>
-             <InventoryKpi
-            kpiTitle=" Items"
-            icon={<InventoryIcon fontSize="large" color="primary"/>}
-            value={69}
-            />
-             </Grid>
-            </Grid>
-         </Grid>
-        </Grid> */}
-       
-       <Grid item xs={12} sm={8}>
-                <Grid container spacing={2}>
-                <Grid item xs={12} sm={3}>
-                <Card sx={{maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-      <CardContent>
+        <>   
+       <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
+                <Grid item xs={12} sm={4}>
+                <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+      <NavLink
+      to={'/items?activeTab=category'}
+      style={({ }) => {
+        return {
+          color: "black",
+          textDecoration:'none'
+        };
+      }}
+      >
+        <Tooltip title="Active/Total">
+        <CardContent>
         <Typography sx={{ mb: 1.5 }} color="text.secondary">
            Categories
         </Typography>
         <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          {data?.catagories}
+          {
+          loading?
+          <Skeleton animation="wave"/>
+          :
+          `${data?.active_catagories}/${data?.active_catagories + data?.not_active_catagories}`
+          }
+
         </Typography>
       </CardContent>
+        </Tooltip>
+     </NavLink>
     </Card>
       
       
                 </Grid>
-                <Grid item xs={12} sm={3}>
-                <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-      <CardContent>
+                <Grid item xs={12} sm={4}>
+                <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+     <NavLink
+      to={'/items?activeTab=generalInfo'}
+      style={({ }) => {
+        return {
+          color: "black",
+          textDecoration:'none'
+        };
+      }}
+      >
+     
+   <Tooltip title="Active/Total">
+   <CardContent>
         <Typography sx={{ mb: 1.5 }} color="text.secondary">
            Items
         </Typography>
         <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          {data?.items}
+          {
+          loading?
+          <Skeleton animation="wave"/>
+          :
+          `${data?.active_items||0}/${data?.active_items||0 + data?.not_active_items||0}`
+          }
         </Typography>
       </CardContent>
+   </Tooltip>
+     </NavLink>
     </Card>
       
       
                 </Grid>
             
-                <Grid item xs={12} sm={3}>
+                <Grid item xs={12} sm={4}>
                {/* { */}
                 {/* data?.total_in?.quantity&&( */}
-                  <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  <CardContent>
+                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                 <Tooltip title="Quantity/Amount">
+                 <CardContent>
                     <Typography sx={{ mb: 1.5 }} color="text.secondary">
                       Total  In
                     </Typography>
                     <Typography variant="h5" component="div" fontWeight={'bolder'}>
                      {
+                      loading?
+                      <Skeleton animation="wave"/>
+                      :
                       `${
                         data?.total_in?.quantity||0}/${numeral(data?.total_in?.value).format('0a')||0}
                       `
@@ -105,35 +101,101 @@ console.log(data)
                      }
                     </Typography>
                   </CardContent>
+                 </Tooltip>
                 </Card>
                 {/* ) */}
                {/* } */}
                 </Grid>
             
             
-                <Grid item xs={12} sm={3}>
+                <Grid item xs={12} sm={4}>
               {/* {
                 data?.total_out.quantity&&( */}
-                  <Card sx={{ maxWidth:150,borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  <CardContent>
+                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                <Tooltip title="Quantity/Amount">
+                <CardContent>
                     <Typography sx={{ mb: 1.5 }} color="text.secondary">
                       Total  Out
                     </Typography>
                     <Typography variant="h5" component="div" fontWeight={'bolder'}>
                      {
+                      loading?
+                      <Skeleton animation="wave"/>
+                      :
                       `${
-                        data?.total_out?.quantity||0}/${numeral(data?.total_out?.value).format('0a')||0}
+                        data?.total_out?.quantity||0}/${numeral(data?.total_out?.value).format('0a')||0}`
+                     }
+                    </Typography>
+                   
+                  </CardContent>
+                </Tooltip>
+                </Card>
+                {/* )
+              } */}
+        </Grid>
+        <Grid item xs={12} sm={4}>
+              {/* {
+                data?.total_out.quantity&&( */}
+                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                  <Tooltip title="Total Quantity/Worth">
+                  <CardContent>
+                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
+                     Total Inventory Value
+                    </Typography>
+                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
+                     {
+                      loading?
+                      <Skeleton animation="wave"/>
+                      :
+                      `${
+                        data?.total_quantity||0}/${numeral(Math.abs(data?.totl_price)).format('0a')||0}
                       `
 
                      }
                     </Typography>
                    
                   </CardContent>
+                  </Tooltip>
                 </Card>
                 {/* )
               } */}
         </Grid>
-                </Grid>
+        <Grid item xs={12} sm={4}>
+              {/* {
+                data?.total_out.quantity&&( */}
+                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                  {/* <Tooltip title="Total Quantity/Worth"> */}
+                 <NavLink
+                  style={({ }) => {
+                    return {
+                      color: "black",
+                      textDecoration:'none'
+                    };
+                  }}
+                 to={'/stockReports?type=minStockLevel'}
+                 >
+                 <CardContent>
+                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
+                     Items Bellow  Min Stock Level
+                    </Typography>
+                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
+                     {
+                      loading?
+                      <Skeleton animation="wave"/>
+                      :
+                      `${
+                        data?.article_in_min||0}
+                      `
+                     }
+                    </Typography>
+                   
+                  </CardContent>
+                 </NavLink>
+                  {/* </Tooltip> */}
+                </Card>
+                {/* )
+              } */}
+        </Grid>
               </Grid>
         </>
     )

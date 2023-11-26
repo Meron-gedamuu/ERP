@@ -10,7 +10,7 @@ import { useTheme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
-import useDate from '../../Utils/useDate';
+import useDate from '../../Utils/hooks/useDate';
 import CustomerForm from './customerForm';
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
@@ -90,15 +90,15 @@ const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Cu
            </IconButton>
            </Tooltip>
            <Divider orientation='vertical' flexItem/>
-            {
-                hasCustomerGeneralAccess&&(
+            {/* {
+                hasCustomerGeneralAccess&&( */}
                     <Tooltip title="New">
            <IconButton onClick={()=>setOPenDrawer(true)}>
                <AddIcon fontSize='large'/>
            </IconButton>
            </Tooltip>
-                )
-            }
+                {/* )
+            } */}
            <Divider orientation='vertical' flexItem/>
        </Stack>
             </Grid>
@@ -131,6 +131,7 @@ const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Cu
                         
                         <Stack direction={'row'} gap={2} sx={{mt:.5}}>
                         <DatePicker
+                        disableFuture
                         slotProps={{textField:{size:'small',fullWidth:true}}}
                         label={dateCriterion==='atdo'?'Date':"From"}
                         value={fromDate}
@@ -138,6 +139,7 @@ const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Cu
                         disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                         />
                         <DatePicker
+                            disableFuture
                             sx={{display:dateCriterion==='atdo'?'none':''}}
                             slotProps={{textField:{size:'small',fullWidth:true}}}
                             label="To"

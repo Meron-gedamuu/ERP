@@ -20,9 +20,10 @@ export default function BCFilters (props:any){
     queryFn:getStores,
     queryKey:['store'],
   })
+  const activeBranch = localStorage.getItem('branch') as string
   const {data:items} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems'],
+    queryFn:()=>getItems({branch:activeBranch}),
+    queryKey:['allItems',activeBranch],
   })
   const queryData = {component:'CoMP000000060',reference:"1"}
   const {data:categories} = useQuery({
@@ -141,7 +142,7 @@ export default function BCFilters (props:any){
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
@@ -196,7 +197,7 @@ export default function BCFilters (props:any){
 {dateCriteria!=='atdo'&&(<Typography variant='h6' >-</Typography>)}
 <DatePicker  label={dateCriteria==='atdo'?"Date":'To'}/>
       </Stack> */}
-      <DatePicker value={date} onChange={handleDateChange} label={"Date"}/>
+      <DatePicker disableFuture value={date} onChange={handleDateChange} label={"Date"}/>
       </Stack>
 
         

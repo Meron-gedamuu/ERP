@@ -3,7 +3,7 @@ import { DataGrid, GridRowSelectionModel, GridColDef } from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton, Divider } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
@@ -11,7 +11,7 @@ import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate} from 'react-router-dom';
-import useDate from '../../Utils/useDate';
+import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
 import getVoucherDocument from '../../api/document/getVoucherDocument';
@@ -23,23 +23,14 @@ import CustomAlert from '../../components/common/alert';
 import getStores from '../../api/Warehouse/store/getStores';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import getUsers from '../../api/User/getUsers';
+import getUsers from '../../api/User/getUsersForLogin';
 import Vpreview from '../../components/V/vPreview';
 import PreviewDialog from '../../components/common/previewDialog';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import getUserDetail from '../../api/User/getUserDetail';
 const queryClient = new QueryClient()
-
-const localArticles=[
-  {
-    label:'a1',
-    id:0
-  },
-  {
-    label:'a2',
-    id:1
-  }
-]
 
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
@@ -59,19 +50,19 @@ const columns: GridColDef[] = [
   { field: 'IssuedDate', headerName: 'Date', width: 150,
     valueGetter:((params)=>{
       const date = new Date(params.row.IssuedDate);
-      return `${date.toLocaleString()} ${date.toLocaleTimeString()}`
+      return `${date.toDateString()} ${date.toTimeString()}`
     })
     },
   {field:'userName',headerName:'User',width:150},
   {field:'consigneeName',headerName:'Consignee',width:150},
+  { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
+  { field: 'LastObjectStateDesc', headerName: 'State', width: 150 },
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
-  { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
-  { field: 'LastObjectStateDesc', headerName: 'Object State', width: 150 },
 ];
 
 
-export default function VBrowser() {
+export default function DocumentBrowser() {
   const documentToPrintRef = React.useRef('')
   const [consigneeInfo,setConsigneeInfo] = React.useState({
     name:'',
@@ -117,6 +108,14 @@ export default function VBrowser() {
   const handleContextMenuClose = () => {
     setContextMenu(null);
   };
+  const activeBranch = localStorage.getItem('branch') as string
+const [branch,setBranch] = React.useState<any>([])
+const [branchInputValue,setBranchInputValue] = React.useState('')
+const {data:userDetail,isLoading:userDetailLoading} = useQuery({
+  queryKey:['userDetail'],
+  queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
+})
+const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
     const updateData = {
       ids:[selectedRow],
@@ -134,7 +133,7 @@ export default function VBrowser() {
     }
     if(activityData?.stateCode === 'OSD000000051'){
      
-      navigate(`/v/${vId}/${selectedRow}/edit`)
+      navigate(`/d/${dId}/${selectedRow}/edit`)
       return
     }
     mutation.mutate(updateData)
@@ -143,14 +142,16 @@ export default function VBrowser() {
   const handlePreviewClose = () => {
     setPreviewOpen(false);
   };
-  const {vId} = useParams()
+  const {dId} = useParams()
   const [code,setCode] = React.useState('')
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-
+  const supplierFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.name + option.OrganizationCode
+  });
   const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -160,7 +161,24 @@ export default function VBrowser() {
   const handleClose = () => {
     setAnchorEl(null);
   };
+const [consignee,setConsignee] = React.useState<any>(null)
+const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
+const handleConsigneeChange = (e:any,newValue:any)=>{
   
+  setConsignee(newValue)
+}
+const handleConsigneeInputChange = (e:any,newValue:any)=>{
+  
+  setConsigneeInputValue(newValue)
+}
+React.useEffect(()=>{
+  if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
+    setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+    if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+      setBranchSelectionOff(false)
+    }
+  }
+},[userDetail])
   const {
     fromDate,
     toDate,
@@ -184,6 +202,12 @@ const handleDestinationStoreChange = (event: any, newValue: any) => {
 const {data:forLoopUsers} = useQuery({
   queryKey:['4loop_users'],
   queryFn:getUsers,
+})
+const {data:consignees} = useQuery({
+  queryKey:['consignees',dId],
+  queryFn:()=>getConsigneesForDocumentBrowser({
+      gslType:dId==='118'?6:7,
+    })
 })
 const [user,setUser] = React.useState<any>(null)
 const [userInputValue,setUserInputValue] = React.useState('')
@@ -209,22 +233,23 @@ const [userInputValue,setUserInputValue] = React.useState('')
   }
 
    const {data:activityPrevilages} = useQuery({
-    queryKey:['documentPrevilages',vId],
-    queryFn:()=>getDocumentPrivelages({voucherDef:vId as string,loggedInUserCode:localStorage.getItem('code') as string})
+    queryKey:['documentPrevilages',dId],
+    queryFn:()=>getDocumentPrivelages({voucherDef:dId as string,loggedInUserCode:localStorage.getItem('code') as string})
    })
    const {data:documetnSates} = useQuery({
-    queryKey:['documetn_states',vId],
-    queryFn:()=>getDocumentStates(vId as string)
+    queryKey:['documetn_states',dId],
+    queryFn:()=>getDocumentStates(dId as string)
    })
    const [state, setState] = React.useState('');
   const handleStateChange = (event: SelectChangeEvent) => {
     setState(event.target.value as string);
     }
     const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',vId,sourceStore,destinationStore,user,state],
+      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch],
       queryFn:() => getVoucherDocument({
-        voucherDefnition:vId as string,
+        voucherDefnition:dId as string,
         code,
+        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
         user:user?.code,
         issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
         issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
@@ -240,24 +265,27 @@ const [userInputValue,setUserInputValue] = React.useState('')
   //   queryFn:()=>getDocumentInfoByCode(selectedRow as string),
     
   // })
+  React.useEffect(()=>{
+    setConsignee(null)
+  },[dId])
   const selectedDocument = voucherDocuments?.find((document:any)=>document?.voucherCode === selectedRow)
   return (
     <>  
 
     <h2>
       {
-        sampleDocuments.find(sv=>sv.voucherDef.toString()=== vId as string)?.name
+        sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
       }
     </h2>
      <PreviewDialog
       previewOpen={previewOpen}
       handlePreviewClose={handlePreviewClose}   
      >
-     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== vId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
-          <Grid item xs={12} sm={2.5}>
+          <Grid item xs={12} sm={2}>
               <Stack 
               direction={'row'} 
               sx={{mt:2}}
@@ -290,7 +318,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 <Divider orientation='vertical' flexItem/>
                 <Tooltip title="New">
                <IconButton
-               onClick={()=>navigate(`/v/${vId}/create`)} 
+               onClick={()=>navigate(`/d/${dId}/create`)} 
                 >
                 <AddIcon fontSize='large'/>
                </IconButton>
@@ -298,7 +326,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 <Divider  orientation='vertical' flexItem/>
                 </Stack>
           </Grid>
-              <Grid item xs={12} sm={3.5}>
+              <Grid item xs={12} sm={2.5}>
               <Stack gap={1}>
                   <FormControl fullWidth>
   <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
@@ -349,10 +377,62 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                  value={code}
                  onChange={(e)=>setCode(e.target.value)}
                  label='Code'/>
-                <Autocomplete
-                options={localArticles}
-                renderInput={params=><TextField {...params} label='Consignees' />}
-                />
+                  <Autocomplete
+                  options={consignees?consignees:[]}
+                  renderInput={(params) => <TextField {...params}
+                  label={`Consignee`} 
+                   />}
+                  value={consignee}
+                  inputValue={consigneeInputValue}
+                  onInputChange={handleConsigneeInputChange}
+                  filterOptions = {supplierFilterOptions}
+                  onChange={handleConsigneeChange}
+                  getOptionLabel={(option:any)=> `${option?.tradeName}`}
+                  renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
+                    const codeParts = parse(option.OrganizationCode, codeMatches);
+                    return (
+                     
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                         <li style={{flexGrow:1}}>
+                        <div>
+                          {nameParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+    
+                         <li>
+                        <div>
+                          {codeParts.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                        
+                      </Box>
+                     
+                    );
+                  }}
+                /> 
                 
               </Stack>
           </Grid>
@@ -434,7 +514,65 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           </Grid>
             <Grid item xs={12} sm={2}>
               <Stack gap={1}>
-              <FormControl fullWidth>
+              <Autocomplete
+              multiple
+              disabled = {branchSelectionOff}
+              value={branch}
+              onChange={(event: any, newValue: any) => {
+              setBranch(newValue);
+            }}
+          inputValue={branchInputValue}
+          onInputChange={(event, newInputValue) => {
+              setBranchInputValue(newInputValue);
+            }}
+          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          getOptionLabel={(option:any)=>option?.branchdesc}
+          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+          renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.branchdesc, descriptionMatches);
+              return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toLowerCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+          />
+             
+              <Autocomplete
+             value={user}
+             onChange={(e:any,newValue:any)=>{
+              setUser(newValue)
+             }}
+             inputValue={userInputValue}
+             onInputChange={(e:any,newValue:any)=>{
+              setUserInputValue(newValue)
+             }}
+             
+             options={forLoopUsers?forLoopUsers:[]}
+             getOptionLabel={(option:any)=>option?.userName}
+             renderInput={(params) => <TextField {...params} label="Users"/>}
+             />
+              </Stack>
+            </Grid>
+            <Grid item xs={12} sm={1.5}>
+            <FormControl fullWidth>
         <InputLabel id="demo-simple-select-label">State</InputLabel>
         <Select
           labelId="demo-simple-select-label"
@@ -454,21 +592,6 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           
         </Select>
       </FormControl>
-              <Autocomplete
-             value={user}
-             onChange={(e:any,newValue:any)=>{
-              setUser(newValue)
-             }}
-             inputValue={userInputValue}
-             onInputChange={(e:any,newValue:any)=>{
-              setUserInputValue(newValue)
-             }}
-             
-             options={forLoopUsers?forLoopUsers:[]}
-             getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Users"/>}
-             />
-              </Stack>
             </Grid>
           </Grid>
   

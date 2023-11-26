@@ -13,11 +13,12 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Typography from '@mui/material/Typography';
 import Autocomplete from '@mui/material/Autocomplete/';
 import { useQuery,useMutation } from '@tanstack/react-query';
-import getUsers from '../../api/User/getUsers';
+import getUsers from '../../api/User/getUsersForLogin';
 import loginUser from '../../api/User/loginUser';
 import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
-
+import { BarWave } from "react-cssfx-loading";
+import {useTheme } from '@mui/material/styles';
 function Copyright(props: any) {
   return (
     <Typography variant="body2" color="text.secondary" align="center" {...props}>
@@ -35,16 +36,24 @@ export default function Signin() {
 const navigate = useNavigate()
 const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
 const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+const loginButtonRef = React.useRef(null)
+const theme = useTheme()
 const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
   const [password,setPassword] = React.useState('')
   const [user,setUser] = React.useState<any>(null)
   const [userInputValue,setUserInputValue] = React.useState('')
+  const handleEnterKeyPress = (e:any)=>{
+    if (e.key === 'Enter') {
+      // loginButtonRef?.current?.click();
+    }
+  }
   const {data:forLoopUsers,isLoading} = useQuery({
     queryKey:['4loop_users'],
     queryFn:getUsers,
   })
+ 
   const mutation = useMutation({
     mutationFn:loginUser,
     networkMode:'always',
@@ -52,8 +61,8 @@ const handleNotificationSnackbarClose = ()=>{
       localStorage.setItem('token',response?.data?.token)
       localStorage.setItem('code',response?.data?.user?.code)
       localStorage.setItem('userName',response?.data?.user?.userName)
+      localStorage.setItem('personCode',response?.data?.user?.person)
       localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
-      console.log('logged in ')
       navigate('/')
       window.location.reload()
     },
@@ -65,8 +74,11 @@ const handleNotificationSnackbarClose = ()=>{
   })
   const handleLogin = ()=>{
     const loginData = {
-      userId:user?.code,
+      userId:user?.usercode,
       password,
+    }
+    if(mutation.isLoading){
+      return
     }
     mutation.mutate(loginData)
   }
@@ -87,10 +99,10 @@ const handleNotificationSnackbarClose = ()=>{
               t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            borderRadius:"20px"
+            // borderRadius:"20px"
           }}
         />
-        <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square sx={{borderRadius:'20px'}}>
+        <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square >
           <Box
             sx={{
               my: 8,
@@ -106,7 +118,7 @@ const handleNotificationSnackbarClose = ()=>{
             <Typography component="h1" variant="h5">
               Sign in
             </Typography>
-            <Box sx={{ mt: 1 }}>
+            <Box sx={{ mt: 1, width:'100%'}}>
              <Autocomplete
              value={user}
              onChange={(e:any,newValue:any)=>{
@@ -121,13 +133,7 @@ const handleNotificationSnackbarClose = ()=>{
              getOptionLabel={(option:any)=>option?.userName}
              renderInput={(params) => <TextField {...params} label="Users" size='medium' />}
              />
-              {/* <Autocomplete
-             size='medium'
-             sx={{mt:2}}
-             options={forLoopUsers?forLoopUsers:[]}
-             getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Branch" size='medium' />}
-             /> */}
+            
               <TextField
                 margin="normal"
                 required
@@ -141,23 +147,30 @@ const handleNotificationSnackbarClose = ()=>{
                 value={password}
                 onChange={(e)=>setPassword(e.target.value)}
               />
+            
               <FormControlLabel
                 control={<Checkbox value="remember" color="primary" />}
                 label="Remember me"
               />
               <Button
-                disabled = {mutation.isLoading}
+               ref={loginButtonRef}
+                // disabled = {mutation.isLoading}
                 onClick={handleLogin}
                 type="submit"
                 fullWidth
                 variant="contained"
-                sx={{ mt: 3, mb: 2 }}
+                sx={{ mt: 3, mb: 2,height:38 }}
               >
-                Sign In
+               {
+                mutation.isLoading?
+                <BarWave color="white" width="30px" height="10px" duration="1s"/>:
+                ` Sign In`
+               }
               </Button>
               <Copyright sx={{ mt: 5 }} />
             </Box>
           </Box>
+          <input style={{display:'none'}} onKeyDown={handleEnterKeyPress}/>
         </Grid>
         {
            notificationSnackbarOpen&&(

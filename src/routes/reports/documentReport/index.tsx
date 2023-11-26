@@ -19,7 +19,7 @@ import documentReportTypes from '../../../Utils/documentReportTypes';
 import getDocumentReports from '../../../api/report/document report/getDocumentReports';
 import { useQuery } from '@tanstack/react-query';
 import Criteria from './reportCriteria';
-import useDate from '../../../Utils/useDate';
+import useDate from '../../../Utils/hooks/useDate';
 import dayjs from 'dayjs';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
@@ -41,8 +41,8 @@ const Item = styled(Paper)(({ theme }) => ({
 export default function DocumentReports(){
 const access = JSON.parse(localStorage.getItem('access') as string)
 // const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
-const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 
+const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
   const [open, setOpen] = React.useState(false);
   const printRef = React.useRef(null)
   const handleReportPrint = useReactToPrint({

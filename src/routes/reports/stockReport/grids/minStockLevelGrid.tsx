@@ -1,5 +1,11 @@
-import { DataGrid, GridColDef } from '@mui/x-data-grid';
-
+import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
+function CustomToolbar() {
+  return (
+    <GridToolbarContainer>
+      <GridToolbarExport printOptions={{disableToolbarButton:true}} />
+    </GridToolbarContainer>
+  );
+}
 const columns: GridColDef[] = [
     { field: 'articlecode', headerName: 'Item Code', width: 150 },
     {field:'articleName',headerName:'Item Name',width:150},
@@ -26,6 +32,9 @@ export default function MSLGrid(props:any){
         columns={columns}
         rows={data?data:[]}
         getRowId={(row)=>row.articlecode}
+        slots={{
+          toolbar:CustomToolbar
+         }}
         />
     )
 }

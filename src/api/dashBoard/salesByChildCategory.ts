@@ -1,0 +1,14 @@
+import axios from 'axios'
+import BASE_URL from '../apiConfig'
+async function salesByChildCategory(startDate?:string,endDate?:string,documentDef?:string){
+try {
+    const {data} = await axios.get(
+        `${BASE_URL}article/dashboard/articleSummarizedByChildCategory?voucherDefinition=${documentDef}&startDate=${startDate}&endDate=${endDate}`
+    )
+    return data
+} catch (error:any) {
+    console.log(error)
+    throw new Error(error?.response.data.message)
+}
+}
+export default salesByChildCategory
