@@ -10,7 +10,7 @@ import { useTheme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
-import useDate from '../../Utils/hooks/useDate';
+import useDate from '../../Utils/useDate';
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
@@ -131,7 +131,6 @@ const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Su
                         
                         <Stack direction={'row'} gap={2} sx={{mt:.5}}>
                         <DatePicker
-                        disableFuture
                         slotProps={{textField:{size:'small',fullWidth:true}}}
                         label={dateCriterion==='atdo'?'Date':"From"}
                         value={fromDate}
@@ -139,7 +138,6 @@ const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Su
                         disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                         />
                         <DatePicker
-                        disableFuture
                             sx={{display:dateCriterion==='atdo'?'none':''}}
                             slotProps={{textField:{size:'small',fullWidth:true}}}
                             label="To"

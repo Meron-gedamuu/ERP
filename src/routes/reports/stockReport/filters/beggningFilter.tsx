@@ -18,7 +18,6 @@ export default function BgFilters(props:any){
     } = props
     const theme = useTheme()
     const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-    const activeBranch = localStorage.getItem('branch') as string
     const periodFilterOptions = createFilterOptions({
         stringify: (option:any) => `${new Date(option.start).toLocaleDateString()}` + `${new Date(option.end).toLocaleDateString()}`
       });
@@ -104,7 +103,7 @@ export default function BgFilters(props:any){
                 <Box>
                 <Autocomplete
                           sx={{width:250}}
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={store}
                           onChange={handleStoreChange}
                           inputValue={storeInputValue}

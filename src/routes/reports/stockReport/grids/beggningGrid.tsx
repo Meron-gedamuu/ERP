@@ -1,11 +1,4 @@
-import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
-function CustomToolbar() {
-  return (
-    <GridToolbarContainer>
-      <GridToolbarExport printOptions={{disableToolbarButton:true}} />
-    </GridToolbarContainer>
-  );
-}
+import { DataGrid, GridColDef,} from '@mui/x-data-grid';
 const columns: GridColDef[] = [
   
   { field: 'article', headerName: 'Item', width: 200 },
@@ -22,9 +15,6 @@ export default function BgGrid(props:any){
         loading={loading}
         columns={columns}
         rows={beggningData||[]}
-        slots={{
-          toolbar:CustomToolbar
-         }}
     />
     )
   }

@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
 async function updateConsignee(consigneeData:any){
-const {code,...others} = consigneeData
+// const {code,...others} = consigneeData
 try {
-    return await axios.put(`${BASE_URL}organization/${code}`,others)
+    return await axios.put(`${BASE_URL}organization`,consigneeData)
 } catch (error:any) {
     console.log(error)
     throw new Error(error?.response.data.message)

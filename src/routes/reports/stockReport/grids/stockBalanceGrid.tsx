@@ -1,4 +1,5 @@
-import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
+import { DataGrid,GridColDef} from '@mui/x-data-grid';
+
 const columns: GridColDef[] = [
   // {field:'storeName',headerName:'Store',width:150},
   { field: 'articlecode', headerName: 'Item Code', width: 150 },
@@ -8,13 +9,6 @@ const columns: GridColDef[] = [
   { field: 'balance', headerName: 'Balance', width: 150 },
 
 ];
-function CustomToolbar() {
-  return (
-    <GridToolbarContainer>
-      <GridToolbarExport printOptions={{disableToolbarButton:true}} />
-    </GridToolbarContainer>
-  );
-}
 export default function SBGrid({data,loading}:{data:any,loading:boolean}){
    
       return (
@@ -25,9 +19,7 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
             getRowId={(row)=>row.articlecode}
             columns={columns}
             density='compact'
-            slots={{
-              toolbar:CustomToolbar
-             }}
+            
             // hideFooter
       />
       //  </div>

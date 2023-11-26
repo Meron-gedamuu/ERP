@@ -12,13 +12,16 @@ export default function MSLFilters(props:any){
       queryFn:getStores,
       queryKey:['store'],
     })
-    const activeBranch = localStorage.getItem('branch') as string
-    return (     
+
+    return (
+       
+       
+      
         <Box sx={{display:'flex',gap:3,mt:1}}>
           <Box>
           <Autocomplete
                           sx={{width:250}}
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
@@ -53,7 +56,7 @@ export default function MSLFilters(props:any){
                           />
           </Box>
           <Box>
-          <DatePicker disableFuture label="Date" value={date} onChange={handleDateChange} sx={{ml:1}}/>
+          <DatePicker label="Date" value={date} onChange={handleDateChange} sx={{ml:1}}/>
           </Box>
         </Box>
       

@@ -21,10 +21,9 @@ export default function SBFilters(props:any){
         queryFn:getStores,
         queryKey:['store'],
       })
-      const activeBranch = localStorage.getItem('branch') as string
       const {data:items} = useQuery({
-        queryKey:['allItems',activeBranch],
-        queryFn:()=>getItems({branch:activeBranch}),
+        queryFn:getItems,
+        queryKey:['allItems'],
       })
       const {data:categories} = useQuery({
         queryKey:['category',queryData],
@@ -39,7 +38,7 @@ export default function SBFilters(props:any){
         <Grid container spacing={4} sx={{mb:1,pt:2}}>
         <Grid  item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
@@ -172,7 +171,7 @@ export default function SBFilters(props:any){
         </Grid>
        
         <Grid item xs={12} sm={3}>
-        <DatePicker disableFuture value={date} onChange={handleDateChange} sx={{ml:1}}/>
+        <DatePicker value={date} onChange={handleDateChange} sx={{ml:1}}/>
         </Grid>
        </Grid>
        

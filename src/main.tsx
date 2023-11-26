@@ -3,9 +3,9 @@ import ReactDOM from 'react-dom/client'
 import Root from './routes/root'
 import { ThemeProvider } from  '@mui/material/styles';
 import { theme } from './theme';
-import MainDocumentForm from './routes/v/documentPrepareForm'
+import Vform from './routes/v/vPrepareForm'
 import Index from './routes/index';
-import DocumentBrowser from './routes/v/documentBrowser'
+import VBrowser from './routes/v/vBrowser'
 import {
   createBrowserRouter,
   RouterProvider
@@ -23,8 +23,6 @@ import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
 import Test from './components/common/test';
-import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
-import BranchProvider from './components/context/branchContext';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -44,20 +42,16 @@ const router = createBrowserRouter(
         },
        
         {
-          path:'d/:dId/view',
-          element:<AuthLayout><DocumentBrowser/></AuthLayout>
+          path:'v/:vId/view',
+          element:<AuthLayout><VBrowser/></AuthLayout>
         },
         {
-          path:'d/:dId/create',
-          element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
+          path:'v/:vId/create',
+          element:<AuthLayout><Vform mode='CREATE'/></AuthLayout>
         },
         {
-          path:'d/:dId/:dCode?/edit',
-          element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
-        },
-        {
-          path:'d/dfromd/:referingId/:referenceId',
-          element:<AuthLayout><ReferencedDocumentForm/></AuthLayout>
+          path:'v/:vId/:vCode?/edit',
+          element:<AuthLayout><Vform mode='EDIT'/></AuthLayout>
         },
         {
           path:'stockReports',
@@ -109,9 +103,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
    <LocalizationProvider dateAdapter={AdapterDayjs}>
    
     <ThemeProvider theme={theme}>
-      <BranchProvider>
     <RouterProvider router={router} />
-      </BranchProvider>
     </ThemeProvider>
     
    </LocalizationProvider>

@@ -17,7 +17,6 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Logout from '@mui/icons-material/Logout';
 import PasswordIcon from '@mui/icons-material/Password';
-import Avatar from '@mui/material/Avatar';
 // list
 import sideNavs from '../Utils/sideNavigations';
 import List from '@mui/material/List';
@@ -31,14 +30,6 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Divider, Skeleton, TextField } from '@mui/material';
-import getOrganizationDef from '../api/User/getOrganizationDef';
-import parse from 'autosuggest-highlight/parse';
-import match from 'autosuggest-highlight/match';
-import getUserDetail from '../api/User/getUserDetail';
-import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
-import { BranchContext } from '../components/context/branchContext';
-import { useContext } from 'react';
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -110,13 +101,9 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 );
 
 export default function Root() {
-  const {data:companyInfo,isLoading} = useQuery({
+  const {data:companyInfo,} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
-  })
-  const {data:userDetail,isLoading:userDetailLoading} = useQuery({
-    queryKey:['userDetail'],
-    queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
   })
   const location = useLocation()
   const theme = useTheme();
@@ -138,39 +125,18 @@ export default function Root() {
   const handleExpand = (name:string) => {
     setExpand(()=>({...expand,[name]:!expand[name]}));
   };
-  const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
+ 
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
-  const navigate = useNavigate()
-  const [openDrawer,setOPenDrawer] = React.useState(false)
-  // const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
     setOpen(!open);
   };
-
-  const {setActiveBranch} = useContext(BranchContext)
-  const [branch,setBranch] = React.useState<any>(null)
-  const [branchInputValue,setBranchInputValue] = React.useState('')
-  React.useEffect(()=>{
-    if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-      setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
-      if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
-        setBranchSelectionOff(false)
-      }
-    }
-  },[userDetail])
-  React.useEffect(()=>{
-    localStorage.removeItem('branch')
-    if(branch?.code){
-      setActiveBranch(branch?.code)
-      localStorage.setItem('branch',branch?.code)
-      return
-    }
-    setActiveBranch(userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-    localStorage.setItem('branch',userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-  },[branch,userDetail])
+ 
   React.useEffect(()=>{
     setShowToolbar(location.pathname==='/'?true:false)
   },[location])
+const navigate = useNavigate()
+const [openDrawer,setOPenDrawer] = React.useState(false)
   return (
   <>
     {
@@ -199,10 +165,9 @@ export default function Root() {
       <CssBaseline />
           {
             showToolbar&&(
-              <AppBar sx={{background:'white',}} position="fixed" open={open}>
-              <Toolbar sx={{justifyContent:'space-between'}}>
-              
-              <Box sx={{display:'flex',alignItems:'center'}}>
+              <AppBar sx={{background:'white'}} position="fixed" open={open}>
+              <Toolbar>
+              <Box sx={{display:'flex',flexGrow:1,alignItems:'center'}}>
               <IconButton
                  aria-label="open drawer"
                  onClick={handleDrawerOpen}
@@ -212,106 +177,53 @@ export default function Root() {
                  <MenuIcon />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 {/* <Avatar src='/ykLogo.jpg'/> */}
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="h5" noWrap component="div">
                  {
-                  isLoading?
-                  <Skeleton animation="wave" width={120}/>
-                  :
                   companyInfo?.at(0)?.name
                  }
                </Typography>
-                 
+                
                  </Box>
                </Box>
-               <Box
-               sx={{width:200}}
-               >
-                 <Autocomplete
-              disabled = {branchSelectionOff}
-              value={branch}
-              onChange={(event: any, newValue: any) => {
-              setBranch(newValue);
-            }}
-          inputValue={branchInputValue}
-          onInputChange={(event, newInputValue) => {
-              setBranchInputValue(newInputValue);
-            }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
-          getOptionLabel={(option:any)=>option?.branchdesc}
-          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
-          renderOption={(props, option, { inputValue })=>{
-              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-              return (
-                
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                  <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight: part.highlight ? 700 : 400,
-                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                      >
-                        {part.text.toLowerCase()}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-                </Box>
-                
-              );
-            }}
-          />
-                 </Box>
-              <Box sx={{display:'flex',alignItems:'center',gap:2}}>
              
+              <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+               {/* {
+                 !smallScreen&&(
+                   <Box sx={{display:'flex',ml:2}}>
+                <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} noWrap component="div">
+                 dummy data 1
+               </Typography>
+               <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}}  noWrap component="div">
+               dummy data 2
+               </Typography>
+                </Box>
+                 )
+               } */}
                  <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                
-              
+                 {/* <IconButton
+                 onClick={hideToolbar}
+                 >
+                 <SettingsIcon/>
+               </IconButton> */}
+               <Typography sx={{color:'black',fontWeight:'bolder'}}>
+                {localStorage.getItem('userName')}
+               </Typography>
                <IconButton
                 onClick={handleAccountMenuClick}
 
                >
-                 <Avatar sx={{bgcolor:theme.palette.primary.main}}>
-                 {userDetail?.at(0)?.firstName[0].toUpperCase()}
-                 </Avatar>
+                 <AccountCircleIcon />
                  </IconButton>
 
                  </Box>
-               <Box>
-              
-               </Box>
+               
               </Box>
-              
-              
               <Menu
               anchorEl={anchorEl}
               open={openAccontMenu}
               onClose={handleAccountMenuClose}
               onClick={handleAccountMenuClose}
               >
-                 <Box sx={{textAlign:'center',p:1}}>
-                 <Typography sx={{color:theme.palette.primary.main,fontWeight:'bolder'}}>
-                {
-                  userDetailLoading?
-                  <Skeleton/>:
-                  (`${userDetail[0]?.firstName?capitalizeFirstLetter(userDetail[0]?.firstName):''} ${userDetail[0]?.lastName?capitalizeFirstLetter(userDetail[0]?.lastName):''}`)
-                }
-               </Typography>
-              
-                <Typography>
-                {
-                  userDetailLoading?
-                  <Skeleton/>:
-                  (`${capitalizeFirstLetter(userDetail[0]?.roledesc)}`)
-                }
-               </Typography>
-                 </Box>
-              <Divider/>
               <MenuItem
               onClick={()=>{
                 setShowToolbar(false)

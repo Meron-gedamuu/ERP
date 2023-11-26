@@ -6,52 +6,46 @@ import BeggningBalanceReport from './reports/beggningBalanceReport';
 import StockBalanceReport from './reports/stockBalanceReport';
 import MinStockLevelReport from './reports/stockLevelReport';
 import BinCardReport from './reports/binCardReport';
-import useReactRouterQuery from '../../../Utils/hooks/useQuery';
-import { useNavigate } from 'react-router-dom';
-import SerialBinCardReport from './reports/serialBinCardReport';
 // import BinCardSummrayReport from './reports/binCardSummrayReport';
 const reports = [
     {
        label:'Stock Balance Report',
-       key:'stockBalance'
+       key:'sb'
     },
     {
        label:'Bin Card Report',
-       key:'binCard'
+       key:'bc'
     },
-    {
-       label:'Serial BinCard',
-       key:'serialBinCard'
-    },
+    // {
+    //    label:'History 3',
+    //    key:'bcs'
+    // },
     {
        label:'Min Stock Level Report',
-       key:'minStockLevel'
+       key:'msl'
     },
     {
        label:'Beggning Report',
-       key:'beggning'
+       key:'bg'
     }
    ]
 
 const renderReports = (reportType:string)=>{
-    if(reportType==='stockBalance') return <StockBalanceReport/>
-    else if(reportType==='binCard') return <BinCardReport/>
-    else if (reportType==='beggning') return <BeggningBalanceReport/>
-    else if(reportType === 'minStockLevel') return <MinStockLevelReport/>
-    else if(reportType === 'serialBinCard') return <SerialBinCardReport/>
+    if(reportType==='sb') return <StockBalanceReport/>
+    else if(reportType==='bc') return <BinCardReport/>
+    else if (reportType==='bg') return <BeggningBalanceReport/>
+    else if(reportType === 'msl') return <MinStockLevelReport/>
+    // else return <h1>Not Implemented Yet</h1>
  }
 function ReportList(){
   const access = JSON.parse(localStorage.getItem('access') as string)
-  const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
-  const query = useReactRouterQuery()
-  const reportType = query.get('type')
-  const navigate = useNavigate()
-  const [selectedReport, setSelectedReport] = React.useState(reportType!);
-  const handleReportSelectionChange = (event: SelectChangeEvent) => {
-    const type = event.target.value as string
-    setSelectedReport(type);
-    navigate(`/stockReports?type=${type}`)
-  };
+  const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
+  // const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
+
+    const [selectedReport, setSelectedReport] = React.useState('sb');
+    const handleReportSelectionChange = (event: SelectChangeEvent) => {
+      setSelectedReport(event.target.value as string);
+    };
 
     return (
         <>
@@ -88,6 +82,11 @@ function ReportList(){
         </>
     )
 }
+
+
+
+ 
+  
 
 
 export default ReportList

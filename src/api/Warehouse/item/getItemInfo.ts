@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
-async function getItemInfo({organizationUnit}:{organizationUnit:string}){
+async function getItemInfo(){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}article/info?organizationUnit=${organizationUnit}&reference=1`
+        `${BASE_URL}article/info?organizationUnit=OUD000000049&reference=1`
     )
     return data
 } catch (error:any) {

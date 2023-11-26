@@ -42,8 +42,7 @@ export const theme = createTheme({
         },
         MuiTextField:{
             defaultProps:{
-                size:'small',
-                autoComplete:'off'
+                size:'small'
             },
             styleOverrides:{
                 root:{
