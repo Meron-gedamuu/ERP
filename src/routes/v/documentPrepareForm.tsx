@@ -6,23 +6,16 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Divider, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle,} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle,} from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import PreviewIcon from '@mui/icons-material/Preview';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 import AddIcon from '@mui/icons-material/Add'
-//imported for table 
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
 import * as React from 'react'
-import TableRow from '@mui/material/TableRow';
+//imported for table 
 import TextField from '@mui/material/TextField';
-import Divder from '@mui/material/Divider'
 // import { useReactToPrint } from 'react-to-print'
-import getVoucherInfo from '../../api/document/initializeDocument'
+import InitializeDocument from '../../api/document/initializeDocument'
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -53,13 +46,11 @@ import ArticleIcon from '@mui/icons-material/Article';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
 import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import Collapse from '@mui/material/Collapse';
-import { serialDefValues } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import SourceIcon from '@mui/icons-material/Source';
 import ReferencesModal from './referencesModal';
+import LineitemTable from './lineItemTable';
+import AmountInfo from './amountInfo';
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
@@ -75,10 +66,7 @@ function checkMandatorySerialFields(serials:any[]){
   })
   return mandatoriesAreFilled
 }
-function getSerialDefName(code:string){
-  const serialDef = serialDefValues.find((sd)=>sd.value === code)
-  return serialDef?.label
-}
+
 function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -101,7 +89,7 @@ interface serialData {
   remark?:string;
   isMandantory?:boolean;
 }
-type LINEITEM = {
+export type LINEITEM = {
   id:string,
   code:string
   name:string
@@ -113,199 +101,15 @@ type LINEITEM = {
   taxType:number
   serial?:serialData[]
 }
-type AMOUNTS = {
-  subT:number
-  taxableAmnt:number
-  taxAmnt:number
-  additionalCharge:number
-  discount:number,
-  grandTotal:number
-}
 
 
-function AmountInfo(props:AMOUNTS){
-  return (
-    <Box sx={{p:1,mt:2,width:'100%'}}>
-          <React.Fragment>
-          <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
-          <Box sx={{flexGrow:1}}>
-            <Typography >
-            Subtotal
-            </Typography>
-          </Box>
-          <Box sx={{mr:1}}>
-          <Typography fontWeight={'bold'}>
-            {props.subT?.toLocaleString('en-US')}
-            </Typography>
-          </Box>
-       </Box>
-       <Divder/>
-       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
-          <Box sx={{flexGrow:1}}>
-            <Typography >
-            Additional Carge
-            </Typography>
-          </Box>
-          <Box sx={{mr:1}}>
-          <Typography fontWeight={'bold'}>
-            {props.additionalCharge.toLocaleString('en-US')}
-            </Typography>
-          </Box>
-       </Box>
-       <Divder/>
-       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
-          <Box sx={{flexGrow:1}}>
-            <Typography >
-            Discount
-            </Typography>
-          </Box>
-          <Box sx={{mr:1}}>
-          <Typography fontWeight={'bold'}>
-            {props.discount.toLocaleString('en-US')}
-            </Typography>
-          </Box>
-       </Box>
-       <Divider/>
-       <Box sx={{mb:.5,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-          <Box >
-            <Typography >
-            Tax
-            </Typography>
-          </Box>
-           <Box>
-           <Typography fontWeight={'bold'}>
-                {props?.taxableAmnt?.toLocaleString('en-US')}
-              </Typography>
-           </Box>
-          <Box sx={{mr:1}}>
-            <Typography fontWeight={'bold'}>
-            {props?.taxAmnt?.toLocaleString('en-US')}
-            </Typography>
-          </Box>
-       </Box>
-       <Divder/>
-       <Box sx={{mb:.5,display:'flex',alignItems:'center'}}>
-          <Box sx={{flexGrow:1}}>
-            <Typography >
-            Grand total
-            </Typography>
-          </Box>
-          <Box sx={{mr:1}}>
-          <Typography fontWeight={'bold'}>
-            {/* {new Intl.NumberFormat('en-US',{style:'currency',currency:"ETB"}).format(props.grandTotal)} */}
-            {props?.grandTotal?.toLocaleString('en-US')}
-            </Typography>
-          </Box>
-       </Box>
-          </React.Fragment>   
-    </Box>
-  )
-}
-function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: {code:string,id:string}) => void,selectedRow:{code:string,id:string}}){
-  const [openSerialDetail, setOpenSerialDetail] = React.useState('')
-  const handleSerialDetailOpen = (rowId:string)=>{
-    setOpenSerialDetail(rowId)
-  }
-return(
-    <TableContainer sx={{mt:4,width:'100%',overflow:'auto',maxHeight:150}} component={Paper}>
-      <Table size='small'>
-        <TableHead>
-          <TableRow>
-            <TableCell/>
-            <TableCell>Code</TableCell>
-            <TableCell >Name</TableCell>
-            <TableCell>Price</TableCell>
-            <TableCell>Qty</TableCell>
-            <TableCell >Total</TableCell>
-            <TableCell>Tax Amount</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {lineItems?.map((row) => (
-          <>
-            <TableRow
-              key={row.id}
-              sx={{border:selectedRow.id===row.id?'2px solid green':'none',background:selectedRow.id===row.id?'#EAECEE':''}}
-            onClick={(e)=>onRowClick(e,{id:row?.id as string,code:row?.code as string})}
-            >
-              {
-                row?.serial?(
-                  <TableCell>
-                  <IconButton
-                    aria-label="expand row"
-                    size="small"
-                    onClick={()=>handleSerialDetailOpen(openSerialDetail===''?row.id:'')}
-                  >
-                    {openSerialDetail === row.id ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-                  </IconButton>
-                </TableCell>
-                ):
-                (
-                  <TableCell/>
-                )
-              }
-              <TableCell component="th" scope="row">
-                {row.code}
-              </TableCell>
-              <TableCell>{row.name}</TableCell>
-              <TableCell>{row.unitPrice}</TableCell>
-              <TableCell >{row.Qty}</TableCell>
-              <TableCell >{
-                row.total.toFixed(3)
-                }</TableCell>
-              <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
-            </TableRow>
-            <TableRow>
-       {
-        row?.serial&&(
-          <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
-          <Collapse in={openSerialDetail === row.id} timeout="auto" unmountOnExit>
-            <Box sx={{ margin: 1 }}>
-              <Table size="small" aria-label="purchases">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Description</TableCell>
-                    <TableCell>Number</TableCell>
-                    <TableCell>Remark</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {row?.serial?.map((serial) => (
-                    <TableRow key={serial?.serialNumber}>
-                       <TableCell component="th" scope="row">
-                        {
-                          getSerialDefName(serial?.serialDef as string)
-                        }
-                      </TableCell>
-                      <TableCell component="th" scope="row">
-                        {serial?.serialNumber}
-                      </TableCell>
-                      <TableCell>{serial?.remark}</TableCell>
-                    
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Box>
-          </Collapse>
-        </TableCell>
-        )
-       }
-      </TableRow>
-          </>  
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
-)
-}
-export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
+export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
-  const {vId,vCode} = useParams()
+  const {dId,dCode} = useParams()
   const {data:documentInfo,isInitialLoading} = useQuery({
     queryKey:['document_info'],
-    queryFn:()=>getDocumentToUpdateInfo(vCode as string),
-    enabled:!!vCode
+    queryFn:()=>getDocumentToUpdateInfo(dCode as string),
+    enabled:!!dCode
     },
   )
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -361,7 +165,7 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
       clearDocumentFields()
       queryClient.invalidateQueries({queryKey:['voucher_info']})
       refetch()
-      navigate(`/v/${vId}/create`)
+      navigate(`/d/${dId}/create`)
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -395,20 +199,24 @@ export default function Vform({mode}:{mode:'EDIT'|'CREATE'}){
       }
       handleRemoveLineItem()
   }
+  const activeBranch = localStorage.getItem('branch') as string
   const {data:voucherInfo,isLoading:voucherInfoLoading,error,refetch} = useQuery({
-    queryKey:['voucher_info',vId],
-    queryFn:()=>getVoucherInfo({voucherDef:vId as string,loggedInUserCode:loggedinUserCode as string}),
+    queryKey:['voucher_info',dId,activeBranch],
+    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,organizationUnit:activeBranch}),
    })
  const {data:documentReferences,isLoading:referenesLoading} = useQuery({
   queryKey:['document_references'],
-  queryFn:()=>getDocumentReference(vId as string),
+  queryFn:()=>getDocumentReference(dId as string),
   enabled:openReference
  })
 const handleRemoveLineItem = ()=>{
   const selectedArticle = voucherInfo?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
   let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
-  console.log(selectedLineItem)
   const calculatedUnitPrice = Number(((selectedLineItem?.unitPrice as number)*(1+selectedArticle?.TaxValue/100)).toFixed(2))
+  const articleIsInRemoved = removedItems?.find((ri:any)=>ri===selectedLineItem?.code)
+  if(!articleIsInRemoved){
+    setRemovedItems([...removedItems,selectedLineItem?.code as string])
+  }
   setArticle(selectedArticle)
   setValue('qty',selectedLineItem?.Qty as number)
   setValue('unitPrice',valueIsTaxInclusive?calculatedUnitPrice:selectedLineItem?.unitPrice as number)
@@ -449,13 +257,15 @@ const handleArticleChange = (e:any,newValue:any)=>{
   setArticle(newValue)
 
 }
-console.log(article)
 const  handleAddLineitem = (item:LINEITEM)=>{
   const mandatorySerials = rows?.filter((r:any)=>r.isMandantory)
   const serialWithValues = rows?.filter((r:any)=>r.serialNumber)
-  if(watch('unitPrice')===0 || !Boolean(watch('unitPrice'))){
-     setZeroPriceAlert(true)
-     return
+  setRemovedItems(removedItems.filter((rl:any)=>rl===item.code))
+  if(valueType!=='NotApplicable'){
+    if((watch('unitPrice')===0 ) || !Boolean(watch('unitPrice'))){
+      setZeroPriceAlert(true)
+      return
+   }
   }
   
   if((sourceStoreBalance! < watch('qty')) && (useOnlyAvailableArticle)){
@@ -466,7 +276,6 @@ const  handleAddLineitem = (item:LINEITEM)=>{
     setSerialModal(true)
     return
   }
-  //  console.log(item)
    setLineItems(prev=>{
     let duplicateIndex = -1
     let mergedValue=item
@@ -486,7 +295,7 @@ const  handleAddLineitem = (item:LINEITEM)=>{
     }
     let currentStaetCopy = [...lineItems]
     const duplicate = currentStaetCopy.find(lt=>lt.code===item.code)
-    if(duplicate && !duplicate.serial && !item.serial){
+    if(duplicate && !duplicate.serial && !item.serial &&!allowLineItemDuplication){
       duplicateIndex = currentStaetCopy.findIndex(lt=>lt.code === duplicate.code)
       mergedValue = currentStaetCopy.splice(duplicateIndex,1).map(dup=>(
         {
@@ -548,6 +357,7 @@ const handleCloseMandatoryFieldAlerts = (fieldName:string)=>{
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
 
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
+const [removedItems,setRemovedItems] = React.useState<string[]>([])
 const enableSourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
 const isStoreMoving = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
@@ -560,7 +370,10 @@ const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>co
 const useOnlyAvailableArticle = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
+const allowLineItemDuplication = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
 const serialInuptType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
+const valueType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+const valueRule = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',article,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,article?.ArticleCode)
@@ -568,7 +381,7 @@ const {data:lifoAndBalance} = useQuery({
 const {data:itemDetail} = useQuery({
   queryKey:['item_detail',article],
   queryFn:()=>getItemDetail(article?.ArticleCode as string),
-  enabled:Boolean(article)
+  enabled:Boolean(article) 
 })
 
 const {data:balanceOnSourceStore} = useQuery({
@@ -594,9 +407,10 @@ const handleVSave = async ()=>{
   }
  
   let vData:any = {
+    branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code,
-      voucherDefinition:Number(vId),
+      voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
       year:dayjs(issueDate).get('year'),
@@ -638,7 +452,7 @@ const handleVSave = async ()=>{
       }
     )),
     activity_data: {
-      orgUnitDef: "OUD000000049",
+      orgUnitDef: activeBranch,
       device: null,
       user:localStorage.getItem('code'),
       // remark: "Test from ui",
@@ -682,10 +496,10 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
   handleOpenMandatoryFieldAlerts('destinationStore')
   return
  }
-//  if(enableSourceStore&&mandatorySourceStore&&!sourceStore){
-//   handleOpenMandatoryFieldAlerts('sourceStore')
-//   return
-//  }
+ if(enableSourceStore&&mandatorySourceStore&&!sourceStore){
+  handleOpenMandatoryFieldAlerts('sourceStore')
+  return
+ }
  for (let i=0;i<voucherInfo?.vouher_extension_by_defn?.length;i++){
   let vExt = voucherInfo?.vouher_extension_by_defn[i]
   if(vExt?.IsMandatory){
@@ -704,7 +518,7 @@ const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 const [openSerialModal,setSerialModal] = React.useState(false)
-
+console.log(lineItems)
 const [rows, setRows] = React.useState<GridRowsProp>([]);
 const [serialSelectionData,setSerialSelectionData] = React.useState([])
 const [selectedSerials,setSelectedSerials] = React.useState('')
@@ -724,23 +538,23 @@ React.useEffect(()=>{
     setArticle(null)
 
     
-},[vId])
+},[dId])
 React.useEffect(()=>{
   setVoucherExtenssions(
     voucherInfo?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
       ...acc, [cv?.code]:""
     }),{})
   )
-const defaultSourceStore = voucherInfo?.source_store?.find((store:any)=>store?.isDefault)
-const defaultDestinationStore = voucherInfo?.destination_store?.find((store:any)=>store?.isDefault)
+const defaultSourceStore = voucherInfo?.source_store?.at(0)
+const defaultDestinationStore = voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
 if(defaultSourceStore){
   setSourceStore(defaultSourceStore)
 }
 if(defaultDestinationStore){
-  setDestinationStore(defaultDestinationStore)
+setDestinationStore(defaultDestinationStore)
 }
-},[voucherInfo])
+},[voucherInfo,sourceStore,destinationStore])
 React.useEffect(()=>{
  
   if(article === null){
@@ -762,8 +576,10 @@ React.useEffect(()=>{
   
 },[article])
 React.useEffect(()=>{
+  const itemIsInRemoved = removedItems?.find((rl:any)=>rl === article?.ArticleCode)
   if(itemDetail){
     const removedItemSerialInfo = rows?.find((r)=>r.item === article?.ArticleCode)
+    const itemPrice = itemDetail?.value?.find((p:any)=>p.isDefault)?.priceValue
     const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
       {
       
@@ -782,20 +598,24 @@ React.useEffect(()=>{
       setRows(initialRows)
      
     }
+    if(valueType === 'Price' && itemPrice && !itemIsInRemoved){
+      setValue('unitPrice',itemPrice)
+    }
   }
 },[itemDetail])
 React.useEffect(()=>{
-  if(vCode){
-  const providedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const providedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
-  const providedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
-  const providedNote = documentInfo?.voucher_note_data?.note
-  const providedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
-  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
+  if(dCode){
+  const prodIdedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const prodIdedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
+  const prodIdedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
+  const prodIdedNote = documentInfo?.voucher_note_data?.note
+  const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+  const prodIdedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
   const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
     {
+      id:ltData?.lineItemCode,
       code:ltData?.articleCode,
       name:ltData?.articleName,
       unitPrice:ltData?.unitAmt,
@@ -804,7 +624,7 @@ React.useEffect(()=>{
       taxAmount:ltData?.taxAmount,
       uom:ltData?.UOM,
       taxType:ltData?.taxId,
-      serial:ltData?.serial_definition?.map((s:any)=>(
+      serial:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
         {
           serialDef:s?.description,
           code:s?.serialDefinition,
@@ -814,19 +634,19 @@ React.useEffect(()=>{
           remark:'',
         }
       ))
-      
+      :null
     }
   ))
-  setIssueDate(providedIssueDate)
-  setVoucherExtenssions(providedExtenssions)
-  setDocumentNote(providedNote)
-  setConsignee(providedConsignee)
-  setSourceStore(providedSourceStore)
-  setDestinationStore(providedDestinationStore)
+  setIssueDate(prodIdedIssueDate)
+  setVoucherExtenssions(prodIdedExtenssions)
+  setDocumentNote(prodIdedNote)
+  setConsignee(prodIdedConsignee)
+  setSourceStore(prodIdedSourceStore)
+  setDestinationStore(prodIdedDestinationStore)
   setLineItems(providedLineItems)
   
   }
-},[vCode,documentInfo])
+},[dCode,documentInfo])
 
 React.useEffect(()=>{
  if(mode==='CREATE') {
@@ -847,7 +667,7 @@ React.useEffect(()=>{
 
 },[mode])
 React.useEffect(()=>{
-  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE'){
+  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
     setValue('unitPrice', lifoAndBalance?.LIFO?.at(0)?.unitAmt as number)
   }
   if(lifoAndBalance?.stock_balance?.at(0)?.currentBalance){
@@ -869,12 +689,11 @@ React.useEffect(()=>{
   setSelectedSerials(serials?.join(','))
 },[rows])
 const disableSave = (lineItems?.length === 0) 
-console.log(lineItems)
 return(
       <>
 <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
         <Dialog
-        open={zeroPriceAlert}
+        open={zeroPriceAlert && valueType !=='NotApplicable'}
         onClose={()=>setZeroPriceAlert(false)}
         >
           <DialogContent>
@@ -991,13 +810,13 @@ return(
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
               <Vtitle title=
-                {sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}
+                {sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===dId as string)?.name as string}
               />
               </Box>
               <Box>
               <TextField
             sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-            defaultValue={mode==='CREATE'?voucherInfo?.voucher_code:vCode}
+            defaultValue={mode==='CREATE'?voucherInfo?.voucher_code:dCode}
             InputProps={{
               readOnly: true,
             }}
@@ -1009,7 +828,7 @@ return(
               <IconButton 
               onClick={
                 ()=>{
-                  navigate(`/v/${vId}/create`)
+                  navigate(`/d/${dId}/create`)
                   clearDocumentFields()
                 }
               }
@@ -1018,15 +837,15 @@ return(
               <ArticleIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-              <Tooltip title={`Browse ${sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}`}>
+              <Tooltip title={`Browse ${sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===dId as string)?.name as string}`}>
               <IconButton 
-              onClick={()=>navigate(`/v/${vId}/view`)}
+              onClick={()=>navigate(`/d/${dId}/view`)}
               size='large'
               >
               <PreviewIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-               <Tooltip title="References">
+               {/* <Tooltip title="References">
                 <IconButton
                 aria-describedby={popperId}
                  size='large'
@@ -1034,12 +853,12 @@ return(
                  >
                   <SourceIcon fontSize='inherit'/>
                 </IconButton>
-               </Tooltip>
-                <Tooltip title="settings">
+               </Tooltip> */}
+                {/* <Tooltip title="settings">
                 <IconButton size='large'>
               <SettingsIcon fontSize='inherit'/>
               </IconButton>
-                </Tooltip>
+                </Tooltip> */}
              </Box>
             </Box>
             <Box>
@@ -1242,17 +1061,23 @@ return(
                       id:randomId(),
                       code:article?.ArticleCode as string,
                       name:article?.ArticleName as string,
-                      unitPrice:valueIsTaxInclusive?
+                      unitPrice:
+                      valueType==='NotApplicable'?0:
+                      valueIsTaxInclusive?
                       watch('unitPrice')/(1+article?.TaxValue/100)
                       :
                       watch('unitPrice')
                       ,
                       Qty:watch('qty'),
-                      total:valueIsTaxInclusive?
+                      total:
+                      valueType==='NotApplicable'?0:
+                      valueIsTaxInclusive?
                       (watch('qty') * watch('unitPrice'))/(1+(article?.TaxValue/100))
                       :
                       watch('qty') * watch('unitPrice'),
-                      taxAmount:valueIsTaxInclusive?
+                      taxAmount:
+                      valueType==='NotApplicable'?0:
+                      valueIsTaxInclusive?
                       (watch('qty') * watch('unitPrice'))/(1+(article?.TaxValue/100))*(article?.TaxValue/100)
                       :
                       (article?.TaxValue/100)*(watch('qty') * watch('unitPrice')),
@@ -1285,21 +1110,26 @@ return(
                 <Paper sx={{padding:theme.spacing(1),maxHeight:340,overflowY:'auto'}}>
                 <Stack spacing={1}>
                   {/* set a min value of 1 to an input element */}
-                   <DatePicker  label="Date" value={issueDate} onChange={(newValue)=>setIssueDate(newValue)} disabled = {!useFlexibleDate}/>
+                   <DatePicker disableFuture  label="Date" value={issueDate} onChange={(newValue)=>setIssueDate(newValue)} disabled = {!useFlexibleDate}/>
                   <Controller
                    name='qty'
                    control={control}
                    rules = {{required:true}}
                    render = {({field})=><TextField inputProps={{min:1}} label='Quantity' type='number'  {...field}/>}
                   />
-                  <Controller
-                  name="unitPrice"
-                  control={control}
-                  rules={{required:true}}
-                  render = {({field})=><TextField type={'number'}  label='Price'
-                  inputProps={{min:0}}
-                  {...field}/>}
-                  />
+                 {
+                  valueType !=='NotApplicable'&&(
+                    <Controller
+                    name="unitPrice"
+                    control={control}
+                    rules={{required:true}}
+                    render = {({field})=><TextField type={'number'}  label='Price'
+                    InputProps={{readOnly:valueRule==='Fixed'}}
+                    inputProps={{min:0}}
+                    {...field}/>}
+                    />
+                  )
+                 }
                   {
                     <Box sx={{display:'flex',alignItems:'center',}}> 
                      <Box sx={{flexGrow:1,display:'flex',alignItems:'center',gap:1}}>
@@ -1338,7 +1168,7 @@ return(
                           inputValue={sourceStoreInputValue}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
                           onChange={handleSourceStoreChange}
-                          options={voucherInfo?voucherInfo?.source_store:[]}
+                          options={voucherInfo?voucherInfo?.source_store?.filter((ss:any)=>ss?.store !== destinationStore?.store):[]}
                           getOptionLabel={(option:any)=>option?.remark}
                           renderInput={(params) => <TextField {...params} label="Source Store" />}
                           />
@@ -1363,7 +1193,8 @@ return(
                       inputValue={destinationStoreInputValue}
                       onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
                       onChange={handleDestinationStoreChange}
-                      options={voucherInfo?voucherInfo?.destination_store:[]}
+                      options={voucherInfo?voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store):[]}
+                      // options={voucherInfo?voucherInfo?.destination_store:[]}
                       getOptionLabel={(option:any)=>option?.remark}
                       renderInput={(params) => <TextField {...params} label="Destination Store" />}
                      />
@@ -1410,6 +1241,7 @@ return(
                 </Stack>
                 </Paper>
                 <Paper>
+                <Box sx={{mt:2}}>
                 <AmountInfo 
                 subT={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 additionalCharge={0}
@@ -1422,6 +1254,7 @@ return(
                   lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)
                 }
                 />
+                </Box>
                 </Paper>
                 
                 </Grid>
@@ -1460,7 +1293,7 @@ return(
            }
            </Button>
            {/* <Box style={{display:'none'}}>
-         <Vpreview ref={componentRef} data={[]} title={sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===vId as string)?.name as string}/>
+         <Vpreview ref={componentRef} data={[]} title={sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===dId as string)?.name as string}/>
        </Box> */}
        </Box>
         

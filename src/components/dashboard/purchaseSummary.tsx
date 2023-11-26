@@ -5,18 +5,7 @@ import Stack from '@mui/material/Stack';
 import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
-const data = [
-    { name: 'Jan', sales: 1000 },
-    { name: 'Feb', sales: 1500 },
-    { name: 'Mar', sales: 2000 },
-    { name: 'Apr', sales: 1200 },
-    { name: 'May', sales: 1800 },
-    { name: 'Jun', sales: 2500 },
-    { name: 'Jul', sales: 1300 },
-    { name: 'Aug', sales: 1900 },
-    { name: 'Sept', sales: 2500 },
-  ];
+import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';;
 export default function PurchaseSummary(){
   const [selectedCriterion,setSelectedCriterion] = useState<'weekly'|'monthly'|'yearly'>('weekly')
   const handleClick = (criterion:typeof selectedCriterion)=>{
@@ -59,7 +48,7 @@ export default function PurchaseSummary(){
         <YAxis />
         <Tooltip />
         <Legend />
-        <Bar type="monotone" dataKey="total_sale" fill="#82ca9d" />
+        <Bar type="monotone" dataKey="total" fill="#82ca9d" />
       </BarChart>
              </ResponsiveContainer>
              </Paper>

@@ -12,7 +12,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 
 const columns:GridColDef[] = [
   {field:'description',headerName:'Description',width:250},
-  {field:'parentId',headerName:'Parent',width:250},
+//   {field:'parentId',headerName:'Parent',width:250},
   {field:'abbriviation',headerName:'Abbriviation',width:250},
   {field:'remark',headerName:'Remark',width:250},
 ]  

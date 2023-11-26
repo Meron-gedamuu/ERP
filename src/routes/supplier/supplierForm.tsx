@@ -53,9 +53,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const consigneeType = 7
+  const branch = localStorage.getItem('branch') as string
   const {data:supplierInfo,isLoading:supplierInfoLoading,refetch} = useQuery(({
     queryKey:['supplier_info',consigneeType],
-    queryFn:()=>getConsigneeInfo(consigneeType)
+    queryFn:()=>getConsigneeInfo(consigneeType,branch)
   }))
  const clearFields = ()=>{
     setTax(null)
@@ -95,7 +96,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
-      queryClient.invalidateQueries({queryKey:['supplier_info','supplierssForDb']})
+      queryClient.invalidateQueries({queryKey:['supplier_info','supplierssForDb,suppliersForDb']})
       refetch()
       refetchData()
     },

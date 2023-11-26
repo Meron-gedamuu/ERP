@@ -22,6 +22,7 @@ import { useReactToPrint } from 'react-to-print';
 import deleteCost from '../../api/Warehouse/item/deleteItemCost';
 import deleteStockBalance from '../../api/Warehouse/item/deleteItemStockBalance';
 import CustomAlert from '../../components/common/alert';
+import { BranchContext } from '../../components/context/branchContext';
 const queryClient = new QueryClient()
 interface TabPanelProps {
     children?: React.ReactNode;
@@ -61,6 +62,7 @@ export default function ItemInvetoryInfo(){
     const [open,setOpen] = React.useState(false)
     const [selectedCost,setSelectedCost] = useState('')
     const [selectedBalance,setSelectedBalance] = useState('')
+    const activeBranch = localStorage.getItem('branch') as string
     const handleCostSelection = (costCode:string)=>{
       setSelectedCost(costCode)
     }
@@ -103,8 +105,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
 }
 
     const {data:items,} = useQuery({
-      queryFn:getItems,
-      queryKey:['allItems']
+      queryFn:()=>getItems({branch:activeBranch}),
+      queryKey:['allItems',activeBranch]
   })
   const {data:accountingPeriod} = useQuery({
     queryFn:getPeriodByType,
@@ -467,4 +469,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
                                }
         </Box>
       );
+}
+
+function useContext(BranchContext: React.Context<{ activeBranch: any; setActiveBranch: any; }>): { activeBranch: any; } {
+  throw new Error('Function not implemented.');
 }

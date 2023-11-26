@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import * as React from 'react'
-import useDate from '../../../Utils/useDate'
+import useDate from '../../../Utils/hooks/useDate'
 import FormControl from '@mui/material/FormControl'
 import { Autocomplete, Chip, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TextField, createFilterOptions, useTheme } from '@mui/material'
 import dateCriteria from '../../../Utils/dateCriteria'
@@ -13,7 +13,7 @@ import getCategories from '../../../api/Warehouse/category/getCategories'
 import getItemInfo from '../../../api/Warehouse/item/getItemInfo'
 import getConsigneesForDocumentBrowser from '../../../api/consignees/getConsigneesForDocumentBrowser'
 import getStores from '../../../api/Warehouse/store/getStores'
-import getUsers from '../../../api/User/getUsers'
+import getUsers from '../../../api/User/getUsersForLogin'
 const voidStates = [
   {
     id:'True',
@@ -73,12 +73,10 @@ const theme = useTheme()
 const supplierFilterOptions = createFilterOptions({
   stringify: (option:any) => option.name + option.OrganizationCode
 });
-
-
-
+const activeBranch = localStorage.getItem('branch') as string
   const {data:items} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems'],
+    queryFn:()=>getItems({branch:activeBranch}),
+    queryKey:['allItems',activeBranch],
   })
   const queryData = {component:'CoMP000000060',reference:"1"}
   const {data:categories} = useQuery({
@@ -86,8 +84,8 @@ const supplierFilterOptions = createFilterOptions({
     queryFn:()=>getCategories(queryData),
   })
   const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
-    queryKey:['item'],
-    queryFn:getItemInfo,
+    queryKey:['item',activeBranch],
+    queryFn:()=>getItemInfo({organizationUnit:activeBranch}),
   })
   const {data:suppliersForDB} = useQuery({
     queryKey:['suppliersForDb'],
@@ -422,6 +420,7 @@ return (
 
 <Stack direction={'row'} spacing={1}>
  <DatePicker
+ disableFuture
 slotProps={{textField:{size:'small',fullWidth:true}}}
 label={dateCriterion==='atdo'?'Date':"From"}
 value={fromDate}
@@ -429,6 +428,7 @@ onChange={newValue=>handleFromDate(newValue)}
 disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
 />
 <DatePicker
+disableFuture
 sx={{display:dateCriterion==='atdo'?'none':''}}
 slotProps={{textField:{size:'small',fullWidth:true}}}
 label="To"

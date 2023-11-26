@@ -1,22 +1,23 @@
-import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box'
-import { Button, Grid, IconButton, Stack, useMediaQuery, useTheme } from '@mui/material';
-import { LineChart,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
+import { Autocomplete, Button, Divider, Grid, Stack, TextField, Typography, useTheme,} from '@mui/material';
 import InventoryInfo from '../components/dashboard/inventoryInfo';
 import SalesSummary from '../components/dashboard/salesSummray';
-import PurchaseSummary from '../components/dashboard/purchaseSummary';
-import SlowMovingItems from '../components/dashboard/slowAndFastmovingItems';
-import Divider from '@mui/material/Divider'
 import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
-import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import Muitooltip from '@mui/material/Tooltip'
 import dayjs from 'dayjs'
-import { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { Dayjs } from 'dayjs';
-import BestSellingItems from '../components/dashboard/bestSellingItems';
 import { useQuery } from '@tanstack/react-query';
 import inventorySummary from '../api/dashBoard/inventorySummary';
+import useSmallScreen from '../Utils/hooks/useSmallScreen';
+import SalesByCategory from '../components/dashboard/salesByCategory';
+import salesByChildCategory from '../api/dashBoard/salesByChildCategory';
+import getStores from '../api/Warehouse/store/getStores';
+import getTodayLowBalance from '../api/dashBoard/todayLowBalance';
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import { BranchContext } from '../components/context/branchContext';
 // dasboard components
   // date range picker
   // stock movment total in and total out
@@ -37,57 +38,142 @@ import inventorySummary from '../api/dashBoard/inventorySummary';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
   const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('month'))
   const [toDate,setToDate] = useState<Dayjs|null>(date)
-  const {data:inventorySummaryData,refetch} = useQuery({
-    queryKey:['inventorySummary'],
+  const smallScreen = useSmallScreen()
+  const {data:stores} = useQuery({
+    queryFn:getStores,
+    queryKey:['store'],
+  })
+  const [store,setStore] = useState<any>(null)
+  const [storeInputValue,setStoreInputValue] = useState('')
+  const handleStoreChange = (event: any, newValue: any) => {
+    setStore(newValue)
+}
+    const handleStoreInputValueChange = (event:any, newInputValue:any) => {
+        setStoreInputValue(newInputValue);
+    }
+  const {activeBranch} = useContext(BranchContext)
+  const mainStore = stores?.at(0)
+  const {data:inventorySummaryData,refetch,isLoading} = useQuery({
+    queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
+      store?.code as string,
+      activeBranch,
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     ),
   })
+  const {data:salesbyChildCat,refetch:refetchDoughnutData,isRefetching:donghutDataRefetching} = useQuery({
+    queryKey:['salesByChildCategory',store,activeBranch],
+    queryFn:()=>salesByChildCategory(
+      store?.code as string,
+      activeBranch,
+      dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      '118',
+      )
+  })
+  const {data:todayLowBalance,} = useQuery({
+    queryFn:()=>getTodayLowBalance(
+      store?.code as string,
+      activeBranch,
+    ),
+    queryKey:['today_lowBalance',store,activeBranch]
+  })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
-  console.log(hasDashboardAccess)
+  // React.useEffect(()=>{
+  //   setStore(null)
+  // },[activeBranch])
+  React.useEffect(()=>{
+  const activeBranchStore = stores?.filter((s:any)=>s.parentId === activeBranch)
+  if(activeBranchStore?.length>0){
+    setStore(activeBranchStore?.at(0))
+    return
+  }
+  setStore(null)
+  },[stores,activeBranch])
     return(
-        <div style={{background:'#F8F9F9'}}>
-          <h2 style={{marginLeft:'16px'}}>
+        <div style={{background:'#F8F9F9',display:'flex',gap:2,flexDirection:'column',marginTop:'8px'}}>
+          <Grid container spacing={2} sx={{mb:1}}>
+            <Grid item xs={12} sm={4}>
+           <Typography fontWeight={'bold'} variant='h5'>
             Dashboard
-            </h2>    
-          
-            {
-              hasDashboardAccess&&(
-                <>
-                 <Box sx={{ml:1}}>
-            <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
-             <InventoryInfo data={inventorySummaryData}/>
-              <Grid item xs={12} sm={4}>
-              <Stack direction={smallScreen?'column':'row'} spacing={1}>
+            </Typography>   
+            </Grid>
+            <Grid item xs={12} sm={4}>
+            <Autocomplete
+                          sx={{width:200}}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          value={store}
+                          onChange={handleStoreChange}
+                          inputValue={storeInputValue}
+                          onInputChange={handleStoreInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Store" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+            </Grid>
+            <Grid item xs={12} sm={4}>
+              <Grid container spacing={1} alignItems={'center'}>
+                  <Grid item xs={12} sm={4}>
                   <DatePicker
+                  sx={{width:'100%'}}
+                  disableFuture
                   value={fromDate}
                   onChange={(newValue)=>setFromDate(newValue)}
-                  sx={{maxWidth:150}}
-                  slotProps={{textField:{size:'small',fullWidth:true}}}
+                  slotProps={{textField:{fullWidth:true}}}
                   label={"From"}
 
                   />  
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
                   <DatePicker
+                  disableFuture
                   value={toDate}
                   onChange={(newValue)=>setToDate(newValue)}
-                  sx={{maxWidth:150}}
+                  // sx={{maxWidth:150}}
                   slotProps={{textField:{size:'small',fullWidth:true}}}
                   label="To"
 
                   />
-                 
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
                   <Muitooltip title="Filter Data By Date Range">
                   <Button
                   size='small'
-                  onClick={()=>refetch()}
+                  fullWidth={smallScreen}
+                  onClick={()=>{
+                    refetch()
+                    refetchDoughnutData()
+                  }}
                   sx={{
                     
-                    maxWidth:50,
                     borderRadius:'20px',mr:1,
                     '&:disabled':{
                       color:'white',
@@ -98,16 +184,25 @@ export default function Index(){
                     Filter
                   </Button>
                   </Muitooltip>
-                  </Stack>
+                  </Grid>
               </Grid>
+           
+            </Grid>
           </Grid>
-        
+           
+              <Divider/>
+            {
+              hasDashboardAccess&&(
+                <>
+                 <Box sx={{mt:2}} >
+            
+             <InventoryInfo data={inventorySummaryData} loading={isLoading} />
+                <SalesByCategory description="Sales By Child Category" data={salesbyChildCat}/>
            </Box>
-          <SalesSummary/>
-          <PurchaseSummary/>
-          {/* <BestSellingItems/> */}
-          {/* <SlowMovingItems/> */}
-          <MinStockItems/>
+            
+          <MinStockItems data={todayLowBalance}/>
+          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
+          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126' title='Purchase'/>
                 </>
               )
             }
@@ -115,33 +210,4 @@ export default function Index(){
         </div>
     )
 }
-// function DonutChart() {
-//   const data = [
-//     { name: 'Apple', value: 400 },
-//     { name: 'Banana', value: 300 },
-//     { name: 'Orange', value: 200 },
-//     { name: 'Mango', value: 500 },
-//   ];
-  
-//   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042']
-//   return (
-//     <PieChart width={400} height={400}>
-//       <Pie
-//         data={data}
-//         cx={200}
-//         cy={200}
-//         innerRadius={60}
-//         outerRadius={80}
-//         fill="#8884d8"
-//         paddingAngle={5}
-//         dataKey="value"
-//       >
-//         {data.map((entry, index) => (
-//           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-//         ))}
-//       </Pie>
-//       <Tooltip/>
-//       {/* <Legend /> */}
-//     </PieChart>
-//   );
-// }
+

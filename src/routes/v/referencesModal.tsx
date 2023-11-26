@@ -9,7 +9,7 @@ import Popper from '@mui/material/Popper';
 import FolderIcon from '@mui/icons-material/Folder';
 import { Avatar, Typography } from '@mui/material';
 import { Skeleton,Box  } from "@mui/material";
-const documents = ['Refered Document 1', 'Refered Document 2'];
+import { useNavigate } from 'react-router-dom';
 interface referenceListProps {
     open:boolean;
     id:string|undefined;
@@ -19,6 +19,8 @@ interface referenceListProps {
 }
 export default function ReferenceList(props:referenceListProps){
     const {open,id,anchorEl,loading,data} = props
+    const navigate = useNavigate()
+    console.log(data)
     return (
     
           <Popper id={id} open={open} anchorEl={anchorEl} >
@@ -62,7 +64,9 @@ export default function ReferenceList(props:referenceListProps){
                             {
                                 data?.map((d:any)=>(
                                     <ListItem key={d?.code}>
-                                        <ListItemButton>
+                                        <ListItemButton
+                                        onClick={()=>navigate(`/d/dfromd/${d?.referringObject}/${d?.referenceObject}`)}
+                                        >
                                         <ListItemAvatar>
                                 <Avatar sizes='small'>
                                   <FolderIcon />

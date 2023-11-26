@@ -1,36 +1,47 @@
 import * as React from 'react'
 import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,MenuItem} from '@mui/material'
-import { DataGrid } from '@mui/x-data-grid';
-import PrintIcon from '@mui/icons-material/Print';
+import { DataGrid,GridColDef } from '@mui/x-data-grid';
+// import PrintIcon from '@mui/icons-material/Print';
 import AddIcon from '@mui/icons-material/Add';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+// import VisibilityIcon from '@mui/icons-material/Visibility';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useDemoData } from '@mui/x-data-grid-generator';
-import dateCriteria from '../../Utils/dateCriteria';
-import Select,{SelectChangeEvent} from '@mui/material/Select';
-import useDate from '../../Utils/useDate';
+// import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+// import { useDemoData } from '@mui/x-data-grid-generator';
+// import dateCriteria from '../../Utils/dateCriteria';
+// import Select,{SelectChangeEvent} from '@mui/material/Select';
+// import useDate from '../../Utils/hooks/useDate';
 import EmployeeForm from './employeeForm';
-export default function Suppliers(){
-const { data } = useDemoData({
-        dataSet: 'Employee',
-        visibleFields:['name', 'rating', 'country', 'dateCreated', 'isAdmin'],
-        rowLength: 100,
-      });
+import { useQuery } from '@tanstack/react-query';
+import getUsersForDb from '../../api/User/getUsersForDB';
+const columns: GridColDef[] = [
+    { field: 'firstName', headerName: 'First Name', width: 150 },
+    {field:'lastName',headerName:'Last Name',width:150},
+    {field:'userName',headerName:'User Name',width:150},
+    {field:'genderdesc',headerName:'Gender',width:150},
+    {field:'roledesc',headerName:'Role',width:150},
+    {field:'branchdesc',headerName:'Branch',width:150},  
+    {field:'objdesc',headerName:'State',width:150},  
+  ];
+export default function Employees(){
+    const activeBranch = localStorage.getItem('branch') as string
+    const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
+        queryFn:()=>getUsersForDb(activeBranch),
+        queryKey:['userForDb']
+      })
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
-const handleDateCriterialChange = (e:SelectChangeEvent)=>{
-  setDateCriterion(e.target.value)
-}
-const {
-fromDate,
-toDate,
-handleFromDate,
-handleToDate,
-} = useDate(dateCriterion)
+// const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+// const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+//   setDateCriterion(e.target.value)
+// }
+// const {
+// fromDate,
+// toDate,
+// handleFromDate,
+// handleToDate,
+// } = useDate(dateCriterion)
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
 
@@ -43,23 +54,26 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
             <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
                 <Grid item xs={12} sm={4}>
                 <Stack direction="row">
-                <Tooltip title="Show">
-               <IconButton >
+                {/* <Tooltip title="Show">
+               <IconButton
+               >
                    <VisibilityIcon fontSize='large'/>
                </IconButton>
-               </Tooltip>
-               <Divider orientation='vertical' flexItem/>
+               </Tooltip> */}
+               {/* <Divider orientation='vertical' flexItem/> */}
                <Tooltip title="Refresh">
-               <IconButton >
+               <IconButton 
+               onClick={()=>refetch()}
+               >
                    <RefreshIcon fontSize='large'/>
                </IconButton>
                </Tooltip>
-               <Divider orientation='vertical' flexItem/>
-               <Tooltip title="Print">
+               {/* <Divider orientation='vertical' flexItem/> */}
+               {/* <Tooltip title="Print">
                <IconButton >
                    <PrintIcon fontSize='large' />
                </IconButton>
-               </Tooltip>
+               </Tooltip> */}
                <Divider orientation='vertical' flexItem/>
                <Tooltip title="New">
                <IconButton onClick={()=>setOPenDrawer(true)}>
@@ -70,7 +84,7 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
            </Stack>
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                <Stack gap={1} sx={{pb:1,pr:1}}>
+                {/* <Stack gap={1} sx={{pb:1,pr:1}}>
                 <FormControl fullWidth>
                             <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                             <Select
@@ -98,6 +112,7 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
                             
                             <Stack direction={'row'} gap={2} sx={{mt:.5}}>
                             <DatePicker
+                            disableFuture
                             slotProps={{textField:{size:'small',fullWidth:true}}}
                             label={dateCriterion==='atdo'?'Date':"From"}
                             value={fromDate}
@@ -105,6 +120,7 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
                             disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                             />
                             <DatePicker
+                                disableFuture
                                 sx={{display:dateCriterion==='atdo'?'none':''}}
                                 slotProps={{textField:{size:'small',fullWidth:true}}}
                                 label="To"
@@ -113,21 +129,25 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
                                 disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                                 />
                          </Stack>
-                </Stack>
+                </Stack> */}
                 </Grid>
-                <Grid item xs={12} sm={4}>
+                {/* <Grid item xs={12} sm={4}>
                     <Stack gap={1}>
                     <TextField label="Code"/>
-                    {/* <TextField sx={{mt:.5}} label="Id"/> */}
                     </Stack>
-                </Grid>
+                </Grid> */}
                
                
             </Grid>
             <Box sx={{height:555,mt:1}}>
         
-            {/* <DataGrid {...data} /> */}
-       {
+            <DataGrid
+             loading={isLoading || isRefetching}
+             columns={columns}
+             rows={userForDb?userForDb:[]}
+             getRowId={(row)=>row.usercode}
+             />
+                {
                         openDrawer&&(
                             <Drawer
                             anchor='right'

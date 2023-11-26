@@ -34,7 +34,7 @@ const sideNavs = [
             {
                 description:"Item",
                 icon:<Tooltip title="item"><InventoryIcon color='inherit'/></Tooltip>,
-                path:'/items',
+                path:'/items?activeTab=category',
                 name:'item',
                 hidden:false
             },
@@ -86,8 +86,8 @@ const sideNavs = [
         children:sampleDocuments.map(sv=>(
             {
                 description:sv.name,
-                icon:<ReceiptIcon color='inherit'/>,
-                path:`/v/${sv.voucherDef}/view`,
+                icon:<Tooltip title={sv.name}><ReceiptIcon color='inherit'/></Tooltip>,
+                path:`/d/${sv.voucherDef}/view`,
                 name:sv.name,
                 hidden:false
             }
@@ -103,7 +103,7 @@ const sideNavs = [
             {
                 description:"Stock Reports",
                 icon:<Tooltip title="Stock Report"><SummarizeIcon color='inherit'/></Tooltip>,
-                path:'/stockReports',
+                path:'/stockReports?type=stockBalance',
                 name:'stockReport',
                 hidden:!Boolean(hasStockReportAccess)
             },

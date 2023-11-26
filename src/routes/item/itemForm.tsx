@@ -40,6 +40,8 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
+import getOrganizationDef from '../../api/User/getOrganizationDef';
+import { BranchContext } from '../../components/context/branchContext';
 interface EditToolbarProps {
   setRows: (newRows: (oldRows: GridRowsProp) => GridRowsProp) => void;
   setRowModesModel: (
@@ -109,14 +111,17 @@ const MenuProps = {
 
 export default function ItemForm(props:formProps){
   const {closeForm,reftechDocumentBrowserData} = props
-  
+  const activeBranch = localStorage.getItem('branch') as string
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo} = useQuery({
-    queryKey:['item'],
-    queryFn:getItemInfo,
+    queryKey:['item',activeBranch],
+    queryFn:()=>getItemInfo({organizationUnit:activeBranch}),
+    enabled:Boolean(activeBranch)
   })
   const {data:items,refetch:refetchItemList} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems']
+    queryKey:['allItems',activeBranch],
+    queryFn:()=>getItems({branch:activeBranch}),
+    enabled:Boolean(activeBranch)
+
 })
 const [article,setArticle] = React.useState<any>(null)
 const {data:itemDetail} = useQuery({
@@ -124,10 +129,10 @@ const {data:itemDetail} = useQuery({
   queryFn:()=>getItemDetail(article?.ArticleCode as string),
   enabled:Boolean(article)
 })
-console.log(itemDetail)
 const theme = useTheme()
 const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-
+const [branch,setBranch] = React.useState<any>([])
+const [branchInputValue,setBranchInputValue] = React.useState('')
 const [articleInputValue,setArticleInputValue] = React.useState('')
 const handleArticleChange = (e:any,newValue:any)=>{
 if(newValue === null){
@@ -185,6 +190,10 @@ const handleSuccessSnackBarClose = ()=>{
     setFactor('')
     setPrice('')
   }
+  const {data:branches} = useQuery({
+    queryKey:['branches'],
+    queryFn:()=>getOrganizationDef('LKUP000000491')
+  })
   const mutuation = useMutation({
     networkMode:'always',
     mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
@@ -196,6 +205,7 @@ const handleSuccessSnackBarClose = ()=>{
       refetchItemInfo()
       refetchItemList()
       setArticle(null)
+      setBranch([])
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -337,7 +347,8 @@ const handleSuccessSnackBarClose = ()=>{
       uom:uom?.code,
       isActive,
       tax:tax?.code ,
-      organizationUnit:'OUD000000049',
+      organizationUnit:activeBranch,
+      branch:branch?.map((b:any)=>(b?.code)),
       remark:'item test',
       objectStateDefinition:selectedStates,
       user:localStorage.getItem('code'),
@@ -379,13 +390,14 @@ const handleSuccessSnackBarClose = ()=>{
     setUom(selectedUom)
     setCategory(selectedPreference)
 
-  },[article])
+  },[article,itemInfo])
   React.useEffect(()=>{
     if(itemDetail){
       const providedStates = itemDetail?.object_state?.map((os:any)=>os.objectStateDefinition)
       const providedLifeTime = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.value)
       const providedTimeFactor = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
       const providedPrice = itemDetail?.value?.map((v:any)=>v?.priceValue)
+      const providedBranches = branches?.filter((branch:any)=>itemDetail?.org?.map((o:any)=>o?.organizationUnitDefinition)?.includes(branch?.code))
       const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
         {
           id:randomId(),
@@ -403,6 +415,9 @@ const handleSuccessSnackBarClose = ()=>{
       }
       if(providedStates){
         setSelctedStates(providedStates)
+      }
+      if(providedBranches){
+        setBranch(providedBranches)
       }
       if(Array.isArray(initialRows)&&initialRows?.length>0){
         setRows(initialRows)
@@ -684,6 +699,45 @@ const handleSuccessSnackBarClose = ()=>{
                               ))}
                           </Select>
                           </FormControl>
+                          <Autocomplete
+                            multiple
+                            value={branch}
+                              onChange={(event: any, newValue: any) => {
+                              setBranch(newValue);
+                            }}
+                          inputValue={branchInputValue}
+                          onInputChange={(event, newInputValue) => {
+                              setBranchInputValue(newInputValue);
+                            }}
+                          options={branches?branches:[]}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderInput={(params) => <TextField {...params} label="Branch" size='medium' />}
+                          renderOption={(props, option, { inputValue })=>{
+                              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                              const descriptionParts = parse(option.description, descriptionMatches);
+                              return (
+                                
+                                <Box component='li' sx={{display:"flex"}} {...props} >
+                                    <li style={{flexGrow:1}}>
+                                  <div>
+                                    {descriptionParts?.map((part:any, index:number) => (
+                                      <span
+                                        key={index}
+                                        style={{
+                                          fontWeight: part.highlight ? 700 : 400,
+                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                        }}
+                                      >
+                                        {part.text.toLowerCase()}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </li>
+                                </Box>
+                                
+                              );
+                            }}
+                              />
                           <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                           <TextField 
                           fullWidth

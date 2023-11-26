@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import React,{useContext, useState} from 'react'
 import {Box,Autocomplete,createFilterOptions,TextField,Drawer} from '@mui/material'
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +16,6 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import DeleteIcon from '@mui/icons-material/Delete';
 import { IconButton, Paper , Tooltip,Button} from '@mui/material'
 import getItems from '../../api/Warehouse/item/getItems';
 import getStockLevels from '../../api/Warehouse/stock level/getStockLevel';
@@ -69,15 +68,17 @@ const handleArticleChange = (e:any,newValue:any)=>{
     setOpenDrawer(true)
     setSelectedStockLevel(row)
 }
+const activeBranch = localStorage.getItem('branch') as string
       const {data:items} = useQuery({
-        queryFn:getItems,
-        queryKey:['allItems']
+        queryFn:()=>getItems({branch:activeBranch}),
+        queryKey:['allItems',activeBranch]
     })
 const {data:stockLevels,refetch} = useQuery({
-    queryKey:['stock_levels',article?.articleCde],
-    queryFn:()=>getStockLevels({article:article?.articleCde as string}),
+    queryKey:['stock_levels',article,activeBranch],
+    queryFn:()=>getStockLevels({article:article?.articleCde as string,branch:activeBranch}),
     enabled:false
 })
+console.log(stockLevels)
 React.useEffect(()=>{
   if(!article?.articleCde){
     return

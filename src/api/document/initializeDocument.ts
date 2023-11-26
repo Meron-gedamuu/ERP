@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function InitializeDocument({voucherDef,loggedInUserCode}:{voucherDef:string,loggedInUserCode:string}){
+async function InitializeDocument({voucherDef,loggedInUserCode,organizationUnit}:{voucherDef:string,loggedInUserCode:string,organizationUnit:string}){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher?voucherDef=${voucherDef}&organizationUnit=OUD000000049&userId=${loggedInUserCode}`
+        `${BASE_URL}voucher?voucherDef=${voucherDef}&organizationUnit=${organizationUnit}&userId=${loggedInUserCode}`
     )
     return data
 } catch (error:any) {
