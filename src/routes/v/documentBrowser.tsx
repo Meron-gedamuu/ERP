@@ -249,7 +249,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
       queryFn:() => getVoucherDocument({
         voucherDefnition:dId as string,
         code,
-        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
         user:user?.code,
         issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
         issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
@@ -326,7 +325,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 <Divider  orientation='vertical' flexItem/>
                 </Stack>
           </Grid>
-              <Grid item xs={12} sm={2.5}>
+              <Grid item xs={12} sm={3}>
               <Stack gap={1}>
                   <FormControl fullWidth>
   <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
@@ -514,65 +513,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           </Grid>
             <Grid item xs={12} sm={2}>
               <Stack gap={1}>
-              <Autocomplete
-              multiple
-              disabled = {branchSelectionOff}
-              value={branch}
-              onChange={(event: any, newValue: any) => {
-              setBranch(newValue);
-            }}
-          inputValue={branchInputValue}
-          onInputChange={(event, newInputValue) => {
-              setBranchInputValue(newInputValue);
-            }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
-          getOptionLabel={(option:any)=>option?.branchdesc}
-          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
-          renderOption={(props, option, { inputValue })=>{
-              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-              return (
-                
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                  <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight: part.highlight ? 700 : 400,
-                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                      >
-                        {part.text.toLowerCase()}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-                </Box>
-                
-              );
-            }}
-          />
-             
-              <Autocomplete
-             value={user}
-             onChange={(e:any,newValue:any)=>{
-              setUser(newValue)
-             }}
-             inputValue={userInputValue}
-             onInputChange={(e:any,newValue:any)=>{
-              setUserInputValue(newValue)
-             }}
-             
-             options={forLoopUsers?forLoopUsers:[]}
-             getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Users"/>}
-             />
-              </Stack>
-            </Grid>
-            <Grid item xs={12} sm={1.5}>
-            <FormControl fullWidth>
+              <FormControl fullWidth>
         <InputLabel id="demo-simple-select-label">State</InputLabel>
         <Select
           labelId="demo-simple-select-label"
@@ -592,6 +533,25 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           
         </Select>
       </FormControl>
+             
+              <Autocomplete
+             value={user}
+             onChange={(e:any,newValue:any)=>{
+              setUser(newValue)
+             }}
+             inputValue={userInputValue}
+             onInputChange={(e:any,newValue:any)=>{
+              setUserInputValue(newValue)
+             }}
+             
+             options={forLoopUsers?forLoopUsers:[]}
+             getOptionLabel={(option:any)=>option?.userName}
+             renderInput={(params) => <TextField {...params} label="Users"/>}
+             />
+              </Stack>
+            </Grid>
+            <Grid item xs={12} sm={1}>
+            
             </Grid>
           </Grid>
   

@@ -6,7 +6,7 @@ import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
 import Muitooltip from '@mui/material/Tooltip'
 import dayjs from 'dayjs'
-import React, { useContext, useState } from 'react';
+import {useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
 import inventorySummary from '../api/dashBoard/inventorySummary';
@@ -15,8 +15,6 @@ import SalesByCategory from '../components/dashboard/salesByCategory';
 import salesByChildCategory from '../api/dashBoard/salesByChildCategory';
 import getStores from '../api/Warehouse/store/getStores';
 import getTodayLowBalance from '../api/dashBoard/todayLowBalance';
-import parse from 'autosuggest-highlight/parse';
-import match from 'autosuggest-highlight/match';
 // dasboard components
   // date range picker
   // stock movment total in and total out

@@ -115,9 +115,9 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
   const theme = useTheme()
   return (
     <Box sx={{display:'flex',flexDirection:'column'}}>
-        {/* <Box sx={{alignSelf:'center',}}>
+        <Box sx={{alignSelf:'center',}}>
         <img width={110} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
-        </Box> */}
+        </Box>
         <Box sx={{flexGrow:1}}>
         <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={7} sx={{}}>

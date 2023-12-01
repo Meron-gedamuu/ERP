@@ -12,7 +12,8 @@ import StockLevelList from './stockLevels';
 import {useMediaQuery} from "@mui/material"
 import RemoveIcon from '@mui/icons-material/Remove';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-
+import ImageIcon from '@mui/icons-material/Image';
+import ItemPictures from './pictures';
 export default function Inventoryitem(){
 const theme = useTheme()
 const [activeTab,setActiveTab] = useState(3)
@@ -86,6 +87,15 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                                 </Box>
                             )
                         }
+                        {
+                             <Box
+                             onClick={()=>setActiveTab(5)}
+                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===5?theme.palette.primary.main:'',color:activeTab===5?'white':'',p:1}}>
+                         {!smallScreen&&<ImageIcon/>}
+                             <Typography>Pictures</Typography>
+                             
+                             </Box>
+                        }
                 </Box>
                 {
                     activeTab===1&&(
@@ -110,6 +120,13 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                     activeTab===4&&(
                         <Box sx={{mt:2,p:1}}>
                             <StockLevelList/>
+                        </Box>
+                    )
+                }
+                 {
+                    activeTab===5&&(
+                        <Box sx={{mt:2,p:1}}>
+                            <ItemPictures/>
                         </Box>
                     )
                 }

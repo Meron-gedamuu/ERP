@@ -48,13 +48,17 @@ import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import SourceIcon from '@mui/icons-material/Source';
+import ImageIcon from '@mui/icons-material/Image';
 import ReferencesModal from './referencesModal';
 import LineitemTable from './lineItemTable';
 import AmountInfo from './amountInfo';
+import Lightbox from "yet-another-react-lightbox";
+
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
+import { IMAGE_BASE_URL } from '../../api/apiConfig';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -199,10 +203,9 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
       }
       handleRemoveLineItem()
   }
-  const activeBranch = localStorage.getItem('branch') as string
   const {data:voucherInfo,isLoading:voucherInfoLoading,error,refetch} = useQuery({
-    queryKey:['voucher_info',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,organizationUnit:activeBranch}),
+    queryKey:['voucher_info',dId],
+    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string}),
    })
  const {data:documentReferences,isLoading:referenesLoading} = useQuery({
   queryKey:['document_references'],
@@ -407,7 +410,6 @@ const handleVSave = async ()=>{
   }
  
   let vData:any = {
-    branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code,
       voucherDefinition:Number(dId),
@@ -452,7 +454,7 @@ const handleVSave = async ()=>{
       }
     )),
     activity_data: {
-      orgUnitDef: activeBranch,
+      orgUnitDef:'OUD000000049',
       device: null,
       user:localStorage.getItem('code'),
       // remark: "Test from ui",
@@ -518,10 +520,10 @@ const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 const [openSerialModal,setSerialModal] = React.useState(false)
-console.log(lineItems)
 const [rows, setRows] = React.useState<GridRowsProp>([]);
 const [serialSelectionData,setSerialSelectionData] = React.useState([])
 const [selectedSerials,setSelectedSerials] = React.useState('')
+const [openImageLightBox,setOpenImageLightBox] = React.useState(false)
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -689,6 +691,7 @@ React.useEffect(()=>{
   setSelectedSerials(serials?.join(','))
 },[rows])
 const disableSave = (lineItems?.length === 0) 
+console.log(article)
 return(
       <>
 <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
@@ -1034,12 +1037,13 @@ return(
                   {
                     enableNewItem&&(
                       <Box>
-                      <Tooltip title="Add new Item">
+                      <Tooltip  title="Preview Item Picture">
                       <IconButton
+                      disabled = {!(Array.isArray(article?.images) && article?.images?.length>0)}
                       size='large'
-                      // onClick={()=>setOPenNewConsigneeModal(true)}
+                      onClick={()=>setOpenImageLightBox(true)}
                       >
-                       <AddCircleOutlinedIcon fontSize='inherit'/>
+                       <ImageIcon color='primary' fontSize='inherit'/>
                        </IconButton>
                       </Tooltip>
                       </Box>
@@ -1342,8 +1346,22 @@ return(
           }
          
        </Box>
-      
-    
+       <Lightbox
+        // index={index}
+        open={openImageLightBox}
+        close={()=>setOpenImageLightBox(false)}
+        slides={
+          
+            article?.images?.map((image:any)=>(
+              {
+              
+                  src:`${IMAGE_BASE_URL}${image}`
+
+              }
+            ))
+          
+        }
+        />
       </>
     )
 }

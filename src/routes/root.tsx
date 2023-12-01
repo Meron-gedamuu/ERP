@@ -30,6 +30,11 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
+import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
+import Skeleton from '@mui/material/Skeleton';
+import Divider from '@mui/material/Divider';
+import getUserDetail from '../api/User/getUserDetail';
+import Avatar from '@mui/material/Avatar';
 const drawerWidth = 240;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -101,10 +106,15 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 );
 
 export default function Root() {
-  const {data:companyInfo,} = useQuery({
+  const {data:companyInfo,isLoading} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
   })
+  const {data:userDetail,isLoading:userDetailLoading} = useQuery({
+    queryKey:['userDetail'],
+    queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
+  })
+
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(false);
@@ -165,9 +175,10 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
       <CssBaseline />
           {
             showToolbar&&(
-              <AppBar sx={{background:'white'}} position="fixed" open={open}>
-              <Toolbar>
-              <Box sx={{display:'flex',flexGrow:1,alignItems:'center'}}>
+              <AppBar sx={{background:'white',}} position="fixed" open={open}>
+              <Toolbar sx={{justifyContent:'space-between'}}>
+              
+              <Box sx={{display:'flex',alignItems:'center'}}>
               <IconButton
                  aria-label="open drawer"
                  onClick={handleDrawerOpen}
@@ -177,53 +188,64 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                  <MenuIcon />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
+                 <Avatar src='/ykLogo.jpg'/>
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="h5" noWrap component="div">
                  {
+                  isLoading?
+                  <Skeleton animation="wave" width={120}/>
+                  :
                   companyInfo?.at(0)?.name
                  }
                </Typography>
-                
+                 
                  </Box>
                </Box>
-             
+               
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-               {/* {
-                 !smallScreen&&(
-                   <Box sx={{display:'flex',ml:2}}>
-                <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} noWrap component="div">
-                 dummy data 1
-               </Typography>
-               <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}}  noWrap component="div">
-               dummy data 2
-               </Typography>
-                </Box>
-                 )
-               } */}
+             
                  <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                 {/* <IconButton
-                 onClick={hideToolbar}
-                 >
-                 <SettingsIcon/>
-               </IconButton> */}
-               <Typography sx={{color:'black',fontWeight:'bolder'}}>
-                {localStorage.getItem('userName')}
-               </Typography>
+                
+              
                <IconButton
                 onClick={handleAccountMenuClick}
 
                >
-                 <AccountCircleIcon />
+                 <Avatar sx={{bgcolor:theme.palette.primary.main}}>
+                 {userDetail?.at(0)?.firstName[0].toUpperCase()}
+                 </Avatar>
                  </IconButton>
 
                  </Box>
-               
+               <Box>
+              
+               </Box>
               </Box>
+              
+              
               <Menu
               anchorEl={anchorEl}
               open={openAccontMenu}
               onClose={handleAccountMenuClose}
               onClick={handleAccountMenuClose}
               >
+                 <Box sx={{textAlign:'center',p:1}}>
+                 <Typography sx={{color:theme.palette.primary.main,fontWeight:'bolder'}}>
+                {
+                  userDetailLoading?
+                  <Skeleton/>:
+                  (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
+                }
+               </Typography>
+              
+                <Typography>
+                {
+                  userDetailLoading?
+                  <Skeleton/>:
+                  (`${userDetail?.at(0)?.roledesc?capitalizeFirstLetter(userDetail?.at(0)?.roledesc):''}`)
+                }
+               </Typography>
+                 </Box>
+              <Divider/>
               <MenuItem
               onClick={()=>{
                 setShowToolbar(false)

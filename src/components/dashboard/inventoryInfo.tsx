@@ -36,7 +36,7 @@ const smallScreen = useSmallScreen()
           loading?
           <Skeleton animation="wave"/>
           :
-          `${data?.active_catagories}/${data?.active_catagories + data?.not_active_catagories}`
+          `${data?.active_catagories||0}/${data?.active_catagories + data?.not_active_catagories||0}`
           }
 
         </Typography>
