@@ -18,6 +18,7 @@ export default function ImageGallery(props:{images:any}){
     useEffect(()=>{
         setSelectedImage(images[0]?.id)
     },[images])
+    console.log(images)
     return (
         <>
         <Box sx={{display:'flex',gap:1,alignItems:'flex-start',

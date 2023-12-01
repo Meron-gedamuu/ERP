@@ -59,6 +59,7 @@ import {
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
 import { IMAGE_BASE_URL } from '../../api/apiConfig';
+import ImagePreview from '../../components/image/imagePreview';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -1346,8 +1347,7 @@ return(
           }
          
        </Box>
-       <Lightbox
-        // index={index}
+       {/* <Lightbox
         open={openImageLightBox}
         close={()=>setOpenImageLightBox(false)}
         slides={
@@ -1361,6 +1361,33 @@ return(
             ))
           
         }
+        /> */}
+        <ImagePreview
+         images={
+          
+          article?.images?.map((image:any)=>(
+            {
+            
+                src:`${IMAGE_BASE_URL}${image}`
+
+            }
+          ))
+        
+      }
+      // images={
+      //   [
+      //     {
+      //       src:'/img.png',
+      //     },
+      //     {
+      //       src:'/photo1701149477.jpeg'
+      //     }
+      //   ]
+      // }
+        itemCode={article?.ArticleCode as string }
+        itemName={article?.ArticleName as string}
+         open={openImageLightBox}
+         onClose={()=>setOpenImageLightBox(false)}
         />
       </>
     )
