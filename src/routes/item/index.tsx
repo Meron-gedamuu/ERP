@@ -14,22 +14,26 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ImageIcon from '@mui/icons-material/Image';
 import ItemPictures from './pictures';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import { useNavigate } from 'react-router-dom';
 export default function Inventoryitem(){
 const theme = useTheme()
-const [activeTab,setActiveTab] = useState(3)
+let query = useReactRouterQuery()
+const activeTab = query.get('activeTab')
+// const [activeTab,setActiveTab] = useState(3)
 const [showFilterPanel,setShowFilterPanel] = useState(true)
 const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasGeneralTabAccess = access?.find((acc:any)=>acc.description === 'Item General Tab')
 const hasInventoryTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
-
+const navigate = useNavigate()
     return(
         <>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>
         <h2 style={{paddingLeft:theme.spacing(4)}}>Items</h2>
        {
-        activeTab===1&&(
+        activeTab==='generalInfo'&&(
           <Tooltip title={
             showFilterPanel?'Hide filter Panel':"Show filter Panel"
           }>
@@ -47,8 +51,8 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
         </Box>
                 <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4),border:'1px solid',p:1,}}>
                 <Box
-                        onClick={()=>setActiveTab(3)}
-                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===3?theme.palette.primary.main:'',color:activeTab===3?'white':'',p:1}}>
+                        onClick={()=>navigate('/items?activeTab=category')}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='category'?theme.palette.primary.main:'',color:activeTab==='category'?'white':'',p:1}}>
                      {!smallScreen&& <CategoryIcon/>}
                         <Typography>Category</Typography>
                         
@@ -56,8 +60,8 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                    {
                     hasGeneralTabAccess&&(
                         <Box 
-                        onClick={()=>setActiveTab(1)}
-                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===1?theme.palette.primary.main:'',color:activeTab===1?'white':'',p:1}}>
+                        onClick={()=>navigate('/items?activeTab=generalInfo')}
+                        sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='generalInfo'?theme.palette.primary.main:'',color:activeTab==='generalInfo'?'white':'',p:1}}>
                         {!smallScreen&&<AppRegistrationIcon/>}
                             <Typography>General Information</Typography>
                             
@@ -68,8 +72,8 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                         {
                             hasInventoryTabAccess&&(
                                 <Box
-                                onClick={()=>setActiveTab(2)}
-                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===2?theme.palette.primary.main:'',color:activeTab===2?'white':'',p:1}}>
+                                onClick={()=>navigate('/items?activeTab=inventory')}
+                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='inventory'?theme.palette.primary.main:'',color:activeTab==='inventory'?'white':'',p:1}}>
                            {!smallScreen&&<WarehouseIcon/>}
                                 <Typography>Inventory</Typography>
                                 
@@ -79,8 +83,8 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                         {
                             hasStockLevelTabAccess&&(
                                 <Box
-                                onClick={()=>setActiveTab(4)}
-                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===4?theme.palette.primary.main:'',color:activeTab===4?'white':'',p:1}}>
+                                onClick={()=>navigate('/items?activeTab=stockLevel')}
+                                sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='stockLevel'?theme.palette.primary.main:'',color:activeTab==='stockLevel'?'white':'',p:1}}>
                             {!smallScreen&&<HourglassEmptyIcon/>}
                                 <Typography>Stock Level</Typography>
                                 
@@ -89,8 +93,8 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                         }
                         {
                              <Box
-                             onClick={()=>setActiveTab(5)}
-                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab===5?theme.palette.primary.main:'',color:activeTab===5?'white':'',p:1}}>
+                             onClick={()=>navigate('/items?activeTab=pictures')}
+                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='pictures'?theme.palette.primary.main:'',color:activeTab==='pictures'?'white':'',p:1}}>
                          {!smallScreen&&<ImageIcon/>}
                              <Typography>Pictures</Typography>
                              
@@ -98,33 +102,33 @@ const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item
                         }
                 </Box>
                 {
-                    activeTab===1&&(
+                    activeTab==='generalInfo'&&(
                        <GeneralItemInfo filterPannelVissible={showFilterPanel}/>
                     )
                 }
                 {
-                    activeTab===2&&(
+                    activeTab==='inventory'&&(
                         <Box sx={{mt:2,p:1}}>
                             <ItemInvetoryInfo/>
                         </Box>
                     )
                 }
                  {
-                    activeTab===3&&(
+                    activeTab==='category'&&(
                         <Box sx={{mt:2,p:1}}>
                             <CategoryList/>
                         </Box>
                     )
                 }
                  {
-                    activeTab===4&&(
+                    activeTab==='stockLevel'&&(
                         <Box sx={{mt:2,p:1}}>
                             <StockLevelList/>
                         </Box>
                     )
                 }
                  {
-                    activeTab===5&&(
+                    activeTab==='pictures'&&(
                         <Box sx={{mt:2,p:1}}>
                             <ItemPictures/>
                         </Box>

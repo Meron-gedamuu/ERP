@@ -55,7 +55,7 @@ export default function ImagePreview(props:imagePreviewProps){
         onClose={onClose}
         >
         <Box
-        sx={{...style,width:smallScreen?'100%':800}}
+        sx={{...style,width:smallScreen?'100%':800,}}
         >
       
         <Box 
@@ -90,18 +90,12 @@ export default function ImagePreview(props:imagePreviewProps){
                   
                   height:'100%',
                   background:`url(${images?.at(imageIndex)?.src?.replace(/ /g,"%20")})`,
-                // background:'url(http://127.0.0.1:7000/images/00003-1701410671138-photo1701149477%20(1).jpeg)',
                   backgroundSize:'contain',                   
                   backgroundRepeat:'no-repeat',
                   backgroundPosition: 'center',
                   cursor:'pointer',
                  }}
                  />
-            {/* <img
-            // width={'60%'} 
-            src='/img.png'
-            // height={410}
-            /> */}
         </Box>
         <Box
         sx={{

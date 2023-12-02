@@ -16,8 +16,47 @@ import addItemImage from '../../api/Warehouse/item/addItemPictures';
 import CustomAlert from '../../components/common/alert';
 import { IMAGE_BASE_URL } from '../../api/apiConfig';
 import CircularProgress from '@mui/material/CircularProgress';
+import DeleteIcon from '@mui/icons-material/Delete';
+import Slide from '@mui/material/Slide';
+import { TransitionProps } from '@mui/material/transitions';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import { styled } from '@mui/material/styles';
+const BootstrapDialog = styled(Dialog)(({ theme }) => ({
+  '& .MuiDialogContent-root': {
+    paddingLeft: theme.spacing(2),
+    fontWeight:theme.typography.fontWeightBold
+  },
+  '& .MuiDialogContentText-root': {
+    fontWeight:theme.typography.fontWeightBold,
+    color:'black'
+  },
+  '& .MuiDialogActions-root': {
+    padding: theme.spacing(1),
+  },
+}));
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement<any, any>;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
 const queryClient = new QueryClient()
 export default function ItemPictures(){
+  const [openDeleteConfirm, setOpenDeleteConfirm] = React.useState(false);
+
+  const handleDeleteConfirmOpen = () => {
+    setOpenDeleteConfirm(true);
+  };
+
+  const handleDeleteConfirmClose = () => {
+    setOpenDeleteConfirm(false);
+  };
+
     const theme = useTheme()
     const {data:items,refetch} = useQuery({
         queryFn:getItems,
@@ -104,9 +143,14 @@ const handleFileChange = (e:any)=>{
                 {
                   mutation.isLoading?(<CircularProgress color='inherit' size={20} sx={{}}/>):(<SaveIcon fontSize='small'/>)
                 }
-                  
-                  
+                                
               </Button>
+              <Button 
+                onClick={handleDeleteConfirmOpen}
+                size='small' sx={{display:'flex',alignItems:'center',gap:.5}}>
+                  <Typography>Delete</Typography>
+                    <DeleteIcon fontSize='small' color='error'/>
+                </Button>
        </Stack>
         <Box >
            <Autocomplete
@@ -224,16 +268,35 @@ const handleFileChange = (e:any)=>{
        />
       
        </Box>
-       {
-                                notificationSnackbarOpen&&(
-                                 <CustomAlert
-                                 open={notificationSnackbarOpen}
-                                 handleSnackBarClose = {handleNotificationSnackbarClose}
-                                 severity={notificationSeverity}
-                                 errorMessage={mutation.error as string}
-                                 />
-                                )
-                               }
+          {
+              notificationSnackbarOpen&&(
+                <CustomAlert
+                open={notificationSnackbarOpen}
+                handleSnackBarClose = {handleNotificationSnackbarClose}
+                severity={notificationSeverity}
+                errorMessage={mutation.error as string}
+                />
+              )
+                  }
+        <BootstrapDialog
+        
+        open={openDeleteConfirm}
+        TransitionComponent={Transition}
+        keepMounted
+        onClose={handleDeleteConfirmClose}
+        aria-describedby="alert-dialog-slide-description"
+      >
+        {/* <DialogTitle>{"Are Your Sure You want to Delete the Selected Picture"}</DialogTitle> */}
+        <DialogContent dividers>
+          <DialogContentText id="alert-dialog-slide-description">
+          Are Your Sure You want to Delete the Selected Picture ?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button sx={{p:0}} variant='text' size='small' onClick={handleDeleteConfirmClose}>No</Button>
+          <Button sx={{p:0}} variant='text' size='small' color='error' onClick={handleDeleteConfirmClose}>Yes</Button>
+        </DialogActions>
+      </BootstrapDialog>
        </>
     )
 }
