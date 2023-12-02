@@ -15,6 +15,7 @@ import { useMutation,QueryClient,useQuery } from '@tanstack/react-query';
 import addItemImage from '../../api/Warehouse/item/addItemPictures';
 import CustomAlert from '../../components/common/alert';
 import { IMAGE_BASE_URL } from '../../api/apiConfig';
+import CircularProgress from '@mui/material/CircularProgress';
 const queryClient = new QueryClient()
 export default function ItemPictures(){
     const theme = useTheme()
@@ -95,8 +96,16 @@ const handleFileChange = (e:any)=>{
               <Button 
               onClick={handleImageUpload}
               size='small' sx={{display:'flex',alignItems:'center',gap:.5}}>
-                <Typography>Save</Typography>
-                  <SaveIcon fontSize='small'/>
+                <Typography>
+                  {
+                    mutation.isLoading?'Saving...':'Save'
+                  }
+                </Typography>
+                {
+                  mutation.isLoading?(<CircularProgress color='inherit' size={20} sx={{}}/>):(<SaveIcon fontSize='small'/>)
+                }
+                  
+                  
               </Button>
        </Stack>
         <Box >

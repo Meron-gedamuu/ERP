@@ -33,6 +33,7 @@ const style =  {
 export default function ImagePreview(props:imagePreviewProps){
     const smallScreen = useSmallScreen()
     const {open,onClose,itemName,itemCode,images} = props
+    console.log(images)
     const theme = useTheme()
     const [imageIndex,setImageIndex] = useState(0)
     const handlePreviousClick = ()=>{
@@ -88,7 +89,8 @@ export default function ImagePreview(props:imagePreviewProps){
                   sx={{
                   
                   height:'100%',
-                  background:`url(${images?.at(imageIndex)?.src})`,
+                  background:`url(${images?.at(imageIndex)?.src?.replace(/ /g,"%20")})`,
+                // background:'url(http://127.0.0.1:7000/images/00003-1701410671138-photo1701149477%20(1).jpeg)',
                   backgroundSize:'contain',                   
                   backgroundRepeat:'no-repeat',
                   backgroundPosition: 'center',

@@ -37,7 +37,7 @@ export default function ImageGallery(props:{images:any}){
                   sx={{
                   width:100,
                   height:100,
-                  background:`url(${image.path})`,
+                  background:`url(${image.path.replace(/ /g,"%20")})`,                
                   backgroundSize:'cover',                   
                   backgroundRepeat:'no-repeat',
                   backgroundPosition: 'center center',
