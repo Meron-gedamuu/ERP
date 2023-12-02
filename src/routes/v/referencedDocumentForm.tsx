@@ -17,7 +17,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import getVoucherDocument from "../../api/document/getVoucherDocument"
 import { Controller, useForm } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
-import { theme } from "../../theme"
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import dayjs from 'dayjs';
 import * as yup from 'yup'
 import AmountInfo from "./amountInfo"
@@ -44,7 +44,9 @@ const columns: GridColDef[] = [
     unitPrice:yup.number().positive().required()
   })
 export default function ReferencedDocumentForm(){
+let query = useReactRouterQuery()
 const {referingId,referenceId} = useParams()
+const state = `OSD${query.get('state')}`
 const loggedinUserCode = localStorage.getItem('code')
 const navigate = useNavigate()
 const [dateCriterion,setDateCriterion]=React.useState<string>('daily')

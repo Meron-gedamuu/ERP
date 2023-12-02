@@ -117,12 +117,24 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     enabled:!!dCode
     },
   )
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(anchorEl ? null : event.currentTarget);
+  // const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  // const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+  //   setAnchorEl(anchorEl ? null : event.currentTarget);
+  // };
+  // const openReference = Boolean(anchorEl);
+  // const popperId = openReference ? 'simple-popper' : undefined;
+  const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
   };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
   const openReference = Boolean(anchorEl);
-  const popperId = openReference ? 'simple-popper' : undefined;
+  const popperId = openReference ? 'simple-popover' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -792,7 +804,7 @@ return(
          }
          {
           openReference&&(
-            <ReferencesModal data={documentReferences} loading={referenesLoading} open={openReference} id={popperId} anchorEl={anchorEl} />
+            <ReferencesModal data={documentReferences} loading={referenesLoading} open={openReference} id={popperId} anchorEl={anchorEl} onClose={handleClose} />
           )
          }
        {
@@ -849,7 +861,7 @@ return(
               <PreviewIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-               {/* <Tooltip title="References">
+               <Tooltip title="References">
                 <IconButton
                 aria-describedby={popperId}
                  size='large'
@@ -857,7 +869,7 @@ return(
                  >
                   <SourceIcon fontSize='inherit'/>
                 </IconButton>
-               </Tooltip> */}
+               </Tooltip>
                 {/* <Tooltip title="settings">
                 <IconButton size='large'>
               <SettingsIcon fontSize='inherit'/>
