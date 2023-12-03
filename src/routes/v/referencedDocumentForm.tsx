@@ -21,6 +21,7 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import dayjs from 'dayjs';
 import * as yup from 'yup'
 import AmountInfo from "./amountInfo"
+import getReferencedDocumentList from "../../api/document/getReferencedDocumentList"
 const date = dayjs()
 const columns: GridColDef[] = [
     { field: 'voucherCode', headerName: 'Code' },
@@ -75,13 +76,14 @@ const {
   })
   const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
     queryKey:['document_list',referenceId,user],
-    queryFn:() => getVoucherDocument({
-      voucherDefnition:referenceId as string,
-      code,
-      user:user?.code,
+    queryFn:() => getReferencedDocumentList({
+      voucherDefinition:referenceId as string,
+      // code,
+      // user:user?.code,
     }),
     
   })
+  
   const {
     watch,
     control,

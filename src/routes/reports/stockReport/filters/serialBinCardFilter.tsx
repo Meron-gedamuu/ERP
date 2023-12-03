@@ -19,14 +19,13 @@ export default function SerialBinCardFilter (props:any){
     date,handleDateChange
   } = props
   const theme = useTheme()
-  const activeBranch = localStorage.getItem('branch') as string
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
   const {data:items} = useQuery({
-    queryFn:()=>getItems({branch:activeBranch}),
-    queryKey:['allItems',activeBranch],
+    queryFn:()=>getItems(),
+    queryKey:['allItems',],
   })
   const {data:itemDetail} = useQuery({
     queryKey:['item_detail',item],
@@ -158,7 +157,7 @@ const itemSerialDetail = getItemSerialDetail()
         </Grid> 
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

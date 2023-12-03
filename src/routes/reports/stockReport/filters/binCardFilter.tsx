@@ -20,10 +20,9 @@ export default function BCFilters (props:any){
     queryFn:getStores,
     queryKey:['store'],
   })
-  const activeBranch = localStorage.getItem('branch') as string
   const {data:items} = useQuery({
-    queryFn:()=>getItems({branch:activeBranch}),
-    queryKey:['allItems',activeBranch],
+    queryFn:()=>getItems(),
+    queryKey:['allItems'],
   })
   const queryData = {component:'CoMP000000060',reference:"1"}
   const {data:categories} = useQuery({
@@ -142,7 +141,7 @@ export default function BCFilters (props:any){
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

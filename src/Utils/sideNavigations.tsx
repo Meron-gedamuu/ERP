@@ -38,13 +38,13 @@ const sideNavs = [
                 name:'item',
                 hidden:false
             },
-            {
-                description:"Store",
-                icon:<Tooltip title="store"><StoreIcon color='inherit'/></Tooltip>,
-                path:'/stores',
-                name:'store',
-                hidden:false
-            },
+            // {
+            //     description:"Store",
+            //     icon:<Tooltip title="store"><StoreIcon color='inherit'/></Tooltip>,
+            //     path:'/stores',
+            //     name:'store',
+            //     hidden:false
+            // },
 
         ]
     },
