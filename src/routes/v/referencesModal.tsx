@@ -18,6 +18,10 @@ interface referenceListProps {
     onClose:()=>void
     data:any
 }
+function constructStates(states:string[]){
+  const newStates = states?.map((state)=>state?.slice(3))
+  return newStates?.join(',')
+}
 export default function ReferenceList(props:referenceListProps){
     const {open,id,anchorEl,loading,data,onClose} = props
     const navigate = useNavigate()
@@ -69,7 +73,7 @@ export default function ReferenceList(props:referenceListProps){
                                 data?.map((d:any)=>(
                                     <ListItem key={d?.code}>
                                         <ListItemButton
-                                        onClick={()=>navigate(`/d/dfromd/${d?.referringObject}/${d?.referenceObject}?state=${d?.state?.slice(3)}`)}
+                                        onClick={()=>navigate(`/d/dfromd/${d?.referringObject}/${d?.referenceObject}?state=${constructStates(d?.states)}`)}
                                         >
                                         <ListItemAvatar>
                                 <Avatar sizes='small'>

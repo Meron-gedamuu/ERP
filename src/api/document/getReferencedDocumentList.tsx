@@ -15,6 +15,9 @@ if(consignee){
 if(issueDate){
     url=`${url}&issueDate=${issueDate}`
 }
+if(relationalStates){
+    url=`${url}&relationalStates=${relationalStates}`
+}
 try {
     const {data} = await axios.get(
         url

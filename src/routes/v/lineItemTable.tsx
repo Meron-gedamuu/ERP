@@ -65,9 +65,9 @@ export default function LineitemTable({lineItems,onRowClick,selectedRow}:{lineIt
                 <TableCell>{row.unitPrice}</TableCell>
                 <TableCell >{row.Qty}</TableCell>
                 <TableCell >{
-                  row.total.toFixed(3)
+                  row?.total?.toFixed(3)
                   }</TableCell>
-                <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
+                <TableCell>{row?.taxAmount?.toFixed(2)}</TableCell>
               </TableRow>
               <TableRow>
          {
