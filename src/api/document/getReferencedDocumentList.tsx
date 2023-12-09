@@ -3,17 +3,15 @@ import BASE_URL from '../apiConfig'
 type QueryTypes =  {
     relationalStates?:string;
     voucherDefinition:string;
+    startDate?:string;
+    endDate?:string;
     consignee?:string;
-    issueDate?:string;
 }
 async function getReferencedDocumentList(queryData:QueryTypes){
-const {relationalStates,voucherDefinition,consignee,issueDate} = queryData
-let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}`
+const {relationalStates,voucherDefinition,consignee,startDate,endDate} = queryData
+let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}&startDate=${startDate||''}&endDate=${endDate||''}`
 if(consignee){
     url=`${url}&consignee=${consignee}`
-}
-if(issueDate){
-    url=`${url}&issueDate=${issueDate}`
 }
 if(relationalStates){
     url=`${url}&relationalStates=${relationalStates}`

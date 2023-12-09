@@ -96,6 +96,8 @@ interface serialData {
 }
 export type LINEITEM = {
   id:string,
+  lnCode?:string,
+  dCode?:string,
   code:string
   name:string
   unitPrice:number
@@ -204,9 +206,11 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const [selectedRow,setSelectedRow] = React.useState<{
     id:string,
     code:string,
+    lnCode?:string,
   }>({
     id:'',
-    code:''
+    code:'',
+    lnCode:'',
   })
 
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
@@ -563,10 +567,10 @@ React.useEffect(()=>{
 const defaultSourceStore = voucherInfo?.source_store?.at(0)
 const defaultDestinationStore = voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
-if(defaultSourceStore){
+if(defaultSourceStore && enableSourceStore){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore){
+if(defaultDestinationStore && enableDestinationStore){
 setDestinationStore(defaultDestinationStore)
 }
 },[voucherInfo,sourceStore,destinationStore])

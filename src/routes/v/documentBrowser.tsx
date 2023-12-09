@@ -14,7 +14,7 @@ import { useParams,useNavigate} from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
-import getVoucherDocument from '../../api/document/getVoucherDocument';
+import getDocuments from '../../api/document/getDocuments';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
@@ -244,9 +244,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const handleStateChange = (event: SelectChangeEvent) => {
     setState(event.target.value as string);
     }
-    const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch],
-      queryFn:() => getVoucherDocument({
+    const {data:documents,isLoading,refetch,isRefetching} = useQuery({
+      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch,consignee],
+      queryFn:() => getDocuments({
         voucherDefnition:dId as string,
         code,
         user:user?.code,
@@ -254,7 +254,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
         issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
-        ObjectStateDescription:state
+        ObjectStateDescription:state,
+        consignee:consignee?.OrganizationCode
       }),
       
     })
@@ -267,7 +268,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
   React.useEffect(()=>{
     setConsignee(null)
   },[dId])
-  const selectedDocument = voucherDocuments?.find((document:any)=>document?.voucherCode === selectedRow)
+  const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
   return (
     <>  
 
@@ -377,7 +378,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                  onChange={(e)=>setCode(e.target.value)}
                  label='Code'/>
                   <Autocomplete
-                  options={consignees?consignees:[]}
+                   options={
+                    consignees?consignees?.filter((obj:any, index:any, self:any) =>
+                    index === self.findIndex((t:any) => t.tradeName === obj.tradeName)):[]
+                  }
                   renderInput={(params) => <TextField {...params}
                   label={`Consignee`} 
                    />}
@@ -411,7 +415,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                         </div>
                       </li>
     
-                         <li>
+                         {/* <li>
                         <div>
                           {codeParts.map((part:any, index:number) => (
                             <span
@@ -425,7 +429,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                             </span>
                           ))}
                         </div>
-                      </li>
+                      </li> */}
                         
                       </Box>
                      
@@ -613,7 +617,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
             },
           }}
           rowSelectionModel={rowSelectionModel}
-          rows={voucherDocuments?voucherDocuments:[]}
+          rows={documents?documents:[]}
           columns={columns}  
           loading={isLoading || isRefetching || mutation.isLoading}
           getRowId={(row:any)=>row?.voucherCode}

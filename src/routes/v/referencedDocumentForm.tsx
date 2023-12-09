@@ -98,7 +98,9 @@ const {
     queryKey:['document_list',referenceId,user,states],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:referenceId as string,
-      relationalStates:states
+      relationalStates:states,
+      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
     
   })
@@ -131,9 +133,11 @@ const {
   const [selectedRow,setSelectedRow] = React.useState<{
     id:string,
     code:string,
+    lnCode?:string,
   }>({
     id:'',
-    code:''
+    code:'',
+    lnCode:''
   })
   const handleDestinationStoreChange = (e:any,newValue:any)=>{
     setDestinationStore(newValue)
@@ -161,9 +165,10 @@ const handleAddLineitem = ()=>{
   }
   const selected = selectedLineItem[0]
   const selectedDetail = localReferencedLineItems?.find((lrl:any)=>lrl.code === selected)
-  if(selectedDetail.quantity === watch('qty')){
+  if(Number(selectedDetail.quantity) === Number(watch('qty'))){
     setLocalReferencedLineItems(localReferencedLineItems.filter((lrl:any)=>lrl.code !== selected))
     setMainLineItems([...mainLineItems,{
+      lnCode:selectedDetail?.code,
       id:randomId(),
       code:selectedDetail?.article,
       name:selectedDetail?.name,
@@ -176,39 +181,57 @@ const handleAddLineitem = ()=>{
     }
   ])
   }
-  else if(selectedDetail.quantity <= watch('qty')){
+  else if(Number(selectedDetail.quantity) < Number(watch('qty'))){
     return 
   }
-  else if(selectedDetail.quantity >= watch('qty')){
-    const updatedLineItem = {...selectedDetail,qtyDue:selectedDetail?.quantity - Number(watch('qty'))}
+  else if(Number(selectedDetail.quantity) > Number(watch('qty'))){
+    const updatedLineItem = {...selectedDetail,qtyDue:Number(selectedDetail?.quantity) - Number(watch('qty'))}
     const updatedLineItemIndex = localReferencedLineItems?.findIndex((lrl:any)=>lrl.code === selected)
-    let restLineItems = localReferencedLineItems.filter((lrl:any)=>lrl.code !== selected)
-    restLineItems.splice(updatedLineItemIndex,0,updatedLineItem)
-    if(updatedLineItemIndex){
+    console.log(updatedLineItemIndex)
+    let restLineItems = [...localReferencedLineItems].filter((lrl:any)=>lrl.code !== selected)
+    if(updatedLineItemIndex!==-1){
+      restLineItems.splice(updatedLineItemIndex,0,updatedLineItem)
+      console.log(restLineItems)
       setLocalReferencedLineItems(restLineItems)
     }
     setMainLineItems([...mainLineItems,{
       id:randomId(),
+      lnCode:selectedDetail?.code,
       code:selectedDetail?.article,
       name:selectedDetail?.name,
       unitPrice:watch("unitPrice"),
       Qty:watch('qty'),
       total:watch('qty') * watch('unitPrice'),
+      //tax value is remaining
       taxAmount:(15/100)*(watch('qty') * watch('unitPrice')),
-      uom:selectedDetail?.uom,
-      taxType:1,
+      uom:selectedDetail?.uomCode,
+      taxType:selectedDetail?.tax,
     }
   ])
-    
-    // qtyDue
   }
+}
+const handleRemoveLineItem = ()=>{
+  const lnCode = selectedRow?.lnCode
+  const selectedMainLineItem = mainLineItems?.find((ml:any)=>ml?.lnCode === lnCode)
+  const mainLineitemCopy = [...mainLineItems]
+  const localReferencedLineItemsCopy = [...localReferencedLineItems]
+  const referencedLineItemToUpdateIndex  = localReferencedLineItemsCopy?.findIndex((lrl:any)=>lrl.code === lnCode)
+  const referencedLineItemToUpdate  = localReferencedLineItemsCopy?.find((lrl:any)=>lrl.code === lnCode)
+  const unAffectedLocalReferedLineItems = localReferencedLineItemsCopy?.filter((lrl:any)=>lrl.code !== lnCode)
+  if(referencedLineItemToUpdateIndex !== -1){
+    unAffectedLocalReferedLineItems.splice(referencedLineItemToUpdateIndex,0,{...referencedLineItemToUpdate,qtyDue:Number(referencedLineItemToUpdate?.qtyDue)+Number(selectedMainLineItem?.Qty)})
+    setLocalReferencedLineItems(unAffectedLocalReferedLineItems)
+  }
+  const mainLineItemsAfterRemoval = mainLineitemCopy?.filter((mlc:any)=>mlc.lnCode !== lnCode)
+
+  setMainLineItems(mainLineItemsAfterRemoval)
 }
 const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
   if(e.detail===1){
       setSelectedRow(row)
       return
   }
-  // handleRemoveLineItem()
+  handleRemoveLineItem()
 }
 const [removedItems,setRemovedItems] = React.useState<string[]>([])
 const enableSourceStore = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
@@ -229,21 +252,49 @@ const valueRule = documentInfo?.configuration.find((conf:any)=>conf?.attribute =
 React.useEffect(()=>{
   const selectedLineitemDetail = localReferencedLineItems?.find((rl:any)=>rl?.code === selectedLineItem[0])
   if(selectedLineitemDetail){
-    setValue('qty',selectedLineitemDetail?.quantity)
+    setValue('qty',Number(selectedLineitemDetail?.quantity))
     setValue('unitPrice',selectedLineitemDetail?.unitAmt)
   }
 },[selectedLineItem,localReferencedLineItems])
 React.useEffect(()=>{
   setValue('qty',1)
   setValue('unitPrice',0)
+  if(selectedDocument?.length===0){
+    setLocalReferencedLineItems([])
+  }
 },[selectedDocument])
 React.useEffect(()=>{
+  let updatedReferedLineitems:any[] = []
+  //prevent reseting of local line items if there is already data in lineitem table
   if(Array.isArray(referencedLineitems)&&referencedLineitems?.length>0){
+    if(mainLineItems?.length>0){
+      referencedLineitems?.forEach((referenced:any)=>{
+        mainLineItems?.forEach((inMain:any)=>{
+          if(referenced?.code === inMain.lnCode){
+            if(Number(referenced?.quantity)===Number(inMain.Qty)){
+              return;
+            }
+            updatedReferedLineitems.push(
+              {...referenced,qtyDue:Number(referenced.quantity)-Number(inMain.Qty)}
+            ) 
+            return;
+          }
+         updatedReferedLineitems.push(referenced)
+        })
+      }) 
+      setLocalReferencedLineItems(updatedReferedLineitems)
+      return
+      }
     setLocalReferencedLineItems(referencedLineitems)
   }
 },[referencedLineitems])
+React.useEffect(()=>{
+  if(referedDocuments?.length===0 || !Array.isArray(referedDocuments)){
+    setSelectedDocument([])
+  }
+},[referedDocuments])
     return (
-       <>
+       <Box sx={{display:'relative'}}>
           
        {
         !hideHeader&&(
@@ -254,7 +305,9 @@ React.useEffect(()=>{
               />
               </Box>
               <Box>
-              <TextField
+              {
+                documentInfoLoading?'Loading...':(
+                  <TextField
             sx={{width:`${documentInfo?.voucher_code.length}ch`}}
             defaultValue={documentInfo?.voucher_code}
             InputProps={{
@@ -262,6 +315,8 @@ React.useEffect(()=>{
             }}
             variant="standard"
           />
+                )
+              }
               </Box>
              <Box sx={{display:'flex',gap:1}}>
              <Tooltip title={`New Document}`}>
@@ -407,7 +462,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               <Grid container spacing={2}>
               <Grid item xs={12} sm={5}>
              {/* <Paper sx={{padding:theme.spacing(1)}}> */}
-                <Box sx={{width:'100%',maxHeight:200}}>
+                <Box sx={{width:'100%',height:200}}>
                     <DataGrid
                     density="compact"
                     sx={{
@@ -443,7 +498,12 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
              density="compact"
              hideFooter
              columns={referedItemsColumns}
-             rows={localReferencedLineItems?localReferencedLineItems:[]}
+             rows={
+              localReferencedLineItems?
+              localReferencedLineItems?.filter((lrl:any)=>lrl?.voucher === selectedDocument[0])
+              :
+              []
+            }
              getRowId={(row:any)=>row?.code}
              loading={lineItemsLoading}
              
@@ -635,22 +695,43 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 </Paper>
                <Paper sx={{mt:1}}>
                <AmountInfo 
-                subT={0}
-                // subT={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
+                subT={mainLineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 additionalCharge={0}
                 discount={0}
-                // taxableAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
-                taxableAmnt={0}
-                // taxAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
-                taxAmnt={0}
-                grandTotal={0}
-                // grandTotal={lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+                taxableAmnt={mainLineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
+                taxAmnt={mainLineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
+                grandTotal={mainLineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
                 />
                </Paper>
              </Grid>
             </Grid>
-            </Box>
            
-       </>
+            </Box>
+            <Box sx={{display:'flex',width:'95%',height:'45px',background:'#1A2027',alignItems:'center',position:'absolute',bottom:1,right:2}}>
+              <Box sx={{flexGrow:1}}>
+              <Button
+              sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
+              variant='text'
+              >Cancel</Button>
+              </Box>
+              <Button
+              // onClick={handleVSave}
+              // disabled={mutation.isLoading || disableSave}
+              size='small'
+              sx={{
+                borderRadius:'20px',mr:1,
+                '&:disabled':{
+                  color:'white',
+                  border:'1px solid green'
+                }
+              }}
+              >
+              {
+                'Save'
+                //  mutation.isLoading?'Saving...':'Save'
+              }
+              </Button>
+          </Box>
+       </Box>
     )
 }

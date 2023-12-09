@@ -13,7 +13,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import PreviewDialog from '../../../../components/common/previewDialog';
 import Vpreview from '../../../../components/V/vPreview';
-import getVoucherDocument from '../../../../api/document/getVoucherDocument';
+import getDocuments from '../../../../api/document/getDocuments';
 
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -42,7 +42,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
   const [consigneeInfo,setConsigneeInfo] = React.useState<any>()
   const {data:selectedDocument} = useQuery({
     queryKey:['documentForAttachment',selectedRow],
-    queryFn:()=>getVoucherDocument({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
+    queryFn:()=>getDocuments({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
     enabled:!!selectedRow
     
   })
