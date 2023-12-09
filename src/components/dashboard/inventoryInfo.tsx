@@ -3,11 +3,11 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
-import numeral from 'numeral'
 import Skeleton from '@mui/material/Skeleton';
 import { NavLink } from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import formatNumbers from "../../Utils/formatNumbers";
 export default function InventoryInfo(props:any){
   const {data,loading,minstockLoading} = props
 const theme = useTheme()
@@ -95,7 +95,7 @@ const smallScreen = useSmallScreen()
                       <Skeleton animation="wave"/>
                       :
                       `${
-                        data?.total_in?.quantity||0}/${numeral(data?.total_in?.value).format('0a')||0}
+                        data?.total_in?.quantity||0}/${formatNumbers(data?.total_in?.value)}
                       `
 
                      }
@@ -123,7 +123,7 @@ const smallScreen = useSmallScreen()
                       <Skeleton animation="wave"/>
                       :
                       `${
-                        data?.total_out?.quantity||0}/${numeral(data?.total_out?.value).format('0a')||0}`
+                        data?.total_out?.quantity||0}/${formatNumbers(data?.total_out?.value||0)}`
                      }
                     </Typography>
                    
@@ -148,7 +148,7 @@ const smallScreen = useSmallScreen()
                       <Skeleton animation="wave"/>
                       :
                       `${
-                        data?.total_quantity||0}/${numeral(Math.abs(data?.totl_price)).format('0a')||0}
+                        data?.total_quantity||0}/${formatNumbers(Math.abs(data?.totl_price))}
                       `
 
                      }

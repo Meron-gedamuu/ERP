@@ -554,7 +554,7 @@ if(defaultSourceStore){
 if(defaultDestinationStore){
 setDestinationStore(defaultDestinationStore)
 }
-},[voucherInfo,sourceStore,destinationStore])
+},[voucherInfo])
 React.useEffect(()=>{
  
   if(article === null){
@@ -606,8 +606,8 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   if(dCode){
   const prodIdedConsignee = voucherInfo?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const prodIdedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
-  const prodIdedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
+  const proVIdedSourceStore = voucherInfo?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
+  const provIdedDestinationStore = voucherInfo?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
   const prodIdedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
@@ -641,8 +641,8 @@ React.useEffect(()=>{
   setVoucherExtenssions(prodIdedExtenssions)
   setDocumentNote(prodIdedNote)
   setConsignee(prodIdedConsignee)
-  setSourceStore(prodIdedSourceStore)
-  setDestinationStore(prodIdedDestinationStore)
+  setSourceStore(proVIdedSourceStore)
+  setDestinationStore(provIdedDestinationStore)
   setLineItems(providedLineItems)
   
   }

@@ -1,5 +1,6 @@
 node_modules
 dist
+*.zip
 src/api/apiConfig.ts
 .gitignore
 .vscode/
