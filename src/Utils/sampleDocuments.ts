@@ -19,9 +19,10 @@ export const sampleDocuments = [
     {
       name:'Store Order',
       voucherDef:115
+    },
+    {
+      name:'Store Request',
+      voucherDef:116
     }
-    //  {
-    //   name:'Store Transfer',
-    //   voucherDef:128
-    // }
+ 
   ]
