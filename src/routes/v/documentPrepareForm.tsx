@@ -1363,21 +1363,6 @@ return(
           }
          
        </Box>
-       {/* <Lightbox
-        open={openImageLightBox}
-        close={()=>setOpenImageLightBox(false)}
-        slides={
-          
-            article?.images?.map((image:any)=>(
-              {
-              
-                  src:`${IMAGE_BASE_URL}${image}`
-
-              }
-            ))
-          
-        }
-        /> */}
         <ImagePreview
          images={
           
@@ -1390,16 +1375,7 @@ return(
           ))
         
       }
-      // images={
-      //   [
-      //     {
-      //       src:'/img.png',
-      //     },
-      //     {
-      //       src:'/photo1701149477.jpeg'
-      //     }
-      //   ]
-      // }
+     
         itemCode={article?.ArticleCode as string }
         itemName={article?.ArticleName as string}
          open={openImageLightBox}

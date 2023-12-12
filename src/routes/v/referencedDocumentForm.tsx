@@ -32,6 +32,14 @@ function reconstructStates(states:string){
 const newStates = states?.split(',')?.map((state)=>`OSD${state}`)
 return newStates?.join(',')
 }
+// check if a map with a certain key is already in the array
+function checkExisting(key:string,inputMap:Map<string,any>){
+  let alreadyExisted = false;
+    if(inputMap?.has(key)){
+      alreadyExisted = true
+    }
+  return alreadyExisted
+}
 function mapToArray(map:Map<GridRowId, GridValidRowModel>){
   let arr:GridValidRowModel[] = []
   map.forEach((value,key)=>{
@@ -86,6 +94,7 @@ const {
   const [hideHeader,setHideHeader] = React.useState(false)
   const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
   const [localReferencedLineItems,setLocalReferencedLineItems] = React.useState<any>([])
+  const [localReferencedLineItems2,setLocalReferencedLineItems2] = React.useState<Map<string,any>>(new Map())
   const {data:documentInfo,isLoading:documentInfoLoading,error} = useQuery({
     queryKey:['document_info',referingId],
     queryFn:()=>InitializeDocument({voucherDef:referingId as string,loggedInUserCode:loggedinUserCode as string}),
@@ -164,9 +173,12 @@ const handleAddLineitem = ()=>{
     return;
   }
   const selected = selectedLineItem[0]
-  const selectedDetail = localReferencedLineItems?.find((lrl:any)=>lrl.code === selected)
+  // const selectedDetail = localReferencedLineItems?.find((lrl:any)=>lrl.code === selected)
+  const selectedDetail = localReferencedLineItems2?.get(selectedDocument[0] as string)?.find((lrl:any)=>lrl.code === selected)
   if(Number(selectedDetail.quantity) === Number(watch('qty'))){
-    setLocalReferencedLineItems(localReferencedLineItems.filter((lrl:any)=>lrl.code !== selected))
+    const removed = localReferencedLineItems2?.get(selectedDocument[0] as string).filter((lrl:any)=>lrl.code !== selected)
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,removed))
+    // setLocalReferencedLineItems(localReferencedLineItems.filter((lrl:any)=>lrl.code !== selected))
     setMainLineItems([...mainLineItems,{
       lnCode:selectedDetail?.code,
       id:randomId(),
@@ -186,13 +198,12 @@ const handleAddLineitem = ()=>{
   }
   else if(Number(selectedDetail.quantity) > Number(watch('qty'))){
     const updatedLineItem = {...selectedDetail,qtyDue:Number(selectedDetail?.quantity) - Number(watch('qty'))}
-    const updatedLineItemIndex = localReferencedLineItems?.findIndex((lrl:any)=>lrl.code === selected)
-    console.log(updatedLineItemIndex)
-    let restLineItems = [...localReferencedLineItems].filter((lrl:any)=>lrl.code !== selected)
+    const updatedLineItemIndex = localReferencedLineItems2?.get(selectedDocument[0] as string)?.findIndex((lrl:any)=>lrl.code === selected)
+    let copy = localReferencedLineItems2
+    let restLineItems = copy?.get(selectedDocument[0] as string).filter((lrl:any)=>lrl.code !== selected)
     if(updatedLineItemIndex!==-1){
       restLineItems.splice(updatedLineItemIndex,0,updatedLineItem)
-      console.log(restLineItems)
-      setLocalReferencedLineItems(restLineItems)
+      setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,restLineItems))
     }
     setMainLineItems([...mainLineItems,{
       id:randomId(),
@@ -212,18 +223,22 @@ const handleAddLineitem = ()=>{
 }
 const handleRemoveLineItem = ()=>{
   const lnCode = selectedRow?.lnCode
+  const activeDocument = selectedDocument[0] as string
   const selectedMainLineItem = mainLineItems?.find((ml:any)=>ml?.lnCode === lnCode)
   const mainLineitemCopy = [...mainLineItems]
-  const localReferencedLineItemsCopy = [...localReferencedLineItems]
-  const referencedLineItemToUpdateIndex  = localReferencedLineItemsCopy?.findIndex((lrl:any)=>lrl.code === lnCode)
-  const referencedLineItemToUpdate  = localReferencedLineItemsCopy?.find((lrl:any)=>lrl.code === lnCode)
-  const unAffectedLocalReferedLineItems = localReferencedLineItemsCopy?.filter((lrl:any)=>lrl.code !== lnCode)
+  const localReferencedLineItemsCopy = localReferencedLineItems2
+  const referencedLineItemToUpdateIndex  = localReferencedLineItemsCopy?.get(activeDocument)?.findIndex((lrl:any)=>lrl.code === lnCode)
+  const referencedLineItemToUpdate  = localReferencedLineItemsCopy?.get(activeDocument)?.find((lrl:any)=>lrl.code === lnCode)
+  const unAffectedLocalReferedLineItems = localReferencedLineItemsCopy?.get(activeDocument)?.filter((lrl:any)=>lrl.code !== lnCode)
   if(referencedLineItemToUpdateIndex !== -1){
     unAffectedLocalReferedLineItems.splice(referencedLineItemToUpdateIndex,0,{...referencedLineItemToUpdate,qtyDue:Number(referencedLineItemToUpdate?.qtyDue)+Number(selectedMainLineItem?.Qty)})
-    setLocalReferencedLineItems(unAffectedLocalReferedLineItems)
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(activeDocument,unAffectedLocalReferedLineItems))
+  }
+  else {
+    const removedReferencedItem = referencedLineitems?.find((referenced:any)=>referenced?.code === lnCode)
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(activeDocument,[...unAffectedLocalReferedLineItems,removedReferencedItem]))
   }
   const mainLineItemsAfterRemoval = mainLineitemCopy?.filter((mlc:any)=>mlc.lnCode !== lnCode)
-
   setMainLineItems(mainLineItemsAfterRemoval)
 }
 const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
@@ -267,32 +282,37 @@ React.useEffect(()=>{
   let updatedReferedLineitems:any[] = []
   //prevent reseting of local line items if there is already data in lineitem table
   if(Array.isArray(referencedLineitems)&&referencedLineitems?.length>0){
-    if(mainLineItems?.length>0){
-      referencedLineitems?.forEach((referenced:any)=>{
-        mainLineItems?.forEach((inMain:any)=>{
-          if(referenced?.code === inMain.lnCode){
-            if(Number(referenced?.quantity)===Number(inMain.Qty)){
-              return;
-            }
-            updatedReferedLineitems.push(
-              {...referenced,qtyDue:Number(referenced.quantity)-Number(inMain.Qty)}
-            ) 
-            return;
-          }
-         updatedReferedLineitems.push(referenced)
-        })
-      }) 
-      setLocalReferencedLineItems(updatedReferedLineitems)
-      return
-      }
-    setLocalReferencedLineItems(referencedLineitems)
+    // if(mainLineItems?.length>0){
+    //   referencedLineitems?.forEach((referenced:any)=>{
+    //     mainLineItems?.forEach((inMain:any)=>{
+    //       if(referenced?.code === inMain.lnCode){
+    //         if(Number(referenced?.quantity)===Number(inMain.Qty)){
+    //           return;
+    //         }
+    //         updatedReferedLineitems.push(
+    //           {...referenced,qtyDue:Number(referenced.quantity)-Number(inMain.Qty)}
+    //         ) 
+    //         return;
+    //       }
+    //      updatedReferedLineitems.push(referenced)
+    //     })
+    //   }) 
+    //   setLocalReferencedLineItems(updatedReferedLineitems)
+    //   return
+    //   }
+    // setLocalReferencedLineItems(referencedLineitems)
+    if(selectedDocument && !checkExisting(selectedDocument[0] as string,localReferencedLineItems2)){
+      setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,referencedLineitems))
+    }
   }
-},[referencedLineitems])
+  
+},[referencedLineitems,selectedDocument])
 React.useEffect(()=>{
   if(referedDocuments?.length===0 || !Array.isArray(referedDocuments)){
     setSelectedDocument([])
   }
 },[referedDocuments])
+
     return (
        <Box sx={{display:'relative'}}>
           
@@ -499,14 +519,18 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
              hideFooter
              columns={referedItemsColumns}
              rows={
-              localReferencedLineItems?
-              localReferencedLineItems?.filter((lrl:any)=>lrl?.voucher === selectedDocument[0])
-              :
-              []
+              // referencedLineitems?
+              // referencedLineitems
+              // :
+              // []
+             
+              localReferencedLineItems2.get(selectedDocument[0] as string) || []
             }
              getRowId={(row:any)=>row?.code}
              loading={lineItemsLoading}
-             
+             onRowDoubleClick={(params)=>{
+              handleAddLineitem()
+            }}
              onRowSelectionModelChange={(newRowSelectionModel) => {
               setSelectedLineItem(newRowSelectionModel);
             }}
@@ -547,10 +571,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 //   )}
                   >Add</Button>
                  <Button
-                //    disabled = {!selectedRow.code && !selectedRow.id}
+                   disabled = {!selectedRow.lnCode && !selectedRow.id}
                    sx={{height:'32px',borderRadius:'20px'}} 
                    variant="text"
-                //    onClick={handleRemoveLineItem}
+                   onClick={handleRemoveLineItem}
                    >Remove</Button>
                  <Button 
                  sx={{height:'32px',borderRadius:'20px'}} 
