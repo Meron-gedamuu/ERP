@@ -142,6 +142,8 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const handlePreviewClose = () => {
     setPreviewOpen(false);
   };
+  const [isIssued,setIsissued] = React.useState(true)
+  const [isVoid,setIsVoid] = React.useState(false)
   const {dId} = useParams()
   const [code,setCode] = React.useState('')
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
@@ -281,7 +283,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       previewOpen={previewOpen}
       handlePreviewClose={handlePreviewClose}   
      >
-     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+    <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
     <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
@@ -607,6 +609,8 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               tin:params.row.consigneeTIN,
               phone:params.row.consigneeTelephone,
             })
+            setIsVoid(params.row.IsVoid)
+            setIsissued(params.row.IsIssued)
             setPreviewOpen(true)
            
           }}

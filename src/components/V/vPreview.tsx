@@ -20,6 +20,17 @@ import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import styled from '@emotion/styled';
+function getWaterMarkImage(isIssued:boolean,isVoid:boolean){
+  let path = ''
+  if(isVoid) {
+    path = '/resources/Void.jpg'
+    // return;
+  }
+  else if(!isIssued){
+    path = '/resources/NotValid.jpg'
+  }
+  return path
+}
 const PrintFooter = styled.div`
   background-color: white;
   color: white;
@@ -38,10 +49,12 @@ interface previewProps {
   data?:any[];
   title:string;
   handlePreviewClose:()=>void,
-  consigneeInfo:any
+  consigneeInfo:any,
+  isIssued:boolean,
+  isVoid:boolean,
 }
  const Vpreview = (props:previewProps)=>{
-    const {voucherCode,title,handlePreviewClose,consigneeInfo} = props
+    const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid} = props
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
       queryKey:['attachment',voucherCode],
       queryFn:()=>getDocumentInfoByCode(voucherCode as string),
@@ -104,20 +117,27 @@ interface previewProps {
             ):
             (
               <Box sx={{border:'1px solid black',alignSelf:'center'}}>
-              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
+              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
             </Box>
             )
            }
         </Box>
       )
 }
-function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any})){
+function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo,issued,isVoid}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any,issued:boolean,isVoid:boolean})){
   const theme = useTheme()
+  console.log(getWaterMarkImage(issued,isVoid))
   return (
-    <Box sx={{display:'flex',flexDirection:'column'}}>
-        {/* <Box sx={{alignSelf:'center',}}>
+    <Box sx={{
+      display:'flex',flexDirection:'column',
+      background:`url(${getWaterMarkImage(issued,isVoid)})`,
+      backgroundSize:'contain',                   
+      backgroundRepeat:'no-repeat',
+      backgroundPosition: 'center center',
+      }}>
+        <Box sx={{alignSelf:'center',}}>
         <img width={110} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
-        </Box> */}
+        </Box>
         <Box sx={{flexGrow:1}}>
         <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={7} sx={{}}>
