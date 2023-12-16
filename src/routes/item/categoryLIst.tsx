@@ -30,12 +30,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
         setOpenDrawer(false)
     }
 
-    const handleClickConfirmOpen = ()=>{
-        setConfirmDelete(true)
-    }
-    const handleClickConfirmClose = ()=>{
-        setConfirmDelete(false)
-    }
+  
     const  getCategoryName = (categoryCode:string)=>{
         const category = categories?.find((cat:any)=>cat.code === categoryCode)
         return category?.description
@@ -74,7 +69,8 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
             <Box sx={{mt:2}}>
             <DataGrid
             columns={columns}
-            rows={categories?categories:[]}
+            rows={categories?categories:[]
+            }
             />
             </Box>
       {

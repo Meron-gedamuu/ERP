@@ -5,7 +5,7 @@ export const sampleDocuments = [
     },
     
     {
-      name:'Sales',
+      name:'Store Issue',
       voucherDef:118
     },
     {
@@ -13,13 +13,13 @@ export const sampleDocuments = [
       voucherDef:121
     },
     {
-      name:'Stock Transfer',
+      name:'Damage Store Transfer',
       voucherDef:119
     },
-    {
-      name:'Store Order',
-      voucherDef:115
-    }
+    // {
+    //   name:'Store Order',
+    //   voucherDef:115
+    // }
     //  {
     //   name:'Store Transfer',
     //   voucherDef:128

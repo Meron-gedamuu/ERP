@@ -188,7 +188,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                  <MenuIcon />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 <Avatar src='/ykLogo.jpg'/>
+                 {/* <Avatar src='/img.png'/> */}
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="h5" noWrap component="div">
                  {
                   isLoading?

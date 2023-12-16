@@ -14,6 +14,7 @@ import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
 import { Tooltip } from '@mui/material';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import TableChartIcon from '@mui/icons-material/TableChart';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
@@ -36,6 +37,13 @@ const sideNavs = [
                 icon:<Tooltip title="item"><InventoryIcon color='inherit'/></Tooltip>,
                 path:'/items?activeTab=category',
                 name:'item',
+                hidden:false
+            },
+            {
+                description:"Period",
+                icon:<Tooltip title="period"><CalendarMonthIcon color='inherit'/></Tooltip>,
+                path:'/period',
+                name:'period',
                 hidden:false
             },
             // {

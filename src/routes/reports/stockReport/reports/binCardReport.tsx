@@ -90,7 +90,7 @@ export default function BinCardReport(){
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <BCGrid data={binCardData} loading={isRefetching} />
+        <BCGrid selectedStore={store?.code} data={binCardData} loading={isRefetching} />
         </Box>
        </>
     )

@@ -24,6 +24,7 @@ import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
 import Test from './components/common/test';
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
+import PeriodList from './routes/period';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -73,6 +74,10 @@ const router = createBrowserRouter(
         {
           path:'items',
           element:<AuthLayout><Inventoryitem/></AuthLayout>
+        },
+        {
+          path:'period',
+          element:<AuthLayout><PeriodList/></AuthLayout>
         },
         {
           path:'test',

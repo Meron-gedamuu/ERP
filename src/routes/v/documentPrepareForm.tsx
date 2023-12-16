@@ -567,15 +567,14 @@ React.useEffect(()=>{
 const defaultSourceStore = voucherInfo?.source_store?.at(0)
 const defaultDestinationStore = voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
-if(defaultSourceStore && enableSourceStore){
+if(defaultSourceStore && enableSourceStore && dId!=='121'){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore && enableDestinationStore){
+if(defaultDestinationStore && enableDestinationStore && dId!=='121'){
 setDestinationStore(defaultDestinationStore)
 }
-},[voucherInfo,sourceStore,destinationStore])
-React.useEffect(()=>{
- 
+},[voucherInfo])
+React.useEffect(()=>{ 
   if(article === null){
     setItemCode('')
     setItemUomDescription('')
@@ -1185,6 +1184,7 @@ return(
                             </Box>
                        <Box sx={{flexGrow:1}}>
                           <Autocomplete
+                          disabled={dId==='121' && destinationStore}
                           value={sourceStore}
                           inputValue={sourceStoreInputValue}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
@@ -1210,6 +1210,7 @@ return(
                         
                        <Box sx={{flexGrow:1}}>
                        <Autocomplete
+                       disabled={dId==='121' && sourceStore}
                       value={destinationStore}
                       inputValue={destinationStoreInputValue}
                       onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
