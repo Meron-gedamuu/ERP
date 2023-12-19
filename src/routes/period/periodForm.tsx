@@ -14,10 +14,10 @@ import CustomAlert from "../../components/common/alert";
 import updatePeriod from "../../api/period/updatePeriod";
 type formProps = {
     closeForm:()=>void,
-    // refetch:any,
+    allowUpdate:boolean
 }
 export default function PeriodForm(props:formProps){
-    const {closeForm} = props
+    const {closeForm,allowUpdate} = props
     const {data:periods,isLoading} = useQuery({
         queryKey:['period'],
         queryFn:getPeriod
@@ -75,14 +75,18 @@ if(period){
 },[period])
  return(
     <Box sx={{padding:1,width:400,display:'relative'}}>
-    <Box sx={{display:'flex',alignItems:'center',gap:3}}>
+       
+            <Box sx={{display:'flex',alignItems:'center',gap:3,justifyContent:'space-between'}}>
                 <Box>
-                <h3 style={{fontWeight:'bold',flexGrow:1}}>Period</h3>
+                <h3 style={{fontWeight:'bold'}}>Period</h3>
                 </Box>
-                <Box sx={{flexGrow:1}}>
+                {
+                  allowUpdate&&(
+                    <Box>
                 <Autocomplete
                           options={periods?periods:[]}
                           value={period}
+                          sx={{width:250}}
                           onChange={(event: any, newValue: any) => {
                             if(newValue === null) {
                               setDescription('')
@@ -124,9 +128,13 @@ if(period){
                           }}
                           />
                 </Box>
-                <IconButton onClick={()=>closeForm()}>
+                  )
+                }
+               <Box>
+               <IconButton onClick={()=>closeForm()}>
                 <CloseIcon color='primary'/>
                 </IconButton>
+               </Box>
                 </Box>
                 <Divider/>
         <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
@@ -154,11 +162,11 @@ if(period){
             value={endDate} onChange={(newValue)=>setEndDate(newValue)} label="End Date"/>
         </Box>
                  <Button 
-                        
+                          fullWidth
                           onClick={handlePeriodSave}
                           disabled={periodMutation.isLoading}
                           disableElevation
-                         sx={{height:'40px',alignSelf:'flex-end',position:'fixed',bottom:8,width:400,}}
+                         sx={{height:'40px',alignSelf:'flex-end',mt:2}}
                           >
                             Save
                           </Button>

@@ -72,7 +72,7 @@ function checkMandatorySerialFields(serials:any[]){
   return mandatoriesAreFilled
 }
 
-function PaperComponent(props: PaperProps) {
+export function PaperComponent(props: PaperProps) {
   return (
     <Draggable
       handle="#draggable-new-consignee"

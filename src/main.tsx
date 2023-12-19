@@ -25,6 +25,7 @@ import Customers from './routes/customer'
 import Test from './components/common/test';
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
 import PeriodList from './routes/period';
+import InventoryCount from './routes/inventoryCount';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -94,6 +95,10 @@ const router = createBrowserRouter(
         {
           path:'stores',
           element:<AuthLayout><Store/></AuthLayout>
+        },
+        {
+          path:'count',
+          element:<AuthLayout><InventoryCount/></AuthLayout>
         },
         
         

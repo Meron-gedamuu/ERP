@@ -15,6 +15,7 @@ import { Tooltip } from '@mui/material';
 import SummarizeIcon from '@mui/icons-material/Summarize';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import GridOnIcon from '@mui/icons-material/GridOn';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
@@ -124,5 +125,12 @@ const sideNavs = [
             },
         ],
     },
+    {
+        description:"Inventory Count",
+        icon:<Tooltip title="Inventory Count"><GridOnIcon color='inherit'/></Tooltip>,
+        path:'/count',
+        children:[],
+        name:'count'
+    }
 ]
 export default sideNavs

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridRowSelectionModel, GridColDef } from '@mui/x-data-grid';
+import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams } from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
@@ -50,8 +50,14 @@ const columns: GridColDef[] = [
   { field: 'IssuedDate', headerName: 'Date', width: 150,
     valueGetter:((params)=>{
       const date = new Date(params.row.IssuedDate);
-      return `${date.toDateString()} ${date.toTimeString()}`
-    })
+      return date
+    }),
+    valueFormatter: (params: GridValueFormatterParams<Date>) => {
+      if (params.value == null) {
+        return '';
+      }
+      return `${params.value.toLocaleDateString()} ${params.value.toLocaleTimeString()}`;
+    },
     },
   {field:'userName',headerName:'User',width:150},
   {field:'consigneeName',headerName:'Consignee',width:150},

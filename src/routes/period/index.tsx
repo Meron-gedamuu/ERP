@@ -60,7 +60,7 @@ const {data:periods,isLoading} = useQuery({
             }}
             onClose={()=>setOpenDrawer(false)}
             >
-                <PeriodForm closeForm={()=>setOpenDrawer(false)}/>
+                <PeriodForm allowUpdate closeForm={()=>setOpenDrawer(false)}/>
             </Drawer>
         )
       }
