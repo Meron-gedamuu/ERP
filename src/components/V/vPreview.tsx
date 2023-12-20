@@ -140,7 +140,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
             
             </Typography>
             <Typography sx={{fontSize:'13px'}} variant="h6">
-            Tel:0911106633
+            Tel:0911238545
             
             </Typography>
             {/* <Typography sx={{fontSize:'13px'}} variant="h6">
@@ -263,7 +263,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                         <Box>
                         <Typography variant="body2" >
                         {
-                          `${new Date(documentAttachment?.voucher_data?.IssuedDate).toLocaleDateString()} ${new Date(documentAttachment?.voucher_data?.IssuedDate).toLocaleTimeString()}`
+                          `${new Date(documentAttachment?.voucher_data?.IssuedDate).toUTCString()}`
                         } 
                     </Typography>
                         </Box>

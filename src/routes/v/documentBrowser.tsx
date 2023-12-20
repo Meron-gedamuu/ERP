@@ -50,7 +50,7 @@ const columns: GridColDef[] = [
   { field: 'IssuedDate', headerName: 'Date', width: 150,
     valueGetter:((params)=>{
       const date = new Date(params.row.IssuedDate);
-      return `${date.toDateString()} ${date.toTimeString()}`
+      return `${date.toUTCString()}`
     })
     },
   {field:'userName',headerName:'User',width:150},
