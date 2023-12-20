@@ -69,12 +69,14 @@ export default function StockBalanceReport(){
         queryFn:()=>getStockBalanceReport(queryData),
         enabled:false
    })
-   console.log(isRefetching)
   return (
        <>
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
-             onClick={()=>refetch()}
+             onClick={()=>{
+              console.log('called')
+              refetch()
+             }}
             >
             <VisibilityIcon fontSize='large'/>
             </IconButton>

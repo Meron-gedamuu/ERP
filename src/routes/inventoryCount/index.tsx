@@ -284,7 +284,7 @@ export default function InventoryCount(){
          disableRowSelectionOnClick
         rows={balanceInfo
             ?
-            balanceInfo?.map((b:any)=>({...b,count:0}))
+            balanceInfo
             :
             []
         }

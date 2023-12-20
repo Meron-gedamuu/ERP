@@ -1,4 +1,4 @@
-import { Autocomplete, Button, Divider, IconButton, TextField,useTheme } from "@mui/material";
+import { Autocomplete, Button, Checkbox, Divider, FormControlLabel, IconButton, TextField,useTheme } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,6 +25,7 @@ export default function PeriodForm(props:formProps){
 const queryClient = useQueryClient()
 const [period,setPeriod] = useState<any>(null)
 const [periodInputValue,setPeriodInputValue] = useState('')
+const [closed,setClosed] = useState<boolean>(false)
 const theme = useTheme()
 const [startDate, setStartDate] = useState<Dayjs | null>(null);
 const [endDate, setEndDate] = useState<Dayjs | null>(null);
@@ -161,6 +162,11 @@ if(period){
             }}
             value={endDate} onChange={(newValue)=>setEndDate(newValue)} label="End Date"/>
         </Box>
+         {
+          period&&(
+            <FormControlLabel control={<Checkbox value={closed} onChange={(e)=>setClosed(e.target.checked)} />} label="Close Period" />
+          )
+         }
                  <Button 
                           fullWidth
                           onClick={handlePeriodSave}
