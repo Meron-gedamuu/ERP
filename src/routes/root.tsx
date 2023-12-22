@@ -35,7 +35,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Divider from '@mui/material/Divider';
 import getUserDetail from '../api/User/getUserDetail';
 import Avatar from '@mui/material/Avatar';
-const drawerWidth = 240;
+const drawerWidth = 280;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
   transition: theme.transitions.create('width', {
@@ -53,7 +53,7 @@ const closedMixin = (theme: Theme): CSSObject => ({
   overflowX: 'hidden',
   width: `calc(${theme.spacing(7)} + 1px)`,
   [theme.breakpoints.up('sm')]: {
-    width: `calc(${theme.spacing(8)} + 1px)`,
+    width: `calc(${theme.spacing(9)} + 1px)`,
   },
 });
 
@@ -274,7 +274,9 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
             )
           }
       
-      <Drawer variant="permanent" open={open}>
+      <Drawer
+      className='hideScrollBar'
+      variant="permanent" open={open}>
         <Box sx={{background:'#1C1D22',height:'100vh'}}>
         <DrawerHeader>
         {/* <Button sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}} startIcon = {<AddIcon />} >New </Button> */}
@@ -301,7 +303,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
          >
         <ListItemButton onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
         <ListItemIcon sx={{color:'white'}}>
-          {nav.icon}
+          {nav.icon(nav.path === location.pathname)}
         </ListItemIcon>
         <ListItemText primary={nav.description}/>
         {
@@ -328,7 +330,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                 >
               <ListItemButton sx={{ pl: 3 }}>
               <ListItemIcon sx={{color:'white'}}>
-                  {child.icon}
+                  {child.icon(child.path === location.pathname)}
                 </ListItemIcon>
                 <ListItemText primary={`${child.description}`} />
               </ListItemButton>

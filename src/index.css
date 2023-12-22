@@ -1,4 +1,13 @@
 body {
   background-color: #f9fafb
 }
+/* Hide the scroll bar */
+.hideScrollBar::-webkit-scrollbar {
+  display: none;
+}
 
+/* Hide scrollbar for IE, Edge, and Firefox */
+.hideScrollBar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}

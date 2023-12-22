@@ -26,6 +26,7 @@ import Test from './components/common/test';
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
 import PeriodList from './routes/period';
 import InventoryCount from './routes/inventoryCount';
+import './index.css'
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'

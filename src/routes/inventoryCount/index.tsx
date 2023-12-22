@@ -19,6 +19,8 @@ import { PaperComponent } from "../v/documentPrepareForm";
 import { DataGrid, GridCellEditStopParams, GridCellEditStopReasons, GridColDef, GridRowModel, GridToolbar, GridValueFormatterParams, MuiEvent} from '@mui/x-data-grid';
 import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
+import axios from 'axios'
+import BASE_URL from "../../api/apiConfig";
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
@@ -86,9 +88,10 @@ export default function InventoryCount(){
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
           // Make the HTTP request to save in the backend
-        //   const response = await mutateRow(newRow);
+        //   const countData = {...newRow,store:store?.code,period:period?.code}
+          const response = await axios.post(`${BASE_URL}/article/inventoryCount`,newRow);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
-          return newRow;
+          return response;
         },
         [],
       );
