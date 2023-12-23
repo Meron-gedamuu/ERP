@@ -95,7 +95,7 @@ const smallScreen = useSmallScreen()
                       <Skeleton animation="wave"/>
                       :
                       `${
-                        data?.total_in?.quantity||0}/${formatNumbers(data?.total_in?.value)}
+                        data?.total_in?.quantity||0}/${formatNumbers(data?.total_in?.value||0)}
                       `
 
                      }
@@ -156,6 +156,42 @@ const smallScreen = useSmallScreen()
                    
                   </CardContent>
                   </Tooltip>
+                </Card>
+                {/* )
+              } */}
+        </Grid>
+        <Grid item xs={12} sm={4}>
+              {/* {
+                data?.total_out.quantity&&( */}
+                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
+                  {/* <Tooltip title="Total Quantity/Worth"> */}
+                 <NavLink
+                  style={({ }) => {
+                    return {
+                      color: "black",
+                      textDecoration:'none'
+                    };
+                  }}
+                 to={'/stockReports?type=minStockLevel'}
+                 >
+                 <CardContent>
+                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
+                     Total Profit
+                    </Typography>
+                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
+                     {
+                      loading?
+                      <Skeleton animation="wave"/>
+                      :
+                      `${
+                        formatNumbers(20000)||0}
+                      `
+                     }
+                    </Typography>
+                   
+                  </CardContent>
+                 </NavLink>
+                  {/* </Tooltip> */}
                 </Card>
                 {/* )
               } */}
