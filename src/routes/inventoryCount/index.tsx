@@ -89,15 +89,16 @@ export default function InventoryCount(){
         async (newRow: GridRowModel) => {
           // Make the HTTP request to save in the backend
         //   const countData = {...newRow,store:store?.code,period:period?.code}
-          const response = await axios.post(`${BASE_URL}/article/inventoryCount`,newRow);
+          const response = await axios.put(`${BASE_URL}article/inventoryCount`,{...newRow});
           setSnackbar({ children: 'successfully saved', severity: 'success' });
-          return response;
+          return response;  
         },
         [],
       );
     
-      const handleProcessRowUpdateError = useCallback((error: Error) => {
-        setSnackbar({ children: error.message, severity: 'error' });
+      const handleProcessRowUpdateError = useCallback((error: any) => {
+        console.log(error)
+        setSnackbar({ children: error.response.data.message, severity: 'error' });
       }, []);
     return (
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
@@ -293,7 +294,7 @@ export default function InventoryCount(){
         }
         loading={isRefetching}
         columns={columns}
-        getRowId={(row)=>row?.code}
+        getRowId={(row)=>row?.article}
         processRowUpdate={processRowUpdate}
         onProcessRowUpdateError={handleProcessRowUpdateError}
         slots={{ toolbar: GridToolbar }}
