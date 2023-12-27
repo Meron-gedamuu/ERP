@@ -152,7 +152,6 @@ const handleEmployeeSave = ()=>{
    mutation.mutate(userData)
   // console.log(userData)
 }
-console.log(employee)
 React.useEffect(()=>{
 if(Boolean(employee)){
   const providedRole = roles?.find((role:any)=>role?.code === employee?.role)

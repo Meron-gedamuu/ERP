@@ -159,9 +159,7 @@ const handlePrint = useReactToPrint({
 function BestSellingTable({data}:{data:any}){
     return (
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
-          
-            <TableContainer  component={Paper} 
-          >
+            <TableContainer  component={Paper} >
       <Table style={{border:'none'}}  size='small' aria-label="simple table">
        <TableHead>
          <TableRow>

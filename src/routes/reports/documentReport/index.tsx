@@ -1,6 +1,6 @@
 import * as React from 'react'
 import Box from '@mui/material/Box'
-import { Button, CircularProgress, Divider, Grid, SelectChangeEvent, Typography } from '@mui/material'
+import { Button, CircularProgress, Divider, Drawer, Grid, SelectChangeEvent, Typography } from '@mui/material'
 import IconButton from '@mui/material/IconButton';
 import { styled } from '@mui/material/styles';
 import { Paper } from '@mui/material';
@@ -154,7 +154,9 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   const handleVoidStateChange = (event: SelectChangeEvent) => {
     setVoidState(event.target.value as string);
   };
-  const {data:reportData,isLoading} = useQuery({
+  // to open criteria in a drawer
+  const [openDrawer,setOpenDrawer] = React.useState(false)
+  const {data:reportData,isLoading,isRefetching} = useQuery({
     queryKey:['documentReport',selectedReportType,checked],
     queryFn:()=>getDocumentReports({
      voucherDefinition:String(checked?.join(',')),
@@ -171,6 +173,8 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(',')
     }),
     enabled:open,
+    refetchOnWindowFocus:false,
+  
   })
 
 
@@ -183,11 +187,11 @@ return (
     <Box sx={{ml:2,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
         <h1>Document Reports</h1>
         <Button
+        size='small'
         disabled={!Boolean(checked.length>0&&selectedIndex)}
-        startIcon={<VisibilityIcon/>}
         onClick={handleClickOpen}
         >
-          Show Report
+          Run Report
         </Button>
         </Box>
     <Divider/>
@@ -274,27 +278,35 @@ return (
               color="inherit"
               onClick={handleReportPrint}
               aria-label="close"
+              disabled = {isLoading || isRefetching}
             >
               <PrintIcon />
             </IconButton>
-            <IconButton
+            {/* <IconButton
               edge="start"
               color="inherit"
-              onClick={handleClose}
+              onClick={()=>setOpenDrawer(true)}
               aria-label="close"
             >
               <FileDownloadIcon />
-            </IconButton>
+            </IconButton> */}
         </Box>
           {
-            isLoading?
+            isLoading||isRefetching ?
             <Box sx={{alignSelf:'center',mt:2,display:'flex',flexDirection:'column',alignItems:'center'}}>
             <CircularProgress/>
             <span style={{marginTop:'4px'}}>Loading Report...</span>
           </Box>
             :
-            <Box ref={printRef} sx={{border:'1px solid black',p:1}}>
-        <ReportHeader/>
+            <Box ref={printRef} sx={{p:1}}>
+        <ReportHeader
+        voidState={voidState}
+        dateCriteria={dateCriterion}
+        startDate={fromDate?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined}
+        endDate={toDate?dayjs(toDate)?.format('YYYY-MM-DD'):undefined}
+        category={category?.description}
+        documentName={String(checked?.join(','))}
+        />
          {
           selectedReportType?.reportComponent(reportData)
          }
@@ -302,6 +314,7 @@ return (
           }
         </Box>
       </Dialog>
+
           </>
         )
        }

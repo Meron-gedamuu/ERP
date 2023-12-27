@@ -10,36 +10,45 @@ import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
+import ReportTitle from '../reportTitle';
+import { StyledTableCell,NotBoldRow} from '../../../../components/common/tableRowAndCell';
+import styled from '@emotion/styled';
+import NoDataFound from '../noReportData';
+const TotalWrapper = styled.div`
+@media print {
+  page-break-before: 'always',
+}
+`
 export default function SummerizedByItem({data}:{data:any}){
     return (
     <>
-      <Box sx={{display:'flex',justifyContent:'center'}}>
-        <Typography>
-            Summerized By Item
-        </Typography>
-      </Box>
+      <ReportTitle title='Summerized By Item'/>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-    <TableContainer  component={Paper} sx={{border:'1px solid black'}}>
-     <Table style={{border:'none'}}  size='small' aria-label="simple table">
+      {
+        Array.isArray(data)&&(data?.length>0)?
+        (
+          <>
+           <TableContainer  sx={{mt:1}}>
+     <Table>
        <TableHead>
          <TableRow>
-           <TableCell >Item Code</TableCell>
-           <TableCell>Item Name</TableCell>
-           <TableCell>Quantity</TableCell>
-           <TableCell>Average Amount</TableCell>
-           <TableCell>Total Amount</TableCell>
+           <StyledTableCell >Item Code</StyledTableCell>
+           <StyledTableCell>Item Name</StyledTableCell>
+           <StyledTableCell>Quantity</StyledTableCell>
+           <StyledTableCell>Average Amount</StyledTableCell>
+           <StyledTableCell>Total Amount</StyledTableCell>
          </TableRow>
        </TableHead>
        <TableBody>
          {
            data?.map((data:any)=>(
-             <TableRow>
-             <TableCell >{data?.articleCode}</TableCell>
-             <TableCell >{data?.articleName?.toUpperCase()}</TableCell>
-             <TableCell >{data?.quantity}</TableCell>
-             <TableCell >{data?.avgAmount}</TableCell>
-             <TableCell >{data?.quantity*data?.avgAmount}</TableCell>
-         </TableRow>
+             <NotBoldRow>
+             <StyledTableCell >{data?.articleCode}</StyledTableCell>
+             <StyledTableCell >{data?.articleName?.toUpperCase()}</StyledTableCell>
+             <StyledTableCell >{data?.quantity}</StyledTableCell>
+             <StyledTableCell >{data?.avgAmount.toFixed(2)}</StyledTableCell>
+             <StyledTableCell >{(data?.quantity*data?.avgAmount).toFixed(2)}</StyledTableCell>
+         </NotBoldRow>
            ))
          }
        </TableBody>
@@ -52,7 +61,8 @@ export default function SummerizedByItem({data}:{data:any}){
          </Typography>
      </Box>
      <Box>
-     <TableContainer sx={{}}>
+    <TotalWrapper>
+    <TableContainer sx={{mt:1}}>
         <Table size='small' sx={{border:'1px solid black'}}>
           <TableHead>
   
@@ -101,8 +111,16 @@ export default function SummerizedByItem({data}:{data:any}){
           </TableBody>
         </Table>
     </TableContainer>
+    </TotalWrapper>
      </Box>
    </Box>
+          </>
+        )
+        :
+        (
+          <NoDataFound/>
+        )
+      }
     </Box>
     </>
   

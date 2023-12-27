@@ -475,7 +475,6 @@ tax_transaction_data: {
   // remark:" Test from ui"
 },
 store_taransaction_data: {
-        
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
   hasEffet: isStoreMoving?"True":"False",
@@ -641,8 +640,12 @@ React.useEffect(()=>{
   setVoucherExtenssions(prodIdedExtenssions)
   setDocumentNote(prodIdedNote)
   setConsignee(prodIdedConsignee)
-  setSourceStore(proVIdedSourceStore)
-  setDestinationStore(provIdedDestinationStore)
+  if(enableSourceStore){
+    setSourceStore(proVIdedSourceStore)
+  }
+  if(enableDestinationStore){
+    setDestinationStore(provIdedDestinationStore)
+  }
   setLineItems(providedLineItems)
   
   }

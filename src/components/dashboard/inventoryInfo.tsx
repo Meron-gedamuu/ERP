@@ -1,4 +1,4 @@
-import { Box, Paper, useTheme } from "@mui/material";
+import { Box, IconButton, Paper, useTheme } from "@mui/material";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Grid from "@mui/material/Grid";
@@ -8,10 +8,18 @@ import { NavLink } from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import formatNumbers from "../../Utils/formatNumbers";
+import { useState } from "react";
+import ProfitTable from "./itemProfitTable";
+import PreviewDialog from "../common/previewDialog";
+import CloseIcon from '@mui/icons-material/Close';
+import PrintIcon from '@mui/icons-material/Print'
+import { useReactToPrint } from "react-to-print";
+import MuiTooltip from '@mui/material/Tooltip'
 export default function InventoryInfo(props:any){
-  const {data,loading,minstockLoading} = props
+const {data,loading,minstockLoading,profitData} = props
 const theme = useTheme()
 const smallScreen = useSmallScreen()
+const [openProfit,setOpenProfit] = useState(false)
     return(
         <>   
        <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
@@ -164,8 +172,8 @@ const smallScreen = useSmallScreen()
               {/* {
                 data?.total_out.quantity&&( */}
                   <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  {/* <Tooltip title="Total Quantity/Worth"> */}
-                 <NavLink
+                  
+                 {/* <NavLink
                   style={({ }) => {
                     return {
                       color: "black",
@@ -173,8 +181,11 @@ const smallScreen = useSmallScreen()
                     };
                   }}
                  to={'/stockReports?type=minStockLevel'}
+                 > */}
+                 <CardContent
+                 sx={{cursor:"pointer"}}
+                 onClick={()=>setOpenProfit(true)}
                  >
-                 <CardContent>
                     <Typography sx={{ mb: 1.5 }} color="text.secondary">
                      Total Profit
                     </Typography>
@@ -184,23 +195,20 @@ const smallScreen = useSmallScreen()
                       <Skeleton animation="wave"/>
                       :
                       `${
-                        formatNumbers(20000)||0}
+                        formatNumbers(data?.profit)||0}
                       `
                      }
                     </Typography>
                    
                   </CardContent>
-                 </NavLink>
-                  {/* </Tooltip> */}
+                 {/* </NavLink> */}
                 </Card>
                 {/* )
               } */}
         </Grid>
         <Grid item xs={12} sm={4}>
-              {/* {
-                data?.total_out.quantity&&( */}
+              
                   <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  {/* <Tooltip title="Total Quantity/Worth"> */}
                  <NavLink
                   style={({ }) => {
                     return {
@@ -227,44 +235,19 @@ const smallScreen = useSmallScreen()
                    
                   </CardContent>
                  </NavLink>
-                  {/* </Tooltip> */}
                 </Card>
-                {/* )
-              } */}
         </Grid>
               </Grid>
+              {
+             <PreviewDialog
+             previewOpen={openProfit}
+             handlePreviewClose={()=>setOpenProfit(false)}
+             >
+               <ProfitTable closeModal={()=>setOpenProfit(false)} branch={profitData.branch} startDate={profitData.startDate} endDate={profitData.endDate}/>
+             </PreviewDialog>
+           }
         </>
     )
 }
-interface kpiProps {
-kpiTitle:string;
-value:number;
-icon:React.ReactNode
-}
-function InventoryKpi(props:kpiProps){
-const {kpiTitle,value,icon} = props
-    return(
-        <>
-        <Box
-        sx={{
-            background:'white',
-            p:1,
-            width:120,
-            display:'flex',
-            justifyContent:'center',
-            alignItems:'center',
-            flexDirection:'column',
-            borderRadius:'20px'
-        }}
-        >
-         {icon}
-          <Typography>
-            {kpiTitle}
-          </Typography>
-          <Typography variant="h6">
-             {value}
-          </Typography>
-        </Box>
-        </>
-    )
-}
+
+

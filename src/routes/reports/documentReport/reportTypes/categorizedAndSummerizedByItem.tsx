@@ -10,110 +10,113 @@ import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
 import ProcessData from '../../../../Utils/processReportData';
+import { StyledTableCell,NotBoldRow } from '../../../../components/common/tableRowAndCell';
+import ReportTitle from '../reportTitle';
+import NoDataFound from '../noReportData';
 export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
     return (
      <>
-      <Box sx={{display:'flex',justifyContent:'center'}}>
-        <Typography>
-            Categorized And Summerized By Item
-        </Typography>
-      </Box>
+      <ReportTitle title='Categorized And Summerized By Item'/>
      <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-         <TableContainer sx={{border:'1px solid black',p:1}} component={Paper}>
-        <Table style={{border:'none'}}  size='small' aria-label="simple table">
+       {
+        Array.isArray(data)&&(data?.length>0)?
+        (
+          <>
+            <TableContainer>
+        <Table size='small'>
           <TableHead>
             <TableRow>
-              <TableCell>Category</TableCell>
-              <TableCell>Sub Category</TableCell>
-              <TableCell >Code</TableCell>
-              <TableCell>Name</TableCell>
-              <TableCell>Qty</TableCell>
-              <TableCell>Average Amount</TableCell>
-              <TableCell>Total Amount</TableCell>
+              <StyledTableCell>Category</StyledTableCell>
+              <StyledTableCell>Sub Category</StyledTableCell>
+              <StyledTableCell >Code</StyledTableCell>
+              <StyledTableCell>Name</StyledTableCell>
+              <StyledTableCell>Qty</StyledTableCell>
+              <StyledTableCell>Average Amount</StyledTableCell>
+              <StyledTableCell>Total Amount</StyledTableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {
               ProcessData(data)?.map((row:any)=>(
                 <>
-                  <TableRow sx={{backgroundColor:'#A3E4D7'}}>
-                  <TableCell sx={{textTransform:'capitalize',fontWeight:'bolder',border:'none'}}>{row?.parentCategory}</TableCell>
+                  <NotBoldRow sx={{backgroundColor:'#A3E4D7'}}>
+                  <StyledTableCell sx={{textTransform:'capitalize',}}>{row?.parentCategory}</StyledTableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
                   <TableCell></TableCell>
-              </TableRow>
+              </NotBoldRow>
               {
                 row.items.map((item:any)=>(
                   <>
-                  <TableRow>
+                  <NotBoldRow>
                   <TableCell sx={{border:'none'}}></TableCell>
-                  <TableCell sx={{textTransform:'capitalize',fontWeight:'bold',backgroundColor:'#E5E7E9'}}>{item?.childCategory?item?.childCategory:'-'}</TableCell>
-                  <TableCell sx={{backgroundColor:'#E5E7E9'}}></TableCell>
-                  <TableCell sx={{backgroundColor:'#E5E7E9'}}></TableCell>
-                  <TableCell sx={{backgroundColor:'#E5E7E9'}}></TableCell>
-                  <TableCell sx={{backgroundColor:'#E5E7E9'}}></TableCell>
-                  <TableCell sx={{backgroundColor:'#E5E7E9'}}></TableCell>
-                 </TableRow>
+                  <StyledTableCell sx={{textTransform:'capitalize',fontWeight:'bold',backgroundColor:'#E5E7E9'}}>{item?.childCategory?item?.childCategory:'-'}</StyledTableCell>
+                  <StyledTableCell sx={{backgroundColor:'#E5E7E9'}}></StyledTableCell>
+                  <StyledTableCell sx={{backgroundColor:'#E5E7E9'}}></StyledTableCell>
+                  <StyledTableCell sx={{backgroundColor:'#E5E7E9'}}></StyledTableCell>
+                  <StyledTableCell sx={{backgroundColor:'#E5E7E9'}}></StyledTableCell>
+                  <StyledTableCell sx={{backgroundColor:'#E5E7E9'}}></StyledTableCell>
+                 </NotBoldRow>
                  {
                   item.articles.map((article:any)=>(
                     <TableRow>
                     <TableCell sx={{border:'none'}}></TableCell>
                     <TableCell sx={{border:'none'}}></TableCell>
-                    <TableCell sx={{border:'none',fontWeight:'bold'}}>{article.articleCode?article?.articleCode:"-"}</TableCell>
-                    <TableCell sx={{border:'none',fontWeight:'bold'}}>{article?.articleName?article?.articleName.toUpperCase():"-"}</TableCell>
-                    <TableCell sx={{border:'none',fontWeight:'bold'}}>{article.quantity?article?.quantity:"-"}</TableCell>
-                    <TableCell sx={{border:'none',fontWeight:'bold'}}>{article.avgAmount?article?.avgAmount:"-"}</TableCell>
-                    <TableCell sx={{border:'none',fontWeight:'bold'}}>{article.totalAmount?article?.totalAmount:"-"}</TableCell>
+                    <TableCell sx={{border:'none',}}>{article.articleCode?article?.articleCode:"-"}</TableCell>
+                    <TableCell sx={{border:'none',}}>{article?.articleName?article?.articleName.toUpperCase():"-"}</TableCell>
+                    <TableCell sx={{border:'none',}}>{article.quantity?article?.quantity:"-"}</TableCell>
+                    <TableCell sx={{border:'none',}}>{article.avgAmount?article?.avgAmount:"-"}</TableCell>
+                    <TableCell sx={{border:'none',}}>{article.totalAmount?article?.totalAmount:"-"}</TableCell>
                 </TableRow>
                   ))
                  }
-                  <TableRow>
-              <TableCell colSpan={3}></TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#F7DC6F'}}>
+                  <NotBoldRow>
+              <StyledTableCell colSpan={3}></StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#F7DC6F',}}>
                 {item.childCategory} Total
-              </TableCell>
+              </StyledTableCell>
               
-              <TableCell style={{border:'1px solid black',backgroundColor:'#F7DC6F'}}>
+              <StyledTableCell style={{backgroundColor:'#F7DC6F'}}>
                   {item?.articles?.reduce((acc:any,cv:any)=>acc+cv?.quantity,0)}
-              </TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#F7DC6F'}}></TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#F7DC6F'}}>
+              </StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#F7DC6F'}}></StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#F7DC6F'}}>
               {
                 formatToBirr(item?.articles?.reduce((acc:any,cv:any)=>acc+cv?.totalAmount,0))
               
               }
-              </TableCell>
-            </TableRow>
+              </StyledTableCell>
+            </NotBoldRow>
                   </>
                 ))
               }
-               <TableRow >
-              <TableCell colSpan={3}>
+               <NotBoldRow >
+              <StyledTableCell colSpan={3}>
                 
-              </TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}>
+              </StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#1D8348',color:"white"}}>
                 {row.parentCategory} Total
-              </TableCell>
+              </StyledTableCell>
               
-              <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}>
+              <StyledTableCell style={{backgroundColor:'#1D8348',color:'white'}}>
                   {
                   
                     data?.filter((catSum:any)=>catSum?.articleParentDesc === row.parentCategory).
                     reduce((acc:any,cv:any)=>acc+cv?.quantity,0)
                   
                   }
-              </TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}></TableCell>
-              <TableCell style={{border:'1px solid black',backgroundColor:'#1D8348'}}>
+              </StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#1D8348',color:'white'}}></StyledTableCell>
+              <StyledTableCell style={{backgroundColor:'#1D8348',color:'white'}}>
               {
                  formatToBirr( data?.filter((catSum:any)=>catSum?.articleParentDesc === row.parentCategory).
                  reduce((acc:any,cv:any)=>acc+cv?.totalAmount,0))
                   }
-              </TableCell>
-            </TableRow>
+              </StyledTableCell>
+            </NotBoldRow>
                 </>
                 
               ))
@@ -173,6 +176,13 @@ export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
         </Table>
     </TableContainer>
       </Box>
+          </>
+        )
+        :
+        (
+          <NoDataFound/>
+        )
+       }
      </Box>
      </>
     );

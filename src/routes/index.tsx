@@ -18,23 +18,6 @@ import getTodayLowBalance from '../api/dashBoard/todayLowBalance';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { BranchContext } from '../components/context/branchContext';
-// dasboard components
-  // date range picker
-  // stock movment total in and total out
-  // currentyly available stock
-  // donghut chart categories
-  //product details
-     // low stock items
-     //all categories
-     // all items
-     // inactive items
-  // Goods reciveng by the range
-     // total received 
-     // total cost
- // Store issue by the range
-    // total issued
-    // total cost
-
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
@@ -64,6 +47,7 @@ export default function Index(){
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     ),
   })
+
   const {data:salesbyChildCat,refetch:refetchDoughnutData,isRefetching:donghutDataRefetching} = useQuery({
     queryKey:['salesByChildCategory',store,activeBranch],
     queryFn:()=>salesByChildCategory(
@@ -196,7 +180,13 @@ export default function Index(){
                 <>
                  <Box sx={{mt:2}} >
             
-             <InventoryInfo data={inventorySummaryData} loading={isLoading} />
+             <InventoryInfo profitData={
+             {
+              branch:activeBranch,
+              startDate:fromDate,
+              endDate:toDate,
+             }
+             } data={inventorySummaryData} loading={isLoading} />
                 <SalesByCategory description="Sales By Child Category" data={salesbyChildCat}/>
            </Box>
             
