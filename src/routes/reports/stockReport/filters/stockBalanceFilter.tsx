@@ -171,7 +171,7 @@ export default function SBFilters(props:any){
         </Grid>
        
         <Grid item xs={12} sm={3}>
-        <DatePicker disableFuture value={date} onChange={handleDateChange} sx={{ml:1}}/>
+        <DatePicker  value={date} onChange={handleDateChange} sx={{ml:1}}/>
         </Grid>
        </Grid>
        

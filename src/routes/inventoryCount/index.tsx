@@ -13,14 +13,16 @@ import getPeriodByType from "../../api/common/getPeriodByType";
 import dayjs from "dayjs";
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import SaveIcon from '@mui/icons-material/Save';
+import FullscreenIcon from '@mui/icons-material/Fullscreen';
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import PeriodForm from "../period/periodForm";
 import { PaperComponent } from "../v/documentPrepareForm";
-import { DataGrid, GridCellEditStopParams, GridCellEditStopReasons, GridColDef, GridRowModel, GridToolbar, GridValueFormatterParams, MuiEvent} from '@mui/x-data-grid';
+import { DataGrid,GridColDef, GridRowModel, GridToolbar,} from '@mui/x-data-grid';
 import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
 import axios from 'axios'
 import BASE_URL from "../../api/apiConfig";
+import FullScreenDialog from "../../components/common/fullScreenDialog";
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
@@ -65,6 +67,7 @@ export default function InventoryCount(){
     const [periodInputValue,setPeriodInputValue] = useState('')
     const [storeInputValue,setStoreInputValue] = useState('')
     const [openPeriodModal,setOpenPeriodModal] = useState(false)
+    const [fullScreen,setFullScreen] = useState(false)
     const theme = useTheme()
     const {data:stores} = useQuery({
         queryFn:getStores,
@@ -74,7 +77,7 @@ export default function InventoryCount(){
         queryFn:getPeriodByType,
         queryKey:['period']
       })
-    const {data:balanceInfo,refetch,isRefetching} = useQuery({
+    const {data:balanceInfo,refetch,isRefetching,isInitialLoading} = useQuery({
         queryKey:['balanceInfo'],
         queryFn:()=>getBalanceInfo(period?.code,store?.code),
         enabled:false
@@ -87,24 +90,32 @@ export default function InventoryCount(){
   const handleCloseSnackbar = () => setSnackbar(null);
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
-          // Make the HTTP request to save in the backend
-        //   const countData = {...newRow,store:store?.code,period:period?.code}
-          const response = await axios.put(`${BASE_URL}article/inventoryCount`,{...newRow});
+        const data = {...newRow,store:store?.code,period:period?.code}
+        await axios.put(`${BASE_URL}article/inventorycount`,data);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
-          return response;  
+          return data;  
         },
-        [],
+        [period,store],
       );
     
       const handleProcessRowUpdateError = useCallback((error: any) => {
         console.log(error)
         setSnackbar({ children: error.response.data.message, severity: 'error' });
-      }, []);
+      }, [period,store]);
     return (
         <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
-        <h2>
+            <Box sx={{display:'flex',justifyContent:'space-between'}}>
+            <h2>
         Inventory Count
         </h2>
+          {/* <Tooltip title="Full Screen Mode">
+          <IconButton
+          onClick={()=>setFullScreen(true)}
+          >
+            <FullscreenIcon color="primary"/>
+        </IconButton>
+          </Tooltip> */}
+            </Box>
         <Divider sx={{mb:1}}/>
         <Grid container spacing={2} sx={{ml:2}}>
         <Grid item xs={12} sm={4}>
@@ -187,44 +198,7 @@ export default function InventoryCount(){
                         ))}
                         </div>
                     </li>
-                       {/* <Box sx={{display:'flex',gap:1}}>
-                       <li>
-                        
-                        <div>
-                    {startParts.map((part:any, index:number) => (
-                        <span
-                        key={index}
-                        style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                        >
-                        {dayjs(part.text).format('DD-YY-MM')==='Invalid Date'?'':dayjs(part.text).format('DD-YY-MM')}
-                        
-                        </span>
-                    ))}
-                    </div>
-                    
-                </li>
-
-                    <li>
-                    <div>
-                    {endParts.map((part:any, index:number) => (
-                        <span
-                        key={index}
-                        style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                        >
-                        
-                        {dayjs(part.text).format('DD-YY-MM')==='Invalid Date'?'':dayjs(part.text).format('DD-YY-MM')}
-                        </span>
-                    ))}
-                    </div>
-                </li>
-                    
-                       </Box> */}
+                      
                     </Box>
                         
                     
@@ -281,36 +255,18 @@ export default function InventoryCount(){
 
           }
         <Box sx={{ height:400,mt:1,ml:4,mr:4}}>
-      <DataGrid
-         disableColumnFilter
-         disableColumnSelector
-         disableDensitySelector
-         disableRowSelectionOnClick
-        rows={balanceInfo
-            ?
-            balanceInfo
-            :
-            []
-        }
-        loading={isRefetching}
-        columns={columns}
-        getRowId={(row)=>row?.article}
-        processRowUpdate={processRowUpdate}
-        onProcessRowUpdateError={handleProcessRowUpdateError}
-        slots={{ toolbar: GridToolbar }}
-        slotProps={{
-            toolbar:{
-                showQuickFilter:true,
-                printOptions:{
-                    disableToolbarButton:true
-                },
-                csvOptions:{
-                    utf8WithBom:true,
-                    fileName:`${period?period?.periodName:"today's"} count`
-                }
-            
-            }
-        }}
+      <CountGrid
+       data={balanceInfo && store && period
+        ?
+        balanceInfo
+        :
+        []
+    }
+    loading={isInitialLoading || isRefetching}
+    columns={columns}
+    period={period}
+    processRowUpdate={processRowUpdate}
+    handleProcessRowUpdateError={handleProcessRowUpdateError}
       />
     </Box>
     {!!snackbar && (
@@ -323,6 +279,76 @@ export default function InventoryCount(){
           <Alert {...snackbar} onClose={handleCloseSnackbar} />
         </Snackbar>
       )}
+      {
+        fullScreen&&(
+            <FullScreenDialog
+            open={fullScreen}
+            onClose={()=>setFullScreen(false)}
+            >  
+            <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+                <Tooltip title="Exit Full Screen">
+                <IconButton
+                onClick={()=>setFullScreen(false)}
+                sx={{alignSelf:'flex-end'}}>
+                    <FullscreenExitIcon color="primary"/>
+                </IconButton>
+                </Tooltip>
+                <CountGrid
+       data={balanceInfo && store && period
+        ?
+        balanceInfo
+        :
+        []
+    }
+    loading={isInitialLoading || isRefetching}
+    columns={columns}
+    period={period}
+    processRowUpdate={processRowUpdate}
+    handleProcessRowUpdateError={handleProcessRowUpdateError}
+      />
+            </Box>
+            </FullScreenDialog>
+        )
+      }
         </Box>
+    )
+}
+interface CountGridProps {
+    data:any,
+    loading:boolean,
+    columns:any,
+    processRowUpdate:any
+    handleProcessRowUpdateError:any,
+    period:any
+}
+function CountGrid(props:CountGridProps){
+const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period} = props
+    return (
+        <DataGrid
+        disableColumnFilter
+        disableColumnSelector
+        disableDensitySelector
+        disableRowSelectionOnClick
+       rows={data}
+       loading={loading}
+       columns={columns}
+       getRowId={(row)=>row?.article}
+       processRowUpdate={processRowUpdate}
+       onProcessRowUpdateError={handleProcessRowUpdateError}
+       slots={{ toolbar: GridToolbar }}
+       slotProps={{
+           toolbar:{
+               showQuickFilter:true,
+               printOptions:{
+                   disableToolbarButton:true
+               },
+               csvOptions:{
+                   utf8WithBom:true,
+                   fileName:`${period?period?.periodName:"today's"} count`
+               }
+           
+           }
+       }}
+     />
     )
 }

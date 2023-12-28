@@ -200,21 +200,24 @@ const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Su
         loading={isLoading||isRefetching}
         getRowId={(row)=>row?.OrganizationCode}
         />
-   {
+ 
+</Box>
+{
                     openDrawer&&(
                         <Drawer
                         anchor='right'
                         open={openDrawer}
                         onClose={()=>setOPenDrawer(false)}
-                        PaperProps={{
-                            sx:{borderRadius:'12px'}
-                        }}
+                        hideBackdrop
+                        // PaperProps={{
+                        //     sx:{width:'65%'}
+                        // }}
                         >
                         <SupplierForm refetchData={refetch} closeForm={()=>setOPenDrawer(false)}/>
+                        
                         </Drawer>
                     )
                 }
-</Box>
         </div>
     )
 }

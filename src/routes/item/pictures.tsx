@@ -7,7 +7,7 @@ import React, {useRef, useState} from 'react'
 import {Grid, Stack, Typography, createFilterOptions, Button, Avatar} from '@mui/material'
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import "yet-another-react-lightbox/styles.css";
+// import "yet-another-react-lightbox/styles.css";
 import ImageGallery from '../../components/image/imageGallery';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import SaveIcon from '@mui/icons-material/Save';

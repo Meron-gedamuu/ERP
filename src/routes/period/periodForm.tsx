@@ -55,8 +55,8 @@ const periodMutation = useMutation({
 })
 const handlePeriodSave = ()=>{
 let payload:any = {
-    start:dayjs(startDate).toISOString(),
-    end:dayjs(endDate).toISOString(),
+    start:dayjs(startDate?.add(1,'day')).toISOString(),
+    end:dayjs(endDate?.add(1,'day')).toISOString(),
     periodName:description,
     type:'LKUP000000509',
     index:0,

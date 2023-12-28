@@ -1,8 +1,6 @@
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
-import Lightbox from "yet-another-react-lightbox";
 import { useEffect, useState } from "react";
-import IconButton  from "@mui/material/IconButton";
 import { useTheme } from "@mui/material/styles";
 export default function ImageGallery(props:{images:any}){
     // const smallScreen = useSmallScreen()
@@ -12,8 +10,8 @@ export default function ImageGallery(props:{images:any}){
     const [selectedImage,setSelectedImage] = useState(images[0]?.id)
     const selectedImgeDetail = images.find((image:any)=>image.id == selectedImage)
     console.log(selectedImgeDetail)
-    const [openLightBox,setOpenLightBox] = useState(false)
-    const index = images?.findIndex((i:any)=>i.id === selectedImage)
+    // const [openLightBox,setOpenLightBox] = useState(false)
+    // const index = images?.findIndex((i:any)=>i.id === selectedImage)
     useEffect(()=>{
         setSelectedImage(images[0]?.id)
     },[images])
