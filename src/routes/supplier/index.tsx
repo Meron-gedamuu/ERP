@@ -16,6 +16,8 @@ import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesF
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import dayjs from 'dayjs';
 import SupplierForm from './supplierForm';
+
+import { DrawerHeader } from '../root';
 const columns:GridColDef[] = [
     {field:'OrganizationCode',headerName:'Code',width:150},
     {field:'tradeName',headerName:'Customer Name',width:150},
@@ -25,7 +27,7 @@ const columns:GridColDef[] = [
     { field: 'objectStateDefnDesc', headerName: 'State', width: 150 },
 ]
 
-export default function Customers(){
+export default function Suppliers(){
 const theme = useTheme()
 const [tin,setTin] = React.useState('')
 const [code,setCode] = React.useState('')
@@ -64,6 +66,9 @@ const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
 })
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Supplier General Tab')
+React.useEffect(()=>{
+    document.title = `Suppliers | For Loop Inventory`
+    },[])
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Suppliers</h2>
@@ -202,16 +207,21 @@ const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Su
         />
    {
                     openDrawer&&(
-                        <Drawer
+                       <>
+                       
+                       <Drawer
                         anchor='right'
                         open={openDrawer}
                         onClose={()=>setOPenDrawer(false)}
+                        hideBackdrop
                         PaperProps={{
-                            sx:{borderRadius:'12px'}
+                            sx:{}
                         }}
                         >
                         <SupplierForm refetchData={refetch} closeForm={()=>setOPenDrawer(false)}/>
+                        
                         </Drawer>
+                       </>
                     )
                 }
 </Box>

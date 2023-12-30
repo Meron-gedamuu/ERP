@@ -82,9 +82,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
             <Drawer
             open={openDrawer}
             anchor='right'
-            PaperProps={{
-                sx:{borderRadius:'12px'}
-            }}
+            hideBackdrop
             onClose={()=>setOpenDrawer(false)}
             >
                 <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch}/>

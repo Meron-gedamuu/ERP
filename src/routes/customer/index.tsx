@@ -64,6 +64,9 @@ const {data:customersForDB,isLoading,refetch,isRefetching} = useQuery({
 })
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer  General Tab')
+React.useEffect(()=>{
+    document.title = `Customers | For Loop Inventory`
+    },[])
     return (
         <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
         <h2>Customers</h2>
@@ -206,9 +209,7 @@ const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Cu
                         anchor='right'
                         open={openDrawer}
                         onClose={()=>setOPenDrawer(false)}
-                        PaperProps={{
-                            sx:{borderRadius:'12px'}
-                        }}
+                        hideBackdrop
                         >
                         <CustomerForm refetchData = {refetch} closeForm={()=>setOPenDrawer(false)}/>
                         </Drawer>

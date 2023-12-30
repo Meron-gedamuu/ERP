@@ -31,7 +31,7 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Divider, Skeleton, TextField } from '@mui/material';
+import { Autocomplete, Divider, Skeleton, Stack, TextField } from '@mui/material';
 import getOrganizationDef from '../api/User/getOrganizationDef';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -39,7 +39,7 @@ import getUserDetail from '../api/User/getUserDetail';
 import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { BranchContext } from '../components/context/branchContext';
 import { useContext } from 'react';
-const drawerWidth = 240;
+export const drawerWidth = 222;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
   transition: theme.transitions.create('width', {
@@ -57,11 +57,11 @@ const closedMixin = (theme: Theme): CSSObject => ({
   overflowX: 'hidden',
   width: `calc(${theme.spacing(7)} + 1px)`,
   [theme.breakpoints.up('sm')]: {
-    width: `calc(${theme.spacing(8)} + 1px)`,
+    width: `calc(${theme.spacing(6)} + 4px)`,
   },
 });
 
-const DrawerHeader = styled('div')(({ theme }) => ({
+export const DrawerHeader = styled('div')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'flex-end',
@@ -179,13 +179,12 @@ export default function Root() {
           <DefaultDrawer
           anchor='right'
           open={openDrawer}
+          hideBackdrop
           onClose={()=>{
             setShowToolbar(true)
             setOPenDrawer(false)
           }}
-          PaperProps={{
-              sx:{borderRadius:'12px'}
-          }}
+         
           >
           <PasswordChangeForm closeForm={()=>{
             setOPenDrawer(false)
@@ -195,12 +194,14 @@ export default function Root() {
          )
       
   }
-    <Box sx={{ display: 'flex' }}>
+    <Box sx={{ display: 'flex',}}>
       <CssBaseline />
           {
-            showToolbar&&(
-              <AppBar sx={{background:'white',}} position="fixed" open={open}>
-              <Toolbar sx={{justifyContent:'space-between'}}>
+            true&&(
+              <AppBar sx={{background:'#f7f7fe',}} position="fixed" open={open}>
+              <Toolbar
+              variant='dense'
+              sx={{justifyContent:'space-between'}}>
               
               <Box sx={{display:'flex',alignItems:'center'}}>
               <IconButton
@@ -209,11 +210,11 @@ export default function Root() {
                  edge="start"
                  sx={{ mr: 2, ...(open && { display: 'none' }) }}
                >
-                 <MenuIcon />
+                 <MenuIcon fontSize='small' />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 {/* <Avatar src='/ykLogo.jpg'/> */}
-                 <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="h5" noWrap component="div">
+                 <Avatar src='/ykLogo.jpg'/>
+                 <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?
                   <Skeleton animation="wave" width={120}/>
@@ -341,15 +342,17 @@ export default function Root() {
           }
       
       <Drawer variant="permanent" open={open}>
-        <Box sx={{background:'#1C1D22',height:'100vh'}}>
-        <DrawerHeader>
+        <Box 
+        sx={{background:'#1C1D22',height:'100vh',}}>
+        <DrawerHeader sx={{mb:1}}>
         {/* <Button sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}} startIcon = {<AddIcon />} >New </Button> */}
           <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
-            {open ? <ChevronLeftIcon fontSize='large' /> : <ChevronRightIcon fontSize='large'/>}
+            {open ? <ChevronLeftIcon  /> : <ChevronRightIcon />}
           </IconButton>
-        </DrawerHeader>
-        <List
-      sx={{ width: '100%', maxWidth: 360, bgcolor: '#1C1D22',color:"white" }}
+        </DrawerHeader>   
+        {/* <List
+        
+      sx={{ width: '100%', maxWidth: 360,color:"white",}}
       component="nav"
     >
       {
@@ -365,8 +368,10 @@ export default function Root() {
           }
          }}
          >
-        <ListItemButton onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
-        <ListItemIcon sx={{color:'white'}}>
+        <ListItemButton 
+        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
+        <ListItemIcon
+        sx={{color:'white'}}>
           {nav.icon}
         </ListItemIcon>
         <ListItemText primary={nav.description}/>
@@ -409,13 +414,132 @@ export default function Root() {
       ))
       }
       
-    </List>
-  
+    </List> */}
+        <Stack 
+        spacing={2.5}
+        sx={{
+           width: '100%', maxWidth: 300,color:"white",pl:2,background:'#1C1D22',
+          }}
+        component="nav"
+        
+        >
+         {
+      sideNavs.map((nav)=>(
+        <React.Fragment key={nav.name}>
+        <NavLink 
+        
+         to={nav.path==='*'?location.pathname:nav.path}
+         style={({isActive})=>{
+          return {
+              color:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'white',
+              textDecoration:'none'
+          }
+         }}
+         >
+        <Box
+        sx={{
+          display:'flex',
+          alignItems:'center',
+          gap:1,
+          cursor:'pointer'
+        }}
+        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}
+        >
+        <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1}}>
+        {nav.icon}
+        <Typography variant='body2'>{nav.description}</Typography>
+        </Box>
+        {
+        <Box sx={{mr:2}}>
+          {
+            (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
+          }
+        </Box>
+        }
+        </Box>
+        {/* <ListItemButton 
+        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
+        <ListItemIcon
+        sx={{color:'white'}}>
+          {nav.icon}
+        </ListItemIcon>
+        <ListItemText primary={nav.description}/>
+        {
+        (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
+        }
+      </ListItemButton> */}
+        </NavLink>
+        {
+          nav.path==='*'&&(
+            <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
+              <Stack spacing={2.5} component={'div'}>
+              {
+              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
+                <NavLink 
+                key={child.name}
+                to={child.path}
+                style={({isActive})=>{
+                  return {
+                      color:isActive?theme.palette.primary.main:'white',
+                      textDecoration:'none',
+                      minWidth:360
+                  }
+                 }}
+                >
+              <Box
+              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:1.2}}
+              >
+              {child.icon}
+              <Typography variant='body2'>
+                {child.description}
+              </Typography>
+              </Box>
+              {/* <ListItemButton sx={{ pl: 3 }}>
+              <ListItemIcon sx={{color:'white'}}>
+                  {child.icon}
+                </ListItemIcon>
+                <ListItemText primary={`${child.description}`} />
+              </ListItemButton> */}
+              </NavLink>
+              ))
+              }
+              </Stack>
+            {/* <List component="div" disablePadding>
+              {
+              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
+                <NavLink 
+                key={child.name}
+                to={child.path}
+                style={({isActive})=>{
+                  return {
+                      color:isActive?theme.palette.primary.main:'white',
+                      textDecoration:'none',
+                      minWidth:360
+                  }
+                 }}
+                >
+              <ListItemButton sx={{ pl: 3 }}>
+              <ListItemIcon sx={{color:'white'}}>
+                  {child.icon}
+                </ListItemIcon>
+                <ListItemText primary={`${child.description}`} />
+              </ListItemButton>
+              </NavLink>
+              ))
+              }
+            </List> */}
+          </Collapse>
+          )
+        }
+      </React.Fragment>
+      ))
+      }
+        </Stack>
         </Box>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 1}}>
         {
-          showToolbar&&(<DrawerHeader />)
+          true&&(<DrawerHeader />)
         }
       
         <Outlet/>

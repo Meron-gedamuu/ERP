@@ -8,6 +8,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import updatePassword from '../api/User/updatePassword';
+import { DrawerHeader } from '../routes/root';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -77,7 +78,7 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
   },[newPassword,confirmPassword])
     return (
        <>
-     
+     <DrawerHeader/>
         <Box sx={{padding:1,width:455}}>
 
                 <Box sx={{display:'flex',alignItems:'center'}}>

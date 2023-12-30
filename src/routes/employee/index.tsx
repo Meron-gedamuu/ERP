@@ -44,7 +44,9 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
 // } = useDate(dateCriterion)
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
-
+React.useEffect(()=>{
+    document.title = `Employees | For Loop Inventory`
+    },[])
     return (
       <>
       {
@@ -153,9 +155,6 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
                             anchor='right'
                             open={openDrawer}
                             onClose={()=>setOPenDrawer(false)}
-                            PaperProps={{
-                                sx:{borderRadius:'12px'}
-                            }}
                             >
                             <EmployeeForm closeForm={()=>setOPenDrawer(false)}/>
                             </Drawer>

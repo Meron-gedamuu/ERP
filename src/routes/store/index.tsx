@@ -29,9 +29,9 @@ export default function StoreList(){
     const handleNewStoreModalClose = ()=>{
         setOpenDrawer(false)
     }
-    
-   
-    console.log(stores)
+    React.useEffect(()=>{
+      document.title = `Store | For Loop Inventory`
+      },[])
     return (
     <>
     <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>

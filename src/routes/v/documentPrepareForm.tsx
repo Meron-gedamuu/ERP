@@ -55,6 +55,7 @@ import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
+import { drawerWidth } from '../root';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -120,6 +121,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const popperId = openReference ? 'simple-popper' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
+  console.log(lineItems)
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
   const date = dayjs()
   const navigate = useNavigate()
@@ -547,10 +549,10 @@ React.useEffect(()=>{
 const defaultSourceStore = voucherInfo?.source_store?.at(0)
 const defaultDestinationStore = voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
-if(defaultSourceStore){
+if(defaultSourceStore && enableSourceStore){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore){
+if(defaultDestinationStore && enableDestinationStore){
 setDestinationStore(defaultDestinationStore)
 }
 },[voucherInfo])
@@ -692,6 +694,11 @@ React.useEffect(()=>{
   setSelectedSerials(serials?.join(','))
 },[rows])
 const disableSave = (lineItems?.length === 0) 
+const documentName = sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
+const title = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${dCode} | For Loop Inventory`
+  React.useEffect(()=>{
+    document.title = title
+  },[])
 return(
       <>
 <Box sx={{display:'flex',flexDirection:'column',alignItems:'center',gap:1,height:'98vh',}}>
@@ -1071,7 +1078,7 @@ return(
                       :
                       watch('unitPrice')
                       ,
-                      Qty:watch('qty'),
+                      Qty:Number(watch('qty')),
                       total:
                       valueType==='NotApplicable'?0:
                       valueIsTaxInclusive?
@@ -1266,18 +1273,13 @@ return(
             </Box>
           
       
-          <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
+          {/* <Box sx={{display:'flex',width:'100%',height:'45px',background:'#1A2027',alignItems:'center'}}>
 
           <Box sx={{flexGrow:1}}>
           <Button
           sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
           variant='text'
           >Cancel</Button>
-          {/* <Button
-          onClick={handlePrint}
-          sx={{ml:2,color:'white'}}
-          variant='text'
-          >Print or preview</Button> */}
           </Box>
           <Button
           onClick={handleVSave}
@@ -1295,12 +1297,82 @@ return(
              mutation.isLoading?'Saving...':'Save'
            }
            </Button>
-           {/* <Box style={{display:'none'}}>
-         <Vpreview ref={componentRef} data={[]} title={sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===dId as string)?.name as string}/>
        </Box> */}
-       </Box>
         
-       
+        <Paper
+            role="dialog"
+            aria-modal="false"
+            aria-label="Document save banner"
+            square
+            variant="outlined"
+            tabIndex={-1}
+            sx={{
+              position: 'fixed',
+              bottom: 0,
+              left: drawerWidth,
+              right: 0,
+              m: 0,
+              p: 2,
+              borderWidth: 0,
+              borderTopWidth: 1,
+              bgcolor:'white'
+            }}
+          >
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              gap={2}
+            >
+               <Stack
+                gap={2}
+                direction={{
+                  xs: 'row-reverse',
+                  sm: 'row',
+                }}
+                sx={{
+                  flexShrink: 0,
+                  alignSelf: { xs: 'flex-end', sm: 'center' },
+                }}
+              >
+                <Button
+                 size="small"  variant="contained"
+                onClick={handleVSave}
+                disabled={mutation.isLoading || disableSave}
+                 sx={{
+                  '&:disabled':{
+                    color:'black',
+                    border:'1px solid green',
+                  }
+                 }}
+                 >
+                   {
+               mutation.isLoading?'Saving...':'Save'
+            }
+                </Button>
+                <Button
+                onClick={()=>navigate(-1)}
+                sx={{color:'black'}}
+                variant='text'
+                size="small" >
+                  Cancel
+                </Button>
+              </Stack>
+              <Box
+                sx={{
+                  flexShrink: 1,
+                  alignSelf: { xs: 'flex-start', sm: 'center' },
+                }}
+              >
+                <Typography variant='body2' fontWeight="bold">
+                  Total Amount : {lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0).toFixed(2)}
+                </Typography>
+                <Typography variant="body2">
+                  Total Quantity: {lineItems?.reduce((acc,cv)=>acc+cv.Qty,0)}
+                </Typography>
+              </Box>
+             
+            </Stack>
+          </Paper>
           </>
         )
        }

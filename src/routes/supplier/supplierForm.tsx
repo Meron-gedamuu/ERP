@@ -15,6 +15,7 @@ import CustomAlert from '../../components/common/alert';
 import ItemSkeleton from '../item/itemSkeleton';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import updateConsignee from '../../api/consignees/updateConsignee';
+import { DrawerHeader } from '../root';
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -145,9 +146,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setTax(selectedTax)
     
    },[supplier])
-  console.log(supplier )
     return (
        <>
+    <DrawerHeader/>
        {
         supplierInfoLoading?
         <ItemSkeleton/>:

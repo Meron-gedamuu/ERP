@@ -11,6 +11,7 @@ import {useTheme } from '@mui/material/styles';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import updateCategory from '../../api/Warehouse/category/updateCategory';
+import { DrawerHeader } from '../root';
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
@@ -89,130 +90,133 @@ export default function CategoryForm(props:formProps){
   },[selectedCategory])
   
     return (
-        <Box sx={{padding:1,width:455}}>
+       <>
+       <DrawerHeader/>
+       <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center',gap:3}}>
-                <Box>
-                <h3 style={{fontWeight:'bold',flexGrow:1}}>Category</h3>
-                </Box>
-                <Box sx={{flexGrow:1}}>
-                <Autocomplete
-                          options={categories?categories:[]}
-                          value={selectedCategory}
-                          onChange={(event: any, newValue: any) => {
-                            if(newValue === null) {
-                              setDescription('')
-                              setRemark('')
-                              setParent(null)
-                            }
-                            setSelectedCategory(newValue)
-                          }}
-                          inputValue={selectedCategoryInputValue}
-                          onInputChange={(event, newInputValue) => {
-                            setSelectedCategoryInputValue(newInputValue);
-                          }}
-                          renderInput={(params) => <TextField {...params} label="Select Category" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-                </Box>
-                <IconButton onClick={()=>closeForm()}>
-                <CloseIcon color='primary'/>
-                </IconButton>
-                </Box>
-                <Divider/>
-                        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
-                        <TextField 
-                        value={description}
-                        onChange={(e)=>setDescription(e.target.value)}
-                        label="Description"/>
-                       
-                       <Autocomplete
-                          options={categories?categories:[]}
-                          value={parent}
-                          onChange={(event: any, newValue: any) => {
-                          
-                          setParent(newValue)
-                          }}
-                          inputValue={parentValue}
-                          onInputChange={(event, newInputValue) => {
-                            setParentValue(newInputValue);
-                          }}
-                          renderInput={(params) => <TextField {...params} label="Parent" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-                        <TextField 
-                        value={remark}
-                        onChange={(e)=>setRemark(e.target.value)}
-                        label="Remark"/>
-                       <FormControlLabel control={<Checkbox checked={isActive}  value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
-                          <Button 
-                          onClick={handleCategorySave}
-                          disabled={mutation.isLoading}
-                          disableElevation sx={{height:'40px'}}>
-                            Save
-                          </Button>
-                          
-                        </Box>
-                        {
-          notificationSnackbarOpen&&(
-            <CustomAlert
-            open = {notificationSnackbarOpen}
-            severity={notificationSeverity}
-            handleSnackBarClose = {handleNotificationSnackbarClose}
-            errorMessage = {mutation.error as string}
-            />
-          )
-        }
-                        </Box>
+<Box sx={{display:'flex',alignItems:'center',gap:3}}>
+<Box>
+<h3 style={{fontWeight:'bold',flexGrow:1}}>Category</h3>
+</Box>
+<Box sx={{flexGrow:1}}>
+<Autocomplete
+          options={categories?categories:[]}
+          value={selectedCategory}
+          onChange={(event: any, newValue: any) => {
+            if(newValue === null) {
+              setDescription('')
+              setRemark('')
+              setParent(null)
+            }
+            setSelectedCategory(newValue)
+          }}
+          inputValue={selectedCategoryInputValue}
+          onInputChange={(event, newInputValue) => {
+            setSelectedCategoryInputValue(newInputValue);
+          }}
+          renderInput={(params) => <TextField {...params} label="Select Category" />}
+          getOptionLabel={(option:any)=>option?.description}
+          renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+             
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                 <li style={{flexGrow:1}}>
+                <div>
+                  {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+              </Box>
+             
+            );
+          }}
+          />
+</Box>
+<IconButton onClick={()=>closeForm()}>
+<CloseIcon color='primary'/>
+</IconButton>
+</Box>
+<Divider/>
+        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
+        <TextField 
+        value={description}
+        onChange={(e)=>setDescription(e.target.value)}
+        label="Description"/>
+       
+       <Autocomplete
+          options={categories?categories:[]}
+          value={parent}
+          onChange={(event: any, newValue: any) => {
+          
+          setParent(newValue)
+          }}
+          inputValue={parentValue}
+          onInputChange={(event, newInputValue) => {
+            setParentValue(newInputValue);
+          }}
+          renderInput={(params) => <TextField {...params} label="Parent" />}
+          getOptionLabel={(option:any)=>option?.description}
+          renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+             
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                 <li style={{flexGrow:1}}>
+                <div>
+                  {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+              </Box>
+             
+            );
+          }}
+          />
+        <TextField 
+        value={remark}
+        onChange={(e)=>setRemark(e.target.value)}
+        label="Remark"/>
+       <FormControlLabel control={<Checkbox checked={isActive}  value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
+          <Button 
+          onClick={handleCategorySave}
+          disabled={mutation.isLoading}
+          disableElevation sx={{height:'40px'}}>
+            Save
+          </Button>
+          
+        </Box>
+        {
+notificationSnackbarOpen&&(
+<CustomAlert
+open = {notificationSnackbarOpen}
+severity={notificationSeverity}
+handleSnackBarClose = {handleNotificationSnackbarClose}
+errorMessage = {mutation.error as string}
+/>
+)
+}
+        </Box>
+       </>
     )
 }

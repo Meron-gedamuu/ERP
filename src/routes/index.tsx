@@ -6,7 +6,7 @@ import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
 import Muitooltip from '@mui/material/Tooltip'
 import dayjs from 'dayjs'
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
 import inventorySummary from '../api/dashBoard/inventorySummary';
@@ -56,7 +56,8 @@ export default function Index(){
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       '118',
-      )
+      ),
+      refetchOnWindowFocus:false
   })
   const {data:todayLowBalance,} = useQuery({
     queryFn:()=>getTodayLowBalance(
@@ -78,8 +79,11 @@ export default function Index(){
   }
   setStore(null)
   },[stores,activeBranch])
+  useEffect(()=>{
+    document.title = 'For Loop Inventory'
+  },[])
     return(
-        <div style={{background:'#F8F9F9',display:'flex',gap:2,flexDirection:'column',marginTop:'8px'}}>
+        <div style={{display:'flex',gap:2,flexDirection:'column',marginTop:'8px'}}>
           <Grid container spacing={2} sx={{mb:1}}>
             <Grid item xs={12} sm={4}>
            <Typography fontWeight={'bold'} variant='h5'>

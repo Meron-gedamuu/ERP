@@ -2,7 +2,7 @@ import { useTheme } from '@mui/material/styles'
 import { Box, Divider,Typography,IconButton,Tooltip} from '@mui/material'
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
 import WarehouseIcon from '@mui/icons-material/Warehouse';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import GeneralItemInfo from './itemGeneralInfo'
 import ItemInvetoryInfo from './itemInventoryInfo';
 import CategoryIcon from '@mui/icons-material/Category';
@@ -26,6 +26,9 @@ const hasGeneralTabAccess = access?.find((acc:any)=>acc.description === 'Item Ge
 const hasInventoryTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
 const navigate = useNavigate()
+useEffect(()=>{
+document.title = `Items | For Loop Inventory`
+},[])
     return(
         <>
         <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>

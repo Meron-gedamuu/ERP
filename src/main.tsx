@@ -22,7 +22,6 @@ import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
-import Test from './components/common/test';
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
 import BranchProvider from './components/context/branchContext';
 const queryClient = new QueryClient()
@@ -75,10 +74,10 @@ const router = createBrowserRouter(
           path:'items',
           element:<AuthLayout><Inventoryitem/></AuthLayout>
         },
-        {
-          path:'test',
-          element:<AuthLayout><Test/></AuthLayout>
-        },
+        // {
+        //   path:'test',
+        //   element:<AuthLayout><Test/></AuthLayout>
+        // },
         {
           path:'suppliers',
           element:<AuthLayout><Suppliers/></AuthLayout>
@@ -91,7 +90,6 @@ const router = createBrowserRouter(
           path:'stores',
           element:<AuthLayout><Store/></AuthLayout>
         },
-        
         
       ]
   

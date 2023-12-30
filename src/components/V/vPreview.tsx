@@ -20,6 +20,7 @@ import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import styled from '@emotion/styled';
+import dayjs from 'dayjs';
 const PrintFooter = styled.div`
   background-color: white;
   color: white;
@@ -115,9 +116,9 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
   const theme = useTheme()
   return (
     <Box sx={{display:'flex',flexDirection:'column'}}>
-        {/* <Box sx={{alignSelf:'center',}}>
-        <img width={110} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
-        </Box> */}
+        <Box sx={{alignSelf:'center',}}>
+        <img width={110}  src='/4LLogo.jpg'/>
+        </Box>
         <Box sx={{flexGrow:1}}>
         <Grid container spacing={2} sx={{mt:1}}>
         <Grid item xs={12} sm={7} sx={{}}>
@@ -140,7 +141,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
             
             </Typography>
             <Typography sx={{fontSize:'13px'}} variant="h6">
-            Tel:0911238545
+            Tel:0947552694
             
             </Typography>
             {/* <Typography sx={{fontSize:'13px'}} variant="h6">
@@ -263,7 +264,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                         <Box>
                         <Typography variant="body2" >
                         {
-                          `${new Date(documentAttachment?.voucher_data?.IssuedDate).toUTCString()}`
+                          `${dayjs(documentAttachment?.voucher_data?.IssuedDate).format('DD/MM/YYYY')}`
                         } 
                     </Typography>
                         </Box>

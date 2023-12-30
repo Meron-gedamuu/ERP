@@ -21,9 +21,11 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
       successMessage="Saved Successfully"
         } = props
   return (
-    <Snackbar anchorOrigin={{
-        vertical:'top',
-        horizontal:'right'
+   <>
+
+   <Snackbar anchorOrigin={{
+        vertical:'bottom',
+        horizontal:'center'
       }} open={open} autoHideDuration={2000} onClose={handleSnackBarClose}>
       <Alert onClose={handleSnackBarClose} severity={severity} sx={{ width: '100%' }}>
         {
@@ -31,5 +33,6 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
         }
       </Alert>
     </Snackbar>
+   </>
   )
   }

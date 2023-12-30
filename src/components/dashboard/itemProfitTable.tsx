@@ -242,11 +242,11 @@ export default function ProfitTable(props:profitTableProps){
 
         open={open}
         scroll="body"
-        PaperProps={{ sx: {position:'absolute',width:700,left:1} }}
+        PaperProps={{ sx: {position:'absolute',left:1} }}
         TransitionComponent={Transition}
         keepMounted
         onClose={handleClose}
-        aria-describedby="alert-dialog-slide-description"
+        aria-describedby="profit-filter-dialgo"
       >
         <DialogTitle>{"Apply Filter"}</DialogTitle>
         <DialogContent>
