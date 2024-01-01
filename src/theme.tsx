@@ -95,6 +95,11 @@ export const theme = createTheme({
             defaultProps:{
                 animation:'wave'
             }
+        },
+        MuiCircularProgress:{
+            defaultProps:{
+                size:'1.5rem'
+            }
         }
     }
 })

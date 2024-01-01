@@ -48,7 +48,7 @@ export default function Index(){
     ),
   })
 
-  const {data:salesbyChildCat,refetch:refetchDoughnutData,isRefetching:donghutDataRefetching} = useQuery({
+  const {data:salesbyChildCat,refetch:refetchSalesByCategory,isRefetching,isInitialLoading} = useQuery({
     queryKey:['salesByChildCategory',store,activeBranch],
     queryFn:()=>salesByChildCategory(
       store?.code as string,
@@ -59,7 +59,7 @@ export default function Index(){
       ),
       refetchOnWindowFocus:false
   })
-  const {data:todayLowBalance,} = useQuery({
+  const {data:todayLowBalance,isLoading:lowBalanceLoading} = useQuery({
     queryFn:()=>getTodayLowBalance(
       store?.code as string,
       activeBranch,
@@ -80,19 +80,19 @@ export default function Index(){
   setStore(null)
   },[stores,activeBranch])
   useEffect(()=>{
-    document.title = 'For Loop Inventory'
+    document.title = 'Dashboard | For Loop Inventory'
   },[])
     return(
         <div style={{display:'flex',gap:2,flexDirection:'column',marginTop:'8px'}}>
-          <Grid container spacing={2} sx={{mb:1}}>
-            <Grid item xs={12} sm={4}>
+          <Grid container spacing={2} sx={{mb:1}} justifyContent={'space-between'}>
+            <Grid item xs={12} sm={3}>
            <Typography fontWeight={'bold'} variant='h5'>
             Dashboard
             </Typography>   
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={3}>
             <Autocomplete
-                          sx={{width:200}}
+                          fullWidth
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={store}
                           onChange={handleStoreChange}
@@ -127,7 +127,7 @@ export default function Index(){
                           }}
                           />
             </Grid>
-            <Grid item xs={12} sm={4}>
+            <Grid item xs={12} sm={6}>
               <Grid container spacing={1} alignItems={'center'}>
                   <Grid item xs={12} sm={4}>
                   <DatePicker
@@ -158,7 +158,7 @@ export default function Index(){
                   fullWidth={smallScreen}
                   onClick={()=>{
                     refetch()
-                    refetchDoughnutData()
+                    refetchSalesByCategory()
                   }}
                   sx={{
                     
@@ -191,12 +191,23 @@ export default function Index(){
               endDate:toDate,
              }
              } data={inventorySummaryData} loading={isLoading} />
-                <SalesByCategory description="Sales By Child Category" data={salesbyChildCat}/>
-           </Box>
-            
-          <MinStockItems data={todayLowBalance}/>
-          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
+
+<Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
+              </Grid>
+              <Grid item xs={12} sm={6}>
           <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126' title='Purchase'/>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+          <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+          <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
+          </Grid>
+            </Grid>
+           </Box>
+
                 </>
               )
             }

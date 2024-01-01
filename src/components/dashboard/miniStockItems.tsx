@@ -1,29 +1,41 @@
 import Paper from "@mui/material/Paper";
 import Box from '@mui/material/Box'
 
-import {Typography } from "@mui/material";
+import {CircularProgress, Typography } from "@mui/material";
 import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis,ResponsiveContainer } from "recharts";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 export default function MinStockItems(props:any){
-  const {data} = props
-  const smallScreen = useSmallScreen()
+  const {data,loading} = props
   return (
     <>
-    {
-        data?.length > 0 &&(
-          <Box sx={{mt:3}}>
-    <Box sx={{display:'flex',gap:4,alignItems:'center',mb:1}}>
-    <Box>
-    <Typography variant={smallScreen?'caption':"h6"}>
+  
+          <Box>
+    
+    <Box
+    sx={{
+      p:1.4,background:'#f9f9fb',
+      borderTopLeftRadius:'12px',
+      borderTopRightRadius:'8px',
+    }}
+    >
+    <Typography>
         Items Reaching Their Minimum Level Today
     </Typography>
     </Box>
-     <Box sx={{display:'flex',gap:2,alignItems:'center'}}>
-     </Box>
-    </Box>
-   
-           <Paper>
-            <ResponsiveContainer  width={'90%'} height={300}>
+           <Box sx={{border:'1px solid #EFEFEF',p:1,display:'flex',flexDirection:'column',height:300}}>
+            {
+              loading?
+              (
+                <Box sx={{alignSelf:'center',mt:10}}>
+                  <CircularProgress/>
+                  </Box>
+              ):
+              (
+                <>
+                {
+                 Array.isArray(data)&&data.length>0?
+                 (
+                  <ResponsiveContainer height={'100%'}>
                 <BarChart  data={data}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="article" />
@@ -32,13 +44,24 @@ export default function MinStockItems(props:any){
               <Legend />
               <Bar dataKey="quantity" fill="#FA0A0A" />
               <Bar dataKey="minLevel" fill="#82ca9d" />
-    </BarChart>
+        </BarChart>
             </ResponsiveContainer>
-           </Paper>
+                 )
+                :
+                (
+                  <Box sx={{alignSelf:'center',mt:10}}>
+                    <Typography variant="caption">
+                      No items reached bellow stock today
+                    </Typography>
+                  </Box>
+                )
+                }
+                </>
+              )
+            }
+           </Box>
       
     </Box>
-    )
-    }
     </>
   )
       

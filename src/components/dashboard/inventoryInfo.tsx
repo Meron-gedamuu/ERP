@@ -40,73 +40,9 @@ const [openProfit,setOpenProfit] = useState(false)
     return(
         <>   
        <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
-                {/* <Grid item xs={12} sm={4}>
-                <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-      <NavLink
-      to={'/items?activeTab=category'}
-      style={({ }) => {
-        return {
-          color: "black",
-          textDecoration:'none'
-        };
-      }}
-      >
-        <Tooltip title="Active/Total">
-        <CardContent>
-        <Typography sx={{ mb: 1.5 }} color="text.secondary">
-           Categories
-        </Typography>
-        <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          {
-          loading?
-          <Skeleton animation="wave"/>
-          :
-          `${data?.active_catagories||0}/${data?.active_catagories||0 + data?.not_active_catagories||0}`
-          }
-
-        </Typography>
-      </CardContent>
-        </Tooltip>
-     </NavLink>
-    </Card>
-      
-      
-                </Grid> */}
-                {/* <Grid item xs={12} sm={4}>
-                <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-     <NavLink
-      to={'/items?activeTab=generalInfo'}
-      style={({ }) => {
-        return {
-          color: "black",
-          textDecoration:'none'
-        };
-      }}
-      >
-     
-   <Tooltip title="Active/Total">
-   <CardContent>
-        <Typography sx={{ mb: 1.5 }} color="text.secondary">
-           Items
-        </Typography>
-        <Typography variant="h5" component="div" fontWeight={'bolder'}>
-          {
-          loading?
-          <Skeleton animation="wave"/>
-          :
-          `${data?.active_items||0}/${data?.active_items||0 + data?.not_active_items||0}`
-          }
-        </Typography>
-      </CardContent>
-   </Tooltip>
-     </NavLink>
-    </Card>
-      
-      
-                </Grid> */}
+                   
                 <Grid item xs={12} sm={6}>
-              <CustomCard
-              title="Item Details"
+              <ItemDetailCard
               loading={loading}
               activeItems={data?.active_items}
               inActiveItems={data?.not_active_items}
@@ -114,95 +50,19 @@ const [openProfit,setOpenProfit] = useState(false)
               categories={data?.active_catagories||0}
               />
             </Grid>
-                <Grid item xs={12} sm={4}>
-              <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                 <Tooltip title="Quantity/Amount">
-                 <CardContent>
-                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
-                      Total  In
-                    </Typography>
-                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
-                     {
-                      loading?
-                      <Skeleton animation="wave"/>
-                      :
-                      `${
-                        data?.total_in?.quantity||0}/${formatNumbers(data?.total_in?.value||0)}
-                      `
+            <Grid item xs={12} sm={6}>
+              <InventoryMovmentCard
+              loading={loading}
+              totalIn={data?.total_in?.quantity||0}
+              totalOut={data?.total_out?.quantity||0}
+              stockInHand={ data?.total_quantity||0}
 
-                     }
-                    </Typography>
-                  </CardContent>
-                 </Tooltip>
-                </Card>
-              
-                </Grid>
-            
-            
-                <Grid item xs={12} sm={4}>
+              />
+            </Grid>
+               
+        {/* <Grid item xs={12} sm={4}>
                   <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                <Tooltip title="Quantity/Amount">
-                <CardContent>
-                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
-                      Total  Out
-                    </Typography>
-                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
-                     {
-                      loading?
-                      <Skeleton animation="wave"/>
-                      :
-                      `${
-                        data?.total_out?.quantity||0}/${formatNumbers(data?.total_out?.value||0)}`
-                     }
-                    </Typography>
-                   
-                  </CardContent>
-                </Tooltip>
-                </Card>
-                {/* )
-              } */}
-        </Grid>
-        <Grid item xs={12} sm={4}>
-              {/* {
-                data?.total_out.quantity&&( */}
-                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  <Tooltip title="Total Quantity/Worth">
-                  <CardContent>
-                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
-                     Total Inventory Value
-                    </Typography>
-                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
-                     {
-                      loading?
-                      <Skeleton animation="wave"/>
-                      :
-                      `${
-                        data?.total_quantity||0}/${formatNumbers(Math.abs(data?.totl_price||0))}
-                      `
 
-                     }
-                    </Typography>
-                   
-                  </CardContent>
-                  </Tooltip>
-                </Card>
-                {/* )
-              } */}
-        </Grid>
-        <Grid item xs={12} sm={4}>
-              {/* {
-                data?.total_out.quantity&&( */}
-                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                  
-                 {/* <NavLink
-                  style={({ }) => {
-                    return {
-                      color: "black",
-                      textDecoration:'none'
-                    };
-                  }}
-                 to={'/stockReports?type=minStockLevel'}
-                 > */}
                  <CardContent
                  sx={{cursor:"pointer"}}
                  onClick={()=>setOpenProfit(true)}
@@ -222,41 +82,9 @@ const [openProfit,setOpenProfit] = useState(false)
                     </Typography>
                    
                   </CardContent>
-                 {/* </NavLink> */}
+                
                 </Card>
-                {/* )
-              } */}
-        </Grid>
-        {/* <Grid item xs={12} sm={4}>
-              
-                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-                 <NavLink
-                  style={({ }) => {
-                    return {
-                      color: "black",
-                      textDecoration:'none'
-                    };
-                  }}
-                 to={'/stockReports?type=minStockLevel'}
-                 >
-                 <CardContent>
-                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
-                     Items Bellow  Min Stock Level
-                    </Typography>
-                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
-                     {
-                      loading?
-                      <Skeleton animation="wave"/>
-                      :
-                      `${
-                        data?.article_in_min||0}
-                      `
-                     }
-                    </Typography>
-                   
-                  </CardContent>
-                 </NavLink>
-                </Card>
+               
         </Grid> */}
         
               </Grid>
@@ -273,15 +101,14 @@ const [openProfit,setOpenProfit] = useState(false)
 }
 
 interface CardProps {
-  title:string
   loading:boolean
   activeItems:number
   inActiveItems:number
   categories:number
   minStockItems:number
 }
-function CustomCard(props:CardProps){
-  const {activeItems,inActiveItems,categories,minStockItems,title,loading} = props
+function ItemDetailCard(props:CardProps){
+  const {activeItems,inActiveItems,categories,minStockItems,loading} = props
   const data = [
     { value: activeItems, label: 'Active' },
     { value: inActiveItems, label: 'Inactive' },
@@ -306,54 +133,64 @@ function CustomCard(props:CardProps){
       borderTopRightRadius:'8px'
       }}>
       <Typography sx={{fontSize:'1.3rem'}} >
-        {title}
+        {'Item Details'}
       </Typography>
     </Box>
    <Box sx={{border:'1px solid #EFEFEF',p:1}}>
    <Grid container spacing={1} alignItems={'center'}>
-      <Grid item xs={6}>
-      <Stack spacing={1} sx={{}}>
-     <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-     <Typography fontWeight={'normal'} color={'error'}  sx={{fontSize:'1.1rem'}}>
-          Low Stock Items
+      <Grid item xs={8}>
+      
+       <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
+      <Typography sx={{fontSize:'1.1rem',}} color={'error'} >
+      Low Stock Items
         </Typography>
-        <Typography variant="h6">
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
           {
-            loading?
-            <Skeleton/>:minStockItems
-
+            loading?<Skeleton/>:minStockItems
           }
         </Typography>
-      </Box>
-      <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <Typography  sx={{fontSize:'1.1rem'}}>
-          Categories
-        </Typography>
-        <Typography variant="h6">
-          {
-            loading?<Skeleton/>:categories
-          }
-        </Typography>
-      </Box>
-      <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+      </Grid>
+      </Grid>
+      <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
       <Typography sx={{fontSize:'1.1rem',}} >
           All Items
         </Typography>
-        <Typography variant="h6">
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
           {
             loading?<Skeleton/>:activeItems
           }
         </Typography>
-      </Box>
-     </Stack>
+      </Grid>
+      </Grid>
+      <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
+      <Typography sx={{fontSize:'1.1rem',}} >
+          Categories
+        </Typography>
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
+          {
+            loading?<Skeleton/>:categories
+          }
+        </Typography>
+      </Grid>
+      </Grid>
+     
       </Grid>
       {/* <Divider flexItem orientation="vertical"/> */}
-      <Grid item xs={6}>
+      <Grid item xs={4}>
      
     <PieChart slotProps={{legend:{hidden:true}}} series={[{ data, innerRadius: 35,outerRadius:55}]} {...size} >
       <PieCenterLabel>
         {
-          loading?<Skeleton/>:`${(activeItems/(activeItems+inActiveItems))*100}%`
+          loading?<Skeleton width={10} height={10}/>:`${((activeItems/(activeItems+inActiveItems))*100).toFixed(2)}%`
         }
       </PieCenterLabel>
     </PieChart>
@@ -364,5 +201,96 @@ function CustomCard(props:CardProps){
     
     </Box>
     // </Card>
+  )
+}
+interface InventoryMovementProps {
+  totalIn:number
+  totalOut:number
+  stockInHand:number
+  loading:boolean
+}
+function InventoryMovmentCard(props:InventoryMovementProps){
+  const {totalIn,totalOut,stockInHand,loading} = props
+  return (
+      <Box
+    sx={{
+      p:1,
+     
+      display:'flex',
+      flexDirection:'column'
+    }}
+    >
+    <Box 
+    sx={{
+      p:1,background:'#f9f9fb',
+      borderTopLeftRadius:'12px',
+      borderTopRightRadius:'8px'
+      }}>
+      <Typography sx={{fontSize:'1.3rem'}} >
+        Inventory Summary
+      </Typography>
+    </Box>
+   <Box sx={{border:'1px solid #EFEFEF',p:1}}>
+   <Grid container spacing={1} alignItems={'center'}>
+      <Grid item xs={8}>
+      
+       <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
+      <Typography sx={{fontSize:'1.1rem',}} >
+      Total In
+        </Typography>
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
+          {
+            loading?<Skeleton/>:totalIn
+          }
+        </Typography>
+      </Grid>
+      </Grid>
+      <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
+      <Typography sx={{fontSize:'1.1rem',}} >
+          Total Out
+        </Typography>
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
+          {
+            loading?<Skeleton/>:totalOut
+          }
+        </Typography>
+      </Grid>
+      </Grid>
+      <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
+      <Grid item xs={8}>
+      <Typography sx={{fontSize:'1.1rem',}} >
+          Stock In Hand
+        </Typography>
+      </Grid>
+      <Grid item xs={4}>
+      <Typography variant="h6">
+          {
+            loading?<Skeleton/>:stockInHand
+          }
+        </Typography>
+      </Grid>
+      </Grid>
+     
+      </Grid>
+      <Grid item xs={4}>
+        <Box
+        sx={{
+          width: 300,
+          height: 120,
+        }}
+        >
+
+        </Box>
+      </Grid>
+    </Grid>
+   </Box>
+    
+    </Box>
   )
 }
