@@ -5,7 +5,7 @@ export const sampleDocuments = [
     },
     
     {
-      name:'Proforma Invoice',
+      name:'Store Issue',
       voucherDef:118
     },
     {
@@ -13,7 +13,7 @@ export const sampleDocuments = [
       voucherDef:121
     },
     {
-      name:'Stock Transfer',
+      name:'Damage Store Transfer',
       voucherDef:119
     },
     {

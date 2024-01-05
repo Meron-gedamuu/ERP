@@ -48,14 +48,19 @@ import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import SourceIcon from '@mui/icons-material/Source';
+import ImageIcon from '@mui/icons-material/Image';
 import ReferencesModal from './referencesModal';
 import LineitemTable from './lineItemTable';
 import AmountInfo from './amountInfo';
+import Lightbox from "yet-another-react-lightbox";
+
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
 import { drawerWidth } from '../root';
+import { IMAGE_BASE_URL } from '../../api/apiConfig';
+import ImagePreview from '../../components/image/imagePreview';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -68,7 +73,7 @@ function checkMandatorySerialFields(serials:any[]){
   return mandatoriesAreFilled
 }
 
-function PaperComponent(props: PaperProps) {
+export function PaperComponent(props: PaperProps) {
   return (
     <Draggable
       handle="#draggable-new-consignee"
@@ -92,6 +97,8 @@ interface serialData {
 }
 export type LINEITEM = {
   id:string,
+  lnCode?:string,
+  dCode?:string,
   code:string
   name:string
   unitPrice:number
@@ -113,12 +120,24 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     enabled:!!dCode
     },
   )
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(anchorEl ? null : event.currentTarget);
+  // const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  // const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+  //   setAnchorEl(anchorEl ? null : event.currentTarget);
+  // };
+  // const openReference = Boolean(anchorEl);
+  // const popperId = openReference ? 'simple-popper' : undefined;
+  const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
   };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
   const openReference = Boolean(anchorEl);
-  const popperId = openReference ? 'simple-popper' : undefined;
+  const popperId = openReference ? 'simple-popover' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   console.log(lineItems)
@@ -189,9 +208,11 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const [selectedRow,setSelectedRow] = React.useState<{
     id:string,
     code:string,
+    lnCode?:string,
   }>({
     id:'',
-    code:''
+    code:'',
+    lnCode:'',
   })
 
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
@@ -201,10 +222,9 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
       }
       handleRemoveLineItem()
   }
-  const activeBranch = localStorage.getItem('branch') as string
   const {data:voucherInfo,isLoading:voucherInfoLoading,error,refetch} = useQuery({
-    queryKey:['voucher_info',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,organizationUnit:activeBranch}),
+    queryKey:['voucher_info',dId],
+    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string}),
    })
  const {data:documentReferences,isLoading:referenesLoading} = useQuery({
   queryKey:['document_references'],
@@ -409,7 +429,6 @@ const handleVSave = async ()=>{
   }
  
   let vData:any = {
-    branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code,
       voucherDefinition:Number(dId),
@@ -454,7 +473,7 @@ const handleVSave = async ()=>{
       }
     )),
     activity_data: {
-      orgUnitDef: activeBranch,
+      orgUnitDef:'OUD000000049',
       device: null,
       user:localStorage.getItem('code'),
       // remark: "Test from ui",
@@ -519,10 +538,10 @@ const [currentStockBalance,setCurrentStockBalance] = React.useState()
 const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = voucherInfo?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 const [openSerialModal,setSerialModal] = React.useState(false)
-console.log(lineItems)
 const [rows, setRows] = React.useState<GridRowsProp>([]);
 const [serialSelectionData,setSerialSelectionData] = React.useState([])
 const [selectedSerials,setSelectedSerials] = React.useState('')
+const [openImageLightBox,setOpenImageLightBox] = React.useState(false)
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -549,10 +568,10 @@ React.useEffect(()=>{
 const defaultSourceStore = voucherInfo?.source_store?.at(0)
 const defaultDestinationStore = voucherInfo?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
-if(defaultSourceStore && enableSourceStore){
+if(defaultSourceStore && enableSourceStore && dId!=='121'){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore && enableDestinationStore){
+if(defaultDestinationStore && enableDestinationStore && dId!=='121'){
 setDestinationStore(defaultDestinationStore)
 }
 },[voucherInfo])
@@ -798,7 +817,7 @@ return(
          }
          {
           openReference&&(
-            <ReferencesModal data={documentReferences} loading={referenesLoading} open={openReference} id={popperId} anchorEl={anchorEl} />
+            <ReferencesModal data={documentReferences} loading={referenesLoading} open={openReference} id={popperId} anchorEl={anchorEl} onClose={handleClose} />
           )
          }
        {
@@ -855,7 +874,7 @@ return(
               <PreviewIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-               {/* <Tooltip title="References">
+               <Tooltip title="References">
                 <IconButton
                 aria-describedby={popperId}
                  size='large'
@@ -863,7 +882,7 @@ return(
                  >
                   <SourceIcon fontSize='inherit'/>
                 </IconButton>
-               </Tooltip> */}
+               </Tooltip>
                 {/* <Tooltip title="settings">
                 <IconButton size='large'>
               <SettingsIcon fontSize='inherit'/>
@@ -1044,12 +1063,13 @@ return(
                   {
                     enableNewItem&&(
                       <Box>
-                      <Tooltip title="Add new Item">
+                      <Tooltip  title="Preview Item Picture">
                       <IconButton
+                      disabled = {!(Array.isArray(article?.images) && article?.images?.length>0)}
                       size='large'
-                      // onClick={()=>setOPenNewConsigneeModal(true)}
+                      onClick={()=>setOpenImageLightBox(true)}
                       >
-                       <AddCircleOutlinedIcon fontSize='inherit'/>
+                       <ImageIcon color='primary' fontSize='inherit'/>
                        </IconButton>
                       </Tooltip>
                       </Box>
@@ -1174,6 +1194,7 @@ return(
                             </Box>
                        <Box sx={{flexGrow:1}}>
                           <Autocomplete
+                          disabled={dId==='121' && destinationStore}
                           value={sourceStore}
                           inputValue={sourceStoreInputValue}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
@@ -1199,6 +1220,7 @@ return(
                         
                        <Box sx={{flexGrow:1}}>
                        <Autocomplete
+                       disabled={dId==='121' && sourceStore}
                       value={destinationStore}
                       inputValue={destinationStoreInputValue}
                       onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
@@ -1417,8 +1439,24 @@ return(
           }
          
        </Box>
-      
-    
+        <ImagePreview
+         images={
+          
+          article?.images?.map((image:any)=>(
+            {
+            
+                src:`${IMAGE_BASE_URL}${image}`
+
+            }
+          ))
+        
+      }
+     
+        itemCode={article?.ArticleCode as string }
+        itemName={article?.ArticleName as string}
+         open={openImageLightBox}
+         onClose={()=>setOpenImageLightBox(false)}
+        />
       </>
     )
 }

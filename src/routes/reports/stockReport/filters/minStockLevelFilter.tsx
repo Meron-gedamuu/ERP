@@ -12,13 +12,12 @@ export default function MSLFilters(props:any){
       queryFn:getStores,
       queryKey:['store'],
     })
-    const activeBranch = localStorage.getItem('branch') as string
     return (     
         <Box sx={{display:'flex',gap:3,mt:1}}>
           <Box>
           <Autocomplete
                           sx={{width:250}}
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          options={stores?stores:[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
@@ -29,7 +28,6 @@ export default function MSLFilters(props:any){
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                             const descriptionParts = parse(option.description, descriptionMatches);
                             return (
-                             
                               <Box component='li' sx={{display:"flex"}} {...props} >
                                  <li style={{flexGrow:1}}>
                                 <div>

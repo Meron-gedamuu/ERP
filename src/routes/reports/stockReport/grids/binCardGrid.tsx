@@ -13,7 +13,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import PreviewDialog from '../../../../components/common/previewDialog';
 import Vpreview from '../../../../components/V/vPreview';
-import getVoucherDocument from '../../../../api/document/getVoucherDocument';
+import getDocuments from '../../../../api/document/getDocuments';
 
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -34,7 +34,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
     setPreviewOpen(true)
 }
 
-  const { row,documentData,} = props;
+  const { row,documentData,store} = props;
   const [open,setOpen] = React.useState('')
   const handleOpen = (item:string)=>{
     setOpen(item)
@@ -42,7 +42,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
   const [consigneeInfo,setConsigneeInfo] = React.useState<any>()
   const {data:selectedDocument} = useQuery({
     queryKey:['documentForAttachment',selectedRow],
-    queryFn:()=>getVoucherDocument({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
+    queryFn:()=>getDocuments({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
     enabled:!!selectedRow
     
   })
@@ -126,11 +126,11 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
                       documentData?.transaction?.map((data:any)=>{
                         
                         let modifiedData:any = {}
-                         if(data?.destination){
+                         if(data?.destination && data?.destination === store){
                           modifiedData = {...data,balance:data?.quantity+previousBalance}
                           debitedAmnts.push(modifiedData?.quantity)
                          }
-                         if(data?.source){
+                         if(data?.source && data.source === store){
                           modifiedData = {...data,balance:previousBalance-data?.quantity}
                           creditedAmnts.push(modifiedData?.quantity)
                          }
@@ -165,12 +165,12 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
                       
                        <TableCell>
                         {
-                          modifiedData['destination']?modifiedData?.quantity:'-'
+                          modifiedData['destination'] === store ? modifiedData?.quantity:'-'
                         }
                        </TableCell>
                        <TableCell>
                         {
-                          modifiedData['source']?modifiedData?.quantity:'-'
+                          modifiedData['source'] === store ?modifiedData?.quantity:'-'
                         }
                        </TableCell>
                        <TableCell>
@@ -210,7 +210,7 @@ import getVoucherDocument from '../../../../api/document/getVoucherDocument';
       </React.Fragment>
     );
   }
-export default function BCGrid({data,loading}:{data:any,loading:boolean}){
+export default function BCGrid({data,loading,selectedStore}:{data:any,loading:boolean,selectedStore:string}){
     return (
      <>
      {
@@ -242,6 +242,7 @@ export default function BCGrid({data,loading}:{data:any,loading:boolean}){
                         <Row 
                        // open={open}
                        // handleOpen={handleOpen}
+                       store={selectedStore}
                        documentData={reportData}
                        row={reportData?.article}/>
                        </>

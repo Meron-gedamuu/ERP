@@ -12,6 +12,8 @@ import StockLevelList from './stockLevels';
 import {useMediaQuery} from "@mui/material"
 import RemoveIcon from '@mui/icons-material/Remove';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import ImageIcon from '@mui/icons-material/Image';
+import ItemPictures from './pictures';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import { useNavigate } from 'react-router-dom';
 export default function Inventoryitem(){
@@ -92,6 +94,15 @@ document.title = `Items | For Loop Inventory`
                                 </Box>
                             )
                         }
+                        {
+                             <Box
+                             onClick={()=>navigate('/items?activeTab=pictures')}
+                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='pictures'?theme.palette.primary.main:'',color:activeTab==='pictures'?'white':'',p:1}}>
+                         {!smallScreen&&<ImageIcon/>}
+                             <Typography>Pictures</Typography>
+                             
+                             </Box>
+                        }
                 </Box>
                 {
                     activeTab==='generalInfo'&&(
@@ -116,6 +127,13 @@ document.title = `Items | For Loop Inventory`
                     activeTab==='stockLevel'&&(
                         <Box sx={{mt:2,p:1}}>
                             <StockLevelList/>
+                        </Box>
+                    )
+                }
+                 {
+                    activeTab==='pictures'&&(
+                        <Box sx={{mt:2,p:1}}>
+                            <ItemPictures/>
                         </Box>
                     )
                 }

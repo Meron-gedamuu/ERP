@@ -7,17 +7,16 @@ interface queryDataType {
     code?:string,
     startDate?:string;
     endDate?:string;
-    branch?:string;
+    // dateCriteria?:'daily'|undefined
 
 }
 async function getItemsForDocumentBrowser(queryData:queryDataType){
-const {category,uom,state,code,startDate,endDate,branch} = queryData
+const {category,uom,state,code,startDate,endDate} = queryData
 let url = `${BASE_URL}article/header?gslType=1`
 if(category) url = `${url}&preferenceCode=${category}`
 if(state) url = `${url}&ObjectStateDefnDesc=${state}`
 if(uom) url = `${url}&uomCode=${uom}`
 if(code) url = `${url}&ArticleCode=${code}`
-if(branch) url = `${url}&branch=${branch}`
 if(startDate&&!endDate) url =  `${url}&startTimStamp=${startDate}&endTimStamp=${startDate}`
 if(startDate && endDate) url = `${url}&startTimStamp=${startDate}&endTimStamp=${endDate}`
 // if(dateCriteria) url =  `${url}&startTimStamp=${startDate}&endTimStamp=${startDate}`

@@ -17,7 +17,6 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Logout from '@mui/icons-material/Logout';
 import PasswordIcon from '@mui/icons-material/Password';
-import Avatar from '@mui/material/Avatar';
 // list
 import sideNavs from '../Utils/sideNavigations';
 import List from '@mui/material/List';
@@ -118,6 +117,7 @@ export default function Root() {
     queryKey:['userDetail'],
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
   })
+
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(false);
@@ -138,39 +138,18 @@ export default function Root() {
   const handleExpand = (name:string) => {
     setExpand(()=>({...expand,[name]:!expand[name]}));
   };
-  const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
+ 
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
-  const navigate = useNavigate()
-  const [openDrawer,setOPenDrawer] = React.useState(false)
-  // const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
     setOpen(!open);
   };
-
-  const {setActiveBranch} = useContext(BranchContext)
-  const [branch,setBranch] = React.useState<any>(null)
-  const [branchInputValue,setBranchInputValue] = React.useState('')
-  React.useEffect(()=>{
-    if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-      setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
-      if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
-        setBranchSelectionOff(false)
-      }
-    }
-  },[userDetail])
-  React.useEffect(()=>{
-    localStorage.removeItem('branch')
-    if(branch?.code){
-      setActiveBranch(branch?.code)
-      localStorage.setItem('branch',branch?.code)
-      return
-    }
-    setActiveBranch(userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-    localStorage.setItem('branch',userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-  },[branch,userDetail])
+ 
   React.useEffect(()=>{
     setShowToolbar(location.pathname==='/'?true:false)
   },[location])
+const navigate = useNavigate()
+const [openDrawer,setOPenDrawer] = React.useState(false)
   return (
   <>
     {
@@ -225,49 +204,7 @@ export default function Root() {
                  
                  </Box>
                </Box>
-               <Box
-               sx={{width:200}}
-               >
-                 <Autocomplete
-              disabled = {branchSelectionOff}
-              value={branch}
-              onChange={(event: any, newValue: any) => {
-              setBranch(newValue);
-            }}
-          inputValue={branchInputValue}
-          onInputChange={(event, newInputValue) => {
-              setBranchInputValue(newInputValue);
-            }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
-          getOptionLabel={(option:any)=>option?.branchdesc}
-          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
-          renderOption={(props, option, { inputValue })=>{
-              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-              return (
-                
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                  <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight: part.highlight ? 700 : 400,
-                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                      >
-                        {part.text.toLowerCase()}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-                </Box>
-                
-              );
-            }}
-          />
-                 </Box>
+               
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
              
                  <Box sx={{display:'flex',alignItems:'center',gap:2}}>
@@ -300,7 +237,7 @@ export default function Root() {
                 {
                   userDetailLoading?
                   <Skeleton/>:
-                  (`${userDetail[0]?.firstName?capitalizeFirstLetter(userDetail[0]?.firstName):''} ${userDetail[0]?.lastName?capitalizeFirstLetter(userDetail[0]?.lastName):''}`)
+                  (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
                 }
                </Typography>
               
@@ -308,7 +245,7 @@ export default function Root() {
                 {
                   userDetailLoading?
                   <Skeleton/>:
-                  (`${capitalizeFirstLetter(userDetail[0]?.roledesc)}`)
+                  (`${userDetail?.at(0)?.roledesc?capitalizeFirstLetter(userDetail?.at(0)?.roledesc):''}`)
                 }
                </Typography>
                  </Box>
@@ -399,7 +336,7 @@ export default function Root() {
                 >
               <ListItemButton sx={{ pl: 3 }}>
               <ListItemIcon sx={{color:'white'}}>
-                  {child.icon}
+                  {child.icon(child.path === location.pathname)}
                 </ListItemIcon>
                 <ListItemText primary={`${child.description}`} />
               </ListItemButton>

@@ -13,40 +13,71 @@ import { DatePicker } from "@mui/x-date-pickers"
 import dateCriteria from "../../Utils/dateCriteria"
 import useDate from "../../Utils/hooks/useDate"
 import getUsers from "../../api/User/getUsersForLogin"
-import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import getVoucherDocument from "../../api/document/getVoucherDocument"
+import { DataGrid, GridColDef, GridRowId, GridRowSelectionModel,GridValidRowModel,useGridApiRef} from '@mui/x-data-grid';
 import { Controller, useForm } from "react-hook-form"
 import { yupResolver } from "@hookform/resolvers/yup"
-import { theme } from "../../theme"
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import dayjs from 'dayjs';
 import * as yup from 'yup'
 import AmountInfo from "./amountInfo"
+import getReferencedDocumentList from "../../api/document/getReferencedDocumentList"
+import getLineItemReferenceHistory from "../../api/document/getLineItemReferenceHistory"
+import { LINEITEM } from "./documentPrepareForm"
+import {
+  randomId,
+ } from '@mui/x-data-grid-generator';
+import LineitemTable from "./lineItemTable"
 const date = dayjs()
-const columns: GridColDef[] = [
-    { field: 'voucherCode', headerName: 'Code' },
-    { field: 'IssuedDate', headerName: 'Date',
+function reconstructStates(states:string){
+const newStates = states?.split(',')?.map((state)=>`OSD${state}`)
+return newStates?.join(',')
+}
+// check if a map with a certain key is already in the array
+function checkExisting(key:string,inputMap:Map<string,any>){
+  let alreadyExisted = false;
+    if(inputMap?.has(key)){
+      alreadyExisted = true
+    }
+  return alreadyExisted
+}
+function mapToArray(map:Map<GridRowId, GridValidRowModel>){
+  let arr:GridValidRowModel[] = []
+  map.forEach((value,key)=>{
+    arr.push(value)
+  })
+  return arr
+}
+const documentListColumns: GridColDef[] = [
+    { field: 'code', headerName: 'Code',width:140},
+    { field: 'IssuedDate', headerName: 'Date',width:100,
       valueGetter:((params)=>{
         const date = new Date(params.row.IssuedDate);
-        return `${date.toLocaleString()} ${date.toLocaleTimeString()}`
+        return `${date.toLocaleDateString()}`
       })
       },
-    {field:'userName',headerName:'User'},
+    {field:'userName',headerName:'User',width:110},
   ];
   const referedItemsColumns: GridColDef[] = [
-    { field: 'code', headerName: 'Code' },
-    { field: 'name', headerName: 'Name',},
-    {field:'qty',headerName:'Qty'},
-    {field:'remainingQty',headerName:'Remaining Qty'},
-    {field:'unitPrice',headerName:'Unit Price',},
+    { field: 'article', headerName: 'Code',headerClassName:'line-items--header'},
+    { field: 'name', headerName: 'Name',headerClassName:'line-items--header',width:150},
+    {field:'quantity',headerName:'Qty',headerClassName:'line-items--header',width:20},
+    {field:'qtyDue',headerName:'Remaining Qty',headerClassName:'line-items--header'},
+    {field:'unitAmt',headerName:'Unit Price',headerClassName:'line-items--header'},
   ];
   const schema = yup.object({
     qty:yup.number().positive().integer().required(),
     unitPrice:yup.number().positive().required()
   })
 export default function ReferencedDocumentForm(){
+let query = useReactRouterQuery()
 const {referingId,referenceId} = useParams()
+const states = reconstructStates(query.get('state')!)
 const loggedinUserCode = localStorage.getItem('code')
 const navigate = useNavigate()
+const [selectedDocument, setSelectedDocument] = React.useState<GridRowSelectionModel>([])
+const [selectedLineItem, setSelectedLineItem] = React.useState<GridRowSelectionModel>([])
+const [mainLineItems,setMainLineItems] = React.useState<LINEITEM[]>([])
+const apiRef = useGridApiRef()
 const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const {
     fromDate,
@@ -62,23 +93,30 @@ const {
   const [userInputValue,setUserInputValue] = React.useState('')
   const [hideHeader,setHideHeader] = React.useState(false)
   const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
-
-  const {data:voucherInfo,isLoading:voucherInfoLoading,error} = useQuery({
-    queryKey:['voucher_info',referingId],
+  const [localReferencedLineItems,setLocalReferencedLineItems] = React.useState<any>([])
+  const [localReferencedLineItems2,setLocalReferencedLineItems2] = React.useState<Map<string,any>>(new Map())
+  const {data:documentInfo,isLoading:documentInfoLoading,error} = useQuery({
+    queryKey:['document_info',referingId],
     queryFn:()=>InitializeDocument({voucherDef:referingId as string,loggedInUserCode:loggedinUserCode as string}),
    })
    const {data:forLoopUsers} = useQuery({
     queryKey:['4loop_users'],
     queryFn:getUsers,
   })
-  const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['document_list',referenceId,user],
-    queryFn:() => getVoucherDocument({
-      voucherDefnition:referenceId as string,
-      code,
-      user:user?.code,
+  const {data:referedDocuments,isLoading,refetch,isRefetching} = useQuery({
+    queryKey:['document_list',referenceId,user,states],
+    queryFn:() => getReferencedDocumentList({
+      voucherDefinition:referenceId as string,
+      relationalStates:states,
+      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
     
+  })
+  const {data:referencedLineitems,isInitialLoading:lineItemsLoading} = useQuery({
+    queryKey:['referenced_lineitems',selectedDocument],
+    queryFn:() => getLineItemReferenceHistory(selectedDocument[0] as string,referingId!),
+    enabled:Boolean(selectedDocument[0])
   })
   const {
     watch,
@@ -101,6 +139,15 @@ const {
   }
   const [destinationStore,setDestinationStore] = React.useState<any>(null)
   const [destinationStoreInputValue,setDestinationStoreInputValue] = React.useState('')
+  const [selectedRow,setSelectedRow] = React.useState<{
+    id:string,
+    code:string,
+    lnCode?:string,
+  }>({
+    id:'',
+    code:'',
+    lnCode:''
+  })
   const handleDestinationStoreChange = (e:any,newValue:any)=>{
     setDestinationStore(newValue)
   }
@@ -116,29 +163,158 @@ const {
   }
   function mandatoryFieldsInitialValues(){
     let obj = {sourceStore:false,destinationStore:false, }
-    voucherInfo?.vouher_extension_by_defn?.forEach((ext:any)=>{
+    documentInfo?.vouher_extension_by_defn?.forEach((ext:any)=>{
       obj =  ({...obj,[ext.description]:false})
     })
     return obj
   }
+const handleAddLineitem = ()=>{
+  if(!selectedLineItem[0]){
+    return;
+  }
+  const selected = selectedLineItem[0]
+  // const selectedDetail = localReferencedLineItems?.find((lrl:any)=>lrl.code === selected)
+  const selectedDetail = localReferencedLineItems2?.get(selectedDocument[0] as string)?.find((lrl:any)=>lrl.code === selected)
+  if(Number(selectedDetail.quantity) === Number(watch('qty'))){
+    const removed = localReferencedLineItems2?.get(selectedDocument[0] as string).filter((lrl:any)=>lrl.code !== selected)
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,removed))
+    // setLocalReferencedLineItems(localReferencedLineItems.filter((lrl:any)=>lrl.code !== selected))
+    setMainLineItems([...mainLineItems,{
+      lnCode:selectedDetail?.code,
+      id:randomId(),
+      code:selectedDetail?.article,
+      name:selectedDetail?.name,
+      unitPrice:watch("unitPrice"),
+      Qty:watch('qty'),
+      total:watch('qty') * watch('unitPrice'),
+      taxAmount:(15/100)*(watch('qty') * watch('unitPrice')),
+      uom:selectedDetail?.uom,
+      taxType:1,
+    }
+  ])
+  }
+  else if(Number(selectedDetail.quantity) < Number(watch('qty'))){
+    return 
+  }
+  else if(Number(selectedDetail.quantity) > Number(watch('qty'))){
+    const updatedLineItem = {...selectedDetail,qtyDue:Number(selectedDetail?.quantity) - Number(watch('qty'))}
+    const updatedLineItemIndex = localReferencedLineItems2?.get(selectedDocument[0] as string)?.findIndex((lrl:any)=>lrl.code === selected)
+    let copy = localReferencedLineItems2
+    let restLineItems = copy?.get(selectedDocument[0] as string).filter((lrl:any)=>lrl.code !== selected)
+    if(updatedLineItemIndex!==-1){
+      restLineItems.splice(updatedLineItemIndex,0,updatedLineItem)
+      setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,restLineItems))
+    }
+    setMainLineItems([...mainLineItems,{
+      id:randomId(),
+      lnCode:selectedDetail?.code,
+      code:selectedDetail?.article,
+      name:selectedDetail?.name,
+      unitPrice:watch("unitPrice"),
+      Qty:watch('qty'),
+      total:watch('qty') * watch('unitPrice'),
+      //tax value is remaining
+      taxAmount:(15/100)*(watch('qty') * watch('unitPrice')),
+      uom:selectedDetail?.uomCode,
+      taxType:selectedDetail?.tax,
+    }
+  ])
+  }
+}
+const handleRemoveLineItem = ()=>{
+  const lnCode = selectedRow?.lnCode
+  const activeDocument = selectedDocument[0] as string
+  const selectedMainLineItem = mainLineItems?.find((ml:any)=>ml?.lnCode === lnCode)
+  const mainLineitemCopy = [...mainLineItems]
+  const localReferencedLineItemsCopy = localReferencedLineItems2
+  const referencedLineItemToUpdateIndex  = localReferencedLineItemsCopy?.get(activeDocument)?.findIndex((lrl:any)=>lrl.code === lnCode)
+  const referencedLineItemToUpdate  = localReferencedLineItemsCopy?.get(activeDocument)?.find((lrl:any)=>lrl.code === lnCode)
+  const unAffectedLocalReferedLineItems = localReferencedLineItemsCopy?.get(activeDocument)?.filter((lrl:any)=>lrl.code !== lnCode)
+  if(referencedLineItemToUpdateIndex !== -1){
+    unAffectedLocalReferedLineItems.splice(referencedLineItemToUpdateIndex,0,{...referencedLineItemToUpdate,qtyDue:Number(referencedLineItemToUpdate?.qtyDue)+Number(selectedMainLineItem?.Qty)})
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(activeDocument,unAffectedLocalReferedLineItems))
+  }
+  else {
+    const removedReferencedItem = referencedLineitems?.find((referenced:any)=>referenced?.code === lnCode)
+    setLocalReferencedLineItems2(localReferencedLineItems2.set(activeDocument,[...unAffectedLocalReferedLineItems,removedReferencedItem]))
+  }
+  const mainLineItemsAfterRemoval = mainLineitemCopy?.filter((mlc:any)=>mlc.lnCode !== lnCode)
+  setMainLineItems(mainLineItemsAfterRemoval)
+}
+const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
+  if(e.detail===1){
+      setSelectedRow(row)
+      return
+  }
+  handleRemoveLineItem()
+}
 const [removedItems,setRemovedItems] = React.useState<string[]>([])
-const enableSourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
-const enableDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
-const isStoreMoving = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
-const mandatorySourceStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
-const useFlexibleDate = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
-const taxPriority = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
-const voucherTaxType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
-const valueIsTaxInclusive =  voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-const mandatoryDestinationStore = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-const useOnlyAvailableArticle = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
-const enableNewConsignee = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
-const enableNewItem = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
-const serialInuptType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
-const valueType = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-const valueRule = voucherInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
+const enableSourceStore = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
+const enableDestinationStore = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
+const isStoreMoving = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
+const mandatorySourceStore = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
+const useFlexibleDate = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
+const taxPriority = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+const voucherTaxType = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+const valueIsTaxInclusive =  documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+const mandatoryDestinationStore = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
+const useOnlyAvailableArticle = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
+const enableNewConsignee = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
+const enableNewItem = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
+const serialInuptType = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
+const valueType = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+const valueRule = documentInfo?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
+React.useEffect(()=>{
+  const selectedLineitemDetail = localReferencedLineItems?.find((rl:any)=>rl?.code === selectedLineItem[0])
+  if(selectedLineitemDetail){
+    setValue('qty',Number(selectedLineitemDetail?.quantity))
+    setValue('unitPrice',selectedLineitemDetail?.unitAmt)
+  }
+},[selectedLineItem,localReferencedLineItems])
+React.useEffect(()=>{
+  setValue('qty',1)
+  setValue('unitPrice',0)
+  if(selectedDocument?.length===0){
+    setLocalReferencedLineItems([])
+  }
+},[selectedDocument])
+React.useEffect(()=>{
+  let updatedReferedLineitems:any[] = []
+  //prevent reseting of local line items if there is already data in lineitem table
+  if(Array.isArray(referencedLineitems)&&referencedLineitems?.length>0){
+    // if(mainLineItems?.length>0){
+    //   referencedLineitems?.forEach((referenced:any)=>{
+    //     mainLineItems?.forEach((inMain:any)=>{
+    //       if(referenced?.code === inMain.lnCode){
+    //         if(Number(referenced?.quantity)===Number(inMain.Qty)){
+    //           return;
+    //         }
+    //         updatedReferedLineitems.push(
+    //           {...referenced,qtyDue:Number(referenced.quantity)-Number(inMain.Qty)}
+    //         ) 
+    //         return;
+    //       }
+    //      updatedReferedLineitems.push(referenced)
+    //     })
+    //   }) 
+    //   setLocalReferencedLineItems(updatedReferedLineitems)
+    //   return
+    //   }
+    // setLocalReferencedLineItems(referencedLineitems)
+    if(selectedDocument && !checkExisting(selectedDocument[0] as string,localReferencedLineItems2)){
+      setLocalReferencedLineItems2(localReferencedLineItems2.set(selectedDocument[0] as string,referencedLineitems))
+    }
+  }
+  
+},[referencedLineitems,selectedDocument])
+React.useEffect(()=>{
+  if(referedDocuments?.length===0 || !Array.isArray(referedDocuments)){
+    setSelectedDocument([])
+  }
+},[referedDocuments])
+
     return (
-       <>
+       <Box sx={{display:'relative'}}>
           
        {
         !hideHeader&&(
@@ -149,14 +325,18 @@ const valueRule = voucherInfo?.configuration.find((conf:any)=>conf?.attribute ==
               />
               </Box>
               <Box>
-              <TextField
-            sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-            defaultValue={voucherInfo?.voucher_code}
+              {
+                documentInfoLoading?'Loading...':(
+                  <TextField
+            sx={{width:`${documentInfo?.voucher_code.length}ch`}}
+            defaultValue={documentInfo?.voucher_code}
             InputProps={{
               readOnly: true,
             }}
             variant="standard"
           />
+                )
+              }
               </Box>
              <Box sx={{display:'flex',gap:1}}>
              <Tooltip title={`New Document}`}>
@@ -304,21 +484,59 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
              {/* <Paper sx={{padding:theme.spacing(1)}}> */}
                 <Box sx={{width:'100%',height:200}}>
                     <DataGrid
+                    density="compact"
+                    sx={{
+                      fontWeight:'lighter',
+                      '& .MuiDataGrid-cell:hover': {
+                        color: 'primary.main',
+                      },
+                    }}
                     hideFooter
                     loading={isLoading||isRefetching}
-                    columns={columns}
-                    rows={voucherDocuments?voucherDocuments:[]}
-                    getRowId={(row:any)=>row?.voucherCode}
+                    columns={documentListColumns}
+                    rows={referedDocuments?referedDocuments:[]}
+                    getRowId={(row:any)=>row?.code}
+                    onRowSelectionModelChange={(newRowSelectionModel) => {
+                      setSelectedDocument(newRowSelectionModel);
+                    }}
+                    rowSelectionModel={selectedDocument}
                     />
                 </Box>
                 {/* </Paper> */}
              </Grid>
-             <Grid item xs={12} sm={7}>
+             <Grid item xs={12} sm={7} sx={{maxHeight:200}}>
              <DataGrid
+             sx={{
+              fontWeight:'lighter',
+              '& .MuiDataGrid-cell:hover': {
+                color: 'primary.main',
+              },
+              '& .line-items--header': {
+                fontSize:'.8rem',
+              },
+            }}
+             density="compact"
              hideFooter
              columns={referedItemsColumns}
-             rows={[]}
+             rows={
+              // referencedLineitems?
+              // referencedLineitems
+              // :
+              // []
+             
+              localReferencedLineItems2.get(selectedDocument[0] as string) || []
+            }
              getRowId={(row:any)=>row?.code}
+             loading={lineItemsLoading}
+             onRowDoubleClick={(params)=>{
+              handleAddLineitem()
+            }}
+             onRowSelectionModelChange={(newRowSelectionModel) => {
+              setSelectedLineItem(newRowSelectionModel);
+            }}
+            // checkboxSelection
+            rowSelectionModel={selectedLineItem}
+            apiRef={apiRef}
              />
              </Grid>
               </Grid>
@@ -327,6 +545,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 //   disabled={!Boolean(article)}
                   sx={{height:'32px',borderRadius:'20px'}} 
                   variant="text"
+                  onClick={handleAddLineitem}
                 //   onClick={()=>handleAddLineitem(
                 //     {
                 //       id:randomId(),
@@ -352,10 +571,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 //   )}
                   >Add</Button>
                  <Button
-                //    disabled = {!selectedRow.code && !selectedRow.id}
+                   disabled = {!selectedRow.lnCode && !selectedRow.id}
                    sx={{height:'32px',borderRadius:'20px'}} 
                    variant="text"
-                //    onClick={handleRemoveLineItem}
+                   onClick={handleRemoveLineItem}
                    >Remove</Button>
                  <Button 
                  sx={{height:'32px',borderRadius:'20px'}} 
@@ -364,6 +583,8 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 //  onClick={handleClearLineItem}
                  >Add All</Button>
                 </Stack>
+                <LineitemTable lineItems={mainLineItems} onRowClick={handleRowClick} selectedRow={selectedRow} />
+              
              </Grid>
              <Grid item xs={12} sm={2.5}>
                 <Paper sx={{p:1}}>
@@ -423,7 +644,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                           inputValue={sourceStoreInputValue}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
                           onChange={handleSourceStoreChange}
-                          options={voucherInfo?voucherInfo?.source_store:[]}
+                          options={documentInfo?documentInfo?.source_store:[]}
                           getOptionLabel={(option:any)=>option?.remark}
                           renderInput={(params) => <TextField {...params} label="Source Store" />}
                           />
@@ -448,7 +669,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                       inputValue={destinationStoreInputValue}
                       onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
                       onChange={handleDestinationStoreChange}
-                      options={voucherInfo?voucherInfo?.destination_store:[]}
+                      options={documentInfo?documentInfo?.destination_store:[]}
                       getOptionLabel={(option:any)=>option?.remark}
                       renderInput={(params) => <TextField {...params} label="Destination Store" />}
                      />
@@ -459,7 +680,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                    {/* voucher extenssions */}
                   
                    {
-                    voucherInfo?.vouher_extension_by_defn?.map((ve:any)=>{
+                    documentInfo?.vouher_extension_by_defn?.map((ve:any)=>{
                      
                       return  (
                         ve.ExDataType === 'Date Time'?
@@ -498,22 +719,43 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 </Paper>
                <Paper sx={{mt:1}}>
                <AmountInfo 
-                subT={0}
-                // subT={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
+                subT={mainLineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
                 additionalCharge={0}
                 discount={0}
-                // taxableAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
-                taxableAmnt={0}
-                // taxAmnt={lineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
-                taxAmnt={0}
-                grandTotal={0}
-                // grandTotal={lineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
+                taxableAmnt={mainLineItems?.reduce((acc,cv)=>(acc+cv.total),0)}
+                taxAmnt={mainLineItems?.reduce((acc,cv)=>(acc+cv.taxAmount),0)}
+                grandTotal={mainLineItems?.reduce((acc,cv)=>(acc+(cv.total+cv.taxAmount)),0)}
                 />
                </Paper>
              </Grid>
             </Grid>
-            </Box>
            
-       </>
+            </Box>
+            <Box sx={{display:'flex',width:'95%',height:'45px',background:'#1A2027',alignItems:'center',position:'absolute',bottom:1,right:2}}>
+              <Box sx={{flexGrow:1}}>
+              <Button
+              sx={{size:'small',ml:1,color:'white',borderRadius:'20px',}}
+              variant='text'
+              >Cancel</Button>
+              </Box>
+              <Button
+              // onClick={handleVSave}
+              // disabled={mutation.isLoading || disableSave}
+              size='small'
+              sx={{
+                borderRadius:'20px',mr:1,
+                '&:disabled':{
+                  color:'white',
+                  border:'1px solid green'
+                }
+              }}
+              >
+              {
+                'Save'
+                //  mutation.isLoading?'Saving...':'Save'
+              }
+              </Button>
+          </Box>
+       </Box>
     )
 }

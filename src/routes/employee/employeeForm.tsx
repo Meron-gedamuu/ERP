@@ -55,8 +55,6 @@ const {data:userForDb} = useQuery({
   queryKey:['userForDb',activeBranch]
 })
 const [role,setRole] = React.useState<any>(null)
-const [branch,setBranch] = React.useState<any>([])
-const [branchInputValue,setBranchInputValue] = React.useState('')
 const [employee,setEmployee] = React.useState<any>(null)
 const [employeeInputValue,setEmployeeInputValue] = React.useState('')
 const [roleInputValue,setRoleInputValue] = React.useState('')
@@ -78,8 +76,6 @@ const clearFields = ()=>{
   setLastName('')
   setRole(null)
   setRoleInputValue('')
-  setBranch([])
-  setBranchInputValue('')
   setPassword('')
   setUserName('')
   setEmployee(null)
@@ -133,10 +129,7 @@ const handleEmployeeSave = ()=>{
     gender:gender,
     objectStateDefinition:selectedStates[0],
     activitiyDefinition:'AD-000000012',
-    organizationUnit:localStorage.getItem('branch'),
-    branch:branch?.map((b:any)=>(
-      b?.code
-    )),
+    organizationUnit:'OUD000000049',
     preference:"PREFE000000811",
     password,
     userId:localStorage.getItem('code'),
@@ -156,15 +149,11 @@ const handleEmployeeSave = ()=>{
 React.useEffect(()=>{
 if(Boolean(employee)){
   const providedRole = roles?.find((role:any)=>role?.code === employee?.role)
-  const providedBranch = branches?.filter((branch:any)=>employee?.organizationunitdefinition
-                        ?.map((orgDef:any)=>orgDef?.code)?.includes(branch?.code))
-  console.log(providedBranch)
   setFirstName(employee?.firstName)
   setLastName(employee?.lastName)
   setUserName(employee?.userName)
   setGender(employee?.gender)
   setRole(providedRole)
-  setBranch(providedBranch)
 }
 if(employee===null){
   setFirstName('')

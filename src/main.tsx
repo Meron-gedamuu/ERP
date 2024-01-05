@@ -23,7 +23,9 @@ import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
-import BranchProvider from './components/context/branchContext';
+import PeriodList from './routes/period';
+import InventoryCount from './routes/inventoryCount';
+import './index.css'
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always'
@@ -79,6 +81,14 @@ const router = createBrowserRouter(
         //   element:<AuthLayout><Test/></AuthLayout>
         // },
         {
+          path:'period',
+          element:<AuthLayout><PeriodList/></AuthLayout>
+        },
+        {
+          path:'test',
+          element:<AuthLayout><Test/></AuthLayout>
+        },
+        {
           path:'suppliers',
           element:<AuthLayout><Suppliers/></AuthLayout>
         },
@@ -105,11 +115,8 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
-   
     <ThemeProvider theme={theme}>
-      <BranchProvider>
     <RouterProvider router={router} />
-      </BranchProvider>
     </ThemeProvider>
     
    </LocalizationProvider>

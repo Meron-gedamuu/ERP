@@ -28,21 +28,12 @@ export default function Index(){
     queryFn:getStores,
     queryKey:['store'],
   })
-  const [store,setStore] = useState<any>(null)
-  const [storeInputValue,setStoreInputValue] = useState('')
-  const handleStoreChange = (event: any, newValue: any) => {
-    setStore(newValue)
-}
-    const handleStoreInputValueChange = (event:any, newInputValue:any) => {
-        setStoreInputValue(newInputValue);
-    }
-  const {activeBranch} = useContext(BranchContext)
-  const mainStore = stores?.at(0)
+  
+  const mainStore = stores?.find((s:any)=>s.abbriviation === '4LMS')?.code
   const {data:inventorySummaryData,refetch,isLoading} = useQuery({
-    queryKey:['inventorySummary',store,activeBranch],
+    queryKey:['inventorySummary',mainStore],
     queryFn:()=>inventorySummary(
-      store?.code as string,
-      activeBranch,
+      mainStore,
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     ),
@@ -51,8 +42,6 @@ export default function Index(){
   const {data:salesbyChildCat,refetch:refetchSalesByCategory,isRefetching,isInitialLoading} = useQuery({
     queryKey:['salesByChildCategory',store,activeBranch],
     queryFn:()=>salesByChildCategory(
-      store?.code as string,
-      activeBranch,
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       '118',
@@ -175,8 +164,8 @@ export default function Index(){
                   </Grid>
               </Grid>
            
-            </Grid>
-          </Grid>
+            </Box>
+          </Box>
            
               <Divider/>
             {

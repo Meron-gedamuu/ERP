@@ -9,13 +9,11 @@ import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import { LineChart } from '@mui/x-charts/LineChart';
 interface SalesSummaryProps {
-  store:string,
-  branch:string,
   dDef:string,
   title:string
 }
 export default function SalesSummary(props:SalesSummaryProps){
-  const {store,branch,dDef,title} = props
+  const {dDef,title} = props
   const smallScreen = useSmallScreen()
   const [selectedCriterion,setSelectedCriterion] = useState<'weekly'|'monthly'|'yearly'>('weekly')
   const handleClick = (criterion:typeof selectedCriterion)=>{

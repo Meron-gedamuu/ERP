@@ -205,7 +205,9 @@ React.useEffect(()=>{
         loading={isLoading||isRefetching}
         getRowId={(row)=>row?.OrganizationCode}
         />
-   {
+ 
+</Box>
+{
                     openDrawer&&(
                        <>
                        
@@ -224,7 +226,6 @@ React.useEffect(()=>{
                        </>
                     )
                 }
-</Box>
         </div>
     )
 }

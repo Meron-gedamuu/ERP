@@ -74,7 +74,7 @@ const handleNotificationSnackbarClose = ()=>{
   })
   const handleLogin = ()=>{
     const loginData = {
-      userId:user?.usercode,
+      userId:user?.code,
       password,
     }
     if(mutation.isLoading){
@@ -118,7 +118,10 @@ const handleNotificationSnackbarClose = ()=>{
             <Typography component="h1" variant="h5">
               Sign in
             </Typography>
-            <Box sx={{ mt: 1, width:'100%'}}>
+            <Box sx={{ mt: 1, width:'100%'}} component={'form'} onSubmit={(e)=>{
+              e.preventDefault()
+              handleLogin()
+            }}>
              <Autocomplete
              value={user}
              onChange={(e:any,newValue:any)=>{
@@ -153,9 +156,6 @@ const handleNotificationSnackbarClose = ()=>{
                 label="Remember me"
               />
               <Button
-               ref={loginButtonRef}
-                // disabled = {mutation.isLoading}
-                onClick={handleLogin}
                 type="submit"
                 fullWidth
                 variant="contained"
@@ -170,7 +170,6 @@ const handleNotificationSnackbarClose = ()=>{
               <Copyright sx={{ mt: 5 }} />
             </Box>
           </Box>
-          <input style={{display:'none'}} onKeyDown={handleEnterKeyPress}/>
         </Grid>
         {
            notificationSnackbarOpen&&(

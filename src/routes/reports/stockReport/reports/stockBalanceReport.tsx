@@ -64,17 +64,19 @@ export default function StockBalanceReport(){
         date:dayjs(filterDate).format('YYYY-MM-DD'),
         category:category?.code
     }
-    const {data:stockBalances,refetch,isRefetching} = useQuery({
+    const {data:stockBalances,refetch,isRefetching,isInitialLoading} = useQuery({
         queryKey:['stock_balance',queryData],
         queryFn:()=>getStockBalanceReport(queryData),
         enabled:false
    })
-   console.log(isRefetching)
   return (
        <>
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
-             onClick={()=>refetch()}
+             onClick={()=>{
+              console.log('called')
+              refetch()
+             }}
             >
             <VisibilityIcon fontSize='large'/>
             </IconButton>
@@ -104,7 +106,7 @@ export default function StockBalanceReport(){
        />
        <Divider/>
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <SBGrid loading={isRefetching} data = {stockBalances}/>
+        <SBGrid loading={isRefetching || isInitialLoading} data = {stockBalances}/>
         </Box>
        </>
     )

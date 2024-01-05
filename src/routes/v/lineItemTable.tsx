@@ -15,7 +15,7 @@ function getSerialDefName(code:string){
     const serialDef = serialDefValues.find((sd)=>sd.value === code)
     return serialDef?.label
   }
-export default function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: {code:string,id:string}) => void,selectedRow:{code:string,id:string}}){
+export default function LineitemTable({lineItems,onRowClick,selectedRow}:{lineItems:LINEITEM[],onRowClick:(e: React.MouseEvent<HTMLTableRowElement>, rowId: {code:string,id:string,lnCode?:string}) => void,selectedRow:{code:string,id:string,lnCode?:string}}){
     const [openSerialDetail, setOpenSerialDetail] = React.useState('')
     const handleSerialDetailOpen = (rowId:string)=>{
       setOpenSerialDetail(rowId)
@@ -40,7 +40,7 @@ export default function LineitemTable({lineItems,onRowClick,selectedRow}:{lineIt
               <TableRow
                 key={row.id}
                 sx={{border:selectedRow.id===row.id?'2px solid green':'none',background:selectedRow.id===row.id?'#EAECEE':''}}
-              onClick={(e)=>onRowClick(e,{id:row?.id as string,code:row?.code as string})}
+              onClick={(e)=>onRowClick(e,{id:row?.id as string,code:row?.code as string,lnCode:row?.lnCode as string ||''})}
               >
                 {
                   row?.serial?(
@@ -65,9 +65,9 @@ export default function LineitemTable({lineItems,onRowClick,selectedRow}:{lineIt
                 <TableCell>{row.unitPrice}</TableCell>
                 <TableCell >{row.Qty}</TableCell>
                 <TableCell >{
-                  row.total.toFixed(3)
+                  row?.total?.toFixed(3)
                   }</TableCell>
-                <TableCell>{row.taxAmount.toFixed(2)}</TableCell>
+                <TableCell>{row?.taxAmount?.toFixed(2)}</TableCell>
               </TableRow>
               <TableRow>
          {
