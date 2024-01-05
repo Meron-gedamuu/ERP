@@ -52,7 +52,6 @@ import ImageIcon from '@mui/icons-material/Image';
 import ReferencesModal from './referencesModal';
 import LineitemTable from './lineItemTable';
 import AmountInfo from './amountInfo';
-import Lightbox from "yet-another-react-lightbox";
 
 import {
   randomId,

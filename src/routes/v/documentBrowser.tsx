@@ -264,9 +264,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const handleStateChange = (event: SelectChangeEvent) => {
     setState(event.target.value as string);
     }
-    const {data:voucherDocuments,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId],
-      queryFn:() => getVoucherDocument({
+    const {data:documents,isLoading,refetch,isRefetching} = useQuery({
+      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch],
+      queryFn:() => getDocuments({
         voucherDefnition:dId as string,
         code,
         user:user?.code,
@@ -288,11 +288,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
   React.useEffect(()=>{
     setConsignee(null)
   },[dId])
-  const selectedDocument = voucherDocuments?.find((document:any)=>document?.voucherCode === selectedRow)
-  const documentName = sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
-  React.useEffect(()=>{
-    document.title = `${documentName} | For Loop Inventory`
-  },[])
+  const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
   return (
     <>
      <Box sx={{display:"flex",flexDirection:'column',gap:2}}>  
@@ -309,31 +305,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
       {
         sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
       }
-      </Typography>
-      <Tooltip title="Advanced Filter">
-      <IconButton
-      onClick={()=>setOpenAdvancedFilter(true)}
-      >
-        <FilterAltOutlinedIcon/>
-      </IconButton>
-      </Tooltip>
-      <Button
-      size='small'
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        
-      }}
-      onClick={()=>navigate(`/d/${dId}/create`)} 
-      >
-        <AddIcon fontSize='small'/>
-        <Typography variant='body2'>
-        New
-        </Typography>
-      </Button>
-    </Box>
-    
-    {/* <Box sx={{p:1}}>
+    </Typography>
+    <Box sx={{p:1,marginTop:theme.spacing(2)}}>
           <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
           <Grid item xs={12} sm={2}>
               <Stack 
@@ -582,6 +555,25 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           
         </Select>
       </FormControl>
+             
+              <Autocomplete
+             value={user}
+             onChange={(e:any,newValue:any)=>{
+              setUser(newValue)
+             }}
+             inputValue={userInputValue}
+             onInputChange={(e:any,newValue:any)=>{
+              setUserInputValue(newValue)
+             }}
+             
+             options={forLoopUsers?forLoopUsers:[]}
+             getOptionLabel={(option:any)=>option?.userName}
+             renderInput={(params) => <TextField {...params} label="Users"/>}
+             />
+              </Stack>
+            </Grid>
+            <Grid item xs={12} sm={1}>
+            
             </Grid>
           </Grid>
           <Menu
@@ -614,7 +606,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
             />
            )
           }
-    </Box> */}
+    </Box> 
    <Box
     sx={{width: '100%'}}
    >
@@ -693,7 +685,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
       previewOpen={previewOpen}
       handlePreviewClose={handlePreviewClose}   
      >
-     <Vpreview handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+     <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
         )
       }
@@ -1039,6 +1031,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
          </Dialog>
         )
       }
+    </Box>
     </>
    
   );

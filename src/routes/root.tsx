@@ -30,13 +30,12 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Divider, Skeleton, Stack, TextField } from '@mui/material';
+import { Autocomplete, Avatar, Divider, Skeleton, Stack, TextField } from '@mui/material';
 import getOrganizationDef from '../api/User/getOrganizationDef';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUserDetail from '../api/User/getUserDetail';
 import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
-import { BranchContext } from '../components/context/branchContext';
 import { useContext } from 'react';
 export const drawerWidth = 222;
 const openedMixin = (theme: Theme): CSSObject => ({

@@ -24,12 +24,20 @@ export default function Index(){
   const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('month'))
   const [toDate,setToDate] = useState<Dayjs|null>(date)
   const smallScreen = useSmallScreen()
+  const [store,setStore] = useState<any>(null)
+  const [storeInputValue,setStoreInputValue] = useState('')
+  const handleStoreChange = (event: any, newValue: any) => {
+    setStore(newValue)
+}
+    const handleStoreInputValueChange = (event:any, newInputValue:any) => {
+        setStoreInputValue(newInputValue);
+    }
+  const {activeBranch} = useContext(BranchContext)
+  const mainStore = stores?.at(0)
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
-  
-  const mainStore = stores?.find((s:any)=>s.abbriviation === '4LMS')?.code
   const {data:inventorySummaryData,refetch,isLoading} = useQuery({
     queryKey:['inventorySummary',mainStore],
     queryFn:()=>inventorySummary(
@@ -164,8 +172,8 @@ export default function Index(){
                   </Grid>
               </Grid>
            
-            </Box>
-          </Box>
+            </Grid>
+          </Grid>
            
               <Divider/>
             {

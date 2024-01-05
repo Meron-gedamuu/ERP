@@ -127,7 +127,7 @@ const sideNavs = [
     },
     {
         description:"Inventory Count",
-        icon:(color:boolean)=>(<Tooltip title="Inventory Count"><GridOnIcon color={color?'primary':'inherit'}/></Tooltip>),
+        icon:<Tooltip placement='right' title="Inventory Count"><GridOnIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/count',
         children:[],
         name:'count'

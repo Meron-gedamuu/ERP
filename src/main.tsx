@@ -84,10 +84,7 @@ const router = createBrowserRouter(
           path:'period',
           element:<AuthLayout><PeriodList/></AuthLayout>
         },
-        {
-          path:'test',
-          element:<AuthLayout><Test/></AuthLayout>
-        },
+       
         {
           path:'suppliers',
           element:<AuthLayout><Suppliers/></AuthLayout>
