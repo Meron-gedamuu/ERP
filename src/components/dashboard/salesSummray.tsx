@@ -10,10 +10,12 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import { LineChart } from '@mui/x-charts/LineChart';
 interface SalesSummaryProps {
   dDef:string,
-  title:string
+  title:string,
+  store:string,
+  branch:string,
 }
 export default function SalesSummary(props:SalesSummaryProps){
-  const {dDef,title} = props
+  const {store,branch,dDef,title} = props
   const smallScreen = useSmallScreen()
   const [selectedCriterion,setSelectedCriterion] = useState<'weekly'|'monthly'|'yearly'>('weekly')
   const handleClick = (criterion:typeof selectedCriterion)=>{
