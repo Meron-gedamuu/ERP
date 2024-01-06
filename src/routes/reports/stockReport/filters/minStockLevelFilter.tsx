@@ -4,10 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { useContext } from 'react';
+import { BranchContext } from '../../../../components/context/branchContext';
 export default function MSLFilters(props:any){
   const {storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,date,handleDateChange
   } = props
  const theme = useTheme()
+ const {activeBranch} = useContext(BranchContext)
     const {data:stores} = useQuery({
       queryFn:getStores,
       queryKey:['store'],
@@ -17,7 +20,7 @@ export default function MSLFilters(props:any){
           <Box>
           <Autocomplete
                           sx={{width:250}}
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

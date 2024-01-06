@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import {useTheme} from '@mui/material/styles'
 import getItems from '../../api/Warehouse/item/getItems';
 import TextField from '@mui/material/TextField';
-import React, {useRef, useState} from 'react'
+import React, {useContext, useRef, useState} from 'react'
 import {Grid, Stack, Typography, createFilterOptions, Button, Avatar} from '@mui/material'
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -24,6 +24,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import { styled } from '@mui/material/styles';
+import { BranchContext } from '../../components/context/branchContext';
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
   '& .MuiDialogContent-root': {
     paddingLeft: theme.spacing(2),
@@ -58,9 +59,10 @@ export default function ItemPictures(){
   };
 
     const theme = useTheme()
+    const {activeBranch} = useContext(BranchContext)
     const {data:items,refetch} = useQuery({
-        queryFn:getItems,
-        queryKey:['allItems']
+        queryFn:()=>getItems({branch:activeBranch}),
+        queryKey:['allItems',activeBranch]
     })
   const [localImageURI,setLoaclImageURI] = useState<any>(null)
 

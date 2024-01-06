@@ -33,17 +33,18 @@ export default function Index(){
         setStoreInputValue(newInputValue);
     }
   const {activeBranch} = useContext(BranchContext)
-  const mainStore = stores?.at(0)
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
+  const mainStore = stores?.at(0)
   const {data:inventorySummaryData,refetch,isLoading} = useQuery({
-    queryKey:['inventorySummary',mainStore],
+    queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
-      mainStore,
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      store?.code,
+      activeBranch
     ),
   })
 
@@ -53,6 +54,8 @@ export default function Index(){
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       '118',
+      store?.code,
+      activeBranch
       ),
       refetchOnWindowFocus:false
   })

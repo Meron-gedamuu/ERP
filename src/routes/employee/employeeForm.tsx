@@ -55,6 +55,8 @@ const {data:userForDb} = useQuery({
   queryKey:['userForDb',activeBranch]
 })
 const [role,setRole] = React.useState<any>(null)
+const [branch,setBranch] = React.useState<any>([])
+const [branchInputValue,setBranchInputValue] = React.useState('')
 const [employee,setEmployee] = React.useState<any>(null)
 const [employeeInputValue,setEmployeeInputValue] = React.useState('')
 const [roleInputValue,setRoleInputValue] = React.useState('')

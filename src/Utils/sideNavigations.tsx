@@ -40,21 +40,13 @@ const sideNavs = [
                 name:'item',
                 hidden:false
             },
-            {
-                description:"Store",
-                icon:<Tooltip placement='right' title="store"><StoreIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/stores',
-                name:'store',
-                hidden:false
-            },
             // {
             //     description:"Store",
-            //     icon:<Tooltip title="store"><StoreIcon color='inherit'/></Tooltip>,
+            //     icon:<Tooltip placement='right' title="store"><StoreIcon fontSize='small' color='inherit'/></Tooltip>,
             //     path:'/stores',
             //     name:'store',
             //     hidden:false
             // },
-
         ]
     },
     {
@@ -78,10 +70,10 @@ const sideNavs = [
                 hidden:false
             },
             {
-                description:"Employees",
-                icon:<Tooltip placement='right' title="employee"><BadgeIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/employee',
-                name:'employee',
+                description:"Users",
+                icon:<Tooltip placement='right' title="Users"><BadgeIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/users',
+                name:'users',
                 hidden:false
             },
         ]

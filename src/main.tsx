@@ -25,6 +25,7 @@ import Customers from './routes/customer'
 import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
 import PeriodList from './routes/period';
 import InventoryCount from './routes/inventoryCount';
+import BranchProvider from './components/context/branchContext';
 import './index.css'
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
@@ -69,7 +70,7 @@ const router = createBrowserRouter(
           element:<AuthLayout><DocumentReports/></AuthLayout>
         },
         {
-          path:'employee',
+          path:'users',
           element:<AuthLayout><Employees/></AuthLayout>
         },
         {
@@ -97,6 +98,10 @@ const router = createBrowserRouter(
           path:'stores',
           element:<AuthLayout><Store/></AuthLayout>
         },
+        {
+          path:'count',
+          element:<AuthLayout><InventoryCount/></AuthLayout>
+        },
         
       ]
   
@@ -113,7 +118,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
     <ThemeProvider theme={theme}>
+    <BranchProvider>
     <RouterProvider router={router} />
+    </BranchProvider>
     </ThemeProvider>
     
    </LocalizationProvider>

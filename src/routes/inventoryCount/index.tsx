@@ -2,7 +2,7 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import { useQuery } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
@@ -23,6 +23,7 @@ import getBalanceInfo from "../../api/count/getBalanceInfo";
 import axios from 'axios'
 import BASE_URL from "../../api/apiConfig";
 import FullScreenDialog from "../../components/common/fullScreenDialog";
+import { BranchContext } from "../../components/context/branchContext";
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
@@ -69,6 +70,7 @@ export default function InventoryCount(){
     const [openPeriodModal,setOpenPeriodModal] = useState(false)
     const [fullScreen,setFullScreen] = useState(false)
     const theme = useTheme()
+    const {activeBranch} = useContext(BranchContext)
     const {data:stores} = useQuery({
         queryFn:getStores,
         queryKey:['store'],
@@ -121,7 +123,7 @@ export default function InventoryCount(){
         <Grid item xs={12} sm={4}>
        <Box sx={{mt:.5}}>
        <Autocomplete
-            options={stores?stores:[]}
+            options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
             onChange={(_,newValue:any)=>setStore(newValue)}
             inputValue={storeInputValue}

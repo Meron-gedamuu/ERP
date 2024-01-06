@@ -17,27 +17,23 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Logout from '@mui/icons-material/Logout';
 import PasswordIcon from '@mui/icons-material/Password';
-// list
 import sideNavs from '../Utils/sideNavigations';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import ExpandMore from '@mui/icons-material/ExpandMore';
 import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
 import { Autocomplete, Avatar, Divider, Skeleton, Stack, TextField } from '@mui/material';
-import getOrganizationDef from '../api/User/getOrganizationDef';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUserDetail from '../api/User/getUserDetail';
 import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
-export const drawerWidth = 222;
+import { BranchContext } from '../components/context/branchContext';
+export const drawerWidth = 212;
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
   transition: theme.transitions.create('width', {
@@ -53,9 +49,9 @@ const closedMixin = (theme: Theme): CSSObject => ({
     duration: theme.transitions.duration.leavingScreen,
   }),
   overflowX: 'hidden',
-  width: `calc(${theme.spacing(7)} + 1px)`,
+  width: `calc(${theme.spacing(6)} + 1px)`,
   [theme.breakpoints.up('sm')]: {
-    width: `calc(${theme.spacing(6)} + 4px)`,
+    width: `calc(${theme.spacing(6.5)} + 0px)`,
   },
 });
 
@@ -116,7 +112,8 @@ export default function Root() {
     queryKey:['userDetail'],
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
   })
-
+  const {setActiveBranch} = useContext(BranchContext)
+  const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(false);
@@ -137,7 +134,8 @@ export default function Root() {
   const handleExpand = (name:string) => {
     setExpand(()=>({...expand,[name]:!expand[name]}));
   };
- 
+  const [branch,setBranch] = React.useState<any>(null)
+  const [branchInputValue,setBranchInputValue] = React.useState('')
   const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
@@ -147,6 +145,24 @@ export default function Root() {
   React.useEffect(()=>{
     setShowToolbar(location.pathname==='/'?true:false)
   },[location])
+  React.useEffect(()=>{
+    if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
+      setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
+      if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+        setBranchSelectionOff(false)
+      }
+    }
+  },[userDetail])
+  React.useEffect(()=>{
+    localStorage.removeItem('branch')
+    if(branch?.code){
+      setActiveBranch(branch?.code)
+      localStorage.setItem('branch',branch?.code)
+      return
+    }
+    setActiveBranch(userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
+    localStorage.setItem('branch',userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
+  },[branch,userDetail])
 const navigate = useNavigate()
 const [openDrawer,setOPenDrawer] = React.useState(false)
   return (
@@ -203,6 +219,49 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                  
                  </Box>
                </Box>
+               <Box
+               sx={{width:200}}
+               >
+                 <Autocomplete
+              disabled = {branchSelectionOff}
+              value={branch}
+              onChange={(event: any, newValue: any) => {
+              setBranch(newValue);
+            }}
+          inputValue={branchInputValue}
+          onInputChange={(event, newInputValue) => {
+              setBranchInputValue(newInputValue);
+            }}
+          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          getOptionLabel={(option:any)=>option?.branchdesc}
+          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+          renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.branchdesc, descriptionMatches);
+              return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toLowerCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+          />
+                 </Box>
                
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
              
@@ -281,76 +340,11 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
         <Box 
         sx={{background:'#1C1D22',height:'100vh',}}>
         <DrawerHeader sx={{mb:1}}>
-        {/* <Button sx={{mr:6,fontSize:'small',height:'32px',borderRadius:'20px'}} startIcon = {<AddIcon />} >New </Button> */}
           <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
             {open ? <ChevronLeftIcon  /> : <ChevronRightIcon />}
           </IconButton>
         </DrawerHeader>   
-        {/* <List
-        
-      sx={{ width: '100%', maxWidth: 360,color:"white",}}
-      component="nav"
-    >
-      {
-      sideNavs.map((nav)=>(
-        <React.Fragment key={nav.name}>
-        <NavLink 
-        
-         to={nav.path==='*'?location.pathname:nav.path}
-         style={({isActive})=>{
-          return {
-              color:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'white',
-              textDecoration:'none'
-          }
-         }}
-         >
-        <ListItemButton 
-        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
-        <ListItemIcon
-        sx={{color:'white'}}>
-          {nav.icon}
-        </ListItemIcon>
-        <ListItemText primary={nav.description}/>
-        {
-        (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
-        }
-      </ListItemButton>
-        </NavLink>
-        {
-          nav.path==='*'&&(
-            <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
-            <List component="div" disablePadding>
-              {
-              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
-                <NavLink 
-                key={child.name}
-                to={child.path}
-                style={({isActive})=>{
-                  return {
-                      color:isActive?theme.palette.primary.main:'white',
-                      textDecoration:'none',
-                      minWidth:360
-                  }
-                 }}
-                >
-              <ListItemButton sx={{ pl: 3 }}>
-              <ListItemIcon sx={{color:'white'}}>
-                  {child.icon(child.path === location.pathname)}
-                </ListItemIcon>
-                <ListItemText primary={`${child.description}`} />
-              </ListItemButton>
-              </NavLink>
-              ))
-              }
-            </List>
-          </Collapse>
-          )
-        }
-      </React.Fragment>
-      ))
-      }
       
-    </List> */}
         <Stack 
         spacing={2.5}
         sx={{
@@ -367,8 +361,11 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
          to={nav.path==='*'?location.pathname:nav.path}
          style={({isActive})=>{
           return {
-              color:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'white',
-              textDecoration:'none'
+              color:'white',
+              textDecoration:'none',
+              background:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'',
+              padding:(isActive&&!(nav.path==='*'))?theme.spacing(.8):0,
+              borderRadius:(isActive&&!(nav.path==='*'))?'8px':'',
           }
          }}
          >
@@ -388,27 +385,17 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
         {
         <Box sx={{mr:2}}>
           {
-            (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
+            (nav.children.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />:null
           }
         </Box>
         }
         </Box>
-        {/* <ListItemButton 
-        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}>
-        <ListItemIcon
-        sx={{color:'white'}}>
-          {nav.icon}
-        </ListItemIcon>
-        <ListItemText primary={nav.description}/>
-        {
-        (nav.children.length>0)?expand[nav.name] ? <ExpandLess /> : <ExpandMore />:null
-        }
-      </ListItemButton> */}
+        
         </NavLink>
         {
           nav.path==='*'&&(
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
-              <Stack spacing={2.5} component={'div'}>
+              <Stack spacing={2.5} component={'div'} >
               {
               nav.children?.filter((n)=>n.hidden===false).map((child)=>(
                 <NavLink 
@@ -416,54 +403,32 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                 to={child.path}
                 style={({isActive})=>{
                   return {
-                      color:isActive?theme.palette.primary.main:'white',
+                      color:'white',
                       textDecoration:'none',
-                      minWidth:360
+                      background:isActive?theme.palette.primary.main:'',
+                      paddingRight:isActive?'12px':0,
+                      paddingTop:'4px',
+                      paddingBottom:'4px',
+                      borderRadius:isActive?'8px':'',
+        
+                      // minWidth:360
                   }
                  }}
                 >
               <Box
-              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:1.2}}
+              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:.8}}
               >
               {child.icon}
               <Typography variant='body2'>
                 {child.description}
               </Typography>
               </Box>
-              {/* <ListItemButton sx={{ pl: 3 }}>
-              <ListItemIcon sx={{color:'white'}}>
-                  {child.icon}
-                </ListItemIcon>
-                <ListItemText primary={`${child.description}`} />
-              </ListItemButton> */}
+           
               </NavLink>
               ))
               }
               </Stack>
-            {/* <List component="div" disablePadding>
-              {
-              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
-                <NavLink 
-                key={child.name}
-                to={child.path}
-                style={({isActive})=>{
-                  return {
-                      color:isActive?theme.palette.primary.main:'white',
-                      textDecoration:'none',
-                      minWidth:360
-                  }
-                 }}
-                >
-              <ListItemButton sx={{ pl: 3 }}>
-              <ListItemIcon sx={{color:'white'}}>
-                  {child.icon}
-                </ListItemIcon>
-                <ListItemText primary={`${child.description}`} />
-              </ListItemButton>
-              </NavLink>
-              ))
-              }
-            </List> */}
+        
           </Collapse>
           )
         }

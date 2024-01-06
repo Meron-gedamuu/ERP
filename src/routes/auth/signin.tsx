@@ -74,7 +74,7 @@ const handleNotificationSnackbarClose = ()=>{
   })
   const handleLogin = ()=>{
     const loginData = {
-      userId:user?.code,
+      userId:user?.usercode,
       password,
     }
     if(mutation.isLoading){
@@ -151,10 +151,10 @@ const handleNotificationSnackbarClose = ()=>{
                 onChange={(e)=>setPassword(e.target.value)}
               />
             
-              <FormControlLabel
+              {/* <FormControlLabel
                 control={<Checkbox value="remember" color="primary" />}
                 label="Remember me"
-              />
+              /> */}
               <Button
                 type="submit"
                 fullWidth

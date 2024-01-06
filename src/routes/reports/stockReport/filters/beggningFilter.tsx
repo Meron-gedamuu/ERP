@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getStores from '../../../../api/Warehouse/store/getStores';
+import { useContext } from 'react';
+import { BranchContext } from '../../../../components/context/branchContext';
 
 export default function BgFilters(props:any){
     const {
@@ -17,6 +19,7 @@ export default function BgFilters(props:any){
         handleStoreInputValueChange ,
     } = props
     const theme = useTheme()
+    const {activeBranch} = useContext(BranchContext)
     const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
     // const activeBranch = localStorage.getItem('branch') as string
     const periodFilterOptions = createFilterOptions({
@@ -104,7 +107,7 @@ export default function BgFilters(props:any){
                 <Box>
                 <Autocomplete
                           sx={{width:250}}
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={store}
                           onChange={handleStoreChange}
                           inputValue={storeInputValue}

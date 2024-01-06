@@ -29,7 +29,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
       }} open={open} autoHideDuration={2000} onClose={handleSnackBarClose}>
       <Alert onClose={handleSnackBarClose} severity={severity} sx={{ width: '100%' }}>
         {
-         severity==="error" ?errorMessage.toString():successMessage
+         severity==="error" ?errorMessage?.toString()||'Something Went Wrong':successMessage
         }
       </Alert>
     </Snackbar>

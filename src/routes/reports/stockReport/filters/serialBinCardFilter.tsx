@@ -10,6 +10,7 @@ import getStores from '../../../../api/Warehouse/store/getStores';
 import getCategories from '../../../../api/Warehouse/category/getCategories';
 import getItemDetail from '../../../../api/Warehouse/item/getItemDetail';
 import { serialDefValues } from '../../../../Utils/itemConstants';
+import { BranchContext } from '../../../../components/context/branchContext';
 export default function SerialBinCardFilter (props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -18,14 +19,15 @@ export default function SerialBinCardFilter (props:any){
     handlserialDefinitionInputValueChange,
     date,handleDateChange
   } = props
+  const {activeBranch} = React.useContext(BranchContext)
   const theme = useTheme()
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
   const {data:items} = useQuery({
-    queryFn:()=>getItems(),
-    queryKey:['allItems',],
+    queryFn:()=>getItems({branch:activeBranch}),
+    queryKey:['allItems',activeBranch],
   })
   const {data:itemDetail} = useQuery({
     queryKey:['item_detail',item],
@@ -157,7 +159,7 @@ const itemSerialDetail = getItemSerialDetail()
         </Grid> 
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

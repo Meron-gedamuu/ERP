@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function inventorySummary(store?:string,startDate?:string,endDate?:string){
+async function inventorySummary(startDate?:string,endDate?:string,store?:string,branch?:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/dashboard/inventorysummery?startDate=${startDate||''}&endDate=${endDate||''}&store=${store||''}`
+        `${BASE_URL}voucher/dashboard/inventorysummery?startDate=${startDate||''}&endDate=${endDate||''}&store=${store||''}&branch=${branch||''}`
     )
     return data
 } catch (error:any) {

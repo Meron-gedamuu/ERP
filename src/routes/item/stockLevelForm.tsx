@@ -4,6 +4,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { useMutation,QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import addStockLevel from '../../api/Warehouse/stock level/addStockLevel';
+import { DrawerHeader } from '../root';
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
@@ -56,82 +57,85 @@ export default function StockLevelForm(props:formProps){
         mutation.mutate(stockLevelData)
     }
     return (
+        <>
+        <DrawerHeader/>
         <Box sx={{padding:1,width:455}}>
 
-                <Box sx={{display:'flex',alignItems:'center'}}>
-                <h3 style={{fontWeight:'lighter',flexGrow:1}}>Stock Level</h3>
-                <IconButton onClick={()=>closeForm()}>
-                <CloseIcon color='primary'/>
-                </IconButton>
-                </Box>
-                <Divider/>
-                        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
-                        <TextField 
-                        type={'number'}
-                        value={minLevel}
-                        onChange={(e)=>{
-                        const newValue = parseFloat(e.target.value)
-                        if(!isNaN(newValue)){
-                         setMinLevel(newValue)
-                        }
-                        return
-                        }}
-                        placeholder="Min Level" label="Min Level"/>
-                       
-                       <TextField 
-                        type={'number'}
-                        value={maxLevel}
-                        onChange={(e)=>{
-                            const newValue = parseFloat(e.target.value)
-                            if(!isNaN(newValue)){
-                             setMaxLevel(newValue)
-                            }
-                            return
-                            }}
-                        placeholder="Max Level" label="Max Level"/>
-                        <TextField 
-                        type={'number'}
-                        value={eoq}
-                        onChange={(e)=>{
-                            const newValue = parseFloat(e.target.value)
-                            if(!isNaN(newValue)){
-                             setEoq(newValue)
-                            }
-                            return
-                            }}
-                        placeholder="EOQ" label="EOQ"/>
-                        <TextField 
-                        type={'number'}
-                        value={leadTime}
-                        onChange={(e)=>{
-                            const newValue = parseFloat(e.target.value)
-                            if(!isNaN(newValue)){
-                             setLeadTime(newValue)
-                            }
-                            return
-                            }}
-                        placeholder="Lead Time" label="Lead Time"/>
-                          <TextField 
-                        value={remark}
-                        onChange={(e)=>setRemark(e.target.value)}
-                        placeholder="Remark" label="Remark"/>
-                          <Button 
-                          onClick={handleStockLevelSave}
-                          disabled={mutation.isLoading}
-                          disableElevation sx={{height:'40px'}}>
-                            Save
-                          </Button>
-                        </Box>
-                        {
-          notificationSnackbarOpen&&(
-            <CustomAlert
-            open = {notificationSnackbarOpen}
-            severity={notificationSeverity}
-            handleSnackBarClose = {handleNotificationSnackbarClose}
-            errorMessage = {mutation.error as string}
-            />
-          )
+<Box sx={{display:'flex',alignItems:'center'}}>
+<h3 style={{fontWeight:'lighter',flexGrow:1}}>Stock Level</h3>
+<IconButton onClick={()=>closeForm()}>
+<CloseIcon color='primary'/>
+</IconButton>
+</Box>
+<Divider/>
+        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
+        <TextField 
+        type={'number'}
+        value={minLevel}
+        onChange={(e)=>{
+        const newValue = parseFloat(e.target.value)
+        if(!isNaN(newValue)){
+         setMinLevel(newValue)
         }
-                        </Box>
+        return
+        }}
+        placeholder="Min Level" label="Min Level"/>
+       
+       <TextField 
+        type={'number'}
+        value={maxLevel}
+        onChange={(e)=>{
+            const newValue = parseFloat(e.target.value)
+            if(!isNaN(newValue)){
+             setMaxLevel(newValue)
+            }
+            return
+            }}
+        placeholder="Max Level" label="Max Level"/>
+        <TextField 
+        type={'number'}
+        value={eoq}
+        onChange={(e)=>{
+            const newValue = parseFloat(e.target.value)
+            if(!isNaN(newValue)){
+             setEoq(newValue)
+            }
+            return
+            }}
+        placeholder="EOQ" label="EOQ"/>
+        <TextField 
+        type={'number'}
+        value={leadTime}
+        onChange={(e)=>{
+            const newValue = parseFloat(e.target.value)
+            if(!isNaN(newValue)){
+             setLeadTime(newValue)
+            }
+            return
+            }}
+        placeholder="Lead Time" label="Lead Time"/>
+          <TextField 
+        value={remark}
+        onChange={(e)=>setRemark(e.target.value)}
+        placeholder="Remark" label="Remark"/>
+          <Button 
+          onClick={handleStockLevelSave}
+          disabled={mutation.isLoading}
+          disableElevation sx={{height:'40px'}}>
+            Save
+          </Button>
+        </Box>
+        {
+notificationSnackbarOpen&&(
+<CustomAlert
+open = {notificationSnackbarOpen}
+severity={notificationSeverity}
+handleSnackBarClose = {handleNotificationSnackbarClose}
+errorMessage = {mutation.error as string}
+/>
+)
+}
+        </Box>
+        </>
     )
 }

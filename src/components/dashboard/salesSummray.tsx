@@ -29,14 +29,7 @@ export default function SalesSummary(props:SalesSummaryProps){
         <>
         
              <Box sx={{mt:4,display:'flex',flexDirection:'column',overflow:'hidden',}}>
-               {
-                isLoading?(
-                  <Box sx={{alignSelf:'center'}}>
-                  <CircularProgress color='primary'/>
-
-                  </Box>
-                ):
-                (
+              
                   <>
                   <Box
                   sx={{
@@ -66,7 +59,17 @@ export default function SalesSummary(props:SalesSummaryProps){
                    </Stack>
                </Box>
               <Box sx={{border:'1px solid #EFEFEF',p:1,height:300,display:'flex',flexDirection:'column'}}>
-                  {
+                {
+                  isLoading?
+                  (
+                    <Box sx={{alignSelf:'center',mt:15}}>
+                    <CircularProgress color='primary'/>
+  
+                    </Box>
+                  ):
+                  (
+                    <>
+                      {
                     Array.isArray(salesData)&&salesData?.reduce((acc,cv)=>(acc+cv?.total),0)>0?(
                       <ResponsiveContainer width={'100%'} height={'100%'}>
                       <BarChart data={salesData}  >
@@ -89,10 +92,13 @@ export default function SalesSummary(props:SalesSummaryProps){
                     </Box>
                     )
                   }
+                    </>
+                  )
+                }
+                
                </Box>
              </>
-                )
-               }    
+                 
              </Box>
             
         </>

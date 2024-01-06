@@ -8,6 +8,7 @@ import { useTheme } from '@mui/material';
 import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
 import getCategories from '../../../../api/Warehouse/category/getCategories';
+import { BranchContext } from '../../../../components/context/branchContext';
 export default function BCFilters (props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -16,13 +17,14 @@ export default function BCFilters (props:any){
     date,handleDateChange
   } = props
   const theme = useTheme()
+  const {activeBranch} = React.useContext(BranchContext)
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
   const {data:items} = useQuery({
-    queryFn:()=>getItems(),
-    queryKey:['allItems'],
+    queryFn:()=>getItems({branch:activeBranch}),
+    queryKey:['allItems',activeBranch],
   })
   const queryData = {component:'CoMP000000060',reference:"1"}
   const {data:categories} = useQuery({
@@ -141,7 +143,7 @@ export default function BCFilters (props:any){
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}

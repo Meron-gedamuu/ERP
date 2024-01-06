@@ -291,8 +291,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
   return (
     <>
-     <Box sx={{display:"flex",flexDirection:'column',gap:2}}>  
-    <Box
+     <Box sx={{display:"flex",flexDirection:'column',gap:1}}>  
+   
+     <Box
       sx={{
         display:'flex',
         alignItems:'center',
@@ -305,277 +306,31 @@ const [userInputValue,setUserInputValue] = React.useState('')
       {
         sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
       }
-    </Typography>
-    <Box sx={{p:1,marginTop:theme.spacing(2)}}>
-          <Grid container spacing={2} sx={{border:'1px solid black',pr:1,pb:1}}>
-          <Grid item xs={12} sm={2}>
-              <Stack 
-              direction={'row'} 
-              sx={{mt:2}}
-              >
-                 <Tooltip title="Show">
-                 <IconButton
-                 onClick={()=>refetch()}
-                 >
-                  <VisibilityIcon fontSize='large'/>
-                  </IconButton>
-                 </Tooltip>
-                  <Divider orientation='vertical' flexItem/>
-                <Divider  orientation='vertical' flexItem/>
-                  <Tooltip title="Activites">
-                  <IconButton
-                    id="basic-button"
-                    aria-controls={open ? 'basic-menu' : undefined}
-                    aria-haspopup="true"
-                    aria-expanded={open ? 'true' : undefined}
-                    onClick={handleClick}
-                  >
-                  <MoreHorizIcon fontSize='large'/>
-                </IconButton>
-                  </Tooltip>
-                <Divider orientation='vertical' flexItem/>
-                <Tooltip title="New">
-               <IconButton
-               onClick={()=>navigate(`/d/${dId}/create`)} 
-                >
-                <AddIcon fontSize='large'/>
-               </IconButton>
-                </Tooltip>
-                <Divider  orientation='vertical' flexItem/>
-                </Stack>
-          </Grid>
-              <Grid item xs={12} sm={3}>
-              <Stack gap={1}>
-                  <FormControl fullWidth>
-  <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
-  <Select
-    labelId="demo-simple-select-label"
-    id="demo-simple-select"
-    value={dateCriterion}
-    label="Date criteria"
-    onChange={handleDateCriterialChange}
-    // defaultValue={'showAll'}
-  >
-    {
-   
-    
-   dateCriteria.map((Dc,index)=>{
-      const modifiedDc = {...Dc,dummy:`dummy ${index}`}
-      return (
-        <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
-      )
-     
-})
-    }
-
-  </Select>
-</FormControl>
-<Stack direction={'row'} spacing={1}>
- <DatePicker
-slotProps={{textField:{size:'small',fullWidth:true}}}
-label={dateCriterion==='atdo'?'Date':"From"}
-value={fromDate}
-onChange={newValue=>handleFromDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
-/>
-<DatePicker
-sx={{display:dateCriterion==='atdo'?'none':''}}
-slotProps={{textField:{size:'small',fullWidth:true}}}
-label="To"
-value={toDate}
-onChange={newValue=>handleToDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
-/>
-                  </Stack>
-                  </Stack>
-              </Grid>
-              <Grid item xs={12} sm={2}>
-              <Stack spacing={1}>
-                 <TextField
-                 value={code}
-                 onChange={(e)=>setCode(e.target.value)}
-                 label='Code'/>
-                  <Autocomplete
-                   options={
-                    consignees?consignees?.filter((obj:any, index:any, self:any) =>
-                    index === self.findIndex((t:any) => t.tradeName === obj.tradeName)):[]
-                  }
-                  renderInput={(params) => <TextField {...params}
-                  label={`Consignee`} 
-                   />}
-                  value={consignee}
-                  inputValue={consigneeInputValue}
-                  onInputChange={handleConsigneeInputChange}
-                  filterOptions = {supplierFilterOptions}
-                  onChange={handleConsigneeChange}
-                  getOptionLabel={(option:any)=> `${option?.tradeName}`}
-                  renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
-                    const codeParts = parse(option.OrganizationCode, codeMatches);
-                    return (
-                     
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                         <li style={{flexGrow:1}}>
-                        <div>
-                          {nameParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-    
-                         {/* <li>
-                        <div>
-                          {codeParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text}
-                            </span>
-                          ))}
-                        </div>
-                      </li> */}
-                        
-                      </Box>
-                     
-                    );
-                  }}
-                /> 
-                
-              </Stack>
-          </Grid>
-          <Grid item xs={12} sm={2} >
-            <Stack spacing={1}>
-            <Autocomplete
-                          options={stores?stores:[]}
-                          value={sourceStore}
-                          onChange={handleSourceStoreChange}
-                          inputValue={sourceStoreInputValue}
-                          onInputChange={(e:any,newValue:any)=>{
-                            setStoreInputValue(newValue)
-                          }}
-                          renderInput={(params) => <TextField {...params} label="Source" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-            <Autocomplete
-                          options={stores?stores:[]}
-                          value={destinationStore}
-                          onChange={handleDestinationStoreChange}
-                          inputValue={destinationStoreInputValue}
-                          onInputChange={(e:any,newValue:any)=>{
-                            setDestinatinStoreInputValue(newValue)
-                          }}
-                          renderInput={(params) => <TextField {...params} label="Destination" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-            </Stack>
-          </Grid>
-            <Grid item xs={12} sm={2}>
-              <Stack gap={1}>
-              <FormControl fullWidth>
-        <InputLabel id="demo-simple-select-label">State</InputLabel>
-        <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={state}
-          label="State"
-          onChange={handleStateChange}
-        >
-            <MenuItem value="">none</MenuItem>
-            {
-                documetnSates?.map((state:any)=>(
-                    <MenuItem key = {state?.objectstateDefCode} value={state?.description}>
-                        {state?.description}
-                    </MenuItem>
-                ))
-            }
-          
-        </Select>
-      </FormControl>
-             
-              <Autocomplete
-             value={user}
-             onChange={(e:any,newValue:any)=>{
-              setUser(newValue)
-             }}
-             inputValue={userInputValue}
-             onInputChange={(e:any,newValue:any)=>{
-              setUserInputValue(newValue)
-             }}
-             
-             options={forLoopUsers?forLoopUsers:[]}
-             getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Users"/>}
-             />
-              </Stack>
-            </Grid>
-            <Grid item xs={12} sm={1}>
-            
-            </Grid>
-          </Grid>
+      </Typography>
+      <Tooltip title="Advanced Filter">
+      <IconButton
+      onClick={()=>setOpenAdvancedFilter(true)}
+      >
+        <FilterAltOutlinedIcon/>
+      </IconButton>
+      </Tooltip>
+      <Button
+      size='small'
+      sx={{
+        display:'flex',
+        alignItems:'center',
+        
+      }}
+      onClick={()=>navigate(`/d/${dId}/create`)} 
+      >
+        <AddIcon fontSize='small'/>
+        <Typography variant='body2'>
+        New
+        </Typography>
+      </Button>
+    </Box>
+    <Box sx={{p:1}}>
+       
           <Menu
         id="basic-menu"
         anchorEl={anchorEl}
@@ -646,7 +401,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
         />
    </Box>
          
-    </Box>
+    
     <Menu
         open={contextMenu !== null}
         onClose={handleContextMenuClose}
@@ -744,7 +499,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
     value={dateCriterion}
     label="Date criteria"
     onChange={handleDateCriterialChange}
-    // defaultValue={'showAll'}
+  
   >
     {
    

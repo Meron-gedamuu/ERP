@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import React,{useContext, useState} from 'react'
 import {Box,Autocomplete,createFilterOptions,TextField,Drawer} from '@mui/material'
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
@@ -21,11 +21,13 @@ import { IconButton, Paper , Tooltip,Button} from '@mui/material'
 import getItems from '../../api/Warehouse/item/getItems';
 import getStockLevels from '../../api/Warehouse/stock level/getStockLevel';
 import StockLevelForm from './stockLevelForm';
+import { BranchContext } from '../../components/context/branchContext';
 export default function StockLevelList(){
     const theme = useTheme()
     const [selectedRowId,setSelectedRowId] = useState()
     const [selectedStockLevel,setSelectedStockLevel] = React.useState<any>()
     const [openDrawer,setOpenDrawer] = React.useState(false)
+    const {activeBranch} = useContext(BranchContext)
     const handleNewStockLevelModalOpen = ()=>{
       setOpenDrawer(true)
   }
@@ -70,8 +72,8 @@ const handleArticleChange = (e:any,newValue:any)=>{
     setSelectedStockLevel(row)
 }
       const {data:items} = useQuery({
-        queryFn:getItems,
-        queryKey:['allItems']
+        queryFn:()=>getItems({branch:activeBranch}),
+        queryKey:['allItems',activeBranch]
     })
 const {data:stockLevels,refetch} = useQuery({
     queryKey:['stock_levels',article?.articleCde],

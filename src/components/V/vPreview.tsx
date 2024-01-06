@@ -20,6 +20,7 @@ import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import styled from '@emotion/styled';
+import dayjs from 'dayjs';
 function getWaterMarkImage(isIssued:boolean,isVoid:boolean){
   let path = ''
   if(isVoid) {

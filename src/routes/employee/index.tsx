@@ -52,7 +52,7 @@ React.useEffect(()=>{
       {
         hasEmployeeGeneralAccess&&(
             <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
-            <h2>Employees</h2>
+            <h2>Users</h2>
             <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
                 <Grid item xs={12} sm={4}>
                 <Stack direction="row">

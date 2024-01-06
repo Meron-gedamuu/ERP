@@ -60,6 +60,7 @@ import getDocumentReference from '../../api/document/getDocumentReference';
 import { drawerWidth } from '../root';
 import { IMAGE_BASE_URL } from '../../api/apiConfig';
 import ImagePreview from '../../components/image/imagePreview';
+import { BranchContext } from '../../components/context/branchContext';
 const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
@@ -119,12 +120,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     enabled:!!dCode
     },
   )
-  // const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  // const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-  //   setAnchorEl(anchorEl ? null : event.currentTarget);
-  // };
-  // const openReference = Boolean(anchorEl);
-  // const popperId = openReference ? 'simple-popper' : undefined;
+  const {activeBranch} = React.useContext(BranchContext)
   const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -222,8 +218,8 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
       handleRemoveLineItem()
   }
   const {data:voucherInfo,isLoading:voucherInfoLoading,error,refetch} = useQuery({
-    queryKey:['voucher_info',dId],
-    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string}),
+    queryKey:['voucher_info',dId,activeBranch],
+    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
    })
  const {data:documentReferences,isLoading:referenesLoading} = useQuery({
   queryKey:['document_references'],
@@ -428,6 +424,7 @@ const handleVSave = async ()=>{
   }
  
   let vData:any = {
+    branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?voucherInfo?.voucher_code:documentInfo?.voucher_data?.code,
       voucherDefinition:Number(dId),
@@ -472,7 +469,7 @@ const handleVSave = async ()=>{
       }
     )),
     activity_data: {
-      orgUnitDef:'OUD000000049',
+      orgUnitDef:activeBranch,
       device: null,
       user:localStorage.getItem('code'),
       // remark: "Test from ui",

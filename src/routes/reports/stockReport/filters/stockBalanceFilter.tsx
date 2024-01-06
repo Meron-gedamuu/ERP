@@ -8,6 +8,7 @@ import { useTheme } from '@mui/material';
 import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
 import getCategories from '../../../../api/Warehouse/category/getCategories';
+import { BranchContext } from '../../../../components/context/branchContext';
 export default function SBFilters(props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -21,9 +22,10 @@ export default function SBFilters(props:any){
         queryFn:getStores,
         queryKey:['store'],
       })
+    const {activeBranch} = React.useContext(BranchContext)
       const {data:items} = useQuery({
-        queryKey:['allItems'],
-        queryFn:()=>getItems(),
+        queryKey:['allItems',activeBranch],
+        queryFn:()=>getItems({branch:activeBranch}),
       })
       const {data:categories} = useQuery({
         queryKey:['category',queryData],
@@ -33,12 +35,11 @@ export default function SBFilters(props:any){
     const articleFilterOptions = createFilterOptions({
       stringify: (option:any) => option.ArticleName + option.ArticleCode
     });
-    // console.log(items)
     return (
         <Grid container spacing={4} sx={{mb:1,pt:2}}>
         <Grid  item xs={12} sm={3}>
         <Autocomplete
-                          options={stores?stores:[]}
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
