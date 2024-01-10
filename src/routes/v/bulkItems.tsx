@@ -105,7 +105,7 @@ export default function BulkItems(props:BulkItemsProps){
                   mt:1,
                 }}
                 >
-                <FadingBalls />
+                <FadingBalls color="black" />
                 </Box>
             ):
             (

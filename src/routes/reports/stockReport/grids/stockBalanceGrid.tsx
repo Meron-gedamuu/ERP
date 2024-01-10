@@ -4,7 +4,7 @@ const columns: GridColDef[] = [
   { field: 'articlecode', headerName: 'Item Code', width: 150 },
   {field:'articleName',headerName:'Item Name',width:150},
   {field:'uom',headerName:'UOM',width:150},
-  {field:'prefCode',headerName:'Item Category',width:150},
+  {field:'pref',headerName:'Item Category',width:150},
   { field: 'balance', headerName: 'Balance', width: 150 },
 
 ];

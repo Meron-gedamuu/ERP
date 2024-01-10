@@ -1,4 +1,4 @@
-import {Grid,Box,Divider, Alert, Avatar} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -10,18 +10,19 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
 import { useQuery } from '@tanstack/react-query';
-import getAttachmentOfVoucher from '../../api/document/getDocumentAttachment';
 import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
-import CircularProgress from '@mui/material/CircularProgress';
 import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
+import LinearProgress from '@mui/material/LinearProgress';
+import { FadingBalls } from 'react-cssfx-loading';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -72,6 +73,7 @@ interface previewProps {
   isVoid:boolean,
 }
  const Vpreview = (props:previewProps)=>{
+    const theme = useTheme()
     const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid} = props
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
       queryKey:['attachment',voucherCode],
@@ -90,78 +92,122 @@ interface previewProps {
     })
     
     return(
-        <Box  sx={{display:'flex',flexDirection:'column',gap:1,m:1}}>
-            <Box sx={{border:'1px solid black',display:'flex',alignItems:'center',gap:2,p:1}}>
-        <IconButton
-              edge="start"
-              color="inherit"
-              onClick={handlePreviewClose}
-              aria-label="close"
+      <Box
+      sx={{
+        width:800,
+        minHeight:'calc(100vh-56px)',
+        display:'flex',
+        flexDirection:'column',
+      }}
+      >
+        {
+          companyInfoLoading || isLoading ?
+          (
+           <Box sx={{alignSelf:'center'}}>
+             <FadingBalls
+             color='black'
+             />
+           </Box>
+
+          ):
+          (
+            <Stack
+            sx={{
+             p:1,
+            }}
+            spacing={1}>
+            <Box
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              justifyContent:'space-between'
+            }}
             >
-              <CloseIcon />
-            </IconButton>
+            <Typography variant="h6">
+              {voucherCode}
+            </Typography>
             <IconButton
-              disabled={!isSuccess}
-              edge="start"
-              color="inherit"
-              onClick={handlePrint}
-              aria-label="close"
+            onClick={handlePreviewClose}
             >
-              <PrintIcon />
+              <CloseIcon/>
             </IconButton>
-            {/* <IconButton
-              edge="start"
-              color="inherit"
-              // onClick={handleClose}
-              aria-label="close"
+            </Box>
+            <Divider/>
+            <Box 
+            sx={{display:'flex',alignItems:'center',gap:1,}}
             >
-              <FileDownloadIcon />
-            </IconButton> */}
-        </Box>
-           {
-            isLoading||companyInfoLoading?
-            <Box sx={{alignSelf:'center',mt:2,display:'flex',flexDirection:'column',alignItems:'center'}}>
-              <CircularProgress/>
-              <span style={{marginTop:'4px'}}>Loading Preview...</span>
+            <Button
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
+              }
+            }}
+            >
+              <ModeEditOutlineOutlinedIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+              <Typography variant="body1">
+                Edit
+              </Typography>
+            </Button>
+            <Divider orientation="vertical" variant="middle" flexItem />
+            <Button
+            onClick={handlePrint}
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
+              }
+            }}
+            >
+              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+              <Typography variant="body1">
+                Print
+              </Typography>
+            </Button>
+            <Divider orientation="vertical" variant="middle" flexItem />
+           
             </Box>
-            :
-            error?
-            (
-              <div style={{marginTop:100}}>
-              <Alert severity="error">
-               {error?.toString()}
-              </Alert>
-     </div>
-            ):
-            (
-              <Box sx={{border:'1px solid black',alignSelf:'center',width:700}}>
-              <Box sx={{p:1}} ref={componentRef}><PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
-            </Box>
-            )
-           }
-        </Box>
+            <Divider/>
+           
+      
+              <Box sx={{p:1}} ref={componentRef}>
+              <PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/>
+              </Box>
+            </Stack>
+          )
+        }
+      </Box>  
       )
 }
-function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo,issued,isVoid}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any,issued:boolean,isVoid:boolean})){
+function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,companyInfo,consigneeInfo,issued,isVoid}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any,issued:boolean,isVoid:boolean})){
   const theme = useTheme()
   return (
     <Box sx={{
       display:'flex',flexDirection:'column',
-      background:`url(${getWaterMarkImage(issued,isVoid)})`,
-      backgroundSize:'contain',                   
-      backgroundRepeat:'no-repeat',
-      backgroundPosition: 'center center',
-      p:1,
+      p:2,
+      border:'1px solid #F7F7F7'
       }}>
         <Box sx={{alignSelf:'center',}}>
         <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
         </Box>
-        <Box sx={{flexGrow:1}}>
+        <Box
+         sx={{
+          flexGrow:1,
+          background:`url(${getWaterMarkImage(issued,isVoid)})`,
+          backgroundSize:'contain',                   
+          backgroundRepeat:'no-repeat',
+          backgroundPosition: 'center center',    
+        }}
+         >
         <Grid container spacing={2} sx={{mt:1}} alignItems={'center'}>
         <Grid item xs={12} sm={6} sx={{}}>
         <Typography fontWeight={'bold'}>
             {companyInfo?.at(0)?.name}
-            {/* NA Metal Industry & Engineering_spare part */}
+            
             </Typography>
             <Typography variant='body2'>
             {companyInfo?.at(0)?.TIN}
@@ -181,7 +227,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                 {title.toUpperCase()}
            </Typography>
            <Typography variant='body1'>
-                {`Document# ${voucherCode}`}
+                {`Document# ${documentCode}`}
            </Typography>
         </Grid>
        

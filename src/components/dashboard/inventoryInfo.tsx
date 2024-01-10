@@ -1,13 +1,9 @@
-import { Box, Divider, IconButton, Paper, Stack, useTheme } from "@mui/material";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
+import { Box, useTheme } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Skeleton from '@mui/material/Skeleton';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { useState } from "react";
-import ProfitTable from "./itemProfitTable";
-import PreviewDialog from "../common/previewDialog";
 import { PieChart } from '@mui/x-charts/PieChart';
 import { useDrawingArea } from '@mui/x-charts/hooks';
 import { styled } from '@mui/material/styles';
@@ -30,10 +26,9 @@ function PieCenterLabel({ children }: { children: React.ReactNode }) {
   );
 }
 export default function InventoryInfo(props:any){
-const {data,loading,minstockLoading,profitData} = props
+const {data,loading} = props
 const theme = useTheme()
 const smallScreen = useSmallScreen()
-const [openProfit,setOpenProfit] = useState(false)
     return(
         <>   
        <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
@@ -85,14 +80,7 @@ const [openProfit,setOpenProfit] = useState(false)
         </Grid> */}
         
               </Grid>
-              {
-             <PreviewDialog
-             previewOpen={openProfit}
-             handlePreviewClose={()=>setOpenProfit(false)}
-             >
-               <ProfitTable closeModal={()=>setOpenProfit(false)} branch={profitData.branch} startDate={profitData.startDate} endDate={profitData.endDate}/>
-             </PreviewDialog>
-           }
+            
         </>
     )
 }

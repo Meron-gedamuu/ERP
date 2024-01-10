@@ -18,6 +18,7 @@ import getTodayLowBalance from '../api/dashBoard/todayLowBalance';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { BranchContext } from '../components/context/branchContext';
+import TotalPriceVsCost from '../components/dashboard/priceVsCost';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
@@ -184,13 +185,7 @@ export default function Index(){
                 <>
                  <Box sx={{mt:2}} >
             
-             <InventoryInfo profitData={
-             {
-              branch:activeBranch,
-              startDate:fromDate,
-              endDate:toDate,
-             }
-             } data={inventorySummaryData} loading={isLoading} />
+             <InventoryInfo  data={inventorySummaryData} loading={isLoading} />
 
 <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
@@ -204,6 +199,15 @@ export default function Index(){
           </Grid>
           <Grid item xs={12} sm={6}>
           <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TotalPriceVsCost profitData={
+             {
+              branch:activeBranch,
+              startDate:fromDate,
+              endDate:toDate,
+             }
+             }/>
           </Grid>
             </Grid>
            </Box>

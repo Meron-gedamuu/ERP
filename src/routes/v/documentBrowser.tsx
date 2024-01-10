@@ -3,7 +3,7 @@ import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams }
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
@@ -25,20 +25,17 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
 import Vpreview from '../../components/V/vPreview';
-import PreviewDialog from '../../components/common/previewDialog';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getUserDetail from '../../api/User/getUserDetail';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
+import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import { drawerWidth } from '../root';
+import { DrawerHeader, drawerWidth } from '../root';
 import CloseIcon from '@mui/icons-material/Close';
+import PrintIcon from '@mui/icons-material/Print';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<any, any>;
@@ -128,6 +125,7 @@ export default function DocumentBrowser() {
   const activeBranch = localStorage.getItem('branch') as string
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
+const [showDocumentDetail,setShowDocumentDetail] = React.useState(false)
 const {data:userDetail,isLoading:userDetailLoading} = useQuery({
   queryKey:['userDetail'],
   queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
@@ -371,6 +369,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           checkboxSelection
           onRowSelectionModelChange={(newRowSelectionModel) => {  
             setRowSelectionModel(newRowSelectionModel);
+            
           }}
           onRowDoubleClick={(params)=>{
             documentToPrintRef.current = params.row.voucherCode
@@ -381,7 +380,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             })
             setIsVoid(params.row.IsVoid)
             setIsissued(params.row.IsIssued)
-            setPreviewOpen(true)
+            setShowDocumentDetail(true)
            
           }}
           slotProps={{
@@ -434,7 +433,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           ))
         }
       </Menu>
-      {
+      {/* {
         previewOpen&&(
           <PreviewDialog
       previewOpen={previewOpen}
@@ -443,7 +442,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
      <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
      </PreviewDialog>
         )
-      }
+      } */}
      
         
          <Modal
@@ -785,7 +784,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
          </Box>
          </Modal>
         
-      
+         {
+          
+            <Drawer
+            anchor="right"
+            open={showDocumentDetail}
+            onClose={()=>setShowDocumentDetail(false)}
+            hideBackdrop
+            >
+              <DrawerHeader/>
+              <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={()=>setShowDocumentDetail(false)} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+            </Drawer>
+         }
     </Box>
     </>
    

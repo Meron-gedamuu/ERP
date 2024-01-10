@@ -988,7 +988,7 @@ return(
             mt:1,
           }}
           >
-          <FadingBalls />
+          <FadingBalls color='black' />
           </Box>
         ):
         (
