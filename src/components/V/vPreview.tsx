@@ -4,7 +4,7 @@ import React from 'react'
 import {useTheme} from '@mui/material/styles'
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
+import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
@@ -20,7 +20,24 @@ import { useReactToPrint } from 'react-to-print';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import styled from '@emotion/styled';
+import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
+const StyledTableCell = styled2(TableCell)(({ theme }) => ({
+  [`&.${tableCellClasses.head}`]: {
+    backgroundColor: 'rgb(60 61 58)',
+    color: theme.palette.common.white,
+    padding:7,
+    fontSize:'.8rem'
+  },
+  [`&.${tableCellClasses.body}`]: {
+    fontSize: 13,
+  },
+}));
+const StyledTableRow = styled2(TableRow)(({ theme }) => ({
+  
+  '&:last-child td, &:last-child th': {
+  },
+}))
 function getWaterMarkImage(isIssued:boolean,isVoid:boolean){
   let path = ''
   if(isVoid) {
@@ -117,7 +134,7 @@ interface previewProps {
      </div>
             ):
             (
-              <Box sx={{border:'1px solid black',alignSelf:'center'}}>
+              <Box sx={{border:'1px solid black',alignSelf:'center',width:700}}>
               <Box sx={{p:1}} ref={componentRef}><PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/></Box>
             </Box>
             )
@@ -127,7 +144,6 @@ interface previewProps {
 }
 function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigneeInfo,issued,isVoid}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any,issued:boolean,isVoid:boolean})){
   const theme = useTheme()
-  console.log(getWaterMarkImage(issued,isVoid))
   return (
     <Box sx={{
       display:'flex',flexDirection:'column',
@@ -135,50 +151,45 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
       backgroundSize:'contain',                   
       backgroundRepeat:'no-repeat',
       backgroundPosition: 'center center',
+      p:1,
       }}>
         <Box sx={{alignSelf:'center',}}>
-        <img width={110} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
+        <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
         </Box>
         <Box sx={{flexGrow:1}}>
-        <Grid container spacing={2} sx={{mt:1}}>
-        <Grid item xs={12} sm={7} sx={{}}>
-        <Typography sx={{fontSize:'16px'}} variant="h6">
+        <Grid container spacing={2} sx={{mt:1}} alignItems={'center'}>
+        <Grid item xs={12} sm={6} sx={{}}>
+        <Typography fontWeight={'bold'}>
             {companyInfo?.at(0)?.name}
             {/* NA Metal Industry & Engineering_spare part */}
             </Typography>
-            <Typography sx={{fontSize:'16px'}} variant="h6">
+            <Typography variant='body2'>
             {companyInfo?.at(0)?.TIN}
             
             </Typography>
-        </Grid>
-        <Grid item xs={12} sm={5} sx={{border:'1px solid black'}}>
-          <Typography sx={{fontSize:'13px'}} variant="h6">
-          {companyInfo?.at(0)?.name}
-            
-            </Typography>
-            <Typography sx={{fontSize:'13px'}} variant="h6">
+            <Typography variant='body2'>
             Addis Abbaba Ethiopia
             
             </Typography>
-            <Typography sx={{fontSize:'13px'}} variant="h6">
+            <Typography variant='body2'>
             Tel:0947552694
             
             </Typography>
-            {/* <Typography sx={{fontSize:'13px'}} variant="h6">
-            Address3 : address value
-            
-            </Typography>
-            <Typography sx={{fontSize:'13px'}} variant="h6">
-            Address4 : address value
-            
-            </Typography> */}
+        </Grid>
+        <Grid item xs={12} sm={6} >
+           <Typography variant='h4'>
+                {title.toUpperCase()}
+           </Typography>
+           <Typography variant='body1'>
+                {`Document# ${voucherCode}`}
+           </Typography>
         </Grid>
        
     </Grid>
         
       
 
-  <Divider
+  {/* <Divider
   sx={{
     "&::before, &::after": {
       border: "solid #0A2A49",
@@ -189,67 +200,50 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
     <Typography fontWeight='bold' variant='h6'>
     {title}
     </Typography>
-  </Divider>
+  </Divider> */}
         
-     <Grid container spacing={2}>
+     <Grid container spacing={2} sx={{mt:1}} alignItems={'center'}>
         <Grid item xs={12} sm={7} sx={{}}>
-            <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
+            <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                 {
-                  consigneeInfo&&(
+                  consigneeInfo?.name&&(
                     <>
-                    <Box  sx={{display:'flex',alignItems:'center'}}>
-                      <Box sx={{width:150}}>
-                      <Typography variant="body2">
+                     <Typography variant="body1" fontWeight={'bold'}>
                         Consignee
                     </Typography>
-                      </Box>
-                        <Box>
+                     {
+                    consigneeInfo.name&&(
+                      <>
                         <Typography variant="body2" >
                         {consigneeInfo.name}
                     </Typography>
-                        </Box>
-                        </Box>
-                         <Box  sx={{display:'flex',alignItems:'center'}}>
-                         <Box sx={{width:150}}>
-                         <Typography variant="body2">
-                           TIN
-                       </Typography>
-                         </Box>
-                           <Box>
+                      </>
+                    )
+                     }
+                    {
+                      consigneeInfo.tin&&(
+                        <>
                            <Typography variant="body2" >
                            {consigneeInfo.tin}
                        </Typography>
-                           </Box>
-                           </Box>
-                            <Box  sx={{display:'flex',alignItems:'center'}}>
-                            <Box sx={{width:150}}>
-                            <Typography variant="body2">
-                              Phone Number
-                          </Typography>
-                            </Box>
-                              <Box>
-                              <Typography variant="body2" >
-                              {consigneeInfo.phone}
-                          </Typography>
-                              </Box>
-                              </Box>
+                        </>
+                      )
+                    }
+                    {
+                      consigneeInfo.phone&&(
+                        <Typography variant="body2" >
+                        {consigneeInfo.phone}
+                    </Typography>
+                      )
+                    }
                               {
                                 (Array.isArray(documentAttachment?.voucher_extension_transaction_data)&&documentAttachment.voucher_extension_transaction_data?.length>0)&&
                                 (
                                   
                                     documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
-                                      <Box  sx={{display:'flex',alignItems:'center'}}>
-                            <Box sx={{width:150}}>
-                            <Typography variant="body2">
-                              {ext?.name?.toUpperCase()}
-                          </Typography>
-                            </Box>
-                              <Box>
-                              <Typography variant="body2" >
-                              {ext.number}
-                          </Typography>
-                              </Box>
-                              </Box>
+                                      <Typography variant="body2">
+                                      {`${ext?.name}: ${ext.number}`}
+                                  </Typography>
                                     ))
                                   
                                 )
@@ -261,69 +255,43 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
                </Box>
         </Grid>
         <Grid item xs={12} sm={5} sx={{}}>
-        <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),border:'1px solid black',gap:.5}}>
-       
-                       <Box sx={{display:'flex',alignItems:'center'}}>
-                      <Box sx={{width:150}}>
-                      <Typography variant="body2">
-                        Document No
+        <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+        <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                  <Typography variant="body2" fontWeight={'bold'}>
+                    Document Date
                     </Typography>
-                      </Box>
-                        <Box>
-                        <Typography variant="body2" >
-                        {voucherCode}
-                    </Typography>
-                        </Box>
-                   </Box>
-                   <Box sx={{display:'flex',alignItems:'center'}}>
-                      <Box sx={{width:150}}>
-                      <Typography variant="body2">
-                        Date
-                    </Typography>
-                      </Box>
-                        <Box>
-                        <Typography variant="body2" >
-                        {
+                  <Typography variant="body2" >
+                      {
                           `${dayjs(documentAttachment?.voucher_data?.IssuedDate).format('DD/MM/YYYY')}`
                         } 
                     </Typography>
-                        </Box>
-                   </Box>
+                  </Box>
                    {
                     Boolean(documentAttachment?.store_taransaction_data?.source)&&
                      (
-                      <Box sx={{display:'flex',alignItems:'center'}}>
-                      <Box sx={{width:150}}>
-                      <Typography variant="body2">
-                        From
-                    </Typography>
-                      </Box>
-                        <Box>
-                          
-                            
-                              <Typography variant="body2" >
+                      <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                        <Typography variant="body2" fontWeight={'bold'} >
+                          Source Store
+                        </Typography>
+                        <Typography variant="body2" >
                                 {
-                                  documentAttachment?.store_taransaction_data?.sourceName
+                                  `${documentAttachment?.store_taransaction_data?.sourceName}`
                                 }
                               </Typography>
-                            
-                          
-                      
-                        </Box>
-                   </Box>
+                     </Box>
                     )
                    }
                   {
                     documentAttachment?.store_taransaction_data?.destination&&(
-                      <Box sx={{display:'flex',alignItems:'center'}}>
-                      <Box sx={{width:150}}>
-                      <Typography variant="body2">
-                      To
+                      <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                      <Box >
+                      <Typography variant="body2" fontWeight={'bold'}>
+                      Destination Store
                     </Typography>
                       </Box>
                         <Box>
                         <Typography variant="body2" >
-                        {documentAttachment?.store_taransaction_data?.destinationName}
+                        {`${documentAttachment?.store_taransaction_data?.destinationName}`}
                     </Typography>
                         </Box>
                    </Box>
@@ -333,70 +301,81 @@ function PreviewBoddy({title,documentAttachment,voucherCode,companyInfo,consigne
         </Grid>
   </Grid>
   {/* line item table bellow */}
-  <TableContainer sx={{mt:2}}>
-<Table size='small' sx={{ minWidth: 650 }} aria-label="simple table">
+  <Stack>
+  <TableContainer sx={{mt:2,width:'100%'}}>
+<Table  aria-label="simple table">
   <TableHead>
     <TableRow>
-      <TableCell>SN</TableCell>
-      <TableCell>Description</TableCell>
-      <TableCell align='center'>Qty</TableCell>
-      <TableCell align='center'>UOM</TableCell>
-      <TableCell align='center'>Unit Amount</TableCell>
-      <TableCell align='center'>Total Amount</TableCell>
+      <StyledTableCell sx={{width:'5%'}}>#</StyledTableCell>
+      <StyledTableCell sx={{width:'50%'}}>Description</StyledTableCell>
+      <StyledTableCell sx={{width:'15%'}} align='center'>Qty</StyledTableCell>
+      {/* <StyledTableCell align='center'>UOM</StyledTableCell> */}
+      <StyledTableCell sx={{width:'15%'}} align='center'>Unit Amount</StyledTableCell>
+      <StyledTableCell sx={{width:'15%'}} align='center'>Total Amount</StyledTableCell>
     </TableRow>
   </TableHead>
   <TableBody>
     {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
-      <TableRow
+      <StyledTableRow
         key={lt?.lineItemCode}
         
       >
-        <TableCell component="th" scope="row">
+        <StyledTableCell component="th" scope="row">
           {index+1}
-        </TableCell>
-        <TableCell >{lt?.articleName}</TableCell>
-        <TableCell align='center'>{lt?.quantity}</TableCell>
-        <TableCell align='center'>{lt?.unit}</TableCell>
-        <TableCell align='center'>{lt?.unitAmt}</TableCell>
-        <TableCell align='center'>{lt?.quantity*lt?.unitAmt}</TableCell>
-      </TableRow>
+        </StyledTableCell>
+        <StyledTableCell >{lt?.articleName}</StyledTableCell>
+        <StyledTableCell align='center'>
+        {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+        </StyledTableCell>
+        {/* <StyledTableCell align='center'>{lt?.unit}</StyledTableCell> */}
+        <StyledTableCell align='center'>{lt?.unitAmt}</StyledTableCell>
+        <StyledTableCell align='center'>{lt?.quantity*lt?.unitAmt}</StyledTableCell>
+      </StyledTableRow>
       
     ))}
-     <TableRow>
-      <TableCell rowSpan={3} colSpan={3}/>
-      <TableCell colSpan={2}>Subtotal</TableCell>
-      <TableCell>
+    
+  </TableBody>
+</Table>
+</TableContainer>
+<Box sx={{alignSelf:'flex-end'}}>
+<Table size='small'>
+  <TableBody>
+  <StyledTableRow>
+      <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
+      <StyledTableCell>
         {
           formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
         }
-      </TableCell>
-    </TableRow>
-    <TableRow>
-      <TableCell>Tax</TableCell>
-      <TableCell >
+      </StyledTableCell>
+    </StyledTableRow>
+    <StyledTableRow>
+      <StyledTableCell>Tax</StyledTableCell>
+      <StyledTableCell >
         {
         formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
         }
-      </TableCell>
-      <TableCell >
+      </StyledTableCell>
+      <StyledTableCell >
         {
         formatToBirr(
           (documentAttachment?.voucher_data?.grandTotal)-(documentAttachment?.voucher_value_data?.subTotal)
         )
         }
-      </TableCell>
-    </TableRow>
-    <TableRow >
-      <TableCell colSpan={2}>Total</TableCell>
-      <TableCell>
+      </StyledTableCell>
+    </StyledTableRow>
+    <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
+      <StyledTableCell >Total</StyledTableCell>
+      <StyledTableCell/>
+      <StyledTableCell>
         {
           formatToBirr(documentAttachment?.voucher_data?.grandTotal)
         }
-      </TableCell>
-    </TableRow>
+      </StyledTableCell>
+    </StyledTableRow>
   </TableBody>
 </Table>
-</TableContainer>
+</Box>
+  </Stack>
       <Box sx={{mt:1}}>
       <Typography variant='h6' fontStyle={'italic'}>
 {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
