@@ -488,7 +488,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         </IconButton>
         </Box>
         <Divider sx={{mb:1}}/>
-          <Grid container spacing={2} columnSpacing={5}>
+          <Grid container spacing={2} columnSpacing={5} >
             <Grid item xs={12} sm={6}>
                   <FormControl fullWidth>
   <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>

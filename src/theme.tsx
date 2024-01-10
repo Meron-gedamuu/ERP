@@ -66,7 +66,12 @@ export const theme = createTheme({
         MuiSelect:{
             defaultProps:{
                 size:'small'
+            },
+          styleOverrides:{
+            root:{
+                backgroundColor:'white'
             }
+          }
         },
         MuiTextField:{
             defaultProps:{

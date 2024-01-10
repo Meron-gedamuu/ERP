@@ -16,7 +16,7 @@ function CustomToolbar() {
   );
 }
 export default function SBGrid({data,loading}:{data:any,loading:boolean}){
-   
+   console.log(data)
       return (
       //  <div style={{width:'100%'}}>
          <DataGrid

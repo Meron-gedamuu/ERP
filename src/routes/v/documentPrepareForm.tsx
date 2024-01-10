@@ -72,6 +72,7 @@ import StoreIcon from '@mui/icons-material/Store';
 import { FadingBalls } from 'react-cssfx-loading';
 import BulkItems from './bulkItems';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import ItemsFromReferenced from './ItemsFromReferenced';
 interface ROW {
   id:string
   description:string,
@@ -200,8 +201,8 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     setAnchorEl(null);
   };
 
-  const openReference = Boolean(anchorEl);
-  const popperId = openReference ? 'simple-popover' : undefined;
+  // const openReference = Boolean(anchorEl);
+  // const popperId = openReference ? 'simple-popover' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -256,11 +257,10 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
    })
-//  const {data:documentReferences,isLoading:referenesLoading} = useQuery({
-//   queryKey:['document_references'],
-//   queryFn:()=>getDocumentReference(dId as string),
-//   enabled:openReference
-//  })
+ const {data:documentReferences} = useQuery({
+  queryKey:['document_references'],
+  queryFn:()=>getDocumentReference(dId as string),
+ })
 const handleRemoveLineItem = ()=>{
   const selectedArticle = documentSettings?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
   let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
@@ -867,6 +867,7 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
  mutation.mutate(vData)
 }
 const [openBulkItem,setOpenBulkItem] = React.useState(false)
+const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -1994,6 +1995,20 @@ return(
      </Modal>
        }
        {
+         <Modal
+         open={openReference}>
+         <Box sx={{
+           position: 'absolute' as 'absolute',
+           left: 100,
+           width: '85%',
+           bgcolor: 'background.paper',
+           p: 2,
+         }}>
+          <ItemsFromReferenced handleClose={()=>setOpenReference(false)} references={documentReferences}/>
+         </Box>
+       </Modal>
+       }
+       {
          <Menu
          id="basic-menu"
          anchorEl={addRowAnchorEl}
@@ -2033,7 +2048,10 @@ return(
           },
          
          }}
-         onClick={handleAddRowMenuClose}>Add from Referenced</MenuItem>
+         onClick={()=>{
+          setOpenReference(true)
+          handleAddRowMenuClose()
+         }}>Add from Referenced</MenuItem>
        </Menu>
        }
       </Box>
