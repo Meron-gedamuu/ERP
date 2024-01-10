@@ -83,7 +83,7 @@ export default function Index(){
     document.title = 'Dashboard | For Loop Inventory'
   },[])
     return(
-        <div style={{display:'flex',gap:2,flexDirection:'column',marginTop:'8px'}}>
+        <Box sx={{display:'flex',gap:1,flexDirection:'column',marginTop:'8px',p:1}}>
           <Grid container spacing={2} sx={{mb:1}} justifyContent={'space-between'}>
             <Grid item xs={12} sm={3}>
            <Typography fontWeight={'bold'} variant='h5'>
@@ -212,7 +212,7 @@ export default function Index(){
               )
             }
             
-        </div>
+        </Box>
     )
 }
 

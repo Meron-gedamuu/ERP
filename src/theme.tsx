@@ -75,7 +75,13 @@ export const theme = createTheme({
             },
             styleOverrides:{
                 root:{
-                    // width:200
+                    '& .MuiOutlinedInput-root': {
+                        backgroundColor:'white',
+                       '&.Mui-focused fieldset': {
+                         borderColor: '#239B56',
+                         borderWidth:'thin',
+                       },
+                     },
                 }
             }
         },

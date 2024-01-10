@@ -3,7 +3,7 @@ import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams }
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
@@ -444,51 +444,50 @@ const [userInputValue,setUserInputValue] = React.useState('')
      </PreviewDialog>
         )
       }
-      {
-        openAdvancedFilter&&(
-         <Dialog
+     
+        
+         <Modal
          open={openAdvancedFilter}
-         scroll="body"
-         PaperProps={
-         {
-          sx:{
-            position: 'fixed',
-            top: 0,
-            left: drawerWidth,
-            right: 0,
-            m: 0,
-            p:2,
-            borderWidth: 0,
-            borderTopWidth: 1,
-          
-          }
-         }
-         }
-         TransitionComponent={Transition}
-         keepMounted
-         onClose={()=>setOpenAdvancedFilter(false)}
-         aria-describedby="document advanced filter"
          >
-          <DialogTitle>
+         <Box
+         sx={{
+          position: 'absolute' as 'absolute',
+          left: 100,
+          width: '85%',
+          bgcolor: 'background.paper',
+          p: 2,
+          pl:3,
+          pr:8,
+          display:'flex',
+          flexDirection:'column',
+          gap:1,
+         }}
+         >
+         <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
+          >
             <Typography variant='h6' fontWeight={'lighter'}>
               {
                 `Search ${sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name}`
               }
             </Typography>
-            </DialogTitle>
+            
             <IconButton
           aria-label="close"
           onClick={()=>setOpenAdvancedFilter(false)}
           sx={{
-            position: 'absolute',
-            right: 8,
-            top: 8,
+           
             color: (theme) => theme.palette.grey[500],
           }}
         >
           <CloseIcon fontSize='small' />
         </IconButton>
-        <DialogContent dividers>
+        </Box>
+        <Divider sx={{mb:1}}/>
           <Grid container spacing={2} columnSpacing={5}>
             <Grid item xs={12} sm={6}>
                   <FormControl fullWidth>
@@ -762,9 +761,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
       </FormControl>
         </Grid>
           </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Stack direction={'row'} gap={1}>
+        
+            <Divider sx={{m:2,}}/>
+          <Stack direction={'row'} gap={1} sx={{alignSelf:'center',mb:2}}>
             <Button
             onClick={()=>{
               refetch()
@@ -782,10 +781,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
               Cancel
             </Button>
           </Stack>
-        </DialogActions>
-         </Dialog>
-        )
-      }
+        
+         </Box>
+         </Modal>
+        
+      
     </Box>
     </>
    

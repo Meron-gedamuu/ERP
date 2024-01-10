@@ -34,6 +34,7 @@ import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 export const drawerWidth = 212;
+export const drawerStateContext = React.createContext({open:false})
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
   transition: theme.transitions.create('width', {
@@ -134,17 +135,23 @@ export default function Root() {
   const handleExpand = (name:string) => {
     setExpand(()=>({...expand,[name]:!expand[name]}));
   };
+  const closeExpanded = ()=>{
+    setExpand({
+    consignee:false,
+    report:false,
+    document:false,
+    warehouse:false,
+    })
+  }
   const [branch,setBranch] = React.useState<any>(null)
   const [branchInputValue,setBranchInputValue] = React.useState('')
-  const [showToolbar,setShowToolbar] = React.useState<boolean>(true)
   const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
     setOpen(!open);
+    closeExpanded()
   };
  
-  React.useEffect(()=>{
-    setShowToolbar(location.pathname==='/'?true:false)
-  },[location])
+console.log(expand)
   React.useEffect(()=>{
     if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
       setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
@@ -165,6 +172,7 @@ export default function Root() {
   },[branch,userDetail])
 const navigate = useNavigate()
 const [openDrawer,setOPenDrawer] = React.useState(false)
+console.log(location.pathname)
   return (
   <>
     {
@@ -175,14 +183,14 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
           open={openDrawer}
           hideBackdrop
           onClose={()=>{
-            setShowToolbar(true)
+            // setShowToolbar(true)
             setOPenDrawer(false)
           }}
          
           >
           <PasswordChangeForm closeForm={()=>{
             setOPenDrawer(false)
-            setShowToolbar(true)
+            // setShowToolbar(true)
           }}/>
           </DefaultDrawer>
          )
@@ -310,7 +318,6 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
               <Divider/>
               <MenuItem
               onClick={()=>{
-                setShowToolbar(false)
                 setOPenDrawer(true)
               }}
               >
@@ -365,7 +372,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
               textDecoration:'none',
               background:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'',
               padding:(isActive&&!(nav.path==='*'))?theme.spacing(.8):0,
-              borderRadius:(isActive&&!(nav.path==='*'))?'8px':'',
+              borderRadius:(isActive&&!(nav.path==='*'))?'2px':'',
           }
          }}
          >
@@ -374,16 +381,20 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
           display:'flex',
           alignItems:'center',
           gap:1,
-          cursor:'pointer'
+          cursor:'pointer',
+          // backgroundColor:(nav.children.length>0&&nav.children?.map((child)=>child.path).includes(location.pathname))?'red':"",
         }}
-        onClick={nav.path==="*"?()=>{handleExpand(nav.name)}:()=>{return}}
+        onClick={nav.path==="*"?()=>{
+          handleExpand(nav.name)
+          setOpen(true)
+        }:()=>{return}}
         >
-        <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1}}>
+        <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
         {nav.icon}
         <Typography variant='body2'>{nav.description}</Typography>
         </Box>
         {
-        <Box sx={{mr:2}}>
+        <Box sx={{mr:2,}}>
           {
             (nav.children.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />:null
           }
@@ -395,7 +406,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
         {
           nav.path==='*'&&(
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
-              <Stack spacing={2.5} component={'div'} >
+              <Stack spacing={2.5} component={'div'}  >
               {
               nav.children?.filter((n)=>n.hidden===false).map((child)=>(
                 <NavLink 
@@ -406,17 +417,15 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
                       color:'white',
                       textDecoration:'none',
                       background:isActive?theme.palette.primary.main:'',
-                      paddingRight:isActive?'12px':0,
-                      paddingTop:'4px',
-                      paddingBottom:'4px',
-                      borderRadius:isActive?'8px':'',
+                      padding:isActive?theme.spacing(.8):0,
+                      borderRadius:isActive?'4px':'',
         
                       // minWidth:360
                   }
                  }}
                 >
               <Box
-              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:.8}}
+              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:2}}
               >
               {child.icon}
               <Typography variant='body2'>
@@ -438,12 +447,15 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
         </Stack>
         </Box>
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 1}}>
+      <Box component="main" sx={{ flexGrow: 1,}}>
         {
           true&&(<DrawerHeader />)
         }
       
+      <drawerStateContext.Provider value={{open}}>
         <Outlet/>
+        </drawerStateContext.Provider>
+
       </Box>
       
     </Box>
