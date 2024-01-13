@@ -10,7 +10,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
-import { useParams,useNavigate} from 'react-router-dom';
+import { useParams,useNavigate, useLocation, useSearchParams} from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
@@ -30,20 +30,12 @@ import getDocumentStates from '../../api/document/getDocumentStateList';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getUserDetail from '../../api/User/getUserDetail';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
-import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import { DrawerHeader, drawerWidth } from '../root';
+import { DrawerHeader,} from '../root';
 import CloseIcon from '@mui/icons-material/Close';
-import PrintIcon from '@mui/icons-material/Print';
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement<any, any>;
-  },
-  ref: React.Ref<unknown>,
-) {
-  return <Slide direction="down" ref={ref} {...props} />;
-});
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
 const queryClient = new QueryClient()
 
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
@@ -78,11 +70,13 @@ const columns: GridColDef[] = [
 
 export default function DocumentBrowser() {
   const documentToPrintRef = React.useRef('')
+  const {pathname} = useLocation()
   const [consigneeInfo,setConsigneeInfo] = React.useState({
     name:'',
     tin:'',
     phone:''
   })
+  const query = useReactRouterQuery()
   const mutation = useMutation({
     networkMode:'always',
     mutationFn:updateVoucherState,
@@ -170,7 +164,7 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const supplierFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.OrganizationCode
   });
-  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+  const [dateCriterion,setDateCriterion]=React.useState<string>(query.get('dateCriteria')!)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -230,9 +224,16 @@ const {data:consignees} = useQuery({
 const [user,setUser] = React.useState<any>(null)
 const [userInputValue,setUserInputValue] = React.useState('')
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (criteria:string) => {
+    params.set('dateCriteria', criteria);
+    setSearchParams(params);
+  };
   const theme = useTheme()
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
+    addSearchParam(e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const handleObjectstateClick = (OS:any)=>{
@@ -263,7 +264,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setState(event.target.value as string);
     }
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch],
+      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch,fromDate,toDate],
       queryFn:() => getDocuments({
         voucherDefnition:dId as string,
         code,
@@ -278,11 +279,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
       
     })
 
-  // const {data:selectedDocument,isLoading:documentLoading} = useQuery({
-  //   queryKey:['selectedDocument',selectedRow],
-  //   queryFn:()=>getDocumentInfoByCode(selectedRow as string),
-    
-  // })
   React.useEffect(()=>{
     setConsignee(null)
   },[dId])
@@ -295,22 +291,24 @@ const [userInputValue,setUserInputValue] = React.useState('')
       sx={{
         display:'flex',
         alignItems:'center',
-        gap:10,
+        gap:16,
         ml:2
         
       }}    
     >
-      <Typography variant='h6'>
+      <Typography variant='h5'>
       {
         sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
       }
       </Typography>
+      <Stack direction={'row'} spacing={2} alignItems={'center'}>
       <Tooltip title="Advanced Filter">
       <IconButton
       onClick={()=>setOpenAdvancedFilter(true)}
       >
-        <FilterAltOutlinedIcon/>
+        <ContentPasteSearchOutlinedIcon color='primary'/>
       </IconButton>
+      
       </Tooltip>
       <Button
       size='small'
@@ -326,6 +324,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         New
         </Typography>
       </Button>
+      </Stack>
     </Box>
     <Box sx={{p:1}}>
        
@@ -364,6 +363,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
     sx={{width: '100%'}}
    >
    <StyledDataGrid
+            sx={{
+              fontWeight:'light',
+              '& .MuiDataGrid-cell:hover': {
+              },
+            }}
           autoHeight
           disableRowSelectionOnClick
           checkboxSelection

@@ -1,4 +1,4 @@
-import {Grid,Box,Divider, Alert, Avatar,Button} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -172,11 +172,15 @@ interface previewProps {
            
             </Box>
             <Divider/>
-           
-      
+            <Box
+            sx={{p:2}}
+            >
+            <Paper>
               <Box sx={{p:1}} ref={componentRef}>
               <PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/>
               </Box>
+              </Paper>
+            </Box>
             </Stack>
           )
         }
@@ -189,7 +193,6 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
     <Box sx={{
       display:'flex',flexDirection:'column',
       p:2,
-      border:'1px solid #F7F7F7'
       }}>
         <Box sx={{alignSelf:'center',}}>
         <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
@@ -472,7 +475,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
           },
         }}
         />
-        <Typography variant='h6'>
+        <Typography >
           System Provided by for loop ict solutions Addis Abbaba Ethiopia
            </Typography>
            <Typography sx={{mt:1}}>

@@ -628,7 +628,7 @@ const handleLineItemAdd = ()=>{
   setItemInputValue('')
 }
 const taxAmnt = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
-return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(15/100))*(15/100))
+return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv?.taxValue/100))*(cv?.taxValue/100))
 },0)
 const subTotal = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
  return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(15/100)))
@@ -926,7 +926,7 @@ React.useEffect(()=>{
 
 React.useEffect(()=>{
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
- if(zeroPricedItems){
+ if(zeroPricedItems && valueType!=='NotApplicable'){
     handleValidationErrors(
       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
       )
@@ -1689,7 +1689,9 @@ return(
             Add New Row
           </Typography>
         </Button>
-          <Button 
+        {
+          Array.isArray(documentReferences)&&documentReferences?.length>0&&(
+<Button 
         disableRipple
         id="addRowMenuOpen"
         aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
@@ -1711,6 +1713,9 @@ return(
          >
            <ArrowDropDownIcon fontSize='small'/>
          </Button>
+          )
+        }
+          
           </ButtonGroup>
            
         <Box
@@ -2023,7 +2028,7 @@ return(
         }}
         PaperProps={{sx:{p:.5}}}
        >
-         <MenuItem 
+         {/* <MenuItem 
          sx={{
           p:.7,
           borderRadius:'8px',
@@ -2036,22 +2041,26 @@ return(
          onClick={()=>{
           setOpenBulkItem(true)
           handleAddRowMenuClose()
-         }}>Add items in bulk</MenuItem>
-          <MenuItem 
-         sx={{
-          p:.7,
-          borderRadius:'8px',
-          '&:hover':{
-            background:theme.palette.primary.main,
-            color:'white',
-  
-          },
-         
-         }}
-         onClick={()=>{
-          setOpenReference(true)
-          handleAddRowMenuClose()
-         }}>Add from Referenced</MenuItem>
+         }}>Add items in bulk</MenuItem> */}
+        {
+          Array.isArray(documentReferences)&&documentReferences?.length>0&&(
+            <MenuItem 
+            sx={{
+             p:.7,
+             borderRadius:'8px',
+             '&:hover':{
+               background:theme.palette.primary.main,
+               color:'white',
+     
+             },
+            
+            }}
+            onClick={()=>{
+             setOpenReference(true)
+             handleAddRowMenuClose()
+            }}>Add from Referenced</MenuItem>
+          )
+        }
        </Menu>
        }
       </Box>

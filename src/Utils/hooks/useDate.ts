@@ -1,7 +1,6 @@
 import * as React from 'react'
 import dayjs from 'dayjs';
 import { Dayjs } from 'dayjs';
-
 function useDate(dateCriterion:string){
     const date = dayjs()
     const [fromDate,setFromDate] = React.useState<Dayjs | null>(date)

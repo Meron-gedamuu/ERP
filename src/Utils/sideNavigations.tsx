@@ -88,7 +88,7 @@ const sideNavs = [
             {
                 description:sv.name,
                 icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:`/d/${sv.voucherDef}/view`,
+                path:`/d/${sv.voucherDef}/view?dateCriteria=daily`,
                 name:sv.name,
                 hidden:false
             }
