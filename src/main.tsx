@@ -48,21 +48,21 @@ const router = createBrowserRouter(
         },
        
         {
-          path:'d/:dId/view',
+          path:'document/:title/view',
           element:<AuthLayout><DocumentBrowser/></AuthLayout>
         },
         {
-          path:'d/:dId/create',
+          path:'document/:title/new',
           element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
         },
         {
-          path:'d/:dId/:dCode?/edit',
+          path:'document/:title/:documentCode?/edit',
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
         },
-        {
-          path:'d/dfromd/:referingId/:referenceId',
-          element:<AuthLayout><ReferencedDocumentForm/></AuthLayout>
-        },
+        // {
+        //   path:'d/dfromd/:referingId/:referenceId',
+        //   element:<AuthLayout><ReferencedDocumentForm/></AuthLayout>
+        // },
         {
           path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>

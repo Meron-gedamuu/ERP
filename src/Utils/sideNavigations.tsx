@@ -25,20 +25,23 @@ const sideNavs = [
         icon:<Tooltip placement='right' title="Dashboard"><DashboardIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/',
         children:[],
-        name:'dashboard'
+        name:'dashboard',
+        dataToPass:null
     },
     {
         description:"Warehouse",
         icon:<Tooltip placement='right' title="Warehouse"><WarehouseIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'warehouse',
+        dataToPass:null,
         children:[
             {
                 description:"Item",
                 icon:<Tooltip placement='right' title="item"><InventoryIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/items?activeTab=category',
                 name:'item',
-                hidden:false
+                hidden:false,
+                dataToPass:null,
             },
             // {
             //     description:"Store",
@@ -54,27 +57,31 @@ const sideNavs = [
         icon:<Tooltip placement='right' title="Consignees"><AssignmentIndIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'consignee',
+        dataToPass:null,
         children:[
             {
                 description:"Suppliers",
                 icon:<Tooltip placement='right' title="supplier"><CorporateFareIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/suppliers',
                 name:'supplier',
-                hidden:false
+                hidden:false,
+                dataToPass:null,
             },
             {
                 description:"Customers",
                 icon:<Tooltip placement='right' title="customer"><GroupsIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/customers',
                 name:'customer',
-                hidden:false
+                hidden:false,
+                dataToPass:null,
             },
             {
                 description:"Users",
                 icon:<Tooltip placement='right' title="Users"><BadgeIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/users',
                 name:'users',
-                hidden:false
+                hidden:false,
+                dataToPass:null,
             },
         ]
     },
@@ -84,36 +91,42 @@ const sideNavs = [
         icon:<Tooltip placement='right' title="document"><WorkIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'document',
+        dataToPass:null,
         children:sampleDocuments.map(sv=>(
             {
                 description:sv.name,
                 icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:`/d/${sv.voucherDef}/view?dateCriteria=daily`,
+                path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
                 name:sv.name,
-                hidden:false
+                hidden:false,
+                dataToPass:sv.voucherDef,
+                
             }
         )
         )
-    },
+    }, 
     {
         description:"Reports",
         icon:<Tooltip placement='right' title="report"><AssessmentIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'report',
+        dataToPass:null,
         children:[
             {
                 description:"Stock Reports",
                 icon:<Tooltip placement='right' title="Stock Report"><SummarizeIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/stockReports?type=stockBalance',
                 name:'stockReport',
-                hidden:!Boolean(hasStockReportAccess)
+                hidden:!Boolean(hasStockReportAccess),
+                dataToPass:null,
             },
             {
                 description:"Document Reports",
                 icon:<Tooltip placement='right' title="Document Report"><TableChartIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/documentReports',
                 name:'documentReport',
-                hidden:!Boolean(hasDocumentReportAccess)
+                hidden:!Boolean(hasDocumentReportAccess),
+                dataToPass:null,
             },
         ],
     },
@@ -122,7 +135,8 @@ const sideNavs = [
         icon:<Tooltip placement='right' title="Inventory Count"><GridOnIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/count',
         children:[],
-        name:'count'
+        name:'count',
+        dataToPass:null,
     }
 ]
 export default sideNavs

@@ -70,7 +70,6 @@ const columns: GridColDef[] = [
 
 export default function DocumentBrowser() {
   const documentToPrintRef = React.useRef('')
-  const {pathname} = useLocation()
   const [consigneeInfo,setConsigneeInfo] = React.useState({
     name:'',
     tin:'',
@@ -119,7 +118,7 @@ export default function DocumentBrowser() {
   const activeBranch = localStorage.getItem('branch') as string
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
-const [showDocumentDetail,setShowDocumentDetail] = React.useState(false)
+const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen')?true:false)
 const {data:userDetail,isLoading:userDetailLoading} = useQuery({
   queryKey:['userDetail'],
   queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
@@ -142,18 +141,15 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
     }
     if(activityData?.stateCode === 'OSD000000051'){
      
-      navigate(`/d/${dId}/${selectedRow}/edit`)
+      navigate(`/document/${title}/${selectedRow}/edit`)
       return
     }
     mutation.mutate(updateData)
   }
-  const [previewOpen,setPreviewOpen] = React.useState(false)
-  const handlePreviewClose = () => {
-    setPreviewOpen(false);
-  };
   const [isIssued,setIsissued] = React.useState(true)
   const [isVoid,setIsVoid] = React.useState(false)
-  const {dId} = useParams()
+  const {title} = useParams()
+  const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const [code,setCode] = React.useState('')
   const [openAdvancedFilter,setOpenAdvancedFilter] = React.useState(false)
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
@@ -218,7 +214,7 @@ const {data:forLoopUsers} = useQuery({
 const {data:consignees} = useQuery({
   queryKey:['consignees',dId],
   queryFn:()=>getConsigneesForDocumentBrowser({
-      gslType:dId==='118'?6:7,
+      gslType:dId===118?6:7,
     })
 })
 const [user,setUser] = React.useState<any>(null)
@@ -226,14 +222,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  const addSearchParam = (criteria:string) => {
-    params.set('dateCriteria', criteria);
+  const addSearchParam = (name:string,value:string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name:string,) => {
+    params.delete(name);
     setSearchParams(params);
   };
   const theme = useTheme()
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
-    addSearchParam(e.target.value)
+    addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const handleObjectstateClick = (OS:any)=>{
@@ -253,11 +253,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
 
    const {data:activityPrevilages} = useQuery({
     queryKey:['documentPrevilages',dId],
-    queryFn:()=>getDocumentPrivelages({voucherDef:dId as string,loggedInUserCode:localStorage.getItem('code') as string})
+    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
    })
    const {data:documetnSates} = useQuery({
     queryKey:['documetn_states',dId],
-    queryFn:()=>getDocumentStates(dId as string)
+    queryFn:()=>getDocumentStates(String(dId))
    })
    const [state, setState] = React.useState('');
   const handleStateChange = (event: SelectChangeEvent) => {
@@ -266,7 +266,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
       queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch,fromDate,toDate],
       queryFn:() => getDocuments({
-        voucherDefnition:dId as string,
+        voucherDefnition:String(dId),
         code,
         user:user?.code,
         issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
@@ -298,7 +298,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     >
       <Typography variant='h5'>
       {
-        sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
+        sampleDocuments.find(sv=>sv.voucherDef.toString()=== String(dId))?.name
       }
       </Typography>
       <Stack direction={'row'} spacing={2} alignItems={'center'}>
@@ -317,7 +317,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         alignItems:'center',
         
       }}
-      onClick={()=>navigate(`/d/${dId}/create`)} 
+      onClick={()=>navigate(`/document/${title}/new`)} 
       >
         <AddIcon fontSize='small'/>
         <Typography variant='body2'>
@@ -385,7 +385,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
             setIsVoid(params.row.IsVoid)
             setIsissued(params.row.IsIssued)
             setShowDocumentDetail(true)
-           
+            addSearchParam('detailOpen',`${true}`)
+            addSearchParam('selectedDocument',`${params.row.voucherCode}`)
           }}
           slotProps={{
             row: {
@@ -475,7 +476,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           >
             <Typography variant='h6' fontWeight={'lighter'}>
               {
-                `Search ${sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name}`
+                `Search ${title?.replace(/-/g, ' ')}`
               }
             </Typography>
             
@@ -797,7 +798,12 @@ const [userInputValue,setUserInputValue] = React.useState('')
             hideBackdrop
             >
               <DrawerHeader/>
-              <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={()=>setShowDocumentDetail(false)} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+              <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={()=>{
+                  setShowDocumentDetail(false)
+                  removePrams('detailOpen')
+                  removePrams('selectedDocument')
+
+              }} title={title!.replace(/-/g, ' ')}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
             </Drawer>
          }
     </Box>

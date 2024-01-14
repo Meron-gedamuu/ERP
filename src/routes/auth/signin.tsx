@@ -74,7 +74,7 @@ const handleNotificationSnackbarClose = ()=>{
   })
   const handleLogin = ()=>{
     const loginData = {
-      userId:user?.code,
+      userId:user?.usercode,
       password,
     }
     if(mutation.isLoading){

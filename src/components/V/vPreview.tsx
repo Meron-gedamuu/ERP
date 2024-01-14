@@ -21,8 +21,9 @@ import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutl
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
-import LinearProgress from '@mui/material/LinearProgress';
 import { FadingBalls } from 'react-cssfx-loading';
+import { useNavigate, useParams } from 'react-router';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -53,7 +54,6 @@ function getWaterMarkImage(isIssued:boolean,isVoid:boolean){
 const PrintFooter = styled.div`
   background-color: white;
   color: white;
-
   @media print {
     position: fixed;
     bottom: 20px;
@@ -74,11 +74,15 @@ interface previewProps {
 }
  const Vpreview = (props:previewProps)=>{
     const theme = useTheme()
+    const navigate = useNavigate()
+    const query = useReactRouterQuery()
+    const documentCode = query.get('selectedDocument')!
+    const {title:documentTitle} = useParams()   
     const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid} = props
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
-      queryKey:['attachment',voucherCode],
-      queryFn:()=>getDocumentInfoByCode(voucherCode as string),
-      // enabled:Boolean(voucherCode)
+      queryKey:['attachment',query],
+      queryFn:()=>getDocumentInfoByCode(documentCode),
+      enabled:Boolean(documentCode)
     })
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
@@ -124,7 +128,7 @@ interface previewProps {
             }}
             >
             <Typography variant="h6">
-              {voucherCode}
+              {documentCode}
             </Typography>
             <IconButton
             onClick={handlePreviewClose}
@@ -139,6 +143,9 @@ interface previewProps {
             <Button
             size="small"
             variant="text"
+            onClick={()=>{
+              navigate(`/document/${documentTitle}/${documentCode}/edit`)
+            }}
             sx={{
               display:'flex',alignItems:'center',gap:.4,color:'#535252',
               '&:hover':{
@@ -177,7 +184,7 @@ interface previewProps {
             >
             <Paper>
               <Box sx={{p:1}} ref={componentRef}>
-              <PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={voucherCode as string}/>
+              <PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={documentCode}/>
               </Box>
               </Paper>
             </Box>

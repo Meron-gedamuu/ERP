@@ -151,7 +151,6 @@ export default function Root() {
     closeExpanded()
   };
  
-console.log(expand)
   React.useEffect(()=>{
     if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
       setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
@@ -172,7 +171,6 @@ console.log(expand)
   },[branch,userDetail])
 const navigate = useNavigate()
 const [openDrawer,setOPenDrawer] = React.useState(false)
-console.log(location.pathname)
   return (
   <>
     {
@@ -364,8 +362,8 @@ console.log(location.pathname)
       sideNavs.map((nav)=>(
         <React.Fragment key={nav.name}>
         <NavLink 
-        
-         to={nav.path==='*'?location.pathname:nav.path}
+       
+         to={{pathname:nav.path==='*'?location.pathname:nav.path}}
          style={({isActive})=>{
           return {
               color:'white',
@@ -382,7 +380,6 @@ console.log(location.pathname)
           alignItems:'center',
           gap:1,
           cursor:'pointer',
-          // backgroundColor:(nav.children.length>0&&nav.children?.map((child)=>child.path).includes(location.pathname))?'red':"",
         }}
         onClick={nav.path==="*"?()=>{
           handleExpand(nav.name)

@@ -30,7 +30,7 @@ import * as yup from 'yup'
 import { useForm,Controller} from 'react-hook-form';
 import Vtitle from '../../components/V/vTitle';
 import { DatePicker } from '@mui/x-date-pickers';
-import { useParams,useNavigate } from 'react-router-dom';
+import { useParams,useNavigate, useBlocker } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -183,11 +183,12 @@ export type LINEITEM = {
 
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
-  const {dId,dCode} = useParams()
+  const {title,documentCode} = useParams()
+  const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const {data:documentInfo,isInitialLoading} = useQuery({
     queryKey:['document_info'],
-    queryFn:()=>getDocumentToUpdateInfo(dCode as string),
-    enabled:!!dCode
+    queryFn:()=>getDocumentToUpdateInfo(documentCode as string),
+    enabled:!!documentCode
     },
   )
   const {activeBranch} = React.useContext(BranchContext)
@@ -255,11 +256,11 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   }
   const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:dId as string,loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
+    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
    })
  const {data:documentReferences} = useQuery({
   queryKey:['document_references'],
-  queryFn:()=>getDocumentReference(dId as string),
+  queryFn:()=>getDocumentReference(String(dId)),
  })
 const handleRemoveLineItem = ()=>{
   const selectedArticle = documentSettings?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
@@ -298,7 +299,7 @@ const [itemInputValue,setItemInputValue] = React.useState('')
 const [itemCode,setItemCode] = React.useState('')
 const [itemUomDescription,setItemUomDescription] = React.useState('')
 const [itemCategoryDescription,setItemCategoryDescription] = React.useState('')
-const [doucumentNote,setDocumentNote] = React.useState('')
+const [documentNote,setDocumentNote] = React.useState('')
 const handleItemChange = (e:any,newValue:any)=>{
   if(newValue === null){
     setItem(newValue)
@@ -462,10 +463,10 @@ React.useEffect(()=>{
 const defaultSourceStore = documentSettings?.source_store?.at(0)
 const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 
-if(defaultSourceStore && enableSourceStore && dId!=='121'){
+if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore && enableDestinationStore && dId!=='121'){
+if(defaultDestinationStore && enableDestinationStore && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
 },[documentSettings])
@@ -491,7 +492,7 @@ React.useEffect(()=>{
 },[item])
 
 React.useEffect(()=>{
-  if(dCode){
+  if(documentCode){
   const prodIdedConsignee = documentSettings?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
@@ -537,7 +538,7 @@ React.useEffect(()=>{
   setLineItems(providedLineItems)
   
   }
-},[dCode,documentInfo])
+},[documentCode,documentInfo])
 
 React.useEffect(()=>{
  if(mode==='CREATE') {
@@ -571,10 +572,10 @@ React.useEffect(()=>{
   setSelectedSerials(serials?.join(','))
 },[rows])
 const disableSave = (lineItems?.length === 0) 
-const documentName = sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name
-const title = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${dCode} | For Loop Inventory`
+const documentName = title?.replace(/-/g, ' ')
+const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
-    document.title = title
+    document.title = doucmentTitle
   },[])
 const navigate = useNavigate()
 const initialRowState = [
@@ -631,7 +632,7 @@ const taxAmnt = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCa
 return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv?.taxValue/100))*(cv?.taxValue/100))
 },0)
 const subTotal = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
- return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(15/100)))
+ return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv.taxValue/100)))
   },0)
   const totalQuantity = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
     return acc + Number(cv?.Qty) 
@@ -652,13 +653,11 @@ const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
   const rowsCopy = [...lineItemRows]
   const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
   const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
-  console.log(rowDetails)
   let updatedRow:any = rowToUpdate
   if(rowIndexToUpdate !== -1 && rowToUpdate){
     for (const detail of rowDetails){
       updatedRow = {...updatedRow,[detail.name]:detail.value}
     }
-    console.log(updatedRow)
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
   }
@@ -689,7 +688,6 @@ const [validationErrors,setValidationErros] = React.useState<{name:string,errorD
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const handleValidationErrors = (...errors:typeof validationErrors)=>{
-  console.log(errors)
   for (const err of errors){
     const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
     if(errorAlreadyExists !== -1) {
@@ -721,7 +719,7 @@ const mutation = useMutation({
     clearDocumentFields()
     queryClient.invalidateQueries({queryKey:['voucher_info']})
     refetch()
-    navigate(`/d/${dId}/create`)
+    navigate(`/document/${title}/new`)
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -848,8 +846,8 @@ store_taransaction_data: {
 
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null
   }
- if(doucumentNote)(
-  vData.voucher_note_data = {note:doucumentNote}
+ if(documentNote)(
+  vData.voucher_note_data = {note:documentNote}
  )
  
  if(mode==='CREATE'){
@@ -892,7 +890,6 @@ const handleAddRowMenuClose = () => {
 },[itemDetail,balanceOnSourceStore])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!row.itemCode)
-  console.log(invalidItemName)
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter the valid item Description'})
   }
@@ -973,6 +970,18 @@ React.useEffect(()=>{
     }
   }
 },[destinationStore])
+const [changesWereMade,setChangesWereMade] = React.useState(false)
+const [openChangesModal,setChangesModal] = React.useState(false)
+React.useEffect(()=>{
+  const filledRows = lineItemRows?.filter((row)=>Number(row.unitAmnt) >0 || row?.itemCategory || Number(row.Qty) > 1)
+  const changes = consignee || filledRows?.length>0 || documentNote 
+  if(changes) {
+    setChangesWereMade(true)
+    return;
+  }
+  setChangesWereMade(false)
+  
+},[consignee,lineItemRows,documentNote])
 return(
       <Box
       sx={{
@@ -1005,10 +1014,15 @@ return(
         >
          <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',p:1}}>
         <Typography variant="h6" fontWeight={'bold'}>
-          New {documentName}
+         {
+          mode === 'EDIT' ? `Edit ${documentName}` :
+          `New ${documentName}`
+         }
         </Typography>
         <IconButton
-        onClick={()=>navigate(-1)}
+        onClick={()=>{
+          changesWereMade?setChangesModal(true):navigate(-1)
+        }}
         >
           <CloseIcon/>
         </IconButton>
@@ -1214,7 +1228,7 @@ return(
            <TextField
            fullWidth
           //  sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
-           defaultValue={mode==='CREATE'?documentSettings?.voucher_code:dCode}
+           defaultValue={mode==='CREATE'?documentSettings?.voucher_code:documentCode}
            InputProps={{
              readOnly: true,
            }}
@@ -1875,7 +1889,7 @@ return(
                 multiline
                 rows={2}
                 fullWidth
-                value={doucumentNote}
+                value={documentNote}
                 onChange={(e)=>setDocumentNote(e.target.value)}
                 placeholder='Enter any note to be displayed in the document'/>
            </Grid>
@@ -2062,6 +2076,56 @@ return(
           )
         }
        </Menu>
+       }
+       {
+        <Modal
+        open={openChangesModal}
+        >
+          <Box
+          sx={{
+            position: 'absolute' as 'absolute',
+            left: 400,
+            bgcolor: 'background.paper',
+            p: 2,
+            pl:3,
+            pr:8,
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+          }}
+          >
+            <Typography>
+              Leave this Page ? 
+            </Typography>
+
+            <Typography variant='body2'>
+              If you leave your unsaved changes will be discarded
+            </Typography>
+            <Divider/>
+            <Stack direction={'row'} spacing={1}>
+              <Button
+              size='small'
+              onClick={()=>setChangesModal(false)}
+              >
+                Stay Here 
+              </Button>
+              <Button
+              size='small'
+              sx={{
+                color:'#5E5D5D',
+                background:'#f5f5f5',
+                '&: hover':{
+                  color:'#5E5D5D',
+                  background:'#f5f5f5'
+                }
+              }}
+              onClick={()=>navigate(-1)}
+              >
+                Leave and Discard Changes 
+              </Button>
+            </Stack>
+          </Box>
+        </Modal>
        }
       </Box>
     )
