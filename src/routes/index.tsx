@@ -69,9 +69,6 @@ export default function Index(){
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
-  // React.useEffect(()=>{
-  //   setStore(null)
-  // },[activeBranch])
   React.useEffect(()=>{
   const activeBranchStore = stores?.filter((s:any)=>s.parentId === activeBranch)
   if(activeBranchStore?.length>0){
@@ -183,7 +180,7 @@ export default function Index(){
             {
               hasDashboardAccess&&(
                 <>
-                 <Box sx={{mt:2}} >
+                 <Box>
             
              <InventoryInfo  data={inventorySummaryData} loading={isLoading} />
 

@@ -10,7 +10,8 @@ interface queryDataType {
     user?:string
     ObjectStateDescription?:string
     Source?:string
-    Destination?:string
+    Destination?:string,
+    branch?:string
 }
 async function getDocuments(queryData:queryDataType){
 const {
@@ -23,6 +24,7 @@ ObjectStateDescription,
 Source,
 Destination,
 consignee,
+branch
 } = queryData
 let url = `${BASE_URL}voucher/lightvoucher/?voucherDefnition=${voucherDefnition}`
 if(code) url = `${url}&code=${code}`
@@ -33,6 +35,7 @@ if(ObjectStateDescription) url = `${url}&ObjectStateDescription=${ObjectStateDes
 if(Source) url = `${url}&Source=${Source}`
 if(Destination) url = `${url}&Destination=${Destination}`
 if(consignee) url = `${url}&consignee=${consignee}`
+if(branch) url = `${url}&branch=${branch}`
 try {
     const {data} = await axios.get(
         url

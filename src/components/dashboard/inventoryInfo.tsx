@@ -3,7 +3,6 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Skeleton from '@mui/material/Skeleton';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { useState } from "react";
 import { PieChart } from '@mui/x-charts/PieChart';
 import { useDrawingArea } from '@mui/x-charts/hooks';
 import { styled } from '@mui/material/styles';
@@ -51,34 +50,6 @@ const smallScreen = useSmallScreen()
 
               />
             </Grid>
-               
-        {/* <Grid item xs={12} sm={4}>
-                  <Card sx={{borderRadius:'8px',borderTop:`5px solid ${theme.palette.primary.main}`}}>
-
-                 <CardContent
-                 sx={{cursor:"pointer"}}
-                 onClick={()=>setOpenProfit(true)}
-                 >
-                    <Typography sx={{ mb: 1.5 }} color="text.secondary">
-                     Total Profit
-                    </Typography>
-                    <Typography variant="h5" component="div" fontWeight={'bolder'}>
-                     {
-                      loading?
-                      <Skeleton animation="wave"/>
-                      :
-                      `${
-                        formatNumbers(data?.profit)||0}
-                      `
-                     }
-                    </Typography>
-                   
-                  </CardContent>
-                
-                </Card>
-               
-        </Grid> */}
-        
               </Grid>
             
         </>
@@ -94,25 +65,21 @@ interface CardProps {
 }
 function ItemDetailCard(props:CardProps){
   const {activeItems,inActiveItems,categories,minStockItems,loading} = props
+  const smallScreen = useSmallScreen()
   const data = [
     { value: activeItems, label: 'Active' },
     { value: inActiveItems, label: 'Inactive' },
-    // { value: 15, label: 'C' },
-    // { value: 20, label: 'D' },
   ];
   return (
-    // <Card>
       <Box
     sx={{
       p:1,
-     
       display:'flex',
       flexDirection:'column'
     }}
     >
     <Box 
     sx={{
-      // borderBottom:'1px solid black',
       p:1,background:'#f9f9fb',
       borderTopLeftRadius:'12px',
       borderTopRightRadius:'8px'
@@ -123,7 +90,7 @@ function ItemDetailCard(props:CardProps){
     </Box>
    <Box sx={{border:'1px solid #EFEFEF',p:1}}>
    <Grid container spacing={1} alignItems={'center'}>
-      <Grid item xs={8}>
+      <Grid item xs={12} sm={8}>
       
        <Grid container justifyContent={'space-between'} spacing={1} columnSpacing={2}>
       <Grid item xs={8}>
@@ -169,17 +136,18 @@ function ItemDetailCard(props:CardProps){
       </Grid>
      
       </Grid>
-      {/* <Divider flexItem orientation="vertical"/> */}
-      <Grid item xs={4}>
-     
-    <PieChart slotProps={{legend:{hidden:true}}} series={[{ data, innerRadius: 35,outerRadius:55}]} {...size} >
-      <PieCenterLabel>
-        {
-          loading?<Skeleton width={10} height={10}/>:`${((activeItems/(activeItems+inActiveItems))*100).toFixed(2)}%`
-        }
-      </PieCenterLabel>
-    </PieChart>
-    
+      <Grid item xs={12} sm={4}>
+          {
+            !smallScreen&&(
+              <PieChart sx={{p:1,}} slotProps={{legend:{hidden:true}}} series={[{ data, innerRadius: 35,outerRadius:55}]} {...size} >
+              <PieCenterLabel>
+                {
+                  loading?<Skeleton width={10} height={10}/>:`${((activeItems/(activeItems+inActiveItems))*100).toFixed(2)}%`
+                }
+              </PieCenterLabel>
+            </PieChart>
+            )
+          }
       </Grid>
     </Grid>
    </Box>

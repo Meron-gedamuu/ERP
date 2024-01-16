@@ -264,17 +264,19 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setState(event.target.value as string);
     }
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,sourceStore,destinationStore,user,state,branch,fromDate,toDate],
+      queryKey:['document_list',dId,sourceStore,destinationStore,state,branch,fromDate,toDate],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId),
         code,
-        user:user?.code,
+        user:user?.usercode,
         issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
         issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
         ObjectStateDescription:state,
-        consignee:consignee?.OrganizationCode
+        consignee:consignee?.OrganizationCode,
+        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        
       }),
       
     })

@@ -5,15 +5,13 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, DialogTitle, Fade,Divider, Skeleton, CircularProgress, Drawer, Modal, ButtonGroup, Menu, MenuItem} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import SettingsIcon from '@mui/icons-material/Settings';
-import PreviewIcon from '@mui/icons-material/Preview';
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import * as React from 'react'
@@ -27,44 +25,29 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from 'yup'
-import { useForm,Controller} from 'react-hook-form';
-import Vtitle from '../../components/V/vTitle';
+import { useForm} from 'react-hook-form';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate, useBlocker } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
 import Draggable from 'react-draggable';
 import dayjs from 'dayjs';
 import removeDuplicates from '../../Utils/removeDuplicates';
-import SupplierForm from '../supplier/supplierForm';
 import {PaperProps} from '@mui/material/Paper'
-import VSkeleton from './vSkeleton';
 import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
-import ArticleIcon from '@mui/icons-material/Article';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
-import SerialDefModal from './serialDefModal';
 import { GridRowsProp } from '@mui/x-data-grid';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
-import SourceIcon from '@mui/icons-material/Source';
-import ImageIcon from '@mui/icons-material/Image';
-import ReferencesModal from './referencesModal';
-import LineitemTable from './lineItemTable';
-import AmountInfo from './amountInfo';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
-import { DrawerHeader, drawerStateContext, drawerWidth } from '../root';
-import { IMAGE_BASE_URL } from '../../api/apiConfig';
+import {drawerStateContext, drawerWidth } from '../root';
 import ImagePreview from '../../components/image/imagePreview';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
@@ -73,6 +56,7 @@ import { FadingBalls } from 'react-cssfx-loading';
 import BulkItems from './bulkItems';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ItemsFromReferenced from './ItemsFromReferenced';
+import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
 interface ROW {
   id:string
   description:string,
@@ -867,6 +851,15 @@ voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(
 const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
+const [changesWereMade,setChangesWereMade] = React.useState(false)
+const [openChangesModal,setChangesModal] = React.useState(false)
+let shouldBlock = React.useCallback<BlockerFunction>(
+  ({ currentLocation, nextLocation }) =>
+    changesWereMade && currentLocation.pathname !== nextLocation.pathname,
+  [changesWereMade]
+);
+let blocker = useBlocker(shouldBlock);
+console.log(blocker)
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setAddRowAnchorEl(event.currentTarget);
@@ -970,8 +963,6 @@ React.useEffect(()=>{
     }
   }
 },[destinationStore])
-const [changesWereMade,setChangesWereMade] = React.useState(false)
-const [openChangesModal,setChangesModal] = React.useState(false)
 React.useEffect(()=>{
   const filledRows = lineItemRows?.filter((row)=>Number(row.unitAmnt) >0 || row?.itemCategory || Number(row.Qty) > 1)
   const changes = consignee || filledRows?.length>0 || documentNote 
@@ -982,6 +973,7 @@ React.useEffect(()=>{
   setChangesWereMade(false)
   
 },[consignee,lineItemRows,documentNote])
+
 return(
       <Box
       sx={{
@@ -1021,7 +1013,7 @@ return(
         </Typography>
         <IconButton
         onClick={()=>{
-          changesWereMade?setChangesModal(true):navigate(-1)
+          navigate(-1)
         }}
         >
           <CloseIcon/>
@@ -1090,21 +1082,23 @@ return(
         sx={{
           p:2,
           backgroundColor:'#f9f9fb',
+          pt:1,
           
         }}
         >
-          <Grid item xs={12} sm={8}>
-          <Grid container spacing={1} alignItems={'flex-start'}>
-         <Grid item lg={2.5}>
-        
-         <Typography variant="body2" sx={{mt:1}}>
+          <Grid item xs={12} sm={7}>
+          <Box
+          sx={{
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+          }}
+          >
+             <Stack spacing={.5}>
+          <Typography variant="body2" sx={{mt:1}}>
               Consignee
             </Typography>
-            
-         
-         </Grid>
-           <Grid item lg={8.5}>
-           <Box
+            <Box
          sx={{
           display:'flex',alignItems:'flex-start',gap:1
          }}
@@ -1132,10 +1126,10 @@ return(
                 onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
                 getOptionLabel={(option:any)=> `${option?.name}`}
                 renderOption={(props, option, { inputValue })=>{
-                  const nameMatches = match(option.name, inputValue, { insideWords: true });
-                  const nameParts = parse(option.name, nameMatches);
-                  const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                  const idNumberParts = parse(option.idNumber, idNumberMatches);
+                const nameMatches = match(option.name, inputValue, { insideWords: true });
+                const nameParts = parse(option.name, nameMatches);
+                const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
+                const idNumberParts = parse(option.idNumber, idNumberMatches);
                   return (
                    
                     <Box component='li' sx={{display:"flex"}} {...props} >
@@ -1176,6 +1170,7 @@ return(
                   );
                 }}
               />
+              <Box sx={{p:1}}>
                {
                 consignee?.idNumber&&(
                   <Typography variant='body2'>
@@ -1190,157 +1185,100 @@ return(
                 </Typography>
                 )
                }  
+            </Box>   
+
                </Stack>
               ))
             }
-                
                
              <IconButton>
               <AddIcon color="primary"/>
             </IconButton>
          </Box>
-          
-           </Grid>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-
-          </Grid>
-          </Grid>
-        </Grid>
-        <Box
-        sx={{
-          p:1,
-        }}
-        >
-       <Grid
-       container
-       spacing={2}
-       sx={{p:1}}
-       >
-         <Grid item xs={12} sm={5}>
-        <Grid container spacing={1} alignItems={'center'} sx={{mb:1}}>
-         <Grid item lg={4}>
-         <Typography variant="body2">
+          </Stack>
+            <Stack
+            spacing={.5}
+            >
+               <Typography variant="body2">
               Document Code
             </Typography>
-         </Grid>
-           <Grid item lg={8}>
-           <TextField
+            <TextField
            fullWidth
-          //  sx={{width:`${voucherInfo?.voucher_code.length}ch`}}
            defaultValue={mode==='CREATE'?documentSettings?.voucher_code:documentCode}
            InputProps={{
              readOnly: true,
            }}
              />
-           </Grid>
-          </Grid>
-          
-          <Grid container spacing={1} alignItems={'center'} sx={{mb:1}}>
-         <Grid item lg={4}>
-         <Typography variant="body2">
+            </Stack>
+            <Stack
+            spacing={.5}
+            >
+                <Typography variant="body2">
               Date
             </Typography>
-         </Grid>
-           <Grid item lg={8}>
-           <DatePicker
+            <DatePicker
            sx={{width:'100%'}}
-           disableFuture  value={issueDate} onChange={(newValue)=>setIssueDate(newValue)} disabled={!useFlexibleDate}/>
-           </Grid>
-          </Grid>
-          
-        </Grid>
-        <Grid item xs={12} sm={7}>
-
-        </Grid>
-       </Grid>
-        <Divider/>
-        <Grid
-       container
-       spacing={1}
-       sx={{p:1}}
-       >
-         <Grid item xs={12} sm={5}>
-          {
-            enableSourceStore&&(
-              <Grid container spacing={1} alignItems={'center'} sx={{mb:1}}>
-              <Grid item lg={4}>
-              <Typography variant="body2">
-                   Source Store
-                 </Typography>
-              </Grid>
-                <Grid item lg={8}>
-                <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                    
-                       <Box sx={{width:'100%'}} >
-                          <Autocomplete
+           disableFuture  value={issueDate}
+           onChange={(newValue)=>setIssueDate(newValue)} 
+           disabled={!useFlexibleDate}
+           />
+            </Stack>
+              {
+                enableSourceStore&&(
+                  <Stack
+            spacing={.5}
+            >
+            <Typography variant="body2">
+                Source Store
+              </Typography>
+              <Autocomplete
                           value={sourceStore}
                           inputValue={sourceStoreInputValue}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
                           onChange={handleSourceStoreChange}
-                          popupIcon={null}
+                          // popupIcon={null}
                           options={documentSettings?documentSettings?.source_store?.filter((ss:any)=>ss?.store !== destinationStore?.store):[]}
                           getOptionLabel={(option:any)=>option?.remark}
-                          renderInput={(params) => <TextField {...params} variant='standard' size='small'/>}
+                          renderInput={(params) => <TextField {...params}  size='small'/>}
                           />   
-                    </Box>
-                     {
-                     false&& sourceStoreBalance&&(
-                        <Typography variant='body2' sx={{display:'flex'}}>
-                        Balance<span style={{marginLeft:'4px',color:"#1C8BEC",fontWeight:'bold'}}>{sourceStoreBalance}</span>
-                        </Typography>
-                      )
-                     }
-                   </Box>
-                </Grid>
-               </Grid>
-            )
-          }
-          {
-            enableDestinationStore&&(
-              <Grid container spacing={1} alignItems={'center'} sx={{mb:1}}>
-              <Grid item lg={4}>
-              <Typography variant="body2">
+            </Stack>
+                )
+              }
+              {
+                enableDestinationStore&&(
+                  <Stack
+                  spacing={.5}
+                  >
+                    <Typography variant="body2">
                    Destination Store
                  </Typography>
-              </Grid>
-                <Grid item lg={8}>
-                <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                 
-                   <Box sx={{flexGrow:1}}>
-                   <Autocomplete
+                 <Autocomplete
                   value={destinationStore}
                   inputValue={destinationStoreInputValue}
                   onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
                   onChange={handleDestinationStoreChange}
                   options={documentSettings?documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store):[]}
-                  popupIcon={null}
+                  // popupIcon={null}
                   getOptionLabel={(option:any)=>option?.remark}
-                  renderInput={(params) => <TextField {...params} variant='standard' size='small'/>}
+                  renderInput={(params) => <TextField {...params}  size='small'/>}
                  />
-                   </Box>
-                 {
-                  false&&currentStockBalance&&(
-                    <Typography variant='body2' sx={{display:'flex'}}>
-                    Balance<span style={{marginLeft:'4px',color:"#1C8BEC",fontWeight:'bold'}}>{currentStockBalance}</span>
-                    </Typography>
-                  )
-                 }
-                 </Box>
-                </Grid>
-               </Grid>
-            )
-          } 
-        </Grid>
+                  </Stack>
+                )
+              }
+          </Box>
+          </Grid>
         <Grid item xs={12} sm={7}>
 
         </Grid>
-       </Grid>
+        </Grid>
         <Box
         sx={{
           p:1,
-          mt:1,
-          // border:'1px solid black',
+        }}
+        >       
+        <Box
+        sx={{
+          p:1,
           backgroundColor:'#F8F9F9',
           width:navDrawerOpened?'100%':'90%',
           borderTopRightRadius:'8px',
@@ -1388,14 +1326,14 @@ return(
             <TableBody>
               {
                 lineItemRows?.map((row)=>(
-                  <StyledTableRow key={row?.id}>
+                <StyledTableRow key={row?.id}>
                 <StyledTableCell>
                  {
                   row.itemCategory?
                   (
                    <>
                    {
-                   (itemDetailLoading || itemDetailRefetching) && item?.ArticleCode === row.itemCode ?
+                   (itemDetailLoading || itemDetailRefetching) && item?.rowId === row.id ?
                    (
                    <Skeleton width={'100%'} variant='text' animation="wave"/>
                    ):
@@ -1442,7 +1380,6 @@ return(
                   <TextField
                   name={`description`}
                   sx={{
-                    // background:'red',
                     ml:'41px',
                     mt:.5
                   }}
@@ -1459,7 +1396,7 @@ return(
                   sx={{mt:1}}
                   options={documentSettings?removeDuplicates(documentSettings['article']):[]}
                   renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
-                  value={item}
+                  value={item?.rowId === row.id ? item : null}
                   inputValue={itemInputValue}
                   onInputChange={(event, newInputValue) => {
                     setItemInputValue(newInputValue);
@@ -1468,7 +1405,7 @@ return(
                   filterOptions = {articleFilterOptions}
                   popupIcon={null}
                   onChange={(e,newValue:any)=>{
-                    setItem(newValue)
+                    setItem({...newValue,rowId:row.id})
                     setRowItemDetail(
                       row?.id,
                       {
@@ -1563,7 +1500,7 @@ return(
                   value={row?.Qty}
                   type="number"/>
                   {
-                    (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.ArticleCode === row?.itemCode)?
+                    (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.rowId === row?.id)?
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                     :
                     (
@@ -1613,7 +1550,7 @@ return(
                 </StyledTableCell>
                 <StyledTableCell >
                  {
-                  (itemDetailLoading||itemDetailRefetching) && item?.ArticleCode === row.itemCode?
+                  (itemDetailLoading||itemDetailRefetching) && item?.rowId === row.id?
                   (
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                   ):
@@ -1828,19 +1765,24 @@ return(
           }}
           >
           <Grid container>
-          <Grid item xs={12} sm={5}>
-          {
+          <Grid item xs={12} sm={7}>
+             <Box
+             sx={{
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+             }}
+             >
+                {
           documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
                      
                       return  (
                         <>
-                          <Grid container spacing={1} alignItems={'center'} sx={{mb:1}}>
-                            <Grid item lg={4}>
+                          <Stack  spacing={.5}>
                             <Typography variant="body2">
                                   {ve.description}
                                 </Typography>
-                            </Grid>
-                              <Grid item lg={8}>
+                              <Box>
                                 {
                                    ve.ExDataType === 'Date Time'?
                                    <input
@@ -1871,20 +1813,17 @@ return(
                                     key={ve.description} name={ve.code}  inputProps={{required:ve.IsMandatory}}/>
                          
                                 }
-                              </Grid>
-                              </Grid>            
+                              </Box>
+                              </Stack>            
                         </>
                                )
                     }
                     )
                    } 
-          <Grid container spacing={1} alignItems={'center'} sx={{mt:1}}>
-         <Grid item lg={4}>
+          <Stack spacing={.5}>
          <Typography variant="body2">
               Document Note
             </Typography>
-         </Grid>
-           <Grid item lg={8}>
            <TextField 
                 multiline
                 rows={2}
@@ -1892,10 +1831,10 @@ return(
                 value={documentNote}
                 onChange={(e)=>setDocumentNote(e.target.value)}
                 placeholder='Enter any note to be displayed in the document'/>
-           </Grid>
-          </Grid>         
+          </Stack>         
+             </Box>
           </Grid>
-          <Grid item xs={12} sm={7}>
+          <Grid item xs={12} sm={5}>
 
           </Grid>
           </Grid>
@@ -2079,7 +2018,7 @@ return(
        }
        {
         <Modal
-        open={openChangesModal}
+        open={blocker.state === 'blocked'}
         >
           <Box
           sx={{
@@ -2105,7 +2044,11 @@ return(
             <Stack direction={'row'} spacing={1}>
               <Button
               size='small'
-              onClick={()=>setChangesModal(false)}
+              onClick={()=>{
+                if(blocker.state === 'blocked'){
+                  blocker.reset();
+                }
+              }}
               >
                 Stay Here 
               </Button>
@@ -2119,7 +2062,11 @@ return(
                   background:'#f5f5f5'
                 }
               }}
-              onClick={()=>navigate(-1)}
+              onClick={()=>{
+                if(blocker.state === 'blocked'){
+                  blocker.proceed();
+                }
+              }}
               >
                 Leave and Discard Changes 
               </Button>

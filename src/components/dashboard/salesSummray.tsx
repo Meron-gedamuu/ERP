@@ -2,12 +2,12 @@ import Box from '@mui/material/Box'
 import { Grid, Paper, Typography, useTheme,CircularProgress } from '@mui/material';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
-import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
+// import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
-import { LineChart } from '@mui/x-charts/LineChart';
+import { BarChart } from '@mui/x-charts/BarChart';
 interface SalesSummaryProps {
   dDef:string,
   title:string,
@@ -25,10 +25,12 @@ export default function SalesSummary(props:SalesSummaryProps){
     queryKey:['sales_dashboard_data',selectedCriterion,store,branch,dDef],
     queryFn:()=>salesAndPurchase(store,branch,dDef,selectedCriterion)
   })
+  const xLabels = salesData?.map((data:any)=>data?.name)
+  const mainData = salesData?.map((data:any)=>data?.total)
     return (
         <>
         
-             <Box sx={{mt:4,display:'flex',flexDirection:'column',overflow:'hidden',}}>
+             <Box sx={{mt:2,display:'flex',flexDirection:'column',overflow:'hidden',}}>
               
                   <>
                   <Box
@@ -58,7 +60,7 @@ export default function SalesSummary(props:SalesSummaryProps){
                      />
                    </Stack>
                </Box>
-              <Box sx={{border:'1px solid #EFEFEF',p:1,height:300,display:'flex',flexDirection:'column'}}>
+              <Box sx={{border:'1px solid #EFEFEF',p:1,height:300,display:'flex',flexDirection:'column',}}>
                 {
                   isLoading?
                   (
@@ -71,16 +73,15 @@ export default function SalesSummary(props:SalesSummaryProps){
                     <>
                       {
                     Array.isArray(salesData)&&salesData?.reduce((acc,cv)=>(acc+cv?.total),0)>0?(
-                      <ResponsiveContainer width={'100%'} height={'100%'}>
-                      <BarChart data={salesData}  >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar type="monotone" dataKey="total" fill="#82ca9d" />
-                </BarChart>
-         </ResponsiveContainer>
+              <BarChart
+              sx={{p:2,}}
+              // width={700}
+              height={300}
+              series={[
+                { data: mainData, label: 'Total', id: 'totalId' },
+              ]}
+              xAxis={[{ data: xLabels, scaleType: 'band' }]}
+            />
                     ):
                     (
                       <Box sx={{alignSelf:'center',mt:15}}>
