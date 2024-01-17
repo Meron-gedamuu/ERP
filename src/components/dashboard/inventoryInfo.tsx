@@ -35,7 +35,7 @@ const smallScreen = useSmallScreen()
     return(
         <>   
        <Grid container spacing={2} alignItems={'center'} justifyContent={smallScreen?'center':'flex-start'}>
-       <Grid item xs={12} sm={7.5}>
+       <Grid item xs={12} sm={8}>
               <InventoryMovmentCard
               loading={loading}
               totalIn={data?.total_in?.quantity||0}
@@ -44,11 +44,11 @@ const smallScreen = useSmallScreen()
               totalWorth={data?.totl_price||0}
               />
             </Grid>   
-                <Grid item xs={12} sm={4.5}>
+                <Grid item xs={12} sm={4}>
               <ItemDetailCard
               loading={loading}
-              activeItems={data?.active_items}
-              inActiveItems={data?.not_active_items}
+              activeItems={data?.active_items||0}
+              inActiveItems={data?.not_active_items||0}
               minStockItems={data?.article_in_min||0}
               categories={data?.active_catagories||0}
               />
@@ -301,6 +301,7 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       </Typography>
       </Box>
       </Stack>
+      <Divider orientation="vertical" flexItem/>
       <Stack
       spacing={1}
       sx={{p:2,}}
