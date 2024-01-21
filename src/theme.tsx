@@ -2,7 +2,7 @@ import { createTheme } from '@mui/material/styles';
 export const theme = createTheme({
     palette: {
         primary: {
-            main: '#239B56',}
+            main: '#2ca01c',}
     },
     components:{
         MuiCssBaseline: {

@@ -36,6 +36,8 @@ import { DrawerHeader,} from '../root';
 import CloseIcon from '@mui/icons-material/Close';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import FilterListIcon from '@mui/icons-material/FilterList';
 const queryClient = new QueryClient()
 
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
@@ -289,61 +291,115 @@ const [userInputValue,setUserInputValue] = React.useState('')
     <>
      <Box sx={{display:"flex",flexDirection:'column',gap:1}}>  
    
-     <Box
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        gap:16,
-        ml:2
-        
-      }}    
-    >
-      <Typography variant='h5'>
+   
+      <Typography variant='h5' sx={{m:1.5,mb:0}}>
       {
         sampleDocuments.find(sv=>sv.voucherDef.toString()=== String(dId))?.name
       }
       </Typography>
-      <Stack direction={'row'} spacing={2} alignItems={'center'}>
-      <Tooltip title="Advanced Filter">
-      <IconButton
-      onClick={()=>setOpenAdvancedFilter(true)}
-      >
-        <ContentPasteSearchOutlinedIcon color='primary'/>
-      </IconButton>
-      
-      </Tooltip>
+      <Divider/>
+      <Stack direction={'row'} spacing={2} alignItems={'center'} sx={{ml:4,mt:1}}>
       <Button
-      size='small'
+       id="bulk-button"
+      disabled={!(rowSelectionModel.length > 0)}
+      aria-controls={open ? 'bulk-menu' : undefined}
+      aria-haspopup="true"
+      aria-expanded={open ? 'true' : undefined}
+      onClick={handleClick}
       sx={{
         display:'flex',
         alignItems:'center',
-        
+        gap:.5,
+        background:'white',
+        color:'black',
+        border:'1px solid #424949',
+        '&:hover':{
+          background:'#EBEDEF'
+        },
+        '&:disabled':{
+          background:'#EAEDED',
+        }
+      }}
+      size="small"
+      >
+        <Typography>
+          Bulk Actions
+        </Typography>
+      <KeyboardArrowDownIcon/>
+      </Button>
+      <Tooltip title="Show Advanced Filter Options">
+      <Button
+      onClick={()=>setOpenAdvancedFilter(true)}
+      sx={{
+        display:'flex',
+        alignItems:'center',
+        gap:.5,
+        background:'white',
+        color:'black',
+        border:'1px solid #424949',
+        '&:hover':{
+          background:'#EBEDEF'
+        }
+      }}
+      size="small"
+      >
+        <Typography>
+          Search Options
+        </Typography>
+      <FilterListIcon fontSize='small'/>
+      </Button>
+      </Tooltip>
+    
+      </Stack>
+     
+    <Button
+      sx={{
+        display:'flex',
+        alignItems:'center',
+        position:'fixed',
+        right:16,
+        top:72
       }}
       onClick={()=>navigate(`/document/${title}/new`)} 
       >
         <AddIcon fontSize='small'/>
-        <Typography variant='body2'>
-        New
+        <Typography>
+        New Document
         </Typography>
       </Button>
-      </Stack>
-    </Box>
-    <Box sx={{p:1}}>
+    <Box>
        
           <Menu
-        id="basic-menu"
+        id="bulk-menu"
         anchorEl={anchorEl}
         open={open}
         onClose={handleClose}
         MenuListProps={{
-          'aria-labelledby': 'basic-button',
+          'aria-labelledby': 'bulk-button',
+        }}
+        PaperProps={{
+          sx:{
+            width:140,
+            p:.5,
+            mt:.5 
+          }
         }}
       >
         {
           activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
-            <MenuItem key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}>
+            <MenuItem 
+            key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}
+            sx={{
+              textTransform:"capitalize",
+              '&:hover':{
+
+              background:theme.palette.primary.main,
+              color:'white'
+              }
+            }}
+            >
               <span>
-                {os.objectstate}
+                {os.objectstate?.toLowerCase()}
               </span>
               </MenuItem>
           ))

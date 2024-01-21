@@ -1,6 +1,6 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
-import React from 'react'
+import React, { useState } from 'react'
 import {useTheme} from '@mui/material/styles'
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -24,6 +24,8 @@ import dayjs from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import DocumentHistory from './documentHistory';
+import { DrawerHeader } from '../../routes/root';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -78,7 +80,8 @@ interface previewProps {
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
     const {title:documentTitle} = useParams()   
-    const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid} = props
+    const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
+    const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid,} = props
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
       queryKey:['attachment',query],
       queryFn:()=>getDocumentInfoByCode(documentCode),
@@ -89,7 +92,6 @@ interface previewProps {
       queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
       
     })
-    
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current
@@ -130,11 +132,30 @@ interface previewProps {
             <Typography variant="h6">
               {documentCode}
             </Typography>
-            <IconButton
+            <Stack
+            direction={'row'}
+            alignItems={'center'}
+            spacing={.5}
+            >
+              <Button
+              variant='text'
+              sx={{
+                color:'#3c3c3c',
+                '&:hover':{
+                  color:theme.palette.primary.main
+                }
+              }}
+              onClick={()=>setOpenDocumentHistory(true)}
+              >
+                History
+              </Button>
+              <Divider orientation='vertical' flexItem/>
+                <IconButton
             onClick={handlePreviewClose}
             >
               <CloseIcon/>
             </IconButton>
+            </Stack>
             </Box>
             <Divider/>
             <Box 
@@ -191,6 +212,18 @@ interface previewProps {
             </Stack>
           )
         }
+        <Drawer
+        hideBackdrop
+        anchor='right'
+        open={openDocumentHistory}
+        >
+        <DrawerHeader/>
+       <DocumentHistory
+       documentName={title}
+       data={documentAttachmentInfo?.activity_data?.activity_history}
+       close={()=>setOpenDocumentHistory(false)}
+       />
+        </Drawer>
       </Box>  
       )
 }

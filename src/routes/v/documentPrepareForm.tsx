@@ -238,7 +238,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
       }
       handleRemoveLineItem()
   }
-  const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch} = useQuery({
+  const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isRefetching:documentSettingRefetching} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
    })
@@ -859,7 +859,6 @@ let shouldBlock = React.useCallback<BlockerFunction>(
   [changesWereMade]
 );
 let blocker = useBlocker(shouldBlock);
-console.log(blocker)
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setAddRowAnchorEl(event.currentTarget);
@@ -973,7 +972,6 @@ React.useEffect(()=>{
   setChangesWereMade(false)
   
 },[consignee,lineItemRows,documentNote])
-
 return(
       <Box
       sx={{
@@ -982,7 +980,7 @@ return(
       }}
       >
        {
-        documentSettingsLoading?(
+        documentSettingsLoading || documentSettingRefetching ?(
           <Box
           sx={{
             alignSelf:'center',
@@ -1298,6 +1296,11 @@ return(
                 sx={{width:'40%'}}
                 >
                   Item Details
+                  <div
+                  draggable
+                  >
+
+                  </div>
                 </StyledTableCell>
                 <StyledTableCell
                 sx={{width:'20%'}}
@@ -1984,7 +1987,7 @@ return(
          {/* <MenuItem 
          sx={{
           p:.7,
-          borderRadius:'8px',
+          pr:1,pl:1,
           '&:hover':{
             background:theme.palette.primary.main,
             color:'white',
@@ -2000,7 +2003,8 @@ return(
             <MenuItem 
             sx={{
              p:.7,
-             borderRadius:'8px',
+             pr:1,pl:1,
+            //  borderRadius:'8px',
              '&:hover':{
                background:theme.palette.primary.main,
                color:'white',

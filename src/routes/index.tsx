@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { Autocomplete, Button, Divider, Grid, Stack, TextField, Typography, useTheme,} from '@mui/material';
+import { Autocomplete, Button, Divider, Grid, IconButton, Modal, Stack, TextField, Typography, useTheme,} from '@mui/material';
 import InventoryInfo from '../components/dashboard/inventoryInfo';
 import SalesSummary from '../components/dashboard/salesSummray';
 import MinStockItems from '../components/dashboard/miniStockItems';
@@ -19,9 +19,14 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { BranchContext } from '../components/context/branchContext';
 import TotalPriceVsCost from '../components/dashboard/priceVsCost';
+import FilterAltIcon from '@mui/icons-material/FilterAlt';
+import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
+import CloseIcon from '@mui/icons-material/Close'
+import TuneIcon from '@mui/icons-material/Tune'
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
+  const [openFilter,setOpenFilter] = useState(false)
   const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('month'))
   const [toDate,setToDate] = useState<Dayjs|null>(date)
   const smallScreen = useSmallScreen()
@@ -39,7 +44,7 @@ export default function Index(){
     queryKey:['store'],
   })
   const mainStore = stores?.at(0)
-  const {data:inventorySummaryData,refetch,isLoading} = useQuery({
+  const {data:inventorySummaryData,refetch,isLoading,isRefetching:inventorySummaryRefetching} = useQuery({
     queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
@@ -81,14 +86,77 @@ export default function Index(){
     document.title = 'Dashboard | For Loop Inventory'
   },[])
     return(
-        <Box sx={{display:'flex',gap:1,flexDirection:'column',marginTop:'8px',p:1}}>
-          <Grid container spacing={2} sx={{mb:1}} justifyContent={'space-between'}>
-            <Grid item xs={12} sm={3}>
+        <Box sx={{display:'flex',gap:1,flexDirection:'column',marginTop:'0px',p:1}}>
+          <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+            
            <Typography fontWeight={'bold'} variant='h5'>
             Dashboard
             </Typography>   
+            <IconButton
+            onClick={()=>setOpenFilter(true)}
+            >
+              <FilterAltOutlinedIcon/>
+            </IconButton>
+          </Stack>
+            {
+              hasDashboardAccess&&(
+                <>
+                 <Box>
+            
+             <InventoryInfo  data={inventorySummaryData} loading={isLoading || inventorySummaryRefetching} />
+
+<Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126' title='Purchase'/>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+          <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+          <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TotalPriceVsCost profitData={
+             {
+              branch:activeBranch,
+              startDate:fromDate,
+              endDate:toDate,
+             }
+             }/>
+          </Grid>
             </Grid>
-            <Grid item xs={12} sm={3}>
+           </Box>
+
+                </>
+              )
+            }
+          <Modal
+          open={openFilter}
+          >
+            <Box
+            sx={{
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+              position: 'absolute' as 'absolute',
+              right: 1,
+              width: 420,
+              bgcolor: 'background.paper',
+              p: 1,
+            }}
+            >
+              <IconButton
+              sx={{
+                alignSelf:'flex-end'
+              }}
+              onClick={()=>setOpenFilter(false)}
+              >
+                <CloseIcon/>
+              </IconButton>
+              <Divider/>
             <Autocomplete
                           fullWidth
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
@@ -124,11 +192,9 @@ export default function Index(){
                             );
                           }}
                           />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <Grid container spacing={1} alignItems={'center'}>
-                  <Grid item xs={12} sm={4}>
-                  <DatePicker
+            
+                <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                <DatePicker
                   sx={{width:'100%'}}
                   disableFuture
                   value={fromDate}
@@ -137,8 +203,8 @@ export default function Index(){
                   label={"From"}
 
                   />  
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
+                  
+                  
                   <DatePicker
                   disableFuture
                   value={toDate}
@@ -148,71 +214,31 @@ export default function Index(){
                   label="To"
 
                   />
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
-                  <Muitooltip title="Filter Data By Date Range">
+                </Stack>
+                
                   <Button
                   size='small'
-                  fullWidth={smallScreen}
                   onClick={()=>{
                     refetch()
                     refetchSalesByCategory()
+                    setOpenFilter(false)
                   }}
                   sx={{
-                    
-                    borderRadius:'20px',mr:1,
+                    display:'flex',alignItems:'center',gap:.5,
+                    alignSelf:'flex-end',
                     '&:disabled':{
                       color:'white',
                       border:'1px solid green'
                     }
                   }}
                   >
+                    <TuneIcon fontSize='small'/>
+                    <Typography>
                     Filter
+                    </Typography>
                   </Button>
-                  </Muitooltip>
-                  </Grid>
-              </Grid>
-           
-            </Grid>
-          </Grid>
-           
-              <Divider/>
-            {
-              hasDashboardAccess&&(
-                <>
-                 <Box>
-            
-             <InventoryInfo  data={inventorySummaryData} loading={isLoading} />
-
-<Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126' title='Purchase'/>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-          <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-          <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TotalPriceVsCost profitData={
-             {
-              branch:activeBranch,
-              startDate:fromDate,
-              endDate:toDate,
-             }
-             }/>
-          </Grid>
-            </Grid>
-           </Box>
-
-                </>
-              )
-            }
-            
+            </Box>
+          </Modal>
         </Box>
     )
 }
