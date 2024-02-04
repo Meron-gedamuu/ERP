@@ -64,7 +64,7 @@ const handleNotificationSnackbarClose = ()=>{
       localStorage.setItem('personCode',response?.data?.user?.person)
       localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
       navigate('/')
-      window.location.reload()
+      // window.location.reload()
     },
     onError:()=>{
       setNotificationSnackbarOpen(true)

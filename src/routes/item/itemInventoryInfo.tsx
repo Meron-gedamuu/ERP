@@ -159,7 +159,6 @@ const handleArticleChange = (e:any,newValue:any)=>{
       onSettled:()=>{
         setNotificationSnackbarOpen(true)
       }
-      
     })
     useEffect(()=>{
       if(article){
