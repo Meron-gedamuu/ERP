@@ -59,6 +59,7 @@ import ItemsFromReferenced from './ItemsFromReferenced';
 import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
 import utc from 'dayjs/plugin/utc'
 import TaxEnums from '../../Utils/taxEnums';
+import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 dayjs.extend(utc)
 interface ROW {
   id:string
@@ -220,9 +221,15 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
  }
 const [item,setItem] = React.useState<any>(null)
 const [itemInputValue,setItemInputValue] = React.useState('')
-const [itemCode,setItemCode] = React.useState('')
-const [itemUomDescription,setItemUomDescription] = React.useState('')
-const [itemCategoryDescription,setItemCategoryDescription] = React.useState('')
+const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
+ const handleTermsChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
+    const value = e.target.value;
+    const name = e.target.name;
+    setTerms({
+        ...terms,
+        [name]:value
+    })
+    }
 const [documentNote,setDocumentNote] = React.useState('')
 const [sourceStore,setSourceStore] = React.useState<any>(null)
 const [sourceStoreInputValue,setSourceStoreInputValue] = React.useState('')
@@ -314,20 +321,16 @@ React.useEffect(()=>{
     setSerialSelectionData([])
     return
   }
- 
-  setItemCode(item?.ArticleCode)
-  setItemUomDescription(item?.Unit)
-  setItemCategoryDescription(item?.preferenceDesc)
-},[item])
+ },[item])
 
 React.useEffect(()=>{
-  if(documentCode){
+  if(documentCode && mode === 'EDIT'){
   const prodIdedConsignee = documentSettings?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
-  const prodIdedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
+  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
   const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
@@ -361,8 +364,16 @@ React.useEffect(()=>{
       // :null
     }
   ))
+  
   setIssueDate(prodIdedIssueDate)
-  setVoucherExtenssions(prodIdedExtenssions)
+  setVoucherExtenssions(providedExtenssions)
+  if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
+    setTerms(
+        documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
+          ...acc, [cv?.code]:cv?.value
+        }),{})
+      )
+}
   setDocumentNote(prodIdedNote)
   setConsignee(prodIdedConsignee)
   if(enableSourceStore){
@@ -400,6 +411,13 @@ React.useEffect(()=>{
     }
     return emptyExt
   })
+  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
+    setTerms(
+        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
+          ...acc, [cv?.code]:cv?.defaultValue
+        }),{})
+      )
+}
   setConsignee(null)
   setItem(null)
  }
@@ -606,6 +624,11 @@ const clearDocumentFields = ()=>{
        }
        return emptyExt
      })
+     setTerms(
+      documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
+        ...acc, [cv?.code]:cv?.defaultValue
+      }),{})
+    )
      setConsignee(null)
      setItem(null)
 }
@@ -644,6 +667,22 @@ const handleVSave = async ()=>{
 
       
     }
+  }
+  const termsDescription = terms? Object?.keys(terms!):null
+  const createTermsObject = (termsDescriptionData:any)=>{
+    let termValues = []
+    for(let i=0;i<termsDescriptionData?.length;i++){
+      let termData = termsDescriptionData[i]
+      if(!terms[termData]){
+        break;
+      }
+      termValues.push({
+        term:termData,
+        value:terms[termData],
+        voucher:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+      })
+    }
+    return termValues
   }
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   const createExtenssionObject = (extenssionDescriptonData:any)=>{
@@ -751,7 +790,8 @@ store_taransaction_data: {
   hasEffet: isStoreMoving?"True":"False",
 },
 
-voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null
+voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
+voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
@@ -917,6 +957,32 @@ React.useEffect(()=>{
   setLineItemRows(initialRowState)
 
 },[activeBranch])
+React.useEffect(()=>{
+  if(terms){
+   for (let i=0;i<documentSettings?.voucher_term?.length;i++){
+       let term = documentSettings?.voucher_term[i]
+       if(term?.isMandatory){
+         if(!terms[`${term?.code}`]){
+           handleValidationErrors({
+               name:term?.code as string,
+               errorDescription:`${term?.description} is mandatory`
+           })
+           return
+         }
+         else {
+           const currentEroorStateCopy = [...validationErrors]
+           const termErrorIndex = validationErrors.findIndex((error)=>error.name === `${term?.code}`)
+           if(termErrorIndex !== -1){
+           currentEroorStateCopy.splice(termErrorIndex,1)
+           setValidationErros(currentEroorStateCopy)
+           }
+       }
+         
+       }
+       
+      }
+  }
+ },[terms])
 return(
       <Box
       sx={{
@@ -1316,25 +1382,43 @@ return(
                     </Typography>
                      </Stack>
                    </Box>
+                    <Tooltip title="Clear">
                     <IconButton
                     onClick={()=>{
                       setItem(null)
                       setItemInputValue('')
                       resetRow(row.id)
                     }}
+                    size='small'
                     >
-                      <CloseIcon sx={{fontSize:'.8rem'}} fontSize="small"/>
+                      <CloseIcon 
+                      color='error'
+                      // sx={{fontSize:'.8rem'}} 
+                      fontSize="small"/>
                     </IconButton>
+                    </Tooltip>
                   </Box>
+                  <Stack 
+                   spacing={1}
+                   direction={'row'}
+                   alignItems={'center'}
+                   >
                   <TextField
                   name={`description`}
                   sx={{
                     ml:'41px',
-                    mt:.5
+                    mt:.5,
+                    flexGrow:1
                   }}
                   defaultValue={row.description}
                   InputProps={{readOnly:true}}
                   />
+                  <Tooltip title="Manage Batch ">
+                  <IconButton size='small'>
+                    <BatchPredictionIcon color='primary' fontSize='small'/>
+                   </IconButton>
+                  </Tooltip>
+                  </Stack>
                   </Stack>
                    )
                    }
@@ -1768,6 +1852,33 @@ return(
                     }
                     )
                    } 
+        
+        {
+             Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0&&(
+                <>
+                {
+                    documentSettings?.voucher_term?.map((term:any)=>(
+                        <Grid item sm = {12} key={term?.code}>
+                    <Stack spacing={.5}>
+                    <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                    {
+                        term?.description
+                    }
+                  </Typography>
+                  <TextField
+                  multiline
+                  rows={2}
+                  value={terms?terms[term?.code]:''}
+                  onChange={handleTermsChange}
+                  name={term?.code}
+                  />
+                    </Stack>
+                </Grid>
+                    ))
+                }
+                </>
+             )
+            }
           <Stack spacing={.5}>
          <Typography variant="body2">
               Document Note
@@ -1901,11 +2012,6 @@ return(
      </Modal>
        }
        {
-        //  <Modal
-        //  disableEnforceFocus
-        //  open={openReference}>
-        
-        // </Modal> 
         <Drawer
         open={openReference}
         onClose={()=>setOpenReference(false)}
@@ -1913,11 +2019,8 @@ return(
         hideBackdrop
         >
           <DrawerHeader/>
-           <Box sx={{
-          //  position: 'absolute' as 'absolute',
-          //  left: 100,
-          //  width: '85%',
-          //  bgcolor: 'background.paper',
+           <Box 
+           sx={{
            p: 2,
            pt:1,
            minHeight:'90vh',

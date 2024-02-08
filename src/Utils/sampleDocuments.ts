@@ -23,6 +23,10 @@ export const sampleDocuments = [
     {
       name:'Store Request',
       voucherDef:116
+    },
+    {
+      name:'Proforma Invoice',
+      voucherDef:103
     }
  
   ]
