@@ -273,6 +273,7 @@ const [rows, setRows] = React.useState<GridRowsProp>([]);
 const [serialSelectionData,setSerialSelectionData] = React.useState([])
 const [selectedSerials,setSelectedSerials] = React.useState('')
 const [openImageLightBox,setOpenImageLightBox] = React.useState(false)
+const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 React.useEffect(()=>{
     setLineItems([])
     setSourceStore(null)
@@ -379,7 +380,6 @@ React.useEffect(()=>{
     }),{})
   )
 const defaultSourceStore = documentSettings?.source_store?.at(0)
-console.log(defaultSourceStore)
 const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
 if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
@@ -392,8 +392,6 @@ setDestinationStore(defaultDestinationStore)
 React.useEffect(()=>{
  if(mode==='CREATE') {
   setLineItems([])
-  // setSourceStore(null)
-  // setDestinationStore(null)
   setDocumentNote('')
   setVoucherExtenssions((prev:any)=>{
     let emptyExt:any = {}
@@ -465,7 +463,6 @@ const getBalanceOnSourceStore = (itemCode:string) => {
 }
 const onlyOneItemLeft = lineItemRows?.length === 1
 const onReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-console.log(onReference)
 const handleLineItemRemove = (id:string)=>{
 if(onlyOneItemLeft){
   return;
@@ -494,7 +491,7 @@ const handleLineItemAdd = ()=>{
   setItem(null)
   setItemInputValue('')
 }
-const handleAddItemsFromReference = (itemsFromReferenced:any[])=>{
+const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
 let items = itemsFromReferenced?.map((item:any)=>({
   ...item,
   placeHolder:'click to select an item',
@@ -504,6 +501,7 @@ let items = itemsFromReferenced?.map((item:any)=>({
   taxValue:TaxEnums[item?.tax as 1||2||3|4],
 }))
 setLineItemRows(items)
+setReferedDocumentDef(referedDocumentDef)
 }
 const taxAmnt = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
 return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv?.taxValue/100))*(cv?.taxValue/100))
@@ -555,35 +553,34 @@ const resetRow = (rowId:string,)=>{
   queryFn:()=>getItemDetail(item?.ArticleCode as string),
   enabled:Boolean(item) 
 })
-const itemDetailResults = useQueries({
-  queries:itemsInRow?.map(item=>(
-    {
-      queryKey:['item_detail',item,],
-      queryFn:()=>getItemDetail(item as string),
-    }
-  )),
-})
+// const itemDetailResults = useQueries({
+//   queries:itemsInRow?.map(item=>(
+//     {
+//       queryKey:['item_detail',item,],
+//       queryFn:()=>getItemDetail(item as string),
+//     }
+//   )),
+// })
 
-const getDetailOfItem = (itemCode:string) => {
-  const branchInfo = itemDetailResults?.map((detail:any)=>detail?.data?.org)
-  const serialInfo = itemDetailResults?.map((detail:any)=>detail?.data?.serial_definition)
-  const stateInfo = itemDetailResults?.map((detail:any)=>detail?.data?.object_state)
-  const lifeTImeInfo = itemDetailResults?.map((detail:any)=>detail?.data?.life_time)
-  const valueInfo = itemDetailResults?.map((detail:any)=>detail?.data?.value)
-  const imageInfo = itemDetailResults?.map((detail:any)=>detail?.data?.attachment)
-   // for a specific item
-  const itemBranch = branchInfo?.find((branch:any)=>branch?.reference === itemCode)
-  const itemObjectState = stateInfo?.find((state:any)=>state?.reference === itemCode)
-  const itemValues = valueInfo?.find((value:any)=>value?.article === itemCode)
-  return stateInfo
-  // return {
-  //   // itemBranch,
-  //   // itemObjectState,
-  //   itemValues,
-  // }
-  // const itemBalance  = itemDetail?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
-}
-console.log(getDetailOfItem('n2-00415'))
+// const getDetailOfItem = (itemCode:string) => {
+//   const branchInfo = itemDetailResults?.map((detail:any)=>detail?.data?.org)
+//   const serialInfo = itemDetailResults?.map((detail:any)=>detail?.data?.serial_definition)
+//   const stateInfo = itemDetailResults?.map((detail:any)=>detail?.data?.object_state)
+//   const lifeTImeInfo = itemDetailResults?.map((detail:any)=>detail?.data?.life_time)
+//   const valueInfo = itemDetailResults?.map((detail:any)=>detail?.data?.value)
+//   const imageInfo = itemDetailResults?.map((detail:any)=>detail?.data?.attachment)
+//    // for a specific item
+//   const itemBranch = branchInfo?.find((branch:any)=>branch?.reference === itemCode)
+//   const itemObjectState = stateInfo?.find((state:any)=>state?.reference === itemCode)
+//   const itemValues = valueInfo?.find((value:any)=>value?.article === itemCode)
+//   return stateInfo
+//   // return {
+//   //   // itemBranch,
+//   //   // itemObjectState,
+//   //   itemValues,
+//   // }
+//   // const itemBalance  = itemDetail?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
+// }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
@@ -632,6 +629,11 @@ const mutation = useMutation({
   }
 })
 const handleVSave = async ()=>{
+  let referencedDocuments:any[] = []
+  const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
+  if(itemsAreFromReference){
+    referencedDocuments = lineItemRows?.map((item)=>item?.referencedDocumentCode)
+  }
   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
     let vExt = documentSettings?.vouher_extension_by_defn[i]
     if(vExt?.IsMandatory){
@@ -663,6 +665,8 @@ const handleVSave = async ()=>{
     branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+      referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
+      referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -706,7 +710,8 @@ const handleVSave = async ()=>{
                     (row?.taxValue/100)*(Number(row.Qty) * Number(row.unitAmnt)),
         calculatedCost:0,
         tax:row.taxId,
-        serial_data:null
+        serial_data:null,
+        referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null
         // lt.serial ?
         //   lt.serial?.map((s)=>(
         //     {
@@ -808,7 +813,6 @@ React.useEffect(()=>{
     return
   }
   if(!invalidItemName && invalidItemErrorIndex !== -1) {
-    console.log('running')
    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
   }
@@ -832,7 +836,6 @@ React.useEffect(()=>{
  
 },[lineItemRows,validationErrors])
 // console.log(lineItemRows)
-console.log(validationErrors)
 // React.useEffect(()=>{
 //   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(row.balanceOnSourceStore))
 //  if(insufficentBalances&&useOnlyAvailableArticle){

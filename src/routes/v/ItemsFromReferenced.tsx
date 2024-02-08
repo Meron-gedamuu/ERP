@@ -26,7 +26,7 @@ interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
     referingDocumentCode:number,
-    handleAddItems:(data:any[])=>void
+    handleAddItems:(referedDocumentDef:string,data:any[])=>void,
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems} = props
@@ -149,6 +149,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
           <Grid item xs={12} sm={4}>
                    <Stack spacing={2} direction={'row'}>
                    <Autocomplete
+                   disabled = {selectedItems?.length > 0}
                    sx={{width:'100%'}}
                     value={refereceDocumet}
                     onChange={(e:any,newValue:any)=>{
@@ -261,12 +262,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
          </Box>
      <Grid container sx={{position:'relative',height:'90vh'}}>
                 
-            <Grid item xs={12} sm={7}>
+            <Grid item xs={12} sm={7} sx={{backgroundColor:'#f9f9fb',}}>
                 <Box
                 sx={{
-                backgroundColor:'#f9f9fb',
-                p:1,
-                
+                p:1,                
                 overflowY:'auto',
                 display:'flex',
                 flexDirection:'column',
@@ -580,6 +579,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     size="small"
                     onClick={()=>{
                     handleAddItems(
+                        refereceDocumet?.referenceObject,
                         selectedItems?.map((selected:any)=>({
                             Qty:selected?.Qty,
                             description:selected?.name,
