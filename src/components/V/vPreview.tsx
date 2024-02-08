@@ -392,7 +392,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
   {/* line item table bellow */}
   <Stack>
   <TableContainer sx={{mt:2,width:'100%'}}>
-<Table  aria-label="simple table">
+<Table>
   <TableHead>
     <TableRow>
       <StyledTableCell sx={{width:'5%'}}>#</StyledTableCell>
@@ -417,8 +417,12 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
         {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
         </StyledTableCell>
         {/* <StyledTableCell align='center'>{lt?.unit}</StyledTableCell> */}
-        <StyledTableCell align='center'>{lt?.unitAmt}</StyledTableCell>
-        <StyledTableCell align='center'>{lt?.quantity*lt?.unitAmt}</StyledTableCell>
+        <StyledTableCell align='center'>{
+          new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
+        }</StyledTableCell>
+        <StyledTableCell align='center'>{
+          new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.quantity*lt?.unitAmt)
+        }</StyledTableCell>
       </StyledTableRow>
       
     ))}
@@ -426,7 +430,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
   </TableBody>
 </Table>
 </TableContainer>
-<Box sx={{alignSelf:'flex-end'}}>
+<Box sx={{alignSelf:'flex-end',mt:1,}}>
 <Table size='small'>
   <TableBody>
   <StyledTableRow>

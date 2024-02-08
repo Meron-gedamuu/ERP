@@ -310,19 +310,19 @@ const [userInputValue,setUserInputValue] = React.useState('')
         display:'flex',
         alignItems:'center',
         gap:.5,
-        background:'white',
-        color:'black',
-        border:'1px solid #424949',
-        '&:hover':{
-          background:'#EBEDEF'
-        },
-        '&:disabled':{
-          background:'#EAEDED',
-        }
+        // background:'white',
+        // color:'black',
+        // border:'1px solid #424949',
+        // '&:hover':{
+        //   background:'#EBEDEF'
+        // },
+        // '&:disabled':{
+        //   background:'#EAEDED',
+        // }
       }}
       size="small"
       >
-        <Typography>
+        <Typography variant='body2'>
           Bulk Actions
         </Typography>
       <KeyboardArrowDownIcon/>
@@ -334,39 +334,30 @@ const [userInputValue,setUserInputValue] = React.useState('')
         display:'flex',
         alignItems:'center',
         gap:.5,
-        background:'white',
-        color:'black',
-        border:'1px solid #424949',
-        '&:hover':{
-          background:'#EBEDEF'
-        }
+      
       }}
       size="small"
       >
-        <Typography>
+      <FilterListIcon fontSize='small'/>
+        <Typography variant='body2'>
           Search Options
         </Typography>
-      <FilterListIcon fontSize='small'/>
       </Button>
       </Tooltip>
-    
-      </Stack>
-     
-    <Button
+      <Button
       sx={{
         display:'flex',
         alignItems:'center',
-        position:'fixed',
-        right:16,
-        top:72
+        gap:.5
       }}
       onClick={()=>navigate(`/document/${title}/new`)} 
       >
         <AddIcon fontSize='small'/>
-        <Typography>
+        <Typography variant='body2'>
         New Document
         </Typography>
       </Button>
+      </Stack>
     <Box>
        
           <Menu

@@ -1,4 +1,4 @@
-import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, Icon } from "@mui/material";
+import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, InputBase } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
@@ -15,13 +15,55 @@ import getUsers from "../../api/User/getUsersForLogin";
 import TuneIcon from '@mui/icons-material/Tune';
 import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import Collapse from '@mui/material/Collapse';
+import getLineItemReferenceHistory from "../../api/document/getLineItemReferenceHistory";
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ArrowCircleRightOutlinedIcon from '@mui/icons-material/ArrowCircleRightOutlined';
+import Checkbox from '@mui/material/Checkbox';
+import TaxEnums from "../../Utils/taxEnums";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
-    references:any
+    references:any,
+    referingDocumentCode:number,
+    handleAddItems:(data:any[])=>void
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references} = props
+    const {handleClose,references,referingDocumentCode,handleAddItems} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
+    const theme = useTheme()
+    const checkIfItemIsSelected = (lineiItemCode:string)=>{
+      const isSelected = selectedItems?.findIndex((item:any)=>item?.code === lineiItemCode)
+      return isSelected !== -1 
+    }
+    const handleLineitemSelection = (item:any)=>{
+        setSelectedItems([...selectedItems,item])
+    }
+    const decrement = (lineItemCode:string)=> {
+        const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
+        const selectedItem = selectedItems.find((item:any)=>item?.code === lineItemCode)
+        const  updatedItem = {...selectedItem,Qty:(Number(selectedItem?.Qty) - 1)} 
+        const selectedItemsCopy = [...selectedItems]
+        selectedItemsCopy.splice(index,1,updatedItem)
+        setSelectedItems(selectedItemsCopy)
+    }
+    const increment = (lineItemCode:string)=> {
+        const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
+        const selectedItem = selectedItems.find((item:any)=>item?.code === lineItemCode)
+        const  updatedItem = {...selectedItem,Qty:(Number(selectedItem?.Qty) + 1)} 
+        const selectedItemsCopy = [...selectedItems]
+        selectedItemsCopy.splice(index,1,updatedItem)
+        setSelectedItems(selectedItemsCopy)
+    }
+    const handleQtyChange = (lineItemCode:string,value:string)=> {
+        const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
+        const selectedItem = selectedItems.find((item:any)=>item?.code === lineItemCode)
+        const  updatedItem = {...selectedItem,Qty:(Number(value) > selectedItem?.qtyDue || Number(value) < 0 ) ? selectedItem?.qtyDue : Number(value)} 
+        const selectedItemsCopy = [...selectedItems]
+        selectedItemsCopy.splice(index,1,updatedItem)
+        setSelectedItems(selectedItemsCopy)
+    }
+    const [selectedDocument,setSelectedDocument] = useState('')
     const [dateCriterion,setDateCriterion]= useState<string>('daily')
    const {
     fromDate,
@@ -48,29 +90,17 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     enabled:false
     
   })
-//   console.log(refereceDocumet)
-    const handleSelection = (item:any)=>{
-      let currentStateCopy = [...selectedItems]
-      const itemCode = item?.articlecode
-      const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
-      //check if its already selected if its unselect it
-      if(itemIndex !== -1){
-      currentStateCopy.splice(itemIndex,1)
-      setSelectedItems(currentStateCopy)
-      }
-      else {
-        setSelectedItems([...selectedItems,item])
-      }
-    }
-    const removeFromSelected = (itemCode:string)=>{
-        const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
+  const {data:referencedLineitems,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
+    queryKey:['referenced_lineitems',selectedDocument],
+    queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`),
+    enabled:Boolean(selectedDocument)
+  })
+    
+    const removeFromSelected = (code:string)=>{
+        const itemIndex = selectedItems.findIndex((selected:any)=>selected.code === code)
         let currentStateCopy = [...selectedItems]
         currentStateCopy.splice(itemIndex,1)
         setSelectedItems(currentStateCopy)
-    }
-    const checkItemIsSelected = (itemCode:string)=>{
-    const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
-    return itemIndex !== -1
     }
     const [hovered,setHovered] = useState({
         hovered:false,
@@ -229,21 +259,21 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     </Grid>
                  </Grid>
          </Box>
-     <Grid container sx={{}}>
-                {/* item list grid */}
-            <Grid item xs={12} sm={6}>
+     <Grid container sx={{position:'relative',height:'90vh'}}>
+                
+            <Grid item xs={12} sm={7}>
                 <Box
                 sx={{
                 backgroundColor:'#f9f9fb',
                 p:1,
-                height:'100vh',
+                
                 overflowY:'auto',
                 display:'flex',
-                flexDirection:'column'
+                flexDirection:'column',
                 }}
                 > 
                 {
-                    (isRefetching) ?
+                    (isRefetching || isInitialLoading) ?
                     (
                     <Box sx={{alignSelf:'center'}}>
                     <FadingBalls color="black"/>
@@ -251,10 +281,11 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     )
                     :
                     (
-                        <Stack spacing={1}>
+                        <Stack >
                       {
                         referedDocuments?.map((document:any)=>(
-                            <Box
+                           <Stack>
+                             <Box
                             key={document?.code}
                             onMouseEnter={()=>{
                                 setHovered({
@@ -299,10 +330,127 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                sx={{
                                 visibility:(hovered.hovered&&(hovered.id === document?.code))?'visible':'hidden'
                             }}
+                            onClick={()=>setSelectedDocument(document?.code)}
                               >
                                 <KeyboardArrowDownIcon/>
                               </IconButton>
+                              
                             </Box>
+                             {
+                                selectedDocument === document?.code && (
+                                    <Collapse in={selectedDocument === document?.code}>
+                                    <Stack
+                                    spacing={1}
+                                    sx={{p:.5,}}
+                                    >
+                                     {
+                                      lineItemsLoading || lineitemsRefetching ? (
+                                        <Typography variant="caption">
+                                            Loading...
+                                        </Typography>
+                                      ):
+                                      (
+                                        <TableContainer>
+                                        <Table size='small'>
+                                            <TableHead>
+                                                <TableRow>
+                                                    <TableCell>
+                                                        Item
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        Qty
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        Remaining Qty
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        Consumed Qty
+                                                    </TableCell>
+                                                    <TableCell/>
+                                                </TableRow>
+                                            </TableHead>
+                                            <TableBody>
+                                                {
+                                                    referencedLineitems?.map((lineItem:any)=>(
+                                                        <TableRow
+                                                        key={lineItem?.code}
+                                                        >
+                                                        <TableCell 
+                                                        sx={{
+                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
+                                                            
+                                                            }}
+                                                            >
+                                                            {
+                                                                lineItem.name
+                                                            }
+                                                        </TableCell>
+                                                        <TableCell
+                                                         sx={{
+                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
+                                                            
+                                                            }}
+                                                        >
+                                                            {
+                                                                Number(lineItem.quantity)
+                                                            }
+                                                        </TableCell>
+                                                        <TableCell
+                                                         sx={{
+                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
+                                                            
+                                                            }}
+                                                        >
+                                                            {
+                                                                lineItem.qtyDue
+                                                            }
+                                                        </TableCell>
+                                                        <TableCell
+                                                         sx={{
+                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
+                                                            
+                                                            }}
+                                                        >
+                                                            {
+                                                                lineItem.qtyConsumed
+                                                            }
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Checkbox
+                                                             size="small"
+                                                             onClick={(e)=>{
+                                                                if(checkIfItemIsSelected(lineItem?.code)){
+                                                                    removeFromSelected(lineItem?.code)
+                                                                    return;
+                                                                }
+                                                                handleLineitemSelection(
+                                                                    {
+                                                                        ...lineItem,Qty:lineItem?.qtyDue
+                                                                    }
+                                                                )
+                                                            }}
+                                                            checked = {checkIfItemIsSelected(lineItem?.code)}
+                                                             />
+                                                        </TableCell>
+                                                        </TableRow>
+                                                    ))
+                                                }
+                                            </TableBody>
+                                        </Table>
+                                    </TableContainer>
+                                      )
+                                     }
+                                     <IconButton 
+                                     size="small"
+                                     onClick={()=>setSelectedDocument('')}
+                                     sx={{alignSelf:'flex-end'}}>
+                                         <KeyboardArrowUpIcon fontSize="small"/>
+                                     </IconButton>
+                                    </Stack>
+                                 </Collapse>
+                                )
+                             }
+                            </Stack>
                         ))
                       }
                        </Stack>
@@ -311,14 +459,15 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 </Box>
             </Grid>
             {/* selected items grid */}
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={5} >
                 <Paper
                 sx={{
                     p:1,
                     borderRadius:0,
                     boxShadow:'none',
-                    height:'100vh'
-                    
+                    overflowY:'auto',
+                    display:'flex',
+                    flexDirection:'column',
                 }}
                 >
                 <Box
@@ -333,24 +482,28 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     Selected Items : {selectedItems.length}
                 </Typography>
                 <Typography>
-                    Total Quantity : 2
+                    Total Quantity : {selectedItems?.reduce((acc:any,cv:any)=>acc+cv?.Qty,0)}
                 </Typography>
                 </Box>
                 <Divider/>
                 {
+                 selectedItems.length > 0 ?
+                 (
                     selectedItems?.map((selectedItem:any)=>(
                         <Box
-                    sx={{
-                    display:'flex',
-                    alignItems:'center',
-                    justifyContent:'space-between',
-                    p:1,
-                    mt:.5
-                    }}
+                        key={selectedItem?.code}
+                        sx={{
+                        display:'flex',
+                        alignItems:'center',
+                        justifyContent:'space-between',
+                        p:1,
+                        mt:.5,
+                        
+                        }}
                     >
                     <Typography variant="body2">
                         {
-                            `[${selectedItem.articlecode}] ${selectedItem.articleName}`
+                            `[${selectedItem?.article}] ${selectedItem?.name}`
                         }
                     </Typography>
                      <Box
@@ -360,23 +513,41 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     sx={{
                     display:'flex',
                     alignItems:'center',
-                    gap:2,
+                    justifyContent:'space-between',
                     borderRadius:'4px',
-                    border:'1px solid black'
+                    border:'1px solid black',
+                    width:130,
+                    overflowX:'hidden',
                     }}
                     >
-                    <IconButton size="small">
+                    <IconButton
+                     disabled = {selectedItem?.Qty === 1}
+                     size="small"
+                     onClick={()=>decrement(selectedItem?.code)}
+                     >
                     <RemoveCircleOutlineOutlinedIcon fontSize="small"/>
                     </IconButton>
-                    <Typography fontWeight={'bold'}>
-                        1
-                    </Typography>
-                    <IconButton size="small">
+                    <Box sx={{ml:2}}>
+                    <InputBase
+                    type="number"
+                    inputProps={{
+                        min:1,
+                        max:selectedItem?.qtyDue
+                    }}
+                    value={ selectedItem?.Qty}
+                    onChange={(e)=>handleQtyChange(selectedItem?.code,e.target.value)}
+                    />
+                    </Box>
+                    <IconButton 
+                    disabled = {selectedItem?.Qty === selectedItem?.qtyDue}
+                    size="small"
+                    onClick={()=>increment(selectedItem?.code)}
+                    >
                     <AddCircleOutlineOutlinedIcon fontSize="small"/>
                     </IconButton>
                     </Box>
                     <IconButton 
-                    onClick={()=>removeFromSelected(selectedItem?.articlecode)}
+                    onClick={()=>removeFromSelected(selectedItem?.code)}
                     size="small">
                     <CloseIcon 
                     sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
@@ -385,7 +556,55 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                    
                     </Box>
                     ))
+                 )
+                 :
+                 (
+                    <Typography variant="body2" sx={{alignSelf:'center',marginTop:'30%'}}>
+                        click on the check box from the left pane to select items
+                    </Typography>
+                 )
                 }
+              <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+              sx={{
+                alignSelf:'flex-end',
+                position:'absolute',
+                right:2,
+                bottom:1,
+            }}
+              >
+                  <Button
+                    disabled = {selectedItems.length === 0}
+                    size="small"
+                    onClick={()=>{
+                    handleAddItems(
+                        selectedItems?.map((selected:any)=>({
+                            Qty:selected?.Qty,
+                            description:selected?.name,
+                            unitAmnt:(selected?.unitAmt + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * selected?.unitAmt)).toFixed(3),
+                            itemCategory:'cat-not-found',
+                            itemCode:selected?.article,
+                            uomCode:selected?.uomCode,
+                            uomDesc:selected?.uom,
+                            referencedLineitem:selected?.code,
+                            referencedDocumentCode:selected?.voucher,
+                        }))
+                    )
+                    handleClose();
+                    }}
+                 >
+                        Add Items
+                </Button>
+                <Button 
+                color="inherit"
+                size="small"
+                onClick={handleClose}
+                >
+                    Cancel
+                </Button>
+              </Stack>
                 </Paper>
             </Grid>
             </Grid>

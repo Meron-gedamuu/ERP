@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -20,7 +20,7 @@ import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import TextField from '@mui/material/TextField';
 // import { useReactToPrint } from 'react-to-print'
 import InitializeDocument from '../../api/document/initializeDocument'
-import { useQuery,useMutation } from '@tanstack/react-query';
+import { useQuery,useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { yupResolver } from "@hookform/resolvers/yup"
@@ -47,7 +47,7 @@ import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
-import {drawerStateContext, drawerWidth } from '../root';
+import {DrawerHeader, drawerStateContext, drawerWidth } from '../root';
 import ImagePreview from '../../components/image/imagePreview';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
@@ -57,10 +57,15 @@ import BulkItems from './bulkItems';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ItemsFromReferenced from './ItemsFromReferenced';
 import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
+import utc from 'dayjs/plugin/utc'
+import TaxEnums from '../../Utils/taxEnums';
+dayjs.extend(utc)
 interface ROW {
   id:string
   description:string,
-  Qty:string
+  Qty:string,
+  referencedLineitem?:string;
+  referencedDocumentCode?:string;
   unitAmnt:string
   placeHolder?:string,
   itemCategory?:string,
@@ -115,7 +120,7 @@ const StyledTableRow = styled(TableRow)(({ theme }) => ({
   '&:last-child td, &:last-child th': {
   },
 }));
-const queryClient = new QueryClient()
+// const queryClient = new QueryClient()
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
   serials.forEach((s:any)=>{
@@ -168,6 +173,7 @@ export type LINEITEM = {
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
+  const queryClient = useQueryClient()
   const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const {data:documentInfo,isInitialLoading} = useQuery({
     queryKey:['document_info'],
@@ -176,16 +182,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     },
   )
   const {activeBranch} = React.useContext(BranchContext)
-  const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
   // const openReference = Boolean(anchorEl);
   // const popperId = openReference ? 'simple-popover' : undefined;
   const theme = useTheme();
@@ -197,23 +194,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-  const {
-    watch,
-    control,
-    formState:{errors},
-    resetField,
-    setValue,
-    reset
-  } = useForm({
-    defaultValues:{
-      qty:1,
-      unitPrice:0
-    },
-    resolver:yupResolver(schema)
-  })
   
-  const [zeroPriceAlert,setZeroPriceAlert] = React.useState<boolean>(false)
-  const [insufficientBalanceAlert,setInsufficientBalanceAlert] = React.useState<boolean>(false)
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
@@ -221,23 +202,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
-  const [selectedRow,setSelectedRow] = React.useState<{
-    id:string,
-    code:string,
-    lnCode?:string,
-  }>({
-    id:'',
-    code:'',
-    lnCode:'',
-  })
 
-  const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:typeof selectedRow)=>{
-      if(e.detail===1){
-          setSelectedRow(row)
-          return
-      }
-      handleRemoveLineItem()
-  }
   const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isRefetching:documentSettingRefetching} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
@@ -246,31 +211,6 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   queryKey:['document_references'],
   queryFn:()=>getDocumentReference(String(dId)),
  })
-const handleRemoveLineItem = ()=>{
-  const selectedArticle = documentSettings?.article?.find((item:any)=>item?.ArticleCode === selectedRow?.code)
-  let selectedLineItem = lineItems.find(lt=>lt.id == selectedRow?.id)
-  const calculatedUnitPrice = Number(((selectedLineItem?.unitPrice as number)*(1+selectedArticle?.TaxValue/100)).toFixed(2))
-  const articleIsInRemoved = removedItems?.find((ri:any)=>ri===selectedLineItem?.code)
-  if(!articleIsInRemoved){
-    setRemovedItems([...removedItems,selectedLineItem?.code as string])
-  }
-  setItem(selectedArticle)
-  setValue('qty',selectedLineItem?.Qty as number)
-  setValue('unitPrice',valueIsTaxInclusive?calculatedUnitPrice:selectedLineItem?.unitPrice as number)
-  setSelectedRow({
-    code:'',id:''
-  })
-  if(selectedLineItem?.serial){
-    setRows(selectedLineItem?.serial)
-  }
-  setLineItems(
-    lineItems.filter(lt=>lt.id !== selectedRow?.id)
-  )
-}
-const handleClearLineItem = ()=>{
-  setLineItems([])
-  reset()
-}
 
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<any>(null)
@@ -284,74 +224,6 @@ const [itemCode,setItemCode] = React.useState('')
 const [itemUomDescription,setItemUomDescription] = React.useState('')
 const [itemCategoryDescription,setItemCategoryDescription] = React.useState('')
 const [documentNote,setDocumentNote] = React.useState('')
-const handleItemChange = (e:any,newValue:any)=>{
-  if(newValue === null){
-    setItem(newValue)
-  }
-  setItem(newValue)
-
-}
-const  handleAddLineitem = (item:LINEITEM)=>{
-  const mandatorySerials = rows?.filter((r:any)=>r.isMandantory)
-  const serialWithValues = rows?.filter((r:any)=>r.serialNumber)
-  setRemovedItems(removedItems.filter((rl:any)=>rl===item.code))
-  if(valueType!=='NotApplicable'){
-    if((watch('unitPrice')===0 ) || !Boolean(watch('unitPrice'))){
-      setZeroPriceAlert(true)
-      return
-   }
-  }
-  
-  if((sourceStoreBalance! < watch('qty')) && (useOnlyAvailableArticle)){
-    setInsufficientBalanceAlert(true)
-    return
-   }
-   if(rows?.length>0 && rows?.map((ir:any)=>ir.isMandantory)?.includes(true) && !checkMandatorySerialFields(mandatorySerials)){
-    setSerialModal(true)
-    return
-  }
-   setLineItems(prev=>{
-    let duplicateIndex = -1
-    let mergedValue=item
-    if(serialWithValues.length>0){
-      mergedValue.serial = rows?.map((r)=>(
-        {
-          serialDef:r.serialDef,
-          code:r?.code,
-          isMandantory:r.isMandantory,
-          serialNumber:r.serialNumber,
-          remark:r.remark,
-          item:item?.code,
-          productionDate:r?.productionDate,
-          expirationDate:r?.expirationDate
-        }
-      ))
-    }
-    let currentStaetCopy = [...lineItems]
-    const duplicate = currentStaetCopy.find(lt=>lt.code===item.code)
-    if(duplicate && !duplicate.serial && !item.serial &&!allowLineItemDuplication){
-      duplicateIndex = currentStaetCopy.findIndex(lt=>lt.code === duplicate.code)
-      mergedValue = currentStaetCopy.splice(duplicateIndex,1).map(dup=>(
-        {
-            code:dup.code,
-            name:dup.name,
-            unitPrice:Number(item.unitPrice),
-            Qty:Number(dup.Qty)+Number(item.Qty),
-            total:(Number(dup.unitPrice)+Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty)),
-            taxAmount:0.15*((Number(item.unitPrice))*(Number(dup.Qty)+Number(item.Qty))),
-            uom:dup.uom,
-            taxType:dup.taxType,
-            id:dup.id,
-        }
-    ))[0]
-    }
-    return [...currentStaetCopy,mergedValue]
-   }
-   )
-   setItemInputValue('')
-   setItem(null)
-   reset()
-}
 const [sourceStore,setSourceStore] = React.useState<any>(null)
 const [sourceStoreInputValue,setSourceStoreInputValue] = React.useState('')
 const handleSourceStoreChange = (e:any,newValue:any)=>{
@@ -372,24 +244,7 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     [name]:value
   })
 }
-function mandatoryFieldsInitialValues(){
-  let obj = {sourceStore:false,destinationStore:false, }
-  documentSettings?.vouher_extension_by_defn?.forEach((ext:any)=>{
-    obj =  ({...obj,[ext.description]:false})
-  })
-  return obj
-}
-
-const [mandatoryFieldAlert,setMandatoryFieldAlerts] = React.useState<{[key:string]:any}>(mandatoryFieldsInitialValues())
-const handleOpenMandatoryFieldAlerts = (fieldName:string)=>{
-  setMandatoryFieldAlerts(()=>({...mandatoryFieldAlert,[fieldName]:true}));
-}
-const handleCloseMandatoryFieldAlerts = (fieldName:string)=>{
-  setMandatoryFieldAlerts(()=>({...mandatoryFieldAlert,[fieldName]:false}));
-}
-
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
-
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
 const [removedItems,setRemovedItems] = React.useState<string[]>([])
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
@@ -412,9 +267,6 @@ const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',item,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,item?.ArticleCode)
 })
-
-const [currentStockBalance,setCurrentStockBalance] = React.useState()
-const [sourceStoreBalance,setSourceStoreBalance] = React.useState()
 const hasPrepareAccess = documentSettings?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
 const [openSerialModal,setSerialModal] = React.useState(false)
 const [rows, setRows] = React.useState<GridRowsProp>([]);
@@ -438,41 +290,33 @@ React.useEffect(()=>{
 
     
 },[dId])
-React.useEffect(()=>{
-  setVoucherExtenssions(
-    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]:""
-    }),{})
-  )
-const defaultSourceStore = documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
-
-if(defaultSourceStore && enableSourceStore && dId!==121){
-  setSourceStore(defaultSourceStore)
-}
-if(defaultDestinationStore && enableDestinationStore && dId!==121){
-setDestinationStore(defaultDestinationStore)
-}
-},[documentSettings])
+// React.useEffect(()=>{
+//   setVoucherExtenssions(
+//     documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+//       ...acc, [cv?.code]:""
+//     }),{})
+//   )
+// const defaultSourceStore = documentSettings?.source_store?.at(0)
+// console.log(defaultSourceStore)
+// const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
+// if(defaultSourceStore && enableSourceStore && dId!==121){
+//   setSourceStore(defaultSourceStore)
+// }
+// if(defaultDestinationStore && enableDestinationStore && dId!==121){
+// setDestinationStore(defaultDestinationStore)
+// }
+// },[documentSettings])
 React.useEffect(()=>{
  
   if(item === null){
-    setItemCode('')
-    setItemUomDescription('')
-    setItemCategoryDescription('')
-    reset()
     setRows([])
     setSerialSelectionData([])
-    setValue('unitPrice',0)
     return
   }
  
   setItemCode(item?.ArticleCode)
   setItemUomDescription(item?.Unit)
   setItemCategoryDescription(item?.preferenceDesc)
-  setCurrentStockBalance(undefined)
-  
-  
 },[item])
 
 React.useEffect(()=>{
@@ -487,26 +331,33 @@ React.useEffect(()=>{
   }),{})
   const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
     {
-      id:ltData?.lineItemCode,
-      code:ltData?.articleCode,
-      name:ltData?.articleName,
-      unitPrice:ltData?.unitAmt,
-      Qty:ltData?.quantity,
-      total:ltData?.totalAmount,
-      taxAmount:ltData?.taxAmount,
-      uom:ltData?.UOM,
-      taxType:ltData?.taxId,
-      serial:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
-        {
-          serialDef:s?.description,
-          code:s?.serialDefinition,
-          isMandantory:s?.isMandantory,
-          serialNumber:s?.number,
-          item:s?.article,
-          remark:'',
-        }
-      ))
-      :null
+    id:randomId(),
+    description:ltData?.articleName,
+    Qty:`${ltData?.quantity}`,
+    unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
+    placeHolder:'click to select an item',
+    itemCategory:ltData?.preference,
+    itemCode:ltData?.articleCode,
+    uomCode:ltData?.UOM,
+    uomDesc:ltData?.unit,
+    taxableAmount:ltData?.taxableAmount,
+    taxAmount:ltData?.taxAmount,
+    totalAmount:ltData?.totalAmount,
+    taxValue:TaxEnums[ltData?.taxId as 1||2||3||4],
+    taxId:`${ltData?.taxId}`,
+    balanceOnSourceStore:0,
+    imageUrl:'',
+      // serial:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
+      //   {
+      //     serialDef:s?.description,
+      //     code:s?.serialDefinition,
+      //     isMandantory:s?.isMandantory,
+      //     serialNumber:s?.number,
+      //     item:s?.article,
+      //     remark:'',
+      //   }
+      // ))
+      // :null
     }
   ))
   setIssueDate(prodIdedIssueDate)
@@ -519,16 +370,30 @@ React.useEffect(()=>{
   if(enableDestinationStore){
     setDestinationStore(provIdedDestinationStore)
   }
-  setLineItems(providedLineItems)
-  
+  setLineItemRows(providedLineItems)
+  return;
   }
-},[documentCode,documentInfo])
+  setVoucherExtenssions(
+    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+      ...acc, [cv?.code]:""
+    }),{})
+  )
+const defaultSourceStore = documentSettings?.source_store?.at(0)
+console.log(defaultSourceStore)
+const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
+if(defaultSourceStore && enableSourceStore && dId!==121){
+  setSourceStore(defaultSourceStore)
+}
+if(defaultDestinationStore && enableDestinationStore && dId!==121){
+setDestinationStore(defaultDestinationStore)
+}
+},[documentCode,documentInfo,documentSettings])
 
 React.useEffect(()=>{
  if(mode==='CREATE') {
   setLineItems([])
-  setSourceStore(null)
-  setDestinationStore(null)
+  // setSourceStore(null)
+  // setDestinationStore(null)
   setDocumentNote('')
   setVoucherExtenssions((prev:any)=>{
     let emptyExt:any = {}
@@ -543,19 +408,17 @@ React.useEffect(()=>{
 
 },[mode])
 React.useEffect(()=>{
+  const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
   if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
-    setValue('unitPrice', lifoAndBalance?.LIFO?.at(0)?.unitAmt as number)
+  setRowItemDetail(activeRow?.id!,{name:'unitAmnt',value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number})
   }
-  if(lifoAndBalance?.stock_balance?.at(0)?.currentBalance){
-    setCurrentStockBalance(lifoAndBalance?.stock_balance?.at(0)?.currentBalance)
-  }
+ 
 },[lifoAndBalance])
 
 React.useEffect(()=>{
   const serials = rows?.map((r)=>r.serialNumber)
   setSelectedSerials(serials?.join(','))
 },[rows])
-const disableSave = (lineItems?.length === 0) 
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -583,7 +446,26 @@ const initialRowState = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
+console.log(lineItemRows)
+const itemsInRow = lineItemRows?.map((row)=>row?.itemCode) || []
+const balanceResults = useQueries({
+  queries:itemsInRow?.map(item=>(
+    {
+      queryKey:['balanceInSourceStore',item,sourceStore,destinationStore],
+      queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item),
+    }
+  )),
+  
+})
+
+const getBalanceOnSourceStore = (itemCode:string) => {
+  const balances = balanceResults?.map((balance:any)=>balance?.data?.stock_balance?.at(0))
+  const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
+  return itemBalance
+}
 const onlyOneItemLeft = lineItemRows?.length === 1
+const onReference = lineItemRows?.some((item)=>item?.referencedLineitem)
+console.log(onReference)
 const handleLineItemRemove = (id:string)=>{
 if(onlyOneItemLeft){
   return;
@@ -611,6 +493,17 @@ const handleLineItemAdd = ()=>{
   }])
   setItem(null)
   setItemInputValue('')
+}
+const handleAddItemsFromReference = (itemsFromReferenced:any[])=>{
+let items = itemsFromReferenced?.map((item:any)=>({
+  ...item,
+  placeHolder:'click to select an item',
+  taxableAmount:0,
+  taxAmount:0,
+  totalAmount:0,
+  taxValue:TaxEnums[item?.tax as 1||2||3|4],
+}))
+setLineItemRows(items)
 }
 const taxAmnt = lineItemRows?.filter((row)=>Number(row.unitAmnt)>0 && row.itemCategory)?.reduce((acc:any,cv:any)=>{
 return acc + ((Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv?.taxValue/100))*(cv?.taxValue/100))
@@ -652,7 +545,7 @@ const resetRow = (rowId:string,)=>{
   const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
   let updatedRow:any = {}
   if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,Qty:'1',unitAmnt:'0',itemCategory:'',uomCode:'',uomDesc:'',itemCode:'',description:''}
+     updatedRow = {...rowToUpdate,Qty:'1',unitAmnt:'0',itemCategory:'',uomCode:'',uomDesc:'',itemCode:'',description:'',referencedLineitem:undefined,referencedDocumentCode:undefined}
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
   }
@@ -662,12 +555,35 @@ const resetRow = (rowId:string,)=>{
   queryFn:()=>getItemDetail(item?.ArticleCode as string),
   enabled:Boolean(item) 
 })
-
-const {data:balanceOnSourceStore,isLoading:sourceStoreBalanceLoading,isRefetching:sourceStoreBalanceRefetching} = useQuery({
-  queryKey:['sourceStoreBalance',item,sourceStore,destinationStore],
-  queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item?.ArticleCode),
-  enabled:Boolean(item&&(sourceStore || destinationStore))
+const itemDetailResults = useQueries({
+  queries:itemsInRow?.map(item=>(
+    {
+      queryKey:['item_detail',item,],
+      queryFn:()=>getItemDetail(item as string),
+    }
+  )),
 })
+
+const getDetailOfItem = (itemCode:string) => {
+  const branchInfo = itemDetailResults?.map((detail:any)=>detail?.data?.org)
+  const serialInfo = itemDetailResults?.map((detail:any)=>detail?.data?.serial_definition)
+  const stateInfo = itemDetailResults?.map((detail:any)=>detail?.data?.object_state)
+  const lifeTImeInfo = itemDetailResults?.map((detail:any)=>detail?.data?.life_time)
+  const valueInfo = itemDetailResults?.map((detail:any)=>detail?.data?.value)
+  const imageInfo = itemDetailResults?.map((detail:any)=>detail?.data?.attachment)
+   // for a specific item
+  const itemBranch = branchInfo?.find((branch:any)=>branch?.reference === itemCode)
+  const itemObjectState = stateInfo?.find((state:any)=>state?.reference === itemCode)
+  const itemValues = valueInfo?.find((value:any)=>value?.article === itemCode)
+  return stateInfo
+  // return {
+  //   // itemBranch,
+  //   // itemObjectState,
+  //   itemValues,
+  // }
+  // const itemBalance  = itemDetail?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
+}
+console.log(getDetailOfItem('n2-00415'))
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
@@ -703,7 +619,9 @@ const mutation = useMutation({
     clearDocumentFields()
     queryClient.invalidateQueries({queryKey:['voucher_info']})
     refetch()
-    navigate(`/document/${title}/new`)
+    if(mode === 'EDIT') {
+      navigate(`/document/${title}/new`)
+    }
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -852,7 +770,6 @@ const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
 const [changesWereMade,setChangesWereMade] = React.useState(false)
-const [openChangesModal,setChangesModal] = React.useState(false)
 let shouldBlock = React.useCallback<BlockerFunction>(
   ({ currentLocation, nextLocation }) =>
     changesWereMade && currentLocation.pathname !== nextLocation.pathname,
@@ -868,49 +785,70 @@ const handleAddRowMenuClose = () => {
 };
  React.useEffect(()=>{
   const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
-  const currentBalance = balanceOnSourceStore?.stock_balance?.find((balance:any)=>balance?.article === activeRow?.itemCode)?.currentBalance
+  // const currentBalance = balanceOnSourceStore?.stock_balance?.find((balance:any)=>balance?.article === activeRow?.itemCode)?.currentBalance
   const itemPrice = itemDetail?.value?.find((p:any)=>p.isDefault)?.priceValue
   const itemImage = itemDetail?.attachment?.at(0)?.url
-  if(currentBalance || itemPrice || itemImage){
+  if(itemPrice || itemImage){
     setRowItemDetail(
       activeRow!.id,
-      {name:'balanceOnSourceStore',value:currentBalance?currentBalance:0},
+      // {name:'balanceOnSourceStore',value:currentBalance?currentBalance:0},
       {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
       {name:'imageUrl',value:itemImage?itemImage:''}
       )
   }
-},[itemDetail,balanceOnSourceStore])
+},[itemDetail])
 React.useEffect(()=>{
-  const invalidItemName = lineItemRows?.some((row)=>!row.itemCode)
+  const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
+  const currentEroorStateCopy = [...validationErrors]
+  const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
+  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string)))
+  const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter the valid item Description'})
+    return
   }
-  else {
-    const currentEroorStateCopy = [...validationErrors]
-    const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
-    if(invalidItemErrorIndex !== -1){
-    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
-    setValidationErros(currentEroorStateCopy)
-    }
+  if(!invalidItemName && invalidItemErrorIndex !== -1) {
+    console.log('running')
+   currentEroorStateCopy.splice(invalidItemErrorIndex,1)
+   setValidationErros(currentEroorStateCopy)
   }
- 
-},[lineItemRows])
-React.useEffect(()=>{
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(row.balanceOnSourceStore))
- if(insufficentBalances&&useOnlyAvailableArticle){
+  if(insufficentBalances && useOnlyAvailableArticle) { 
     handleValidationErrors(
       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
       )
   }
-  else {
-    const currentEroorStateCopy = [...validationErrors]
-    const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
-    if(insufficentBalanceIndex !== -1){
+  if(insufficentBalanceIndex !== -1 && !insufficentBalances){
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
     setValidationErros(currentEroorStateCopy)
-    }
   }
-},[lineItemRows])
+  // else {
+  //   const currentEroorStateCopy = [...validationErrors]
+  //   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
+  //   if(invalidItemErrorIndex !== -1){
+  //   currentEroorStateCopy.splice(invalidItemErrorIndex,1)
+  //   setValidationErros(currentEroorStateCopy)
+  //   }
+  // }
+ 
+},[lineItemRows,validationErrors])
+// console.log(lineItemRows)
+console.log(validationErrors)
+// React.useEffect(()=>{
+//   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(row.balanceOnSourceStore))
+//  if(insufficentBalances&&useOnlyAvailableArticle){
+//     handleValidationErrors(
+//       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
+//       )
+//   }
+//   else {
+//     const currentEroorStateCopy = [...validationErrors]
+//     const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
+//     if(insufficentBalanceIndex !== -1){
+//     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
+//     setValidationErros(currentEroorStateCopy)
+//     }
+//   }
+// },[lineItemRows])
 
 
 React.useEffect(()=>{
@@ -972,6 +910,10 @@ React.useEffect(()=>{
   setChangesWereMade(false)
   
 },[consignee,lineItemRows,documentNote])
+React.useEffect(()=>{
+  setLineItemRows(initialRowState)
+
+},[activeBranch])
 return(
       <Box
       sx={{
@@ -1106,6 +1048,7 @@ return(
                 {objectKey:'first_consignee',label:'Consignee'},
               ].map((con)=>(
                <Stack
+               key={con.objectKey}
                sx={{width:'100%'}}
                spacing={1}
                >
@@ -1336,7 +1279,7 @@ return(
                   (
                    <>
                    {
-                   (itemDetailLoading || itemDetailRefetching) && item?.rowId === row.id ?
+                   (itemDetailLoading || itemDetailRefetching) && false && item?.rowId === row.id ?
                    (
                    <Skeleton width={'100%'} variant='text' animation="wave"/>
                    ):
@@ -1503,24 +1446,26 @@ return(
                   value={row?.Qty}
                   type="number"/>
                   {
-                    (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.rowId === row?.id)?
+                    // (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.rowId === row?.id)
+                    false
+                    ?
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                     :
                     (
                       <>
                       {
-                         row?.uomDesc&& row?.balanceOnSourceStore?(
+                         row?.uomDesc&& getBalanceOnSourceStore(row?.itemCode as string)?(
                          <Stack>
                            <Typography
                           sx={{
                             ml:1,
-                            color:(Number(row?.Qty)>Number(row.balanceOnSourceStore)&&enableSourceStore)?theme.palette.error.main:''
+                            color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string))&&enableSourceStore)?theme.palette.error.main:''
                           }}
                           variant="caption"
                       >
                         
                         {
-                          `Stock on Hand ${row.balanceOnSourceStore} ${row.uomDesc}`
+                          `Stock on Hand ${getBalanceOnSourceStore(row?.itemCode as string)} ${row.uomDesc}`
                         }
                       </Typography>
                       <Typography
@@ -1553,7 +1498,7 @@ return(
                 </StyledTableCell>
                 <StyledTableCell >
                  {
-                  (itemDetailLoading||itemDetailRefetching) && item?.rowId === row.id?
+                  (itemDetailLoading||itemDetailRefetching) && false && item?.rowId === row.id?
                   (
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                   ):
@@ -1624,7 +1569,7 @@ return(
           <ButtonGroup size='large' color='inherit'>
           <Button
         onClick={handleLineItemAdd}
-        // size="small"
+        disabled = {onReference}
         disableRipple
         sx={{
           backgroundColor:'#f9f9fb',
@@ -1747,10 +1692,7 @@ return(
           <Box
         sx={{
           p:1,
-          
-          // border:'1px solid black',
           backgroundColor:'#F8F9F9',
-          
           borderTopRightRadius:'8px',
           borderTopLeftRadius:'8px'
         }}
@@ -1773,7 +1715,7 @@ return(
              sx={{
               display:'flex',
               flexDirection:'column',
-              gap:1,
+              gap:2.5,
              }}
              >
                 {
@@ -1956,18 +1898,30 @@ return(
      </Modal>
        }
        {
-         <Modal
-         open={openReference}>
-         <Box sx={{
-           position: 'absolute' as 'absolute',
-           left: 100,
-           width: '85%',
-           bgcolor: 'background.paper',
+        //  <Modal
+        //  disableEnforceFocus
+        //  open={openReference}>
+        
+        // </Modal> 
+        <Drawer
+        open={openReference}
+        onClose={()=>setOpenReference(false)}
+        anchor='top'
+        hideBackdrop
+        >
+          <DrawerHeader/>
+           <Box sx={{
+          //  position: 'absolute' as 'absolute',
+          //  left: 100,
+          //  width: '85%',
+          //  bgcolor: 'background.paper',
            p: 2,
+           pt:1,
+           minHeight:'90vh',
          }}>
-          <ItemsFromReferenced handleClose={()=>setOpenReference(false)} references={documentReferences}/>
+          <ItemsFromReferenced handleAddItems={handleAddItemsFromReference} referingDocumentCode = {dId!} handleClose={()=>setOpenReference(false)} references={documentReferences}/>
          </Box>
-       </Modal>
+        </Drawer>
        }
        {
          <Menu
