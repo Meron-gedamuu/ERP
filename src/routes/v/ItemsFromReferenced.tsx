@@ -7,7 +7,7 @@ import Select,{SelectChangeEvent} from '@mui/material/Select'
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from 'react-cssfx-loading';
-import { useEffect, useState } from "react";
+import {useState } from "react";
 import useDate from "../../Utils/hooks/useDate";
 import dateCriteria from "../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -18,8 +18,6 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import Collapse from '@mui/material/Collapse';
 import getLineItemReferenceHistory from "../../api/document/getLineItemReferenceHistory";
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import ArrowCircleRightOutlinedIcon from '@mui/icons-material/ArrowCircleRightOutlined';
 import Checkbox from '@mui/material/Checkbox';
 import TaxEnums from "../../Utils/taxEnums";
 interface ItemsFromReferencedProps {
@@ -87,7 +85,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
-    enabled:false
+    enabled:Boolean(selectedDocument)
     
   })
   const {data:referencedLineitems,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
@@ -590,6 +588,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                             uomDesc:selected?.uom,
                             referencedLineitem:selected?.code,
                             referencedDocumentCode:selected?.voucher,
+                            taxId:`${selected?.tax}`
                         }))
                     )
                     handleClose();

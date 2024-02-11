@@ -60,6 +60,7 @@ import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-d
 import utc from 'dayjs/plugin/utc'
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
+import BatchControl from './batchControl';
 dayjs.extend(utc)
 interface ROW {
   id:string
@@ -81,7 +82,7 @@ interface ROW {
   balanceOnSourceStore?:number,
   imageUrl?:string,
 }
-const TableTextField = styled(TextField)(({theme})=>({
+export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
     borderBottomColor: '#B2BAC2',
   },
@@ -102,7 +103,7 @@ const TableTextField = styled(TextField)(({theme})=>({
   },
 }));
 
-const StyledTableCell = styled(TableCell)(({ theme }) => ({
+export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
     padding:7,
@@ -116,7 +117,7 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
   },
  
 }));
-const StyledTableRow = styled(TableRow)(({ theme }) => ({
+export const StyledTableRow = styled(TableRow)(({ theme }) => ({
   
   '&:last-child td, &:last-child th': {
   },
@@ -253,7 +254,27 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
 }
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
-const [removedItems,setRemovedItems] = React.useState<string[]>([])
+const [openBatchControl,setOpenBatchControl] = React.useState(false)
+const [batchRowId,setBatchRowId] = React.useState('')
+const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
+const [itemNameForBatch,setItemNameForBatch] = React.useState('')
+const [serialDefData,setSerialDefData] = React.useState<any>()
+const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,serialDefData?:any)=> {
+   setBatchRowId(rowId)
+   setItemCodeForBatch(itemCode)
+   setItemNameForBatch(itemName)
+   if(serialDefData) {
+    setSerialDefData(serialDefData)
+   }
+   setOpenBatchControl(true)
+}
+const closeBatchControl = ()=>{
+  setBatchRowId('')
+  setItemCodeForBatch('')
+  setItemNameForBatch('')
+  setSerialDefData(undefined)
+  setOpenBatchControl(false)
+}
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
 const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
@@ -270,6 +291,7 @@ const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)
 const serialInuptType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
+const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',item,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,item?.ArticleCode)
@@ -462,13 +484,13 @@ const initialRowState = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
-console.log(lineItemRows)
-const itemsInRow = lineItemRows?.map((row)=>row?.itemCode) || []
+const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
+const itemsInRow = lineItemRows?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
 const balanceResults = useQueries({
   queries:itemsInRow?.map(item=>(
     {
       queryKey:['balanceInSourceStore',item,sourceStore,destinationStore],
-      queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item),
+      queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item.item),
     }
   )),
   
@@ -566,39 +588,43 @@ const resetRow = (rowId:string,)=>{
    setLineItemRows(rowsCopy)
   }
  }
- const {data:itemDetail,isLoading:itemDetailLoading,isRefetching:itemDetailRefetching} = useQuery({
-  queryKey:['item_detail',item],
-  queryFn:()=>getItemDetail(item?.ArticleCode as string),
-  enabled:Boolean(item) 
-})
-// const itemDetailResults = useQueries({
+//  const {data:itemDetail,isLoading:itemDetailLoading,isRefetching:itemDetailRefetching} = useQuery({
+//   queryKey:['item_detail',item],
+//   queryFn:()=>getItemDetail(item?.ArticleCode as string),
+//   enabled:Boolean(item) 
+// })
+// const balanceResults = useQueries({
 //   queries:itemsInRow?.map(item=>(
 //     {
-//       queryKey:['item_detail',item,],
-//       queryFn:()=>getItemDetail(item as string),
+//       queryKey:['balanceInSourceStore',item,sourceStore,destinationStore],
+//       queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item.item),
 //     }
 //   )),
+  
 // })
 
-// const getDetailOfItem = (itemCode:string) => {
-//   const branchInfo = itemDetailResults?.map((detail:any)=>detail?.data?.org)
-//   const serialInfo = itemDetailResults?.map((detail:any)=>detail?.data?.serial_definition)
-//   const stateInfo = itemDetailResults?.map((detail:any)=>detail?.data?.object_state)
-//   const lifeTImeInfo = itemDetailResults?.map((detail:any)=>detail?.data?.life_time)
-//   const valueInfo = itemDetailResults?.map((detail:any)=>detail?.data?.value)
-//   const imageInfo = itemDetailResults?.map((detail:any)=>detail?.data?.attachment)
-//    // for a specific item
-//   const itemBranch = branchInfo?.find((branch:any)=>branch?.reference === itemCode)
-//   const itemObjectState = stateInfo?.find((state:any)=>state?.reference === itemCode)
-//   const itemValues = valueInfo?.find((value:any)=>value?.article === itemCode)
-//   return stateInfo
-//   // return {
-//   //   // itemBranch,
-//   //   // itemObjectState,
-//   //   itemValues,
-//   // }
-//   // const itemBalance  = itemDetail?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
-// }
+const itemDetailResults = useQueries({
+  queries:itemsInRow?.map(item=>(
+    {
+      queryKey:['item_detail',item,],
+      queryFn:()=>getItemDetail(item.item as string),
+    }
+  )),
+})
+// console.log(itemDetailResults)
+const getDetailOfItem = (itemCode:string) => {
+  let itemDetails:any[]=[]
+  for(let i=0;i<itemsInRow?.length;i++) {
+    if(Array.isArray(itemDetailResults)){
+      itemDetails.push({
+        ...itemDetailResults[i],
+        item:itemsInRow[i].item,
+      })
+    }
+  }
+  const itemDetail = itemDetails?.find((detail:any)=>detail?.item === itemCode)  
+  return itemDetail
+}
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
@@ -653,7 +679,6 @@ const mutation = useMutation({
 })
 const handleVSave = async ()=>{
   let referencedDocuments:any[] = []
-  const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
   if(itemsAreFromReference){
     referencedDocuments = lineItemRows?.map((item)=>item?.referencedDocumentCode)
   }
@@ -829,19 +854,19 @@ const handleAddRowMenuClose = () => {
   setAddRowAnchorEl(null);
 };
  React.useEffect(()=>{
-  const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
-  // const currentBalance = balanceOnSourceStore?.stock_balance?.find((balance:any)=>balance?.article === activeRow?.itemCode)?.currentBalance
-  const itemPrice = itemDetail?.value?.find((p:any)=>p.isDefault)?.priceValue
-  const itemImage = itemDetail?.attachment?.at(0)?.url
-  if(itemPrice || itemImage){
-    setRowItemDetail(
-      activeRow!.id,
-      // {name:'balanceOnSourceStore',value:currentBalance?currentBalance:0},
-      {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
-      {name:'imageUrl',value:itemImage?itemImage:''}
-      )
+  if(mode === 'CREATE' && !itemsAreFromReference) {
+    for(let i=0;i<itemsInRow?.length;i++){
+      const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
+      const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
+      setRowItemDetail(
+        itemsInRow[i]?.id,
+        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
+        {name:'imageUrl',value:itemImage?itemImage:''}
+        )
+    }
   }
-},[itemDetail])
+  
+},[mode])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const currentEroorStateCopy = [...validationErrors]
@@ -864,36 +889,8 @@ React.useEffect(()=>{
   if(insufficentBalanceIndex !== -1 && !insufficentBalances){
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
     setValidationErros(currentEroorStateCopy)
-  }
-  // else {
-  //   const currentEroorStateCopy = [...validationErrors]
-  //   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
-  //   if(invalidItemErrorIndex !== -1){
-  //   currentEroorStateCopy.splice(invalidItemErrorIndex,1)
-  //   setValidationErros(currentEroorStateCopy)
-  //   }
-  // }
- 
+  } 
 },[lineItemRows,validationErrors])
-// console.log(lineItemRows)
-// React.useEffect(()=>{
-//   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(row.balanceOnSourceStore))
-//  if(insufficentBalances&&useOnlyAvailableArticle){
-//     handleValidationErrors(
-//       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
-//       )
-//   }
-//   else {
-//     const currentEroorStateCopy = [...validationErrors]
-//     const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
-//     if(insufficentBalanceIndex !== -1){
-//     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
-//     setValidationErros(currentEroorStateCopy)
-//     }
-//   }
-// },[lineItemRows])
-
-
 React.useEffect(()=>{
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
  if(zeroPricedItems && valueType!=='NotApplicable'){
@@ -1308,11 +1305,6 @@ return(
                 sx={{width:'40%'}}
                 >
                   Item Details
-                  <div
-                  draggable
-                  >
-
-                  </div>
                 </StyledTableCell>
                 <StyledTableCell
                 sx={{width:'20%'}}
@@ -1343,12 +1335,13 @@ return(
                 lineItemRows?.map((row)=>(
                 <StyledTableRow key={row?.id}>
                 <StyledTableCell>
-                 {
+                  <>
+                  {
                   row.itemCategory?
                   (
                    <>
                    {
-                   (itemDetailLoading || itemDetailRefetching) && false && item?.rowId === row.id ?
+                   getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference  && false  ?
                    (
                    <Skeleton width={'100%'} variant='text' animation="wave"/>
                    ):
@@ -1413,11 +1406,22 @@ return(
                   defaultValue={row.description}
                   InputProps={{readOnly:true}}
                   />
-                  <Tooltip title="Manage Batch ">
-                  <IconButton size='small'>
-                    <BatchPredictionIcon color='primary' fontSize='small'/>
-                   </IconButton>
-                  </Tooltip>
+                  {
+                    enableSerialNumber  && Array.isArray(getDetailOfItem(row?.itemCode!)?.data?.serial_definition) && getDetailOfItem(row?.itemCode!)?.data?.serial_definition?.length > 0 && (
+                      <Tooltip title="Manage Batch ">
+                      <IconButton
+                      onClick={()=>handleOpenBatchControl(
+                        row?.id,
+                        row?.itemCode!,
+                        row?.description,
+                        getDetailOfItem(row?.itemCode!)?.data?.serial_definition
+                      )}
+                      size='small'>
+                        <BatchPredictionIcon color='primary' fontSize='small'/>
+                       </IconButton>
+                      </Tooltip>
+                    )
+                  }
                   </Stack>
                   </Stack>
                    )
@@ -1520,6 +1524,8 @@ return(
                 />
                   )
                  }
+                  </>
+                
                 </StyledTableCell>
                 <StyledTableCell >
                   <TableTextField
@@ -1585,7 +1591,7 @@ return(
                 </StyledTableCell>
                 <StyledTableCell >
                  {
-                  (itemDetailLoading||itemDetailRefetching) && false && item?.rowId === row.id?
+                  getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference && false  ?
                   (
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                   ):
@@ -2137,6 +2143,30 @@ return(
             </Stack>
           </Box>
         </Modal>
+       }
+       {
+         <Drawer
+         open={openBatchControl}
+         onClose={closeBatchControl}
+         anchor='right'
+         PaperProps={{
+          sx:{
+            position:'absolute',
+            left:drawerWidth,
+            height:`calc(100vh - 80px)`,
+            
+            }
+         }}
+         >
+      
+        <BatchControl 
+          itemCode={itemCodeForBatch}
+          itemName={itemNameForBatch}
+          handleClose={closeBatchControl}
+          lineItemRowId={batchRowId}
+          serialDefData={serialDefData}
+          />
+         </Drawer>
        }
       </Box>
     )
