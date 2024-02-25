@@ -7,7 +7,7 @@ import Select,{SelectChangeEvent} from '@mui/material/Select'
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from 'react-cssfx-loading';
-import {useState } from "react";
+import {useEffect, useState } from "react";
 import useDate from "../../Utils/hooks/useDate";
 import dateCriteria from "../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -20,15 +20,44 @@ import Collapse from '@mui/material/Collapse';
 import getLineItemReferenceHistory from "../../api/document/getLineItemReferenceHistory";
 import Checkbox from '@mui/material/Checkbox';
 import TaxEnums from "../../Utils/taxEnums";
+import { ROW } from "./documentPrepareForm";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
     referingDocumentCode:number,
     handleAddItems:(referedDocumentDef:string,data:any[])=>void,
+    lineitems:ROW[]
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references,referingDocumentCode,handleAddItems} = props
+    const {handleClose,references,referingDocumentCode,handleAddItems,lineitems} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
+    console.log(selectedItems)
+    const [referencedLineitems,setReferencedLineItems] = useState<any[]>([])
+    // check if items are already  in the main document preparing lineitem table with full qty consumed
+    const  checkIfItemIsFullyConsumed = (item:any)=>{
+      let fullyConsumed = false
+      const existingItem = lineitems?.find((lineitem)=>lineitem.referencedLineitem === item.code)
+      if(existingItem){
+       fullyConsumed = Number(existingItem.Qty) === item?.qtyDue
+      }
+      return fullyConsumed
+    }
+    // const getPartiallyConsumedQty = (code:string)=>{
+    //     let consumedQty = 0;
+    //     const existingItem = lineitems?.find((lineitem)=>lineitem.referencedLineitem === code)
+    //     if(existingItem){
+    //      consumedQty = Number(existingItem.Qty)
+    //     }
+    //     if(consumedQty > 0) {
+    //     let stateCopy = [...referencedLineitems]
+    //     let itemToUpdate = stateCopy?.find((referenced:any)=>referenced?.code === code)
+    //     console.log(itemToUpdate)
+    //     console.log(consumedQty)
+    //     let itemIndex = stateCopy?.findIndex((referenced:any)=>referenced?.code === code)
+    //     stateCopy?.splice(itemIndex,1,{...itemToUpdate,qtyDue:itemToUpdate?.qtyDue - consumedQty})
+    //     setReferencedLineItems(stateCopy)
+    //     }
+    // }
     const theme = useTheme()
     const checkIfItemIsSelected = (lineiItemCode:string)=>{
       const isSelected = selectedItems?.findIndex((item:any)=>item?.code === lineiItemCode)
@@ -56,7 +85,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const handleQtyChange = (lineItemCode:string,value:string)=> {
         const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
         const selectedItem = selectedItems.find((item:any)=>item?.code === lineItemCode)
-        const  updatedItem = {...selectedItem,Qty:(Number(value) > selectedItem?.qtyDue || Number(value) < 0 ) ? selectedItem?.qtyDue : Number(value)} 
+        const  updatedItem = {...selectedItem,Qty:(Number(value) > selectedItem?.qtyDue || Number(value) < 0 ) ? selectedItem?.qtyDue : Math.abs(Number(value))} 
         const selectedItemsCopy = [...selectedItems]
         selectedItemsCopy.splice(index,1,updatedItem)
         setSelectedItems(selectedItemsCopy)
@@ -75,7 +104,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const [code,setCode] = useState('')
   const [user,setUser] = useState<any>(null)
   const [userInputValue,setUserInputValue] = useState('')
-  const [refereceDocumet,setReferenceDocument] = useState<any>(null)
+  const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
   const {data:referedDocuments,isInitialLoading,refetch,isRefetching} = useQuery({
     queryKey:['document_list',],
@@ -85,10 +114,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
     }),
-    enabled:Boolean(selectedDocument)
+    enabled:false
     
   })
-  const {data:referencedLineitems,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
+  const {data,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
     queryKey:['referenced_lineitems',selectedDocument],
     queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`),
     enabled:Boolean(selectedDocument)
@@ -108,6 +137,33 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         queryKey:['4loop_users'],
         queryFn:getUsers,
       })
+   const getReferedQty = (code:string)=>{
+    return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
+   }
+   const checkIfItemIsInSelected = (code:string)=>{
+    return selectedItems?.some((selected:any)=>selected?.code === code)
+   }
+    useEffect(()=>{
+      if(Array.isArray(data) && data?.length > 0){
+        setReferencedLineItems(data)
+      }
+    },[data])
+
+    useEffect(()=>{
+      let alreadySelectedItemCodes:string[] = []
+      let alreadyReferedItems:any[] = []
+      if(Array.isArray(referencedLineitems) && referencedLineitems?.length > 0){
+        const alreadySelectedItems = lineitems?.filter((lineitem)=>lineitem.referencedLineitem)
+        if(alreadySelectedItems.length > 0){
+          alreadySelectedItemCodes = alreadySelectedItems?.map((alreadySelected)=>alreadySelected.referencedLineitem as string)
+        }
+        // filter items that are already in the main line item table and that are not in selected lists 
+        alreadyReferedItems = referencedLineitems?.filter((referenced:any)=>alreadySelectedItemCodes?.includes(referenced?.code ))?.filter((referenced:any)=>!checkIfItemIsSelected(referenced?.code))
+        setSelectedItems(selectedItems?.concat(alreadyReferedItems?.map((selected:any)=>({...selected,Qty:getReferedQty(selected?.code)}))))
+      }
+    
+    },[lineitems,referencedLineitems])
+    
     return (
         <Box
         sx={{
@@ -159,7 +215,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     }}
                     options={references?references:[]}
                     getOptionLabel={(option:any)=>option?.name}
-                    renderInput={(params) => <TextField {...params} label="Select Document"/>}
+                    renderInput={(params) => <TextField {...params} label="Select Document Type"/>}
                     />
                    </Stack>
                     </Grid>
@@ -368,7 +424,9 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                             </TableHead>
                                             <TableBody>
                                                 {
-                                                    referencedLineitems?.map((lineItem:any)=>(
+                                                    referencedLineitems
+                                                    ?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
+                                                    ?.map((lineItem:any)=>(
                                                         <TableRow
                                                         key={lineItem?.code}
                                                         >
@@ -399,8 +457,8 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                                             }}
                                                         >
                                                             {
-                                                                lineItem.qtyDue
-                                                            }
+                                                                lineItem.qtyDue 
+                                                                }
                                                         </TableCell>
                                                         <TableCell
                                                          sx={{
@@ -518,7 +576,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     }}
                     >
                     <IconButton
-                     disabled = {selectedItem?.Qty === 1}
+                     disabled = {selectedItem?.Qty <= 1}
                      size="small"
                      onClick={()=>decrement(selectedItem?.code)}
                      >
@@ -532,7 +590,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                         max:selectedItem?.qtyDue
                     }}
                     value={ selectedItem?.Qty}
-                    onChange={(e)=>handleQtyChange(selectedItem?.code,e.target.value)}
+                    onChange={(e)=>handleQtyChange(selectedItem?.code,e.target.value === '0' ? '1' : e.target.value)}
                     />
                     </Box>
                     <IconButton 
@@ -581,8 +639,8 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                         selectedItems?.map((selected:any)=>({
                             Qty:selected?.Qty,
                             description:selected?.name,
-                            unitAmnt:(selected?.unitAmt + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * selected?.unitAmt)).toFixed(3),
-                            itemCategory:'cat-not-found',
+                            unitAmnt:(Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3),
+                            itemCategory:selected?.category,
                             itemCode:selected?.article,
                             uomCode:selected?.uomCode,
                             uomDesc:selected?.uom,

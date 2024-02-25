@@ -1,0 +1,44 @@
+[
+ {
+    "serialNum":"test123",
+    "balance":"12",
+    "prodDate":"2/14/2024",
+    "expiryDate":"2/14/2025",
+    "serialDescription":"Batch",
+    "id":"4"
+ },
+ {
+    "serialNum":"t24343343",
+
+    "balance":"13",
+    "prodDate":"2/14/2024",
+    "expiryDate":"2/14/2025",
+    "serialDescription":"Batch2",
+    "id":"5"
+ },
+ {
+    "serialNum":"fdfdfdfdfd",
+    "balance":"14",
+    "prodDate":"2/14/2024",
+    "expiryDate":"2/14/2025",
+    "serialDescription":"Chansi No",
+    "id":"6"
+ },
+ {
+    "serialNum":"dorpitagain",
+    "balance":"14",
+    "prodDate":"2/14/2024",
+    "expiryDate":"2/14/2025",
+    "serialDescription":"Chansi No",
+    "id":"7"
+ },
+ {
+    "serialNum":"hello",
+    "balance":"14",
+    "prodDate":"2/14/2024",
+    "expiryDate":"2/14/2025",
+    "serialDescription":"Chansi No",
+    "id":"8"
+ }
+
+]

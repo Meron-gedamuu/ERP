@@ -1,63 +1,85 @@
-import { Button, Stack, IconButton, Typography, Box, Divider } from '@mui/material';
+import { Button, Stack, IconButton, Typography, Box, Divider, TableRow, Checkbox } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
-import { StyledTableCell, StyledTableRow, TableTextField } from './documentPrepareForm';
+import { BatchRow, StyledTableCell, StyledTableRow, TableTextField } from './documentPrepareForm';
 import CloseIcon from '@mui/icons-material/Close'
 import { DrawerHeader } from '../root';
 import { DatePicker } from '@mui/x-date-pickers';
 import { serialDefValues } from '../../Utils/itemConstants';
-import { useEffect, useState } from 'react';
-import { randomId } from '@mui/x-data-grid-generator';
+import dayjs from 'dayjs';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import { useState } from 'react';
+import getBalanceBySerialSum from '../../api/report/stock report/getBalanceBySerialSum';
+import { useQuery } from '@tanstack/react-query';
+import dummyBatchData from '../../Utils/serialSelection.json'
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
 interface BatchControlProps  {
-    handleClose:()=>void;
-    lineItemRowId:string;
-    itemCode:string;
-    itemName:string;
-    serialDefData?:any;
+  handleClose:()=>void;
+  lineItemRowId:string;
+  itemCode:string;
+  itemName:string;
+  handleAddSerialInfo:(item:any)=>void,
+  batchRows:{
+    lineItemRowId: string;
+    serialDefData: BatchRow[];
+}[],
+handleBatchRowChange:(lineitemRowId:string,batchRowId:string,name:string,value:string)=>void
+serialInputMode:string;
+store:string | undefined;
 }
-interface BatchRow {
-    id:string;
-    serialDefCode:string;
-    isMandatory:boolean;
-    description:string;
-    serialNumber:string;
-    remark?:string;
+
+function CustomTabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`batch-tabpanel-${index}`}
+      aria-labelledby={`batch-tab-${index}`}
+      {...other}
+    >
+      {value === index && (
+        <Box sx={{ p:2}}>
+          {children}
+        </Box>
+      )}
+    </div>
+  );
 }
-const serialDefs = [
-    {
-        "id": "266F4398-CD60-4388-855E-B4009510760D",
-        "code": "sd000000001",
-        "article": "IT3-00001-N1",
-        "description": "LKUP000000718",
-        "isMandantory": false,
-        "remark": null
-    }
-]
+function a11yProps(index: number) {
+  return {
+    id: `batch-tab-${index}`,
+    'aria-controls': `batch-tabpanel-${index}`,
+  };
+}
+
 export default function BatchControl(props:BatchControlProps){
-    const {handleClose,lineItemRowId,itemCode,itemName,serialDefData} = props;
-    const [batchRows,setBatchRows] = useState<BatchRow[]>([])
-    useEffect(()=>{
-      if(serialDefData){
-        setBatchRows(
-            serialDefData?.map((serialData:any)=>(
-                {
-                    id:randomId(),
-                    serialDefCode:serialData?.code,
-                    isMandatory:serialData?.isMandantory,
-                    description:serialData?.description,
-                    serialNumber:'',
-                    remark:''
-                }
-            ))
-        )
-      }      
-    },[serialDefData])
+    const {handleClose,lineItemRowId,itemCode,itemName,handleAddSerialInfo,batchRows,handleBatchRowChange,serialInputMode,store} = props;
+    const rowsCopy =[...batchRows]
+    const rows = rowsCopy?.find((copy)=>copy.lineItemRowId === lineItemRowId)
+    const [activeTab,setActiveTab] = useState(serialInputMode === 'NewInsert'? 0 : 1)
+    const handleChange = (event: React.SyntheticEvent, newValue: number) => {
+      setActiveTab(newValue);
+    }
+    const [selectedSerial,setSelectedSerial] = useState('')
+    // const {data:serialSelectionData,isLoading} = useQuery({
+    //   queryKey:['serial_selection'],
+    //   queryFn:()=>getBalanceBySerialSum(store as string,itemCode)
+    // })
     return (
-       <>
+       <Box
+       sx={{height:'100%',overflowY:'auto'}}
+       >
        <DrawerHeader/>
        <Stack spacing={1} sx={{p:1,}}>
           <Box
@@ -77,7 +99,16 @@ export default function BatchControl(props:BatchControlProps){
          </IconButton>
           </Box>
           <Divider/>
-              <TableContainer>
+          {/* tabs */}
+          <Box sx={{}}>
+          <Tabs value={activeTab} onChange={handleChange} aria-label="basic tabs example">
+          <Tab disabled = {serialInputMode === 'Selection'} label="Insertion" {...a11yProps(0)} />
+          <Tab disabled = {serialInputMode === 'NewInsert'} label="Selection" {...a11yProps(1)} />
+          
+        </Tabs>
+          </Box>
+             <CustomTabPanel value={activeTab} index={0}>
+             <TableContainer>
           <Table size="small">
             <TableHead>
               <StyledTableRow>
@@ -107,7 +138,7 @@ export default function BatchControl(props:BatchControlProps){
             </TableHead>
             <TableBody>
               {
-                batchRows?.map((row)=>(
+                rows?.serialDefData?.map((row)=>(
                 <StyledTableRow key={row?.id}>
                 <StyledTableCell>
                  <TableTextField 
@@ -118,10 +149,10 @@ export default function BatchControl(props:BatchControlProps){
                 <StyledTableCell >
                   <TableTextField
                   name={`serialNumber`}
-                //   onChange={(e)=>{
-                //     handleRowChange(row.id,'Qty',Math.abs(Number(e.target.value)).toString())
-                //   }}
-                //   value={row?.Qty}
+                  onChange={(e)=>{
+                    handleBatchRowChange(lineItemRowId,row.id,'serialNumber',e.target.value)
+                  }}
+                  value={row?.serialNumber}
                   
                   />                
                 </StyledTableCell>
@@ -129,34 +160,40 @@ export default function BatchControl(props:BatchControlProps){
                 
                     <TableTextField 
                     name={`remark`}
-                    // onChange={(e)=>{
-                    //   handleRowChange(row.id,'unitAmnt',e.target.value)
-                    // }}
-                    // value={row?.unitAmnt}
-                    // InputProps={{readOnly:valueRule==='Fixed'}}
+                    onChange={(e)=>{
+                      handleBatchRowChange(lineItemRowId,row.id,'remark',e.target.value)
+                    }}
+                    value={row?.remark}
+                    
                      />
                 
                 </StyledTableCell>
                 <StyledTableCell>
                 {/* <TableTextField placeholder='Production Date'/> */}
                 <DatePicker
+                value={row?.productionDate}
+                onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'productionDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
                 slots={{
                     textField:TableTextField,
                 }}
                 slotProps={{
                     openPickerIcon:{fontSize:'small'},
-                    openPickerButton:{size:'small'}
+                    openPickerButton:{size:'small'},
+                    textField:{name:'productionDate'}
                 }}
                 />
                 </StyledTableCell>
                 <TableCell >
                 <DatePicker
+                value={row?.expairyDate}
+                onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'expairyDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
                 slots={{
                     textField:TableTextField,
                 }}
                 slotProps={{
                     openPickerIcon:{fontSize:'small'},
-                    openPickerButton:{size:'small'}
+                    openPickerButton:{size:'small'},
+                    textField:{name:'expairyDate'}
                 }}
                 />
                 </TableCell>
@@ -181,7 +218,86 @@ export default function BatchControl(props:BatchControlProps){
             </TableBody>
           </Table>
         </TableContainer>
+             </CustomTabPanel>
+             <CustomTabPanel value={activeTab} index={1}>
+              <TableContainer sx={{height:240}}>
+             <Table size='small'>
+             <TableHead>
+                  <TableCell>
+                    Serial Number
+                  </TableCell>
+                  <TableCell>
+                    Balance
+                  </TableCell>
+                  <TableCell>
+                    Serial Description
+                  </TableCell>
+                  <TableCell>
+                    Production Date
+                  </TableCell>
+                  <TableCell>
+                    Expiration Date
+                  </TableCell>
+                  <TableCell/>
+                </TableHead>
+                <TableBody>
+                  {
+                    dummyBatchData?.map((data)=>(
+                      <TableRow>
+                        <TableCell>
+                          {data?.serialNum}
+                        </TableCell>
+                        <TableCell>
+                          {data?.balance}
+                        </TableCell>
+                        <TableCell>
+                          {data?.serialDescription}
+                        </TableCell>
+                        <TableCell>
+                          {data?.prodDate}
+                        </TableCell>
+                        <TableCell>
+                          {data?.expiryDate}
+                        </TableCell>
+                        <TableCell>
+                          <Checkbox 
+                          checked={selectedSerial === data?.id} size='small'
+                          onChange={()=>{
+                            if(selectedSerial === data?.id){
+                              setSelectedSerial('')
+                              return;
+                            }
+                            setSelectedSerial(data?.id)
+                          }}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  }
+                </TableBody>
+             </Table>
+              </TableContainer>
+             </CustomTabPanel>
         </Stack>
-       </>
+        <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{position:'absolute',bottom:16,right:16}}>
+         <Button
+         size='small'
+         onClick={()=>{
+          handleAddSerialInfo([...batchRows]?.find((batchRow)=>batchRow.lineItemRowId === lineItemRowId))
+          handleClose();
+         }}
+    
+         >
+          Add
+         </Button>
+         <Button
+         color='inherit'
+         size='small'
+         onClick={handleClose}
+         >
+          Cancel
+         </Button>
+        </Stack>
+       </Box>
     )
 }

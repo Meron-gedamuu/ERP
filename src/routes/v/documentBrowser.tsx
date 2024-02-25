@@ -71,7 +71,7 @@ const columns: GridColDef[] = [
 
 
 export default function DocumentBrowser() {
-  const documentToPrintRef = React.useRef('')
+  const [documentName,setDocumentName] = React.useState('')
   const [consigneeInfo,setConsigneeInfo] = React.useState({
     name:'',
     tin:'',
@@ -96,7 +96,12 @@ export default function DocumentBrowser() {
       handleContextMenuClose()
     }
   })
+  const [referenceError,setReferenceError] = React.useState({
+    error:false,
+    errorMessage:'Test Error',
+  })
   const [selectedRow,setSelectedRow] = React.useState<string>()
+  const [rowReferencedData,setRowReferencedData] = React.useState()
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
     mouseY: number;
@@ -126,6 +131,18 @@ const {data:userDetail,isLoading:userDetailLoading} = useQuery({
   queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
 })
 const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
+const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:boolean)=>{
+  if(!isEditable){
+    setReferenceError({
+      error:true,
+      errorMessage:'This document is Refered Please Void Those first'
+    })
+    handleContextMenuClose()
+    return;
+  }
+  navigate(`/document/${documentTitle}/${documentCode}/edit`)
+ 
+}
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
     const updateData = {
       ids:[selectedRow],
@@ -142,9 +159,17 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
       return
     }
     if(activityData?.stateCode === 'OSD000000051'){
-     
-      navigate(`/document/${title}/${selectedRow}/edit`)
-      return
+      // if(selectedRow?.length ===13){
+      //   setReferenceError({
+      //     error:true,
+      //     errorMessage:'This document is Refered Please Void Thoses first'
+      //   })
+      //   handleContextMenuClose()
+      //   return;
+      // }
+      // navigate(`/document/${title}/${selectedRow}/edit`)
+      handleDocumentEdit(title!,selectedRow!,(selectedDocument?.refering?.every((ref:any)=>ref?.isvoid)))
+      return;
     }
     mutation.mutate(updateData)
   }
@@ -181,6 +206,7 @@ const handleConsigneeInputChange = (e:any,newValue:any)=>{
   
   setConsigneeInputValue(newValue)
 }
+
 React.useEffect(()=>{
   if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
     setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
@@ -287,6 +313,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setConsignee(null)
   },[dId])
   const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
+  
   return (
     <>
      <Box sx={{display:"flex",flexDirection:'column',gap:1}}>  
@@ -407,6 +434,21 @@ const [userInputValue,setUserInputValue] = React.useState('')
             />
            )
           }
+            {
+           referenceError?.error&&(
+            <CustomAlert
+            open={referenceError.error}
+            handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
+            severity={'error'}
+            errorMessage={referenceError.errorMessage}
+            hideDuration={6000}
+            position={{
+              veritcal:'top',
+              horizontal:'right'
+            }}
+            />
+           )
+          }
     </Box> 
    <Box
     sx={{width: '100%'}}
@@ -425,7 +467,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
             
           }}
           onRowDoubleClick={(params)=>{
-            documentToPrintRef.current = params.row.voucherCode
             setConsigneeInfo({
               name:params.row.consigneeName,
               tin:params.row.consigneeTIN,
@@ -436,6 +477,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             setShowDocumentDetail(true)
             addSearchParam('detailOpen',`${true}`)
             addSearchParam('selectedDocument',`${params.row.voucherCode}`)
+            // setDocumentName(params.row.voucherDefinitionName)
           }}
           slotProps={{
             row: {
@@ -487,18 +529,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
           ))
         }
       </Menu>
-      {/* {
-        previewOpen&&(
-          <PreviewDialog
-      previewOpen={previewOpen}
-      handlePreviewClose={handlePreviewClose}   
-     >
-     <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={handlePreviewClose} title={sampleDocuments.find(sv=>sv.voucherDef.toString()=== dId as string)?.name as string}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
-     </PreviewDialog>
-        )
-      } */}
-     
-        
          <Modal
          open={openAdvancedFilter}
          >
@@ -847,12 +877,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
             hideBackdrop
             >
               <DrawerHeader/>
-              <Vpreview isVoid={isVoid} isIssued={isIssued} handlePreviewClose={()=>{
+              <Vpreview
+                 isVoid={isVoid}
+                 isIssued={isIssued} 
+                 handlePreviewClose={()=>{
                   setShowDocumentDetail(false)
                   removePrams('detailOpen')
                   removePrams('selectedDocument')
-
-              }} title={title!.replace(/-/g, ' ')}  voucherCode={documentToPrintRef.current} consigneeInfo = {consigneeInfo}/>
+              }}   
+              consigneeInfo = {consigneeInfo}
+              onEdit={handleDocumentEdit}
+              isFromPreparation={false}
+              />
             </Drawer>
          }
     </Box>

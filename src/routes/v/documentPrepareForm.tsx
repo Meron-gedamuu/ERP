@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -61,8 +61,8 @@ import utc from 'dayjs/plugin/utc'
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 import BatchControl from './batchControl';
-dayjs.extend(utc)
-interface ROW {
+import Vpreview from '../../components/V/vPreview';
+export interface ROW {
   id:string
   description:string,
   Qty:string,
@@ -81,7 +81,20 @@ interface ROW {
   taxValue:number,
   balanceOnSourceStore?:number,
   imageUrl?:string,
+  serialData?:any
 }
+export interface BatchRow {
+  id:string;
+  serialDefCode:string;
+  isMandatory:boolean;
+  description:string;
+  serialNumber:string;
+  remark?:string;
+  productionDate?:string;
+  expairyDate?:string;
+  // lineItemRowId:string;
+}
+
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
     borderBottomColor: '#B2BAC2',
@@ -185,8 +198,6 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   )
   const {activeBranch} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
-  // const openReference = Boolean(anchorEl);
-  // const popperId = openReference ? 'simple-popover' : undefined;
   const theme = useTheme();
   const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
   const matches = useMediaQuery(theme.breakpoints.down('sm'));
@@ -213,7 +224,28 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   queryKey:['document_references'],
   queryFn:()=>getDocumentReference(String(dId)),
  })
+  // document settings 
 
+  
+const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
+const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
+const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
+const mandatorySourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
+const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
+const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
+const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
+const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
+const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
+const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
+const serialInuptType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
+const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
+const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
+const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
+const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
@@ -255,53 +287,132 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
 const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
 const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
 const [openBatchControl,setOpenBatchControl] = React.useState(false)
-const [batchRowId,setBatchRowId] = React.useState('')
+const [lineItemRowId,setLineItemRowId] = React.useState('')
 const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
 const [itemNameForBatch,setItemNameForBatch] = React.useState('')
-const [serialDefData,setSerialDefData] = React.useState<any>()
-const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,serialDefData?:any)=> {
-   setBatchRowId(rowId)
+const [serialSelectionAnchorEl, setSerialSelectionAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+const [batchRows,setBatchRows] = React.useState<{lineItemRowId:string,serialDefData:BatchRow[]}[]>([])
+const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDefData?:any)=> {
+   setLineItemRowId(rowId)
    setItemCodeForBatch(itemCode)
    setItemNameForBatch(itemName)
-   if(serialDefData) {
-    setSerialDefData(serialDefData)
+   if(sDefData) {
+    const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
+    if(itemAlreadyHasBatchInfo !== -1){
+
+    }
+    else {
+      setBatchRows(
+        [
+          ...batchRows,
+          {
+            lineItemRowId:rowId,
+            serialDefData: sDefData?.map((serialData:any)=>(
+              {
+                  id:randomId(),
+                  serialDefCode:serialData?.code,
+                  isMandatory:serialData?.isMandantory,
+                  description:serialData?.description,
+                  serialNumber:'',
+                  remark:'',
+              }
+          ))
+          }
+        ]
+        )
+    }
    }
    setOpenBatchControl(true)
 }
+const hanldeOpenSerialSelection = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setSerialSelectionAnchorEl(event.currentTarget);
+};
+const handleCloseSerialSelection = () => {
+  setSerialSelectionAnchorEl(null);
+};
+
+const openSerialSelection = Boolean(serialSelectionAnchorEl);
+const serialSelectionId = openSerialSelection ? 'selection-popover' : undefined;
 const closeBatchControl = ()=>{
-  setBatchRowId('')
   setItemCodeForBatch('')
   setItemNameForBatch('')
-  setSerialDefData(undefined)
   setOpenBatchControl(false)
 }
-const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
-const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
-const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
-const mandatorySourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
-const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
-const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
-const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
-const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
-const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
-const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
-const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
-const serialInuptType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
-const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
+const handleClearSerialData = (lineItemId:string)=>{
+  const batchCopy = [...batchRows]
+  const itemIndexToClear = batchCopy?.findIndex((row)=>row?.lineItemRowId === lineItemId)
+  const lineItemCopy = [...lineItemRows]
+  let lineitemToUpdate = lineItemCopy?.find((row)=>row.id === lineItemId)
+  const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemId)
+  // clear serial information
+  if(itemIndexToClear !== -1){
+    batchCopy.splice(itemIndexToClear,1)
+  }
+  // set serial info of lineitem to null 
+  if(lineItemIndex !== -1 && lineitemToUpdate){
+    lineitemToUpdate.serialData = null
+   lineItemCopy.splice(lineItemIndex,1,lineitemToUpdate)
+  }
+  setBatchRows(batchCopy)
+  setLineItemRows(lineItemCopy)
+}
+const handleBatchRowChange = (lineitemRowId:string,batchRowId:string,name:string,value:string)=>{
+  const rowsCopy = [...batchRows]
+  const rowIndexToUpdate = batchRows?.findIndex((row)=>row?.lineItemRowId === lineitemRowId)
+  const rowToUpdate = batchRows?.find((row)=>row?.lineItemRowId === lineitemRowId)
+  let rowsSerialData = rowToUpdate?.serialDefData
+  let batchRowIndex = -1 
+  let batchRowToUpdate:any = null
+  if(Array.isArray(rowsSerialData) && rowsSerialData?.length>0){
+     batchRowIndex = rowsSerialData?.findIndex((row)=>row?.id === batchRowId)
+     batchRowToUpdate = rowsSerialData?.find((row)=>row?.id === batchRowId)
+  
+  }
+  let updatedBatchRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+    if(batchRowIndex !== -1 && batchRowToUpdate){
+      updatedBatchRow = {...batchRowToUpdate,[name]:value}
+      rowsSerialData?.splice(batchRowIndex,1,updatedBatchRow)
+    }
+   rowsCopy?.splice(rowIndexToUpdate,1,{lineItemRowId:lineitemRowId,serialDefData:rowsSerialData!})
+   setBatchRows(rowsCopy)
+  }
+ }
+// React.useEffect(()=>{
+//   let copy = [...batchRows]
+//   if(serialDefData?.data){
+//     const newInfo =  serialDefData?.map((serialData:any)=>(
+//       {
+//           id:randomId(),
+//           serialDefCode:serialData?.code,
+//           isMandatory:serialData?.isMandantory,
+//           description:serialData?.description,
+//           serialNumber:'',
+//           remark:'',
+//           lineItemRowId:serialDefData?.id
+//       }
+//   ))
+//   const mergedArray = copy.concat(newInfo)
+//   setBatchRows(mergedArray)
+//   return;
+//   }      
+// },[serialDefData])
+const handleAddSerialInformation = (serialInfo:any)=>{
+  const {lineItemRowId,serialDefData} = serialInfo
+  const stateCopy = [...lineItemRows]
+  let lineItem = lineItemRows?.find((row)=>row.id === lineItemRowId)
+  const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemRowId)
+  if(lineItemIndex !== -1 && lineItem){
+   lineItem.serialData = serialDefData
+   stateCopy.splice(lineItemIndex,1,lineItem)
+  }
+  setLineItemRows(stateCopy)
+
+}
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',item,destinationStore],
   queryFn:()=>getLifoAndBalance(destinationStore?.store,item?.ArticleCode)
 })
-const hasPrepareAccess = documentSettings?.role_activity_privillage?.find((ra:any)=>ra.ADdescription === 'PREPARED')
-const [openSerialModal,setSerialModal] = React.useState(false)
-const [rows, setRows] = React.useState<GridRowsProp>([]);
-const [serialSelectionData,setSerialSelectionData] = React.useState([])
-const [selectedSerials,setSelectedSerials] = React.useState('')
-const [openImageLightBox,setOpenImageLightBox] = React.useState(false)
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 React.useEffect(()=>{
     setLineItems([])
@@ -315,148 +426,15 @@ React.useEffect(()=>{
       }
       return emptyExt
     })
-    setConsignee(null)
+    if(mode === 'CREATE'){
+      setConsignee(null)
+    }
     setItem(null)
 
     
 },[dId])
-// React.useEffect(()=>{
-//   setVoucherExtenssions(
-//     documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-//       ...acc, [cv?.code]:""
-//     }),{})
-//   )
-// const defaultSourceStore = documentSettings?.source_store?.at(0)
-// console.log(defaultSourceStore)
-// const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
-// if(defaultSourceStore && enableSourceStore && dId!==121){
-//   setSourceStore(defaultSourceStore)
-// }
-// if(defaultDestinationStore && enableDestinationStore && dId!==121){
-// setDestinationStore(defaultDestinationStore)
-// }
-// },[documentSettings])
-React.useEffect(()=>{
- 
-  if(item === null){
-    setRows([])
-    setSerialSelectionData([])
-    return
-  }
- },[item])
 
-React.useEffect(()=>{
-  if(documentCode && mode === 'EDIT'){
-  const prodIdedConsignee = documentSettings?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
-  const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
-  const prodIdedNote = documentInfo?.voucher_note_data?.note
-  const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
-  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
-    ...acc, [cv?.voucherExtension]:cv?.number
-  }),{})
-  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
-    {
-    id:randomId(),
-    description:ltData?.articleName,
-    Qty:`${ltData?.quantity}`,
-    unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
-    placeHolder:'click to select an item',
-    itemCategory:ltData?.preference,
-    itemCode:ltData?.articleCode,
-    uomCode:ltData?.UOM,
-    uomDesc:ltData?.unit,
-    taxableAmount:ltData?.taxableAmount,
-    taxAmount:ltData?.taxAmount,
-    totalAmount:ltData?.totalAmount,
-    taxValue:TaxEnums[ltData?.taxId as 1||2||3||4],
-    taxId:`${ltData?.taxId}`,
-    balanceOnSourceStore:0,
-    imageUrl:'',
-      // serial:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
-      //   {
-      //     serialDef:s?.description,
-      //     code:s?.serialDefinition,
-      //     isMandantory:s?.isMandantory,
-      //     serialNumber:s?.number,
-      //     item:s?.article,
-      //     remark:'',
-      //   }
-      // ))
-      // :null
-    }
-  ))
-  
-  setIssueDate(prodIdedIssueDate)
-  setVoucherExtenssions(providedExtenssions)
-  if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
-    setTerms(
-        documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.value
-        }),{})
-      )
-}
-  setDocumentNote(prodIdedNote)
-  setConsignee(prodIdedConsignee)
-  if(enableSourceStore){
-    setSourceStore(proVIdedSourceStore)
-  }
-  if(enableDestinationStore){
-    setDestinationStore(provIdedDestinationStore)
-  }
-  setLineItemRows(providedLineItems)
-  return;
-  }
-  setVoucherExtenssions(
-    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]:""
-    }),{})
-  )
-const defaultSourceStore = documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
-if(defaultSourceStore && enableSourceStore && dId!==121){
-  setSourceStore(defaultSourceStore)
-}
-if(defaultDestinationStore && enableDestinationStore && dId!==121){
-setDestinationStore(defaultDestinationStore)
-}
-},[documentCode,documentInfo,documentSettings])
 
-React.useEffect(()=>{
- if(mode==='CREATE') {
-  setLineItems([])
-  setDocumentNote('')
-  setVoucherExtenssions((prev:any)=>{
-    let emptyExt:any = {}
-    for(let key in prev){
-      emptyExt[key] = ""
-    }
-    return emptyExt
-  })
-  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
-    setTerms(
-        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.defaultValue
-        }),{})
-      )
-}
-  setConsignee(null)
-  setItem(null)
- }
-
-},[mode])
-React.useEffect(()=>{
-  const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
-  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
-  setRowItemDetail(activeRow?.id!,{name:'unitAmnt',value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number})
-  }
- 
-},[lifoAndBalance])
-
-React.useEffect(()=>{
-  const serials = rows?.map((r)=>r.serialNumber)
-  setSelectedSerials(serials?.join(','))
-},[rows])
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -493,9 +471,7 @@ const balanceResults = useQueries({
       queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item.item),
     }
   )),
-  
 })
-
 const getBalanceOnSourceStore = (itemCode:string) => {
   const balances = balanceResults?.map((balance:any)=>balance?.data?.stock_balance?.at(0))
   const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
@@ -507,6 +483,7 @@ const handleLineItemRemove = (id:string)=>{
 if(onlyOneItemLeft){
   return;
 }
+handleClearSerialData(id)
 setLineItemRows(lineItemRows.filter((row:any)=>row.id !== id))
 }
 const handleLineItemAdd = ()=>{
@@ -534,11 +511,12 @@ const handleLineItemAdd = ()=>{
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
 let items = itemsFromReferenced?.map((item:any)=>({
   ...item,
+  id:randomId(),
   placeHolder:'click to select an item',
   taxableAmount:0,
   taxAmount:0,
   totalAmount:0,
-  taxValue:TaxEnums[item?.tax as 1||2||3|4],
+  taxValue:TaxEnums[item?.taxId as 1||2||3|4],
 }))
 setLineItemRows(items)
 setReferedDocumentDef(referedDocumentDef)
@@ -639,6 +617,7 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 }
 const clearDocumentFields = ()=>{
      setLineItemRows(initialRowState)
+     setBatchRows([])
      setValidationErros([])
      setSourceStore(null)
      setDestinationStore(null)
@@ -663,8 +642,9 @@ const mutation = useMutation({
   mutationFn:mode==='CREATE'?saveV:updateDocument,
   onSuccess:()=> {
     clearDocumentFields()
+    setNotficationSeverity('success')
     queryClient.invalidateQueries({queryKey:['voucher_info']})
-    refetch()
+    // refetch()
     if(mode === 'EDIT') {
       navigate(`/document/${title}/new`)
     }
@@ -677,6 +657,71 @@ const mutation = useMutation({
     setNotificationSnackbarOpen(true)
   }
 })
+
+const [openBulkItem,setOpenBulkItem] = React.useState(false)
+const [openReference,setOpenReference] = React.useState(false)
+const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
+const [changesWereMade,setChangesWereMade] = React.useState(false)
+let shouldBlock = React.useCallback<BlockerFunction>(
+  ({ currentLocation, nextLocation }) =>
+    changesWereMade && currentLocation.pathname !== nextLocation.pathname,
+  [changesWereMade]
+);
+let blocker = useBlocker(shouldBlock);
+const openAddRowMenu = Boolean(addRowAnchorEl);
+const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setAddRowAnchorEl(event.currentTarget);
+};
+const handleAddRowMenuClose = () => {
+  setAddRowAnchorEl(null);
+};
+ React.useEffect(()=>{
+  if(mode === 'CREATE' && !itemsAreFromReference) {
+    for(let i=0;i<itemsInRow?.length;i++){
+      const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
+      const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
+      setRowItemDetail(
+        itemsInRow[i]?.id,
+        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
+        {name:'imageUrl',value:itemImage?itemImage:''}
+        )
+    }
+  }
+  
+},[mode])
+//construct extenssion data from form
+const createExtenssionObject = (extenssionDescriptonData:any)=>{
+  let extenssionValues = []
+  for(let i=0;i<extenssionDescriptonData?.length;i++){
+    let extD = extenssionDescriptonData[i]
+    if(!voucherExtenssions[extD]){
+      break;
+    }
+    extenssionValues.push({
+      voucherExtension:extD,
+      number:voucherExtenssions[extD],
+    })
+  }
+  return extenssionValues
+}
+
+// construct term data
+const createTermsObject = (termsDescriptionData:any)=>{
+  let termValues = []
+  for(let i=0;i<termsDescriptionData?.length;i++){
+    let termData = termsDescriptionData[i]
+    if(!terms[termData]){
+      break;
+    }
+    termValues.push({
+      term:termData,
+      value:terms[termData],
+      voucher:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+    })
+  }
+  return termValues
+}
+
 const handleVSave = async ()=>{
   let referencedDocuments:any[] = []
   if(itemsAreFromReference){
@@ -694,37 +739,7 @@ const handleVSave = async ()=>{
     }
   }
   const termsDescription = terms? Object?.keys(terms!):null
-  const createTermsObject = (termsDescriptionData:any)=>{
-    let termValues = []
-    for(let i=0;i<termsDescriptionData?.length;i++){
-      let termData = termsDescriptionData[i]
-      if(!terms[termData]){
-        break;
-      }
-      termValues.push({
-        term:termData,
-        value:terms[termData],
-        voucher:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      })
-    }
-    return termValues
-  }
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
-  const createExtenssionObject = (extenssionDescriptonData:any)=>{
-    let extenssionValues = []
-    for(let i=0;i<extenssionDescriptonData?.length;i++){
-      let extD = extenssionDescriptonData[i]
-      if(!voucherExtenssions[extD]){
-        break;
-      }
-      extenssionValues.push({
-        voucherExtension:extD,
-        number:voucherExtenssions[extD],
-      })
-    }
-    return extenssionValues
-  }
- 
   let vData:any = {
     branch:activeBranch,
     voucher_data:{
@@ -774,19 +789,22 @@ const handleVSave = async ()=>{
                     (row?.taxValue/100)*(Number(row.Qty) * Number(row.unitAmnt)),
         calculatedCost:0,
         tax:row.taxId,
-        serial_data:null,
-        referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null
-        // lt.serial ?
-        //   lt.serial?.map((s)=>(
-        //     {
-        //       serialDefinition:s.code,
-        //       number:s.serialNumber,
-        //       remark:s.remark
-        //     }
-        //   ))
-        //   :
-        //   null
-        
+        serial_data:row?.serialData ?
+        row.serialData?.map((s:any)=>(
+          {
+            serialDefinition:s.serialDefCode,
+            number:s.serialNumber,
+            remark:s.remark
+          }
+        ))
+        :
+        null,
+        referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null,
+        referencedDocumentCode:row?.referencedDocumentCode ? row?.referencedDocumentCode :null,
+        life_span:row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"') ? {
+          prodDate: row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"')?.productionDate,
+          expiryDate:row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"')?.expairyDate,
+        }:null
       }
     )),
     activity_data: {
@@ -834,39 +852,11 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
  if(mutation.isLoading){
   return
  }
+ if(mode === 'EDIT') {
+  setChangesWereMade(false)
+ }
  mutation.mutate(vData)
 }
-const [openBulkItem,setOpenBulkItem] = React.useState(false)
-const [openReference,setOpenReference] = React.useState(false)
-const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
-const [changesWereMade,setChangesWereMade] = React.useState(false)
-let shouldBlock = React.useCallback<BlockerFunction>(
-  ({ currentLocation, nextLocation }) =>
-    changesWereMade && currentLocation.pathname !== nextLocation.pathname,
-  [changesWereMade]
-);
-let blocker = useBlocker(shouldBlock);
-const openAddRowMenu = Boolean(addRowAnchorEl);
-const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setAddRowAnchorEl(event.currentTarget);
-};
-const handleAddRowMenuClose = () => {
-  setAddRowAnchorEl(null);
-};
- React.useEffect(()=>{
-  if(mode === 'CREATE' && !itemsAreFromReference) {
-    for(let i=0;i<itemsInRow?.length;i++){
-      const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
-      const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
-      setRowItemDetail(
-        itemsInRow[i]?.id,
-        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
-        {name:'imageUrl',value:itemImage?itemImage:''}
-        )
-    }
-  }
-  
-},[mode])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const currentEroorStateCopy = [...validationErrors]
@@ -955,6 +945,19 @@ React.useEffect(()=>{
 
 },[activeBranch])
 React.useEffect(()=>{
+  const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
+    e.preventDefault()
+    e.returnValue=''
+  }
+  if(changesWereMade){
+    window.addEventListener('beforeunload',handleBeforeUnload);
+    return ()=>{
+      window.removeEventListener('beforeunload',handleBeforeUnload);
+    }
+  }
+ 
+},[changesWereMade])
+React.useEffect(()=>{
   if(terms){
    for (let i=0;i<documentSettings?.voucher_term?.length;i++){
        let term = documentSettings?.voucher_term[i]
@@ -980,6 +983,133 @@ React.useEffect(()=>{
       }
   }
  },[terms])
+ React.useEffect(()=>{
+  if(documentCode && mode === 'EDIT'){
+  const prodIdedConsignee = documentSettings?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
+  const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
+  const prodIdedNote = documentInfo?.voucher_note_data?.note
+  const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
+    ...acc, [cv?.voucherExtension]:cv?.number
+  }),{})
+  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
+    {
+    id:randomId(),
+    description:ltData?.articleName,
+    Qty:`${ltData?.quantity}`,
+    unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
+    placeHolder:'click to select an item',
+    itemCategory:ltData?.category,
+    itemCode:ltData?.articleCode,
+    uomCode:ltData?.UOM,
+    uomDesc:ltData?.unit,
+    taxableAmount:ltData?.taxableAmount,
+    taxAmount:ltData?.taxAmount,
+    totalAmount:ltData?.totalAmount,
+    taxValue:TaxEnums[ltData?.taxId as 1||2||3||4],
+    taxId:`${ltData?.taxId}`,
+    balanceOnSourceStore:0,
+    imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
+    serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
+        {
+          id:randomId(),
+          serialDefCode:s?.serialDefinition,
+          isMandatory: s?.isMandantory,
+          description: s?.description,
+          serialNumber: s?.number,
+          remark:s?.remark||''
+        }
+      ))
+      :null,
+    referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
+    referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+    }
+  ))
+  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
+    setBatchRows(
+      providedLineItems?.map((lineitem:any)=>(
+        {
+          lineItemRowId:lineitem?.id,
+          serialDefData: lineitem?.serialData?.map((s:any)=>(
+            {
+                id:randomId(),
+                serialDefCode:s?.serialDefCode,
+                isMandatory: s?.isMandatory,
+                description: s?.description,
+                serialNumber: s?.serialNumber,
+                remark:s?.remark||''
+            }
+        ))
+        }
+      ))
+    )
+  }
+  setIssueDate(prodIdedIssueDate)
+  setVoucherExtenssions(providedExtenssions)
+  if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
+    setTerms(
+        documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
+          ...acc, [cv?.code]:cv?.value
+        }),{})
+      )
+}
+  setDocumentNote(prodIdedNote)
+  setConsignee(prodIdedConsignee)
+  if(enableSourceStore){
+    setSourceStore(proVIdedSourceStore)
+  }
+  if(enableDestinationStore){
+    setDestinationStore(provIdedDestinationStore)
+  }
+  setLineItemRows(providedLineItems)
+  return;
+  }
+  setVoucherExtenssions(
+    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+      ...acc, [cv?.code]:""
+    }),{})
+  )
+const defaultSourceStore = documentSettings?.source_store?.at(0)
+const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
+if(defaultSourceStore && enableSourceStore && dId!==121){
+  setSourceStore(defaultSourceStore)
+}
+if(defaultDestinationStore && enableDestinationStore && dId!==121){
+setDestinationStore(defaultDestinationStore)
+}
+},[documentCode,documentInfo,documentSettings,mode])
+React.useEffect(()=>{
+ if(mode==='CREATE') {
+  setLineItems([])
+  setDocumentNote('')
+  setVoucherExtenssions((prev:any)=>{
+    let emptyExt:any = {}
+    for(let key in prev){
+      emptyExt[key] = ""
+    }
+    return emptyExt
+  })
+  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
+    setTerms(
+        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
+          ...acc, [cv?.code]:cv?.defaultValue
+        }),{})
+      )
+}
+  setConsignee(null)
+  setItem(null)
+ }
+
+},[mode])
+React.useEffect(()=>{
+  const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
+  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
+  setRowItemDetail(activeRow?.id!,{name:'unitAmnt',value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number})
+  }
+ 
+},[lifoAndBalance])
+console.log(lineItemRows)
 return(
       <Box
       sx={{
@@ -1380,7 +1510,9 @@ return(
                     onClick={()=>{
                       setItem(null)
                       setItemInputValue('')
+                      handleClearSerialData(row.id)
                       resetRow(row.id)
+                      
                     }}
                     size='small'
                     >
@@ -1408,21 +1540,65 @@ return(
                   />
                   {
                     enableSerialNumber  && Array.isArray(getDetailOfItem(row?.itemCode!)?.data?.serial_definition) && getDetailOfItem(row?.itemCode!)?.data?.serial_definition?.length > 0 && (
-                      <Tooltip title="Manage Batch ">
+                      <>
+                    <Tooltip
+                     title="Manage Batch"
+                     
+                     >
                       <IconButton
-                      onClick={()=>handleOpenBatchControl(
-                        row?.id,
-                        row?.itemCode!,
-                        row?.description,
-                        getDetailOfItem(row?.itemCode!)?.data?.serial_definition
-                      )}
+                      aria-describedby={serialSelectionId}
+                      onClick={(e)=>{
+                        handleOpenBatchControl(
+                          row?.id,
+                          row?.itemCode!,
+                          row?.description,
+                          getDetailOfItem(row?.itemCode!)?.data?.serial_definition
+                        )
+                        // hanldeOpenSerialSelection(e)
+                      }}
                       size='small'>
                         <BatchPredictionIcon color='primary' fontSize='small'/>
                        </IconButton>
                       </Tooltip>
+                      <Popover
+                      id={serialSelectionId}
+                      open={openSerialSelection}
+                      anchorEl={serialSelectionAnchorEl}
+                      onClose={handleCloseSerialSelection}
+                      anchorOrigin={{
+                        vertical: 'bottom',
+                        horizontal: 'left',
+                      }}
+                    >
+                      
+                      <Box sx={{p:2,height:300}}>
+                      <Typography sx={{ p: 2 }}>The content of the Popover is the popover itself.</Typography>
+                      </Box>
+                    </Popover>
+                      </>
+                     
                     )
                   }
                   </Stack>
+                    {
+                      Array.isArray(row?.serialData) && row?.serialData?.length>0&&(
+                       <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                         <Typography sx={{mt:1,color:'#0D94CF'}} variant='body2'>
+                          {
+                            `Serial Number - ${row?.serialData?.map((s:any)=>s?.serialNumber).join(',')}`
+                          }
+                        </Typography>
+                        <Tooltip title="clear serial data">
+                          <IconButton 
+                          size='small'
+                          onClick={()=>handleClearSerialData(row?.id)}
+                          >
+                            <CloseIcon fontSize='small'/>
+                          </IconButton>
+                        </Tooltip>
+                        </Stack>
+                      )
+                    }
                   </Stack>
                    )
                    }
@@ -1431,6 +1607,7 @@ return(
                   (
                     <Autocomplete
                   sx={{mt:1}}
+                  disabled={lineItemRows?.some((row=> Boolean(row.referencedLineitem)))}
                   options={documentSettings?removeDuplicates(documentSettings['article']):[]}
                   renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
                   value={item?.rowId === row.id ? item : null}
@@ -1534,10 +1711,14 @@ return(
                   }}
                   name={`Qty`}
                   onChange={(e)=>{
-                    handleRowChange(row.id,'Qty',Math.abs(Number(e.target.value)).toString())
+                    handleRowChange(row.id,'Qty',Math.abs(Number(e.target.value)=== 0 ? 1:Number(e.target.value)).toString())
                   }}
                   value={row?.Qty}
-                  type="number"/>
+                  type="number"
+                  InputProps={{
+                    readOnly:Boolean(row?.referencedLineitem)
+                  }}
+                  />
                   {
                     // (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.rowId === row?.id)
                     false
@@ -1954,7 +2135,7 @@ return(
                 onClick={handleVSave}
                 sx={{display:'flex',alignItems:'center',gap:.5}}
                 >
-                  <Typography variant='body1'>
+                  <Typography variant='body2'>
                     {
                       mutation.isLoading?'Saving':'Save'
                     }
@@ -1962,6 +2143,16 @@ return(
                   {
                     mutation.isLoading&&(<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
+                </Button>
+                <Button 
+                size="small"  variant="contained"
+                onClick={()=>setShowPreview(true)}
+                sx={{display:'flex',alignItems:'center',gap:.5}}
+                >
+                  <Typography variant='body2'>
+                    Preview
+                  </Typography>
+                
                 </Button>
                 <Button
                 sx={{
@@ -2018,6 +2209,7 @@ return(
      </Modal>
        }
        {
+       openReference&&(
         <Drawer
         open={openReference}
         onClose={()=>setOpenReference(false)}
@@ -2031,9 +2223,10 @@ return(
            pt:1,
            minHeight:'90vh',
          }}>
-          <ItemsFromReferenced handleAddItems={handleAddItemsFromReference} referingDocumentCode = {dId!} handleClose={()=>setOpenReference(false)} references={documentReferences}/>
+          <ItemsFromReferenced lineitems={lineItemRows} handleAddItems={handleAddItemsFromReference} referingDocumentCode = {dId!} handleClose={()=>setOpenReference(false)} references={documentReferences}/>
          </Box>
         </Drawer>
+       )
        }
        {
          <Menu
@@ -2145,27 +2338,90 @@ return(
         </Modal>
        }
        {
+       openBatchControl && (
+        <Drawer
+        open={openBatchControl}
+        onClose={closeBatchControl}
+        anchor='right'
+        PaperProps={{
+         sx:{
+           position:'absolute',
+           left:drawerWidth,
+           height:`calc(100vh - 80px)`,
+           
+           }
+        }}
+        >
+     
+       <BatchControl 
+         handleAddSerialInfo={handleAddSerialInformation}
+         itemCode={itemCodeForBatch}
+         itemName={itemNameForBatch}
+         handleClose={closeBatchControl}
+         lineItemRowId={lineItemRowId}
+         batchRows={batchRows}
+         handleBatchRowChange={handleBatchRowChange}
+         serialInputMode={serialInputType}
+         store={sourceStore?.store}
+         />
+        </Drawer>
+       )
+       }
+       {
          <Drawer
-         open={openBatchControl}
-         onClose={closeBatchControl}
-         anchor='right'
-         PaperProps={{
-          sx:{
-            position:'absolute',
-            left:drawerWidth,
-            height:`calc(100vh - 80px)`,
-            
-            }
-         }}
+         anchor="right"
+         open={showPreview}
+         onClose={()=>setShowPreview(false)}
+         hideBackdrop
          >
-      
-        <BatchControl 
-          itemCode={itemCodeForBatch}
-          itemName={itemNameForBatch}
-          handleClose={closeBatchControl}
-          lineItemRowId={batchRowId}
-          serialDefData={serialDefData}
-          />
+           <DrawerHeader/>
+           <Vpreview
+              handlePreviewClose={()=>{
+              setShowPreview(false)
+           }}   
+           consigneeInfo = {{
+            name:consignee?.name,
+            tin:consignee?.idNumber,
+            phone:consignee?.Address
+           }}
+           isFromPreparation={true}
+           localData={{
+            voucher_data:{
+              code:mode==='CREATE'?documentSettings?.voucher_code:documentCode,
+              voucherDefinitionName:documentName,
+              IssuedDate:issueDate?.toISOString(),
+              grandTotal:total??0
+            },
+            store_taransaction_data:{
+              sourceName:sourceStore?sourceStore?.remark:null,
+              destinationName: destinationStore?destinationStore?.remark:null,
+              source:sourceStore?sourceStore?.store:null,
+              destination:destinationStore?destinationStore?.store:null,
+            },
+            line_item_data:lineItemRows?.map((lineitem)=>({
+              lineItemCode:lineitem.id,
+              articleCode:lineitem?.itemCode,
+              articleName:lineitem?.description,
+              unit:lineitem?.uomDesc,
+              unitAmt:valueType==='NotApplicable'?0:
+              valueIsTaxInclusive?
+              Number(lineitem.unitAmnt)/(1+lineitem.taxValue/100)
+              :
+              Number(lineitem.unitAmnt),
+              quantity:lineitem?.Qty,
+
+            })),
+            voucher_value_data:{
+              discount:0,
+              subTotal:subTotal??0,
+              additionalCharge:0
+            },
+            // voucher_extension_transaction_data: extenssionDescription? createExtenssionObject(extenssionDescription):null
+            voucher_note_data:{
+              note:documentNote
+            }
+           }}
+           />
          </Drawer>
        }
       </Box>

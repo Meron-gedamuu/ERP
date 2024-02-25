@@ -26,6 +26,8 @@ import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader } from '../../routes/root';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { sampleDocuments } from '../../Utils/sampleDocuments';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -42,16 +44,17 @@ const StyledTableRow = styled2(TableRow)(({ theme }) => ({
   '&:last-child td, &:last-child th': {
   },
 }))
-function getWaterMarkImage(isIssued:boolean,isVoid:boolean){
+function getWaterMarkImage(isIssued:boolean,isVoid:boolean,isDraft:boolean){
   let path = ''
+  if(isDraft){
+    return path = '/resources/draft.jpg'
+  }
   if(isVoid) {
-    path = '/resources/Void.jpg'
-    // return;
+    return path = '/resources/Void.jpg'
   }
   else if(!isIssued){
-    path = '/resources/NotValid.jpg'
+    return path = '/resources/NotValid.jpg'
   }
-  return path
 }
 const PrintFooter = styled.div`
   background-color: white;
@@ -66,26 +69,26 @@ const PrintFooter = styled.div`
   }
 `; 
 interface previewProps {
-  voucherCode:string;
-  data?:any[];
-  title:string;
   handlePreviewClose:()=>void,
   consigneeInfo:any,
-  isIssued:boolean,
-  isVoid:boolean,
+  isIssued?:boolean,
+  isVoid?:boolean,
+  onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
+  isFromPreparation:boolean  // to check if its from doucment preparation form not from saved data on db,
+  localData?:any;
 }
  const Vpreview = (props:previewProps)=>{
+    const {onEdit,handlePreviewClose,consigneeInfo,isIssued,isVoid,isFromPreparation,localData} = props
     const theme = useTheme()
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
     const {title:documentTitle} = useParams()   
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
-    const {voucherCode,title,handlePreviewClose,consigneeInfo,isIssued,isVoid,} = props
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
-      queryKey:['attachment',query],
+      queryKey:['attachment',query,documentCode],
       queryFn:()=>getDocumentInfoByCode(documentCode),
-      enabled:Boolean(documentCode)
+      enabled:Boolean(documentCode) && !isFromPreparation
     })
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
@@ -96,7 +99,6 @@ interface previewProps {
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current
     })
-    
     return(
       <Box
       sx={{
@@ -107,7 +109,7 @@ interface previewProps {
       }}
       >
         {
-          companyInfoLoading || isLoading ?
+          !isFromPreparation && (companyInfoLoading || isLoading) ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -137,7 +139,10 @@ interface previewProps {
             alignItems={'center'}
             spacing={.5}
             >
-              <Button
+            {
+              !isFromPreparation&&(
+                <>
+                  <Button
               variant='text'
               sx={{
                 color:'#3c3c3c',
@@ -150,6 +155,9 @@ interface previewProps {
                 History
               </Button>
               <Divider orientation='vertical' flexItem/>
+                </>
+              )
+            }
                 <IconButton
             onClick={handlePreviewClose}
             >
@@ -161,24 +169,32 @@ interface previewProps {
             <Box 
             sx={{display:'flex',alignItems:'center',gap:1,}}
             >
-            <Button
-            size="small"
-            variant="text"
-            onClick={()=>{
-              navigate(`/document/${documentTitle}/${documentCode}/edit`)
-            }}
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
-              }
-            }}
-            >
-              <ModeEditOutlineOutlinedIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-              <Typography variant="body1">
-                Edit
-              </Typography>
-            </Button>
+           {
+            !isFromPreparation && (
+              <Button
+              size="small"
+              variant="text"
+              onClick={()=>{
+                if(onEdit){
+                  onEdit(documentTitle!,documentCode,!(documentAttachmentInfo?.referencing?.some((ref:any)=>!ref?.IsVoid)));
+                  return;
+                }
+                navigate(`/document/${documentTitle}/${documentCode}/edit`)
+              }}
+              sx={{
+                display:'flex',alignItems:'center',gap:.4,color:'#535252',
+                '&:hover':{
+                  color:theme.palette.primary.main
+                }
+              }}
+              >
+                <ModeEditOutlineOutlinedIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+                <Typography variant="body1">
+                  Edit
+                </Typography>
+              </Button>
+            )
+           }
             <Divider orientation="vertical" variant="middle" flexItem />
             <Button
             onClick={handlePrint}
@@ -205,7 +221,14 @@ interface previewProps {
             >
             <Paper>
               <Box sx={{p:1}} ref={componentRef}>
-              <PreviewBoddy issued={isIssued} isVoid={isVoid} consigneeInfo={consigneeInfo} companyInfo={companyInfo}  title={title} documentAttachment={documentAttachmentInfo} voucherCode={documentCode}/>
+              <PreviewBoddy
+               issued={isIssued!}
+               isVoid={isVoid!} 
+               consigneeInfo={consigneeInfo}
+               companyInfo={companyInfo} 
+               documentAttachment={isFromPreparation?localData:documentAttachmentInfo}
+               isFromPreparation={isFromPreparation}
+               />
               </Box>
               </Paper>
             </Box>
@@ -219,7 +242,7 @@ interface previewProps {
         >
         <DrawerHeader/>
        <DocumentHistory
-       documentName={title}
+       documentName={documentTitle!.replace(/-/g, ' ')}
        data={documentAttachmentInfo?.activity_data?.activity_history}
        close={()=>setOpenDocumentHistory(false)}
        />
@@ -227,8 +250,15 @@ interface previewProps {
       </Box>  
       )
 }
-function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,companyInfo,consigneeInfo,issued,isVoid}:({consigneeInfo:any,title:string,documentAttachment:any,voucherCode:string,companyInfo:any,issued:boolean,isVoid:boolean})){
+function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoid,isFromPreparation}:({consigneeInfo:any,documentAttachment:any,companyInfo:any,issued:boolean,isVoid:boolean,isFromPreparation:boolean})){
   const theme = useTheme()
+  const location = useLocation()
+  const navigate = useNavigate();
+  const updateQueryParameter = (key:string, value:string) => {
+      const searchParams = new URLSearchParams(location.search);
+      searchParams.set(key, value);
+      navigate(`/document/${sampleDocuments?.find((s)=>s.voucherDef === documentAttachment?.voucher_data?.voucherDefinition)?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
+  };
   return (
     <Box sx={{
       display:'flex',flexDirection:'column',
@@ -240,7 +270,7 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
         <Box
          sx={{
           flexGrow:1,
-          background:`url(${getWaterMarkImage(issued,isVoid)})`,
+          background:`url(${getWaterMarkImage(issued,isVoid,isFromPreparation)})`,
           backgroundSize:'contain',                   
           backgroundRepeat:'no-repeat',
           backgroundPosition: 'center center',    
@@ -266,12 +296,46 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
             </Typography>
         </Grid>
         <Grid item xs={12} sm={6} >
-           <Typography variant='h4'>
-                {title.toUpperCase()}
+           <Typography variant='h5'>
+                {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
            </Typography>
-           <Typography variant='body1'>
-                {`Document# ${documentCode}`}
+          <Stack spacing={1}>
+          <Typography variant='body1'>
+                {`Document# ${documentAttachment?.voucher_data?.code}`}
            </Typography>
+           {
+            documentAttachment?.referening?.length>0&&(
+              <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                 <Typography variant='body2'>
+                   References: 
+              </Typography>
+              <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                   {
+                    [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
+                         <Typography
+                          variant='body2'
+                          sx={{
+                          cursor:'pointer',
+                          color:'#2E84CC'
+                          }}
+                          onClick={()=>{
+                          updateQueryParameter('selectedDocument',`${ref}`)
+                          }}
+                          key={ref as string}
+                          >
+                            {
+                              `${ref}`
+                            }
+                      </Typography>
+                    ))
+                   }
+              </Stack>
+              </Stack>
+           
+            )
+           }
+         
+          </Stack>
         </Grid>
        
     </Grid>
@@ -325,22 +389,29 @@ function PreviewBoddy({title,documentAttachment,voucherCode: documentCode,compan
                     </Typography>
                       )
                     }
-                              {
-                                (Array.isArray(documentAttachment?.voucher_extension_transaction_data)&&documentAttachment.voucher_extension_transaction_data?.length>0)&&
+                           
+                              </>
+                  )
+                }
+
+               </Box>
+               <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+               {
+                                Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 &&
                                 (
-                                  
-                                    documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
+                                  <>
+                                  {
+                                     
+                                     documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
                                       <Typography variant="body2">
                                       {`${ext?.name}: ${ext.number}`}
                                   </Typography>
                                     ))
                                   
+                                  }
+                                  </>
                                 )
                               }
-                              </>
-                  )
-                }
-
                </Box>
         </Grid>
         <Grid item xs={12} sm={5} sx={{}}>
