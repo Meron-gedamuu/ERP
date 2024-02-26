@@ -176,7 +176,7 @@ interface previewProps {
               variant="text"
               onClick={()=>{
                 if(onEdit){
-                  onEdit(documentTitle!,documentCode,!(documentAttachmentInfo?.referencing?.some((ref:any)=>!ref?.IsVoid)));
+                  onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referencing?.every((ref:any)=>!ref?.IsVoid));
                   return;
                 }
                 navigate(`/document/${documentTitle}/${documentCode}/edit`)

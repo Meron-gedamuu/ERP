@@ -801,9 +801,9 @@ const handleVSave = async ()=>{
         null,
         referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null,
         referencedDocumentCode:row?.referencedDocumentCode ? row?.referencedDocumentCode :null,
-        life_span:row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"') ? {
-          prodDate: row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"')?.productionDate,
-          expiryDate:row?.serialData?.find((sd:any)=>sd?.description === '"LKUP000000718"')?.expairyDate,
+        life_span:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718') ? {
+          prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
+          expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
         }:null
       }
     )),
