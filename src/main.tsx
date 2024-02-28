@@ -28,6 +28,7 @@ import InventoryCount from './routes/inventoryCount';
 import BranchProvider from './components/context/branchContext';
 import './index.css'
 import CategoryTable from './routes/item/list2';
+
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always',
@@ -79,10 +80,10 @@ const router = createBrowserRouter(
           path:'items',
           element:<AuthLayout><Inventoryitem/></AuthLayout>
         },
-        {
-          path:'test',
-          element:<AuthLayout><CategoryTable/></AuthLayout>
-        },
+        // {
+        //   path:'test',
+        //   element:<AuthLayout><Test/></AuthLayout>
+        // },
         {
           path:'period',
           element:<AuthLayout><PeriodList/></AuthLayout>
