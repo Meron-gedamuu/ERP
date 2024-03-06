@@ -23,9 +23,7 @@ import InitializeDocument from '../../api/document/initializeDocument'
 import { useQuery,useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import { yupResolver } from "@hookform/resolvers/yup"
 import * as yup from 'yup'
-import { useForm} from 'react-hook-form';
 import { DatePicker } from '@mui/x-date-pickers';
 import { useParams,useNavigate, useBlocker } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
@@ -33,14 +31,12 @@ import Draggable from 'react-draggable';
 import dayjs from 'dayjs';
 import removeDuplicates from '../../Utils/removeDuplicates';
 import {PaperProps} from '@mui/material/Paper'
-import { QueryClient } from '@tanstack/react-query';
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
 import getLifoAndBalance from '../../api/document/getLifoAndBalance';
-import { GridRowsProp } from '@mui/x-data-grid';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
@@ -57,7 +53,6 @@ import BulkItems from './bulkItems';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ItemsFromReferenced from './ItemsFromReferenced';
 import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
-import utc from 'dayjs/plugin/utc'
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 import BatchControl from './batchControl';
@@ -94,7 +89,6 @@ export interface BatchRow {
   expairyDate?:string;
   // lineItemRowId:string;
 }
-
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
     borderBottomColor: '#B2BAC2',
@@ -158,10 +152,6 @@ export function PaperComponent(props: PaperProps) {
   );
 }
 
-const schema = yup.object({
-  qty:yup.number().positive().integer().required(),
-  unitPrice:yup.number().positive().required()
-})
 interface serialData {
   code:string,
   serialDef?:string
@@ -296,6 +286,7 @@ const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDe
    setLineItemRowId(rowId)
    setItemCodeForBatch(itemCode)
    setItemNameForBatch(itemName)
+   console.log(sDefData)
    if(sDefData) {
     const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
     if(itemAlreadyHasBatchInfo !== -1){
@@ -1018,7 +1009,9 @@ React.useEffect(()=>{
           isMandatory: s?.isMandantory,
           description: s?.description,
           serialNumber: s?.number,
-          remark:s?.remark||''
+          remark:s?.remark||'',
+          productionDate:s?.prodDate,
+          expairyDate:s?.expiryDate,
         }
       ))
       :null,
@@ -1038,7 +1031,9 @@ React.useEffect(()=>{
                 isMandatory: s?.isMandatory,
                 description: s?.description,
                 serialNumber: s?.serialNumber,
-                remark:s?.remark||''
+                remark:s?.remark||'',
+                productionDate:s?.productionDate,
+                expairyDate:s?.expairyDate,
             }
         ))
         }
@@ -1539,7 +1534,7 @@ return(
                   InputProps={{readOnly:true}}
                   />
                   {
-                    enableSerialNumber  && Array.isArray(getDetailOfItem(row?.itemCode!)?.data?.serial_definition) && getDetailOfItem(row?.itemCode!)?.data?.serial_definition?.length > 0 && (
+                    enableSerialNumber && !Boolean(row?.referencedLineitem)  && Array.isArray(getDetailOfItem(row?.itemCode!)?.data?.serial_definition) && getDetailOfItem(row?.itemCode!)?.data?.serial_definition?.length > 0 && (
                       <>
                     <Tooltip
                      title="Manage Batch"
@@ -1556,7 +1551,9 @@ return(
                         )
                         // hanldeOpenSerialSelection(e)
                       }}
-                      size='small'>
+                      size='small'
+                      
+                      >
                         <BatchPredictionIcon color='primary' fontSize='small'/>
                        </IconButton>
                       </Tooltip>
@@ -1588,14 +1585,19 @@ return(
                             `Serial Number - ${row?.serialData?.map((s:any)=>s?.serialNumber).join(',')}`
                           }
                         </Typography>
-                        <Tooltip title="clear serial data">
+                        
+                    { 
+                    !Boolean(row?.referencedLineitem)
+                    &&
+                    (   <Tooltip title="clear serial data">
                           <IconButton 
                           size='small'
                           onClick={()=>handleClearSerialData(row?.id)}
                           >
                             <CloseIcon fontSize='small'/>
                           </IconButton>
-                        </Tooltip>
+                        </Tooltip>)
+                        }
                         </Stack>
                       )
                     }

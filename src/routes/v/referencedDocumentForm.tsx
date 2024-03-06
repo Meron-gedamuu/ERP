@@ -27,6 +27,7 @@ import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import LineitemTable from "./lineItemTable"
+import { BranchContext } from "../../components/context/branchContext"
 const date = dayjs()
 function reconstructStates(states:string){
 const newStates = states?.split(',')?.map((state)=>`OSD${state}`)
@@ -70,6 +71,7 @@ const documentListColumns: GridColDef[] = [
   })
 export default function ReferencedDocumentForm(){
 let query = useReactRouterQuery()
+const {activeBranch} = React.useContext(BranchContext)
 const {referingId,referenceId} = useParams()
 const states = reconstructStates(query.get('state')!)
 const loggedinUserCode = localStorage.getItem('code')
@@ -97,7 +99,7 @@ const {
   const [localReferencedLineItems2,setLocalReferencedLineItems2] = React.useState<Map<string,any>>(new Map())
   const {data:documentInfo,isLoading:documentInfoLoading,error} = useQuery({
     queryKey:['document_info',referingId],
-    queryFn:()=>InitializeDocument({voucherDef:referingId as string,loggedInUserCode:loggedinUserCode as string}),
+    queryFn:()=>InitializeDocument({voucherDef:referingId as string,loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
    })
    const {data:forLoopUsers} = useQuery({
     queryKey:['4loop_users'],

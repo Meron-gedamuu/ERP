@@ -72,10 +72,12 @@ export default function BatchControl(props:BatchControlProps){
       setActiveTab(newValue);
     }
     const [selectedSerial,setSelectedSerial] = useState('')
-    // const {data:serialSelectionData,isLoading} = useQuery({
-    //   queryKey:['serial_selection'],
-    //   queryFn:()=>getBalanceBySerialSum(store as string,itemCode)
-    // })
+    const {data} = useQuery({
+      queryKey:['serial_sum'],
+      queryFn:()=>getBalanceBySerialSum('OUD100007844',itemCode),
+      enabled:serialInputMode === 'Selection'
+    })
+    console.log(data)
     return (
        <Box
        sx={{height:'100%',overflowY:'auto'}}
@@ -171,7 +173,7 @@ export default function BatchControl(props:BatchControlProps){
                 <StyledTableCell>
                 {/* <TableTextField placeholder='Production Date'/> */}
                 <DatePicker
-                value={row?.productionDate}
+                value={row?.productionDate?dayjs(row?.productionDate):row?.productionDate}
                 onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'productionDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
                 slots={{
                     textField:TableTextField,
@@ -185,7 +187,7 @@ export default function BatchControl(props:BatchControlProps){
                 </StyledTableCell>
                 <TableCell >
                 <DatePicker
-                value={row?.expairyDate}
+                value={row?.expairyDate ? dayjs(row?.expairyDate) : row?.expairyDate}
                 onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'expairyDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
                 slots={{
                     textField:TableTextField,

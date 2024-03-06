@@ -22,13 +22,10 @@ import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
 import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
-import ReferencedDocumentForm from './routes/v/referencedDocumentForm';
 import PeriodList from './routes/period';
 import InventoryCount from './routes/inventoryCount';
 import BranchProvider from './components/context/branchContext';
 import './index.css'
-import CategoryTable from './routes/item/list2';
-
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always',
@@ -82,7 +79,11 @@ const router = createBrowserRouter(
         },
         // {
         //   path:'test',
-        //   element:<AuthLayout><Test/></AuthLayout>
+        //   element:<AuthLayout>
+        //     <PDFViewer showToolbar>
+        //       <MyDocument/>
+        //     </PDFViewer>
+        //   </AuthLayout>
         // },
         {
           path:'period',

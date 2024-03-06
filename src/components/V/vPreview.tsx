@@ -1,4 +1,4 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React, { useState } from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -60,12 +60,11 @@ const PrintFooter = styled.div`
   background-color: white;
   color: white;
   @media print {
-    position: fixed;
+    position: absolute;
     bottom: 20px;
     width: 100%;
-    
     color: black;
-    text-align: center;
+    // text-align: center;
   }
 `; 
 interface previewProps {
@@ -97,7 +96,24 @@ interface previewProps {
     })
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
-      content:()=>componentRef.current
+      content:()=>componentRef.current,
+      // pageStyle:`
+      // @page {
+      //   size:A4;
+      // }
+      // `
+      copyStyles:true,
+      documentTitle:`${documentCode}`,
+      removeAfterPrint:true,
+      // print:async (printIframe)=>{
+      //   const document = printIframe.contentDocument
+      //   if(document){
+      //     const html = document.getElementsByTagName("html")[0];
+      //     console.log(html);
+      //     const exporter = new html2pdf(html);
+      //     await exporter.getPdf(true);
+      //   }
+      // }
     })
     return(
       <Box
@@ -176,7 +192,7 @@ interface previewProps {
               variant="text"
               onClick={()=>{
                 if(onEdit){
-                  onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referencing?.every((ref:any)=>!ref?.IsVoid));
+                  onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                   return;
                 }
                 navigate(`/document/${documentTitle}/${documentCode}/edit`)
@@ -334,7 +350,37 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
            
             )
            }
-         
+            {
+            documentAttachment?.referedBy?.length>0&&(
+              <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                 <Typography variant='body2'>
+                   Refred by : 
+              </Typography>
+              <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                   {
+                    [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                         <Typography
+                          variant='body2'
+                          sx={{
+                          cursor:'pointer',
+                          color:'#2E84CC'
+                          }}
+                          onClick={()=>{
+                          updateQueryParameter('selectedDocument',`${ref?.code}`)
+                          }}
+                          key={ref as string}
+                          >
+                            {
+                              `${ref?.code}`
+                            }
+                      </Typography>
+                    ))
+                   }
+              </Stack>
+              </Stack>
+           
+            )
+           }
           </Stack>
         </Grid>
        
@@ -483,7 +529,22 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         <StyledTableCell component="th" scope="row">
           {index+1}
         </StyledTableCell>
-        <StyledTableCell >{lt?.articleName}</StyledTableCell>
+        <StyledTableCell >
+          <Stack spacing={.5}>
+          <Typography variant='body2'>
+          {lt?.articleName}
+          </Typography>
+            {
+             Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
+               <Typography variant='body2'>
+              {
+                `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+              }
+            </Typography> 
+             )
+            }
+          </Stack>
+        </StyledTableCell>
         <StyledTableCell align='center'>
         {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
         </StyledTableCell>
@@ -561,7 +622,7 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
       }
         </Box>
        
-        <PrintFooter>
+        {/* <PrintFooter>
         <Box sx={{display:'flex',gap:4,mb:3}}>
           {
             documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint)?.map((history:any)=>(
@@ -590,13 +651,13 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
           },
         }}
         />
-        <Typography >
-          System Provided by for loop ict solutions Addis Abbaba Ethiopia
+        <Typography 
+        variant='body2'
+        >
+          Powered by <span style={{fontWeight:'bold'}}>4Loop</span> : 4loopictsolutions@gmail.com
            </Typography>
-           <Typography sx={{mt:1}}>
-            0927784322 , 0947552694 , 0945913839
-           </Typography>
-        </PrintFooter>
+         
+        </PrintFooter> */}
       </Box>     
   )
 }

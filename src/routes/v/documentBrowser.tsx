@@ -135,7 +135,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   if(!isEditable){
     setReferenceError({
       error:true,
-      errorMessage:'This document is Refered Please Void Those first'
+      errorMessage:'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
     })
     handleContextMenuClose()
     return;

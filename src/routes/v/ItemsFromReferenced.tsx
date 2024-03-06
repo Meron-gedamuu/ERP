@@ -21,6 +21,7 @@ import getLineItemReferenceHistory from "../../api/document/getLineItemReference
 import Checkbox from '@mui/material/Checkbox';
 import TaxEnums from "../../Utils/taxEnums";
 import { ROW } from "./documentPrepareForm";
+import { randomId } from "@mui/x-data-grid-generator";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
@@ -646,7 +647,20 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                             uomDesc:selected?.uom,
                             referencedLineitem:selected?.code,
                             referencedDocumentCode:selected?.voucher,
-                            taxId:`${selected?.tax}`
+                            taxId:`${selected?.tax}`,
+                            imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
+                            serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
+                                        selected?.serial_definition?.map((s:any)=>(
+                                            {
+                                                id:randomId(),
+                                                serialDefCode:s?.serialDefinition,
+                                                isMandatory: s?.isMandantory,
+                                                description: s?.description,
+                                                serialNumber: s?.number,
+                                                remark:s?.remark||''
+                                            }
+                                        )) :
+                                        null
                         }))
                     )
                     handleClose();
