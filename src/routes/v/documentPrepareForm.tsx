@@ -393,12 +393,11 @@ const handleAddSerialInformation = (serialInfo:any)=>{
   const stateCopy = [...lineItemRows]
   let lineItem = lineItemRows?.find((row)=>row.id === lineItemRowId)
   const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemRowId)
-  if(lineItemIndex !== -1 && lineItem){
+  if(lineItemIndex !== -1 && lineItem){ 
    lineItem.serialData = serialDefData
    stateCopy.splice(lineItemIndex,1,lineItem)
   }
   setLineItemRows(stateCopy)
-
 }
 const {data:lifoAndBalance} = useQuery({
   queryKey:['lifoAndBalance',item,destinationStore],
@@ -853,6 +852,7 @@ React.useEffect(()=>{
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string)))
+  const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter the valid item Description'})
@@ -862,7 +862,7 @@ React.useEffect(()=>{
    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
   }
-  if(insufficentBalances && useOnlyAvailableArticle) { 
+  if((insufficentBalances || insuffcientBatchBalances) && useOnlyAvailableArticle) { 
     handleValidationErrors(
       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
       )
@@ -871,7 +871,7 @@ React.useEffect(()=>{
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
     setValidationErros(currentEroorStateCopy)
   } 
-},[lineItemRows,validationErrors])
+},[lineItemRows])
 React.useEffect(()=>{
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
  if(zeroPricedItems && valueType!=='NotApplicable'){
@@ -905,6 +905,7 @@ React.useEffect(()=>{
     }
   }
 },[sourceStore])
+console.log(validationErrors)
 React.useEffect(()=>{
   if(!destinationStore&&mandatoryDestinationStore){
     handleValidationErrors({
@@ -1557,21 +1558,7 @@ return(
                         <BatchPredictionIcon color='primary' fontSize='small'/>
                        </IconButton>
                       </Tooltip>
-                      <Popover
-                      id={serialSelectionId}
-                      open={openSerialSelection}
-                      anchorEl={serialSelectionAnchorEl}
-                      onClose={handleCloseSerialSelection}
-                      anchorOrigin={{
-                        vertical: 'bottom',
-                        horizontal: 'left',
-                      }}
-                    >
-                      
-                      <Box sx={{p:2,height:300}}>
-                      <Typography sx={{ p: 2 }}>The content of the Popover is the popover itself.</Typography>
-                      </Box>
-                    </Popover>
+                    
                       </>
                      
                     )
@@ -1741,7 +1728,17 @@ return(
                       >
                         
                         {
-                          `Stock on Hand ${getBalanceOnSourceStore(row?.itemCode as string)} ${row.uomDesc}`
+                          `
+                          Stock on Hand
+                           ${
+                            row?.serialData?.some((serialData:any)=>serialData?.selectedBatchBalance)
+                            ? 
+                            row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0) 
+                            :
+                            getBalanceOnSourceStore(row?.itemCode as string)
+                          }
+                            ${row.uomDesc}
+                          `
                         }
                       </Typography>
                       <Typography
@@ -2365,6 +2362,7 @@ return(
          handleBatchRowChange={handleBatchRowChange}
          serialInputMode={serialInputType}
          store={sourceStore?.store}
+         lineItems={lineItemRows}
          />
         </Drawer>
        )

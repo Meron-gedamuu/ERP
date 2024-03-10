@@ -1,4 +1,4 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React, { useState } from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -26,8 +26,9 @@ import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader } from '../../routes/root';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import {useLocation } from 'react-router-dom';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -75,9 +76,11 @@ interface previewProps {
   onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
   isFromPreparation:boolean  // to check if its from doucment preparation form not from saved data on db,
   localData?:any;
+  activities:any;
+  handleActivityUpdate:(os:any,documentToUpdate?:string)=>void
 }
  const Vpreview = (props:previewProps)=>{
-    const {onEdit,handlePreviewClose,consigneeInfo,isIssued,isVoid,isFromPreparation,localData} = props
+    const {onEdit,handlePreviewClose,consigneeInfo,isIssued,isVoid,isFromPreparation,localData,activities,handleActivityUpdate} = props
     const theme = useTheme()
     const navigate = useNavigate()
     const query = useReactRouterQuery()
@@ -92,29 +95,24 @@ interface previewProps {
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
       queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
-      
     })
+  
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current,
-      // pageStyle:`
-      // @page {
-      //   size:A4;
-      // }
-      // `
       copyStyles:true,
       documentTitle:`${documentCode}`,
       removeAfterPrint:true,
-      // print:async (printIframe)=>{
-      //   const document = printIframe.contentDocument
-      //   if(document){
-      //     const html = document.getElementsByTagName("html")[0];
-      //     console.log(html);
-      //     const exporter = new html2pdf(html);
-      //     await exporter.getPdf(true);
-      //   }
-      // }
     })
+    const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+    const open = Boolean(anchorEl);
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setAnchorEl(event.currentTarget);
+    };
+    const handleClose = () => {
+      setAnchorEl(null);
+    };
+
     return(
       <Box
       sx={{
@@ -157,8 +155,60 @@ interface previewProps {
             >
             {
               !isFromPreparation&&(
-                <>
-                  <Button
+                <Stack
+                spacing={.5}
+                direction={'row'}
+                alignItems={'center'}
+                >
+
+              <IconButton
+                id="activity-button"
+                aria-controls={open ? 'activity-menu' : undefined}
+                aria-haspopup="true"
+                aria-expanded={open ? 'true' : undefined}
+                onClick={handleClick}
+              >
+                <MoreVertIcon/>
+              </IconButton>
+              <Menu
+        id="activity-menu"
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+        MenuListProps={{
+          'aria-labelledby': 'activity-button',
+        }}
+     
+        PaperProps={{
+          sx:{
+            width:140,
+            mt:1,
+          }
+        }}
+         >
+         {
+          activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
+            <MenuItem 
+            key={os.activityDefinition} 
+            onClick={()=>handleActivityUpdate(os,documentCode)}
+            sx={{
+              textTransform:"capitalize",
+              '&:hover':{
+
+              background:theme.palette.primary.main,
+              color:'white'
+              }
+            }}
+            >
+              <span>
+                {os.objectstate?.toLowerCase()}
+              </span>
+              </MenuItem>
+          ))
+        } 
+              </Menu>
+              <Divider orientation='vertical' flexItem/>
+              <Button
               variant='text'
               sx={{
                 color:'#3c3c3c',
@@ -171,12 +221,12 @@ interface previewProps {
                 History
               </Button>
               <Divider orientation='vertical' flexItem/>
-                </>
+                </Stack>
               )
             }
                 <IconButton
-            onClick={handlePreviewClose}
-            >
+                onClick={handlePreviewClose}
+              >
               <CloseIcon/>
             </IconButton>
             </Stack>

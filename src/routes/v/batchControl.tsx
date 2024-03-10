@@ -13,10 +13,11 @@ import { serialDefValues } from '../../Utils/itemConstants';
 import dayjs from 'dayjs';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import getBalanceBySerialSum from '../../api/report/stock report/getBalanceBySerialSum';
 import { useQuery } from '@tanstack/react-query';
-import dummyBatchData from '../../Utils/serialSelection.json'
+import { randomId } from '@mui/x-data-grid-generator';
+import { ROW } from './documentPrepareForm';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -35,6 +36,7 @@ interface BatchControlProps  {
 handleBatchRowChange:(lineitemRowId:string,batchRowId:string,name:string,value:string)=>void
 serialInputMode:string;
 store:string | undefined;
+lineItems:ROW[]
 }
 
 function CustomTabPanel(props: TabPanelProps) {
@@ -64,20 +66,54 @@ function a11yProps(index: number) {
 }
 
 export default function BatchControl(props:BatchControlProps){
-    const {handleClose,lineItemRowId,itemCode,itemName,handleAddSerialInfo,batchRows,handleBatchRowChange,serialInputMode,store} = props;
+    const {
+      handleClose,
+      lineItemRowId,
+      itemCode,
+      itemName,
+      handleAddSerialInfo,
+      batchRows,
+      handleBatchRowChange,
+      serialInputMode,
+      store,
+      lineItems,
+
+    } = props;
     const rowsCopy =[...batchRows]
     const rows = rowsCopy?.find((copy)=>copy.lineItemRowId === lineItemRowId)
     const [activeTab,setActiveTab] = useState(serialInputMode === 'NewInsert'? 0 : 1)
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
       setActiveTab(newValue);
     }
-    const [selectedSerial,setSelectedSerial] = useState('')
-    const {data} = useQuery({
+    const [selectedSerial,setSelectedSerial] = useState<any[]>([])
+    const {data:serialList} = useQuery({
       queryKey:['serial_sum'],
       queryFn:()=>getBalanceBySerialSum('OUD100007844',itemCode),
       enabled:serialInputMode === 'Selection'
     })
-    console.log(data)
+    const handleSerialSelection = (item:any)=>{
+      setSelectedSerial([item])
+  }
+  const removeFromSelected = (serialNumber:string)=>{
+    const itemIndex = selectedSerial.findIndex((selected:any)=>selected?.serialNumber === serialNumber)
+    let currentStateCopy = [...selectedSerial]
+    currentStateCopy.splice(itemIndex,1)
+    setSelectedSerial(currentStateCopy)
+}
+const checkIfSerialIsSelected = (serialNumber:string)=>{
+  const isSelected = selectedSerial?.findIndex((item:any)=>item?.serialNumber === serialNumber)
+  return isSelected !== -1 
+}
+const rowSerialData = lineItems?.find((lineitem)=>lineitem.id === lineItemRowId)?.serialData
+useEffect(()=>{
+if(Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
+  const selectedSerialNumbers = rowSerialData?.map((serialData:any)=>serialData?.serialNumber)
+  const selectedSerials = serialList?.filter((serialList:any)=>selectedSerialNumbers?.includes(serialList?.serialNumber))
+  if(Array.isArray(selectedSerials) && selectedSerials?.length > 0) {
+    setSelectedSerial(selectedSerials)
+  }
+}
+},[lineItems,serialList])
     return (
        <Box
        sx={{height:'100%',overflowY:'auto'}}
@@ -244,33 +280,39 @@ export default function BatchControl(props:BatchControlProps){
                 </TableHead>
                 <TableBody>
                   {
-                    dummyBatchData?.map((data)=>(
-                      <TableRow>
+                    serialList?.map((data:any)=>(
+                      <TableRow key={data?.serialNumber}>
                         <TableCell>
-                          {data?.serialNum}
+                          {data?.serialNumber}
                         </TableCell>
                         <TableCell>
-                          {data?.balance}
+                          {data?.quantity}
                         </TableCell>
                         <TableCell>
-                          {data?.serialDescription}
+                          {data?.serialDefDes}
                         </TableCell>
                         <TableCell>
-                          {data?.prodDate}
+                          {
+                            new Date(data?.prodDate).toLocaleDateString()
+                          }
                         </TableCell>
                         <TableCell>
-                          {data?.expiryDate}
+                          {
+                          new Date(data?.expiryDate).toLocaleDateString()
+                          }
                         </TableCell>
                         <TableCell>
                           <Checkbox 
-                          checked={selectedSerial === data?.id} size='small'
-                          onChange={()=>{
-                            if(selectedSerial === data?.id){
-                              setSelectedSerial('')
-                              return;
+                          disabled = {data?.quantity <= 0}
+                          checked = {checkIfSerialIsSelected(data?.serialNumber)}
+                          size='small'
+                          onClick={(e)=>{
+                            if(checkIfSerialIsSelected(data?.serialNumber)){
+                                removeFromSelected(data?.serialNumber)
+                                return;
                             }
-                            setSelectedSerial(data?.id)
-                          }}
+                            handleSerialSelection(data)
+                        }}
                           />
                         </TableCell>
                       </TableRow>
@@ -285,10 +327,21 @@ export default function BatchControl(props:BatchControlProps){
          <Button
          size='small'
          onClick={()=>{
-          handleAddSerialInfo([...batchRows]?.find((batchRow)=>batchRow.lineItemRowId === lineItemRowId))
+          const finalData = serialInputMode === 'NewInsert' ?
+          [...batchRows]?.find((batchRow)=>batchRow.lineItemRowId === lineItemRowId) :
+          {
+            lineItemRowId,
+            serialDefData:selectedSerial?.map((selected:any)=>({
+              id:randomId(),
+              serialDefCode:selected?.serialDefinition,
+              serialNumber:selected?.serialNumber,
+              remark:'',
+              selectedBatchBalance:selected?.quantity
+            }))
+          }
+          handleAddSerialInfo(finalData)
           handleClose();
          }}
-    
          >
           Add
          </Button>

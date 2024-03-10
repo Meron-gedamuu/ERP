@@ -5,15 +5,13 @@ import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
 import { useParams,useNavigate, useLocation, useSearchParams} from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
-import { useQuery,useMutation,QueryClient} from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient, useQueryClient} from '@tanstack/react-query';
 import getDocuments from '../../api/document/getDocuments';
 import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
@@ -38,8 +36,6 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
-const queryClient = new QueryClient()
-
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
@@ -71,21 +67,24 @@ const columns: GridColDef[] = [
 
 
 export default function DocumentBrowser() {
-  const [documentName,setDocumentName] = React.useState('')
   const [consigneeInfo,setConsigneeInfo] = React.useState({
     name:'',
     tin:'',
     phone:''
   })
   const query = useReactRouterQuery()
+  const queryClient = useQueryClient();
   const mutation = useMutation({
     networkMode:'always',
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')
       setRowSelectionModel([])
-      queryClient.invalidateQueries(['document_list'])
-      refetch()
+      queryClient.invalidateQueries({
+        queryKey:['document_list','attachment'],
+        refetchType:'all'
+      })
+      // refetch()
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -100,8 +99,8 @@ export default function DocumentBrowser() {
     error:false,
     errorMessage:'Test Error',
   })
+  // const queryClient = useQueryClient();
   const [selectedRow,setSelectedRow] = React.useState<string>()
-  const [rowReferencedData,setRowReferencedData] = React.useState()
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
     mouseY: number;
@@ -264,17 +263,32 @@ const [userInputValue,setUserInputValue] = React.useState('')
     addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-  const handleObjectstateClick = (OS:any)=>{
-    if(rowSelectionModel?.length === 0){
+
+  const handleObjectstateClick = (
+    os:any,
+    documentToUpdate?:string
+    )=>{
+    if(rowSelectionModel?.length === 0 && !Boolean(documentToUpdate)){
       return 
     }
-    const updateData = {
+    const updateData = documentToUpdate ? 
+    {
+      ids:[documentToUpdate],
+      isvoid:os?.objectstateCode==='OSD000000045' ? false : true,
+      isissued:os.hasIssuingEffect,
+      objectstate:os?.objectstateCode,
+      user:os.userid,
+      activitiyDefinition:os.activityDefinition,
+    }
+    :
+  
+    {
       ids:rowSelectionModel,
-      isvoid:OS?.objectstateCode==='OSD000000045'?false:true,
-      isissued:OS.hasIssuingEffect,
-      objectstate:OS?.objectstateCode,
-      user:OS.userid,
-      activitiyDefinition:OS.activityDefinition,
+      isvoid:os?.objectstateCode==='OSD000000045' ? false : true,
+      isissued:os.hasIssuingEffect,
+      objectstate:os?.objectstateCode,
+      user:os.userid,
+      activitiyDefinition:os.activityDefinition,
     }
     mutation.mutate(updateData)
   }
@@ -888,6 +902,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
               consigneeInfo = {consigneeInfo}
               onEdit={handleDocumentEdit}
               isFromPreparation={false}
+              activities={activityPrevilages}
+              handleActivityUpdate={handleObjectstateClick}
               />
             </Drawer>
          }

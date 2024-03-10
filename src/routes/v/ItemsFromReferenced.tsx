@@ -32,7 +32,6 @@ interface ItemsFromReferencedProps {
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems,lineitems} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
-    console.log(selectedItems)
     const [referencedLineitems,setReferencedLineItems] = useState<any[]>([])
     // check if items are already  in the main document preparing lineitem table with full qty consumed
     const  checkIfItemIsFullyConsumed = (item:any)=>{

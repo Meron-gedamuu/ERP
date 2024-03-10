@@ -3,7 +3,7 @@ import BASE_URL from '../../apiConfig'
 async function getBalanceBySerialSum(store:string,item:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/report/articleStockBalanceBySerialSum?store=${store||''}&article=${item}`
+        `${BASE_URL}voucher/articleStockBalanceBySerialSum?store=${store||''}&article=${item}&balanceEnqueryDate=2024-03-06`
     )
     return data
 } catch (error:any) {
