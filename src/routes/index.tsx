@@ -105,7 +105,7 @@ export default function Index(){
             
              <InventoryInfo  data={inventorySummaryData} loading={isLoading || inventorySummaryRefetching} />
 
-<Grid container spacing={2}>
+            <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
               <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
               </Grid>
