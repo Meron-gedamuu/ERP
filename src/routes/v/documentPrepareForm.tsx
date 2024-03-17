@@ -57,6 +57,9 @@ import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 import BatchControl from './batchControl';
 import Vpreview from '../../components/V/vPreview';
+import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
+import getLookups from '../../api/common/getLookups';
+// import getLookups from '../../api/';
 export interface ROW {
   id:string
   description:string,
@@ -173,7 +176,13 @@ export type LINEITEM = {
   taxType:number
   serial?:serialData[]
 }
-
+export interface PaymentRow  {
+  id:string,
+  method:string;
+  amount:string;
+  referenceNumber?:string;
+  remark?:string
+}
 
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
@@ -209,6 +218,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isRefetching:documentSettingRefetching} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
+    enabled:Boolean(activeBranch)
    })
  const {data:documentReferences} = useQuery({
   queryKey:['document_references'],
@@ -230,11 +240,66 @@ const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
 const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
-const serialInuptType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
 const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
+const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+
+// payment method initial data and field states 
+const {data:paymentMethods,} = useQuery({
+  queryKey:['paymentMethods'],
+  queryFn:()=>getLookups('Payment Methods','CoMP000000188')
+})
+const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
+  {
+    id:randomId(),
+    method:'LKUP000000508',
+    amount:'0',
+    referenceNumber:'',
+    remark:'',
+  }
+])
+const onlyOnePaymentRowLeft = paymentRows?.length === 1
+const handlePaymentRowRemove = (id:string)=>{
+if(onlyOnePaymentRowLeft){
+  return;
+}
+setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
+}
+const handlePaymentRowAdd = ()=>{
+  setPaymentRows([...paymentRows,{
+    id:randomId(),
+    method:'LKUP000000508',
+    amount:'0',
+    referenceNumber:'',
+    remark:'',
+  }])
+  // setValue(null)
+}
+const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
+  const rowsCopy = [...paymentRows]
+  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+   updatedRow = {...rowToUpdate,[name]:value}
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setPaymentRows(rowsCopy)
+  }
+ }
+ const resetPaymentRow = (rowId:string,)=>{
+  const rowsCopy = [...paymentRows]
+  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+     updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setPaymentRows(rowsCopy)
+  }
+ }
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<any>(null)
@@ -734,8 +799,8 @@ const handleVSave = async ()=>{
     branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
-      referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
+      // referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
+      // referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -789,8 +854,8 @@ const handleVSave = async ()=>{
         ))
         :
         null,
-        referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null,
-        referencedDocumentCode:row?.referencedDocumentCode ? row?.referencedDocumentCode :null,
+        // referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null,
+        // referencedDocumentCode:row?.referencedDocumentCode ? row?.referencedDocumentCode :null,
         life_span:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718') ? {
           prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
           expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
@@ -822,7 +887,14 @@ store_taransaction_data: {
   destination: destinationStore?destinationStore?.store:null,
   hasEffet: isStoreMoving?"True":"False",
 },
-
+advancePayment:paymentRows.map((paymentRow)=>(
+  {
+    paymentMethod:paymentRow.method,
+    amount:Number(paymentRow.amount),
+    depositRef:paymentRow.referenceNumber,
+    remark:paymentRow.remark,
+  }
+)),
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
@@ -982,6 +1054,7 @@ React.useEffect(()=>{
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+  const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
@@ -1041,6 +1114,15 @@ React.useEffect(()=>{
       ))
     )
   }
+  if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0){
+    setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail:any)=>({
+      id:randomId(),
+      method:paymentDetail?.paymentMethod,
+      amount:paymentDetail?.amount,
+      referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
+      remark:'',
+    })))
+  }
   setIssueDate(prodIdedIssueDate)
   setVoucherExtenssions(providedExtenssions)
   if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
@@ -1050,6 +1132,7 @@ React.useEffect(()=>{
         }),{})
       )
 }
+ 
   setDocumentNote(prodIdedNote)
   setConsignee(prodIdedConsignee)
   if(enableSourceStore){
@@ -1105,7 +1188,40 @@ React.useEffect(()=>{
   }
  
 },[lifoAndBalance])
-console.log(lineItemRows)
+React.useEffect(()=>{
+  const amountPaid = paymentRows?.reduce((acc:any,cv:any)=>acc + Number(cv.amount),0) 
+  const amountIsDifferent = Number(amountPaid) !== total 
+  if(amountPaid <= 0 && enablePaymentOption) {
+    handleValidationErrors({
+      name:'amountPaidIsZero',
+      errorDescription:'Amount in payment option can not be zero'
+    })
+    return;
+  }
+  if(amountPaid > 0) {
+    const currentEroorStateCopy = [...validationErrors]
+    const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountPaidIsZero')
+    if(advanceErrorIndex !== -1){
+    currentEroorStateCopy.splice(advanceErrorIndex,1)
+    setValidationErros(currentEroorStateCopy)
+    }
+    if(amountIsDifferent && enablePaymentOption){
+      handleValidationErrors({
+        name:'amountIsDifferent',
+        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+      })
+    }
+    else {
+      const currentEroorStateCopy = [...validationErrors]
+      const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountIsDifferent')
+      if(advanceErrorIndex !== -1){
+      currentEroorStateCopy.splice(advanceErrorIndex,1)
+      setValidationErros(currentEroorStateCopy)
+      }
+    }
+  }
+
+},[paymentRows])
 return(
       <Box
       sx={{
@@ -1957,7 +2073,172 @@ return(
         </Box>
         </Box>
         <Box>
-          
+          {/* payment methods */}
+          {
+            enablePaymentOption && (
+                <Box
+                sx={{
+                   p:1,
+                   width:navDrawerOpened?'100%':'90%'
+                 }}
+               >
+                   <Stack spacing={1}>
+                   <Box
+           sx={{
+             p:1,
+             mt:1,
+             backgroundColor:'#ededed',
+             borderTopRightRadius:'8px',
+             borderTopLeftRadius:'8px'
+           }}
+           >
+             <Typography fontWeight={'bold'} variant="subtitle1">
+               Payment Method
+             </Typography>
+                   </Box>
+                    <TableContainer>
+                     <Table>
+                     <TableHead>
+                 <StyledTableRow>
+                   <StyledTableCell
+                   sx={{width:'35%'}}
+                   >
+                     Payment Method
+                   </StyledTableCell>
+                   <StyledTableCell
+                   sx={{width:'20%'}}
+                   >
+                     Amount
+                   </StyledTableCell>
+                   <StyledTableCell 
+                   sx={{width:'30%'}}
+                   >
+                     Reference 
+                   </StyledTableCell>
+                   <StyledTableCell
+                   //  align="right"
+                    sx={{width:'15%'}}
+                    >
+                     Remark
+                   </StyledTableCell>
+                 </StyledTableRow>
+               </TableHead>
+               <TableBody>
+                 {
+                   paymentRows?.map((paymentRow)=>(
+                     <StyledTableRow key={paymentRow.id}>
+                     <StyledTableCell>
+                     <TableTextField
+                     name="method"
+                      fullWidth
+                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'method',e.target.value)}
+                      select
+                      value={paymentRow.method}  
+              >
+                {paymentMethods?.map((method:any) => (
+                  <MenuItem key={method.id} value={method.code}>
+                    {method.description}
+                  </MenuItem>
+                ))}
+              </TableTextField>
+                     </StyledTableCell>
+                     <StyledTableCell>
+                      <TableTextField 
+                       fullWidth 
+                       value={paymentRow.amount}
+                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'amount',e.target.value)}
+                       />
+                     </StyledTableCell>
+                     <StyledTableCell>
+                      <TableTextField
+                       value={paymentRow.referenceNumber} 
+                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
+                       disabled={paymentRow.method === 'LKUP000000508'}
+                       fullWidth
+                       placeholder="Reference Number"/>
+                     </StyledTableCell>
+                     <StyledTableCell>
+                      <TableTextField 
+                      value={paymentRow.remark} 
+                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
+                      placeholder="remark"/>
+                     </StyledTableCell>
+                     <TableCell>
+                     <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                     <Tooltip
+                    title={onlyOnePaymentRowLeft?"":"Remove"}
+                    arrow={false}
+                    placement="right-end"
+                    >
+                    <IconButton
+                    onClick={()=>{
+                     handlePaymentRowRemove(paymentRow?.id)
+                    }}
+                    >
+                       <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                     </IconButton>
+                    </Tooltip>
+                    <Tooltip
+                    title={"Clear"}
+                    arrow={false}
+                    placement="right-end"
+                    >
+                    <IconButton
+                    onClick={()=>{
+                     resetPaymentRow(paymentRow?.id)
+                    }}
+                    >
+                       <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                     </IconButton>
+                    </Tooltip>
+                     </Stack>
+                   </TableCell>
+                    </StyledTableRow>
+                   ))
+                 }
+               </TableBody>
+                     </Table>
+                    </TableContainer>
+                  <Stack
+                  direction={'row'}
+                  alignItems={'center'}
+                  justifyContent={'space-between'}
+                  >
+                     <Button
+                   size="small"
+                   disableRipple
+                   onClick={handlePaymentRowAdd}
+                   sx={{
+                     backgroundColor:'#f9f9fb',
+                     color:'#212529',
+                     display:'flex',
+                     alignItems:'center',
+                     gap:.5,
+                     alignSelf:'flex-start',
+                     '&:hover':{
+                       backgroundColor:'#f9f9fb',
+                       color:'#212529',
+                     }
+                   }}
+           >
+                 <AddIcon color="primary" fontSize="small"/>
+                 <Typography variant="body2">
+                   Add
+                 </Typography>
+                 </Button>
+                 {/* <Typography
+                 sx={{pr:1,}}
+                 >
+                   Remaining : 8000
+                 </Typography> */}
+                  </Stack>
+               
+                 <Divider/>
+   
+                   </Stack>
+                 </Box>
+            )
+           }
         <Box
         sx={{
           p:1,

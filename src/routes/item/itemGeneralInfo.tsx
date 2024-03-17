@@ -82,6 +82,7 @@ const columns: GridColDef[] = [
 export default function GeneralItemInfo(props:{filterPannelVissible:boolean}){
 const [code,setCode] = useState('')
 const {filterPannelVissible} = props
+
 const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
   queryKey:['item'],
   queryFn:getItemInfo,
@@ -170,7 +171,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
               </Grid>
               <Grid item xs={12} sm={3}>
               <Stack gap={1} sx={{pb:1,pr:1}}>
-              <FormControl fullWidth>
+                          <FormControl fullWidth>
                           <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                           <Select
                               labelId="demo-simple-select-label"
@@ -368,7 +369,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                         </Dialog>
                     )
                 }
-</Box>
+        </Box>
         </div>
     )
 }

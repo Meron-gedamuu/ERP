@@ -1,144 +1,156 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography,IconButton,Tooltip, Stack, Button} from '@mui/material'
-import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
-import WarehouseIcon from '@mui/icons-material/Warehouse';
-import { useEffect, useState } from 'react';
-import GeneralItemInfo from './itemGeneralInfo'
-import ItemInvetoryInfo from './itemInventoryInfo';
-import CategoryIcon from '@mui/icons-material/Category';
-import CategoryList from './categoryLIst'
-import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
-import StockLevelList from './stockLevels';
-import {useMediaQuery} from "@mui/material"
-import RemoveIcon from '@mui/icons-material/Remove';
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import ImageIcon from '@mui/icons-material/Image';
-import ItemPictures from './pictures';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
-import { useNavigate } from 'react-router-dom';
+import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete} from '@mui/material'
+import { useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
+import { GridColDef,DataGrid, GridRowSelectionModel } from '@mui/x-data-grid';
+import { Theme, styled } from '@mui/material/styles';
+import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
+import { useQuery } from '@tanstack/react-query';
+import dayjs from 'dayjs';
+import TuneIcon from '@mui/icons-material/Tune'
+import React from 'react';
+import getCategories from '../../api/Warehouse/category/getCategories';
+import useDate from '../../Utils/useDate';
+import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined';
+import { sampleDocuments } from '../../Utils/sampleDocuments';
+import CloseIcon from '@mui/icons-material/Close'
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import dateCriteria from '../../Utils/dateCriteria';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import getLookups from '../../api/common/getLookups';
+import match from 'autosuggest-highlight/match';
+import parse from 'autosuggest-highlight/parse';
+import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+const columns: GridColDef[] = [
+    { field: 'ArticleCode', headerName: 'Code',width:200},
+    {field:'ArticleName',headerName:'Name',flex:1},
+    {field:'preferenceDesc',headerName:'Category',flex:1},
+    {field:'uomDesc',headerName:'UOM',flex:0.5},
+    {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
+  ];
+  const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
+    border: 0,
+    color:
+      theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.85)',
+    fontFamily: [
+      '-apple-system',
+      'BlinkMacSystemFont',
+      '"Segoe UI"',
+      'Roboto',
+      '"Helvetica Neue"',
+      'Arial',
+      'sans-serif',
+      '"Apple Color Emoji"',
+      '"Segoe UI Emoji"',
+      '"Segoe UI Symbol"',
+    ].join(','),
+    WebkitFontSmoothing: 'auto',
+    letterSpacing: 'normal',
+    '& .MuiDataGrid-columnsContainer': {
+      backgroundColor: theme.palette.mode === 'light' ? '#fafafa' : '#1d1d1d',
+    },
+    '& .MuiDataGrid-iconSeparator': {
+      display: 'none',
+    },
+    '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
+      borderRight: `0px solid ${
+        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
+      }`,
+    },
+    '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
+      borderBottom: `1px solid ${
+        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
+      }`,
+    },
+    '& .MuiDataGrid-cell': {
+      color:
+        theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.65)',
+    },
+    '& .MuiPaginationItem-root': {
+      borderRadius: 0,
+    },
+    // ...customCheckbox(theme),
+  }));
 export default function Inventoryitem(){
-const theme = useTheme()
-let query = useReactRouterQuery()
-const activeTab = query.get('activeTab')
-// const [activeTab,setActiveTab] = useState(3)
-const [showFilterPanel,setShowFilterPanel] = useState(true)
-const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
-const access = JSON.parse(localStorage.getItem('access') as string)
-const hasGeneralTabAccess = access?.find((acc:any)=>acc.description === 'Item General Tab')
-const hasInventoryTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
-const hasStockLevelTabAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
-const navigate = useNavigate()
+      const [state, setState] = React.useState('');
+      const [code,setCode] = useState('')
+      const handleStateChange = (event: SelectChangeEvent) => {
+        setState(event.target.value as string);
+      };
+      const categoryQueryData = {component:'CoMP000000060',reference:"1"}
+      const [category,setcategory] = useState<any>(null)
+        const [categoryInputValue,setcategoryInputValue] = useState('')
+        const handlecategoryChange = (event: any, newValue: any) => {
+          setcategory(newValue);
+      }
+          const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
+              setcategoryInputValue(newInputValue);
+          }
+          const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+            queryKey:['item'],
+            queryFn:getItemInfo,
+          })
+      const {data:categories} = useQuery({
+          queryKey:['category',categoryQueryData],
+          queryFn:()=>getCategories(categoryQueryData),
+        })
+    const {data:uoms} = useQuery({
+        queryKey:['category'],
+        queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+        })
+      const [uom,setUom] = React.useState<any>(null)
+      const [uomInputValue,setUomInputValue] = React.useState('')  
+      const theme = useTheme()
+      const [openDrawer,setOPenDrawer] = React.useState(false)
+      const [dateCriterion,setDateCriterion] = useState<string>('showAll')
+      const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+        setDateCriterion(e.target.value)
+      }
+      const {
+      fromDate,
+      toDate,
+      handleFromDate,
+      handleToDate,
+      } = useDate(dateCriterion)
+      
+    const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
+        queryKey:['items_for_DB',],
+        queryFn:()=>getItemsForDocumentBrowser(
+          {
+            category:category?.code,
+            code,
+            state,
+            uom:uom?.code,
+            startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+            endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+          }
+        ),
+        
+      })
+const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
+const openBulkAction = Boolean(bulkActionAnchorEl);
+const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setBulkActionAnchorEl(event.currentTarget);
+};
+const handleBulkActionClose = () => {
+  setBulkActionAnchorEl(null);
+};
+
+const [newTransactionAnchorEl, setNewTransactionAnchorEl] = React.useState<null | HTMLElement>(null);
+const openNewTransaction = Boolean(newTransactionAnchorEl);
+const handleNewTransactionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setNewTransactionAnchorEl(event.currentTarget);
+};
+const handleNewTransactionClose = () => {
+  setNewTransactionAnchorEl(null);
+};
+const [openSearch,setOpenSearch] = useState(false);
+const smallScreen = useSmallScreen();
 useEffect(()=>{
 document.title = `Items | For Loop Inventory`
 },[])
     return(
-    //     <>
-    //     <Box sx={{display:'flex',alignItems:'center',justifyContent:"space-between"}}>
-    //     <h2 style={{paddingLeft:theme.spacing(4)}}>Items</h2>
-    //    {
-    //     activeTab==='generalInfo'&&(
-    //       <Tooltip title={
-    //         showFilterPanel?'Hide filter Panel':"Show filter Panel"
-    //       }>
-    //           <IconButton
-    //         onClick={()=>setShowFilterPanel(!showFilterPanel)}
-    //         >
-    //         {
-    //             showFilterPanel?<RemoveIcon color='inherit' fontSize='large'/>:
-    //             <VisibilityIcon color='inherit' fontSize='large'/>
-    //         }
-    //         </IconButton>  
-    //       </Tooltip>
-    //     )
-    //    }
-    //     </Box>
-    //             <Box sx={{display:'flex',gap:2,paddingLeft:theme.spacing(4),border:'1px solid',p:1,}}>
-    //             <Box
-    //                     onClick={()=>navigate('/items?activeTab=category')}
-    //                     sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='category'?theme.palette.primary.main:'',color:activeTab==='category'?'white':'',p:1}}>
-    //                  {!smallScreen&& <CategoryIcon/>}
-    //                     <Typography>Category</Typography>
-                        
-    //                     </Box>
-    //                {
-    //                 hasGeneralTabAccess&&(
-    //                     <Box 
-    //                     onClick={()=>navigate('/items?activeTab=generalInfo')}
-    //                     sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='generalInfo'?theme.palette.primary.main:'',color:activeTab==='generalInfo'?'white':'',p:1}}>
-    //                     {!smallScreen&&<AppRegistrationIcon/>}
-    //                         <Typography>General Information</Typography>
-                            
-    //                         </Box>
-    //                 )
-    //                }
-    //                     <Divider orientation='vertical' flexItem />
-    //                     {
-    //                         hasInventoryTabAccess&&(
-    //                             <Box
-    //                             onClick={()=>navigate('/items?activeTab=inventory')}
-    //                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='inventory'?theme.palette.primary.main:'',color:activeTab==='inventory'?'white':'',p:1}}>
-    //                        {!smallScreen&&<WarehouseIcon/>}
-    //                             <Typography>Inventory</Typography>
-                                
-    //                             </Box>
-    //                         )
-    //                     }
-    //                     {
-    //                         hasStockLevelTabAccess&&(
-    //                             <Box
-    //                             onClick={()=>navigate('/items?activeTab=stockLevel')}
-    //                             sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='stockLevel'?theme.palette.primary.main:'',color:activeTab==='stockLevel'?'white':'',p:1}}>
-    //                         {!smallScreen&&<HourglassEmptyIcon/>}
-    //                             <Typography>Stock Level</Typography>
-                                
-    //                             </Box>
-    //                         )
-    //                     }
-    //                     {
-    //                          <Box
-    //                          onClick={()=>navigate('/items?activeTab=pictures')}
-    //                          sx={{cursor:'pointer',display:'flex',gap:1,borderRadius:'20px',background:activeTab==='pictures'?theme.palette.primary.main:'',color:activeTab==='pictures'?'white':'',p:1}}>
-    //                      {!smallScreen&&<ImageIcon/>}
-    //                          <Typography>Pictures</Typography>
-                             
-    //                          </Box>
-    //                     }
-    //             </Box>
-    //             {
-    //                 activeTab==='generalInfo'&&(
-    //                    <GeneralItemInfo filterPannelVissible={showFilterPanel}/>
-    //                 )
-    //             }
-    //             {
-    //                 activeTab==='inventory'&&(
-    //                     <Box sx={{mt:2,p:1}}>
-    //                         <ItemInvetoryInfo/>
-    //                     </Box>
-    //                 )
-    //             }
-    //              {
-    //                 activeTab==='category'&&(
-    //                     <Box sx={{mt:2,p:1}}>
-    //                         <CategoryList/>
-    //                     </Box>
-    //                 )
-    //             }
-    //              {
-    //                 activeTab==='stockLevel'&&(
-    //                     <Box sx={{mt:2,p:1}}>
-    //                         <StockLevelList/>
-    //                     </Box>
-    //                 )
-    //             }
-    //              {
-    //                 activeTab==='pictures'&&(
-    //                     <Box sx={{mt:2,p:1}}>
-    //                         <ItemPictures/>
-    //                     </Box>
-    //                 )
-    //             }
-    //     </>
     <Box
     sx={{
         display:'flex',
@@ -148,23 +160,135 @@ document.title = `Items | For Loop Inventory`
         pl:2,
     }}
     >
+    
         <Stack
         direction={'row'}
         justifyContent={'space-between'}
         alignItems={'center'}
         >
-        <Typography
-        variant='h5'
-        // fontSize={'1.5rem'}
-        >
-            Items
-        </Typography>
+             {
+        rowSelectionModel?.length > 0 ?
+        (
+            <Stack
+            direction={'row'}
+            spacing={1}
+            alignItems={'center'}
+            >
         <Button
+           sx={{
+               display:'flex',
+               alignItems:'center',
+               justifyContent:'space-between'
+           }}
+           size='small'
+           color='inherit'
+           id="item-bulk-action"
+           aria-controls={openBulkAction ? 'item-bulk-action-menu' : undefined}
+           aria-haspopup="true"
+           aria-expanded={openBulkAction ? 'true' : undefined}
+           onClick={handleBulkActionClick}
+           >
+           
+           <Typography
+           variant='body2'
+           >
+            Bulk Actions
+           </Typography>
+           <ArrowDropDownOutlinedIcon fontSize='small' />
+           </Button>
+           <Menu
+        id="item-bulk-action-menu"
+        anchorEl={bulkActionAnchorEl}
+        open={openBulkAction}
+        onClose={handleBulkActionClose}
+        MenuListProps={{
+          'aria-labelledby': 'item-bulk-action',
+        }}
+      >
+        <MenuItem onClick={handleBulkActionClose}>Bulk Update</MenuItem>
+        <MenuItem onClick={handleBulkActionClose}>Mark as Active</MenuItem>
+        <MenuItem onClick={handleBulkActionClose}>Mark as Inactive</MenuItem>
+      </Menu>
+      
+           <Button
+           id="item-new-transaction"
+           aria-controls={openNewTransaction ? 'item-new-transaction-menu' : undefined}
+           aria-haspopup="true"
+           aria-expanded={openNewTransaction ? 'true' : undefined}
+           onClick={handleNewTransactionClick}
+           sx={{
+               display:'flex',
+               alignItems:'center',
+               justifyContent:'space-between'
+           }}
+           size='small'
+           >
+           
+           <Typography
+           variant='body2'
+           >
+            New Transaction
+           </Typography>
+           <ArrowDropDownOutlinedIcon fontSize='small' />
+           </Button>
+           <Menu
+        id="item-new-transaction-menu"
+        anchorEl={newTransactionAnchorEl}
+        open={openNewTransaction}
+        onClose={handleNewTransactionClose}
+        MenuListProps={{
+          'aria-labelledby': 'item-new-transaction',
+        }}
+      >
+        {
+            sampleDocuments?.map((sample)=>(
+                <MenuItem onClick={handleNewTransactionClose}>
+                    {
+                        sample.name
+                    }
+                </MenuItem>
+            ))
+        }
+      </Menu>
+            </Stack>
+        )
+        :
+        (
+            <Typography
+            variant='h5'
+            
+            >
+                Items
+            </Typography>
+        )
+     }
+       
+         <Stack
+          direction={'row'}
+          alignItems={'center'}
+          spacing={1}
+         >
+     <Button
         sx={{
             display:'flex',
             alignItems:'center',
             gap:.5,
-            // p:.5,
+        }}
+        size='small'
+        onClick={()=>setOpenSearch(true)}
+        >
+        <TuneIcon fontSize='small' />
+        <Typography
+        variant='body2'
+        >
+         Search Options
+        </Typography>
+        </Button>
+         <Button
+        sx={{
+            display:'flex',
+            alignItems:'center',
+            gap:.5,
         }}
         size='small'
         >
@@ -175,10 +299,288 @@ document.title = `Items | For Loop Inventory`
             New
         </Typography>
         </Button>
+         </Stack>
         </Stack>
         <Divider/>
-        <GeneralItemInfo filterPannelVissible={showFilterPanel}/>
+        <Box
+         sx={{
+          width:'100%',
+          height:600,
+        }}
+         >
+  <StyledDataGrid
+   loading={isLoading || isRefetching}
+   columns={columns}
+   rows={itemsForDB?itemsForDB:[]}
+   getRowId={(row)=>row.ArticleCode}
+   rowSelectionModel={rowSelectionModel}
+   onRowSelectionModelChange={(newRowSelectionModel) => {  
+    setRowSelectionModel(newRowSelectionModel);
+    
+  }}
+   rowSelection
+   checkboxSelection
+   disableRowSelectionOnClick
+   />
+        </Box>
+    {
+        openSearch && (
+            <Modal
+            open={openSearch}
+            >
+                <Box
+                 sx={{
+                    position: 'absolute' as 'absolute',
+                    left: smallScreen ? 2:200,
+                    width: smallScreen? '100%' : '60%',
+                    bgcolor: 'background.paper',
+                    p: 2,
+                    // pl:3,
+                    // pr:8,
+                    display:'flex',
+                    flexDirection:'column',
+                    gap:2,
+                   }}
+                >
+                <Stack
+                direction={'row'}
+                justifyContent={'space-between'}
+                alignItems={'center'}
+                >
+              <Typography
+              variant='h6'
+              >
+                Search in items
+              </Typography>
+              <IconButton
+                onClick={()=>setOpenSearch(false)}              
+              >
+                <CloseIcon 
+                fontSize="small"
+                />
+              </IconButton>
+                </Stack>
+                <Divider/>
+                <Grid
+                container
+                spacing={1}
+                >
+                <Grid
+                item
+                sm={12}
+                md={6}
+                >
+                 <FormControl fullWidth>
+                          <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
+                          <Select
+                              labelId="demo-simple-select-label"
+                              id="demo-simple-select"
+                              value={dateCriterion}
+                              label="Date criteria"
+                              onChange={handleDateCriterialChange}
+                              // defaultValue={'showAll'}
+                          >
+                              {
+                          
+                              
+                              dateCriteria.map((Dc,index)=>{
+                              const modifiedDc = {...Dc,dummy:`dummy ${index}`}
+                              return (
+                                  <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
+                              )
+                              
+                          })
+                              }
+  
+                          </Select>
+                          </FormControl>
+                </Grid>
+                <Grid
+                item
+                sm={12}
+                md={6}
+                >
+                <Stack direction={'row'} gap={1}>
+                          <DatePicker
+                          slotProps={{textField:{size:'small',fullWidth:true}}}
+                          label={dateCriterion==='atdo'?'Date':"From"}
+                          value={fromDate}
+                          onChange={newValue=>handleFromDate(newValue)}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          />
+                          <DatePicker
+                              sx={{display:dateCriterion==='atdo'?'none':''}}
+                              slotProps={{textField:{size:'small',fullWidth:true}}}
+                              label="To"
+                              value={toDate}
+                              onChange={newValue=>handleToDate(newValue)}
+                              disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                              />
+                              
+                       </Stack>
+                </Grid>
+                <Grid
+                 item
+                 sm={12}
+                 md={6}
+                >
+                <TextField 
+                  value={code}
+                  onChange={(e)=>setCode(e.target.value)}
+                  label="Code"
+                  sx={{
+                    width:'100%'
+                  }}
+                  />
+                </Grid>
+                <Grid
+                 item
+                 sm={12}
+                 md={6}
+                >
+                       <Autocomplete
+                          value={uom}
+                          onChange={(event: any, newValue: any) => {
+                            setUom(newValue);
+                          }}
+                          inputValue={uomInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setUomInputValue(newInputValue);
+                          }}
+                          options={uoms ? uoms : []}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderInput={(params) => <TextField {...params} label="UOM" />}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+                </Grid>
+                <Grid
+                 item
+                 sm={12}
+                 md={6}
+                >
+                     <FormControl fullWidth>
+        <InputLabel id="demo-simple-select-label">State</InputLabel>
+        <Select
+          labelId="demo-simple-select-label"
+          id="demo-simple-select"
+          value={state}
+          label="State"
+          onChange={handleStateChange}
+        >
+            <MenuItem value="">none</MenuItem>
+            {
+                itemInfo?.object_state_dfn_by_type?.map((state:any)=>(
+                    <MenuItem key = {state?.id} value={state?.description}>
+                        {state?.description}
+                    </MenuItem>
+                ))
+            }
+          
+        </Select>
+      </FormControl>
+                </Grid>
+                <Grid
+                 item
+                 sm={12}
+                 md={6}
+                >
+                        <Autocomplete
+                            options={
+                              categories?
+                              categories.filter((obj:any, index:any, self:any) =>
+                              index === self.findIndex((t:any) => t.description === obj.description))
+                              :
+                              []
+                            }
+                            value={category}
+                            onChange={handlecategoryChange}
+                            inputValue={categoryInputValue}
+                            onInputChange={handlecategoryInputValueChange}
+                            renderInput={(params) => <TextField {...params} label="Category" />}
+                            getOptionLabel={(option:any)=>option?.description}
+                            renderOption={(props, option, { inputValue })=>{
+                              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                              const descriptionParts = parse(option.description, descriptionMatches);
+                              return (
+                               
+                                <Box component='li' sx={{display:"flex"}} {...props} >
+                                   <li style={{flexGrow:1}}>
+                                  <div>
+                                    {descriptionParts?.map((part:any, index:number) => (
+                                      <span
+                                        key={index}
+                                        style={{
+                                          fontWeight: part.highlight ? 700 : 400,
+                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                        }}
+                                      >
+                                        {part.text.toUpperCase()}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </li>
+                                </Box>
+                               
+                              );
+                            }}
+                            />
+                </Grid>
+                </Grid>
+                <div/>
+                <Divider/>
+                <Stack
+                sx={{alignSelf:'center'}}
+                direction={'row'}
+                alignItems={'center'}
+                spacing={1}
+                >
+                 <Button
+            onClick={()=>{
+              refetch()
+              setOpenSearch(false)
+            }}
+            size='small'>
+              Search
+            </Button>
+            <Button
+            onClick={()=>setOpenSearch(false)}
+            size='small'
+            variant='text'
+            sx={{color:'black'}}
+            >
+              Cancel
+            </Button>
+                </Stack>
+                </Box>
+            </Modal>
+        )
+    }
     </Box>
+     
     )
 }
 

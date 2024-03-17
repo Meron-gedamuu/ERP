@@ -22,7 +22,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import Collapse from '@mui/material/Collapse';
 import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
 import { Autocomplete, Avatar, Divider, Skeleton, Stack, TextField } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
@@ -33,6 +33,7 @@ import getUserDetail from '../api/User/getUserDetail';
 import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
+import logout from '../api/User/logoutUser';
 export const drawerWidth = 212;
 export const drawerStateContext = React.createContext({open:false})
 const openedMixin = (theme: Theme): CSSObject => ({
@@ -145,12 +146,14 @@ export default function Root() {
   }
   const [branch,setBranch] = React.useState<any>(null)
   const [branchInputValue,setBranchInputValue] = React.useState('')
-  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleDrawerOpen = () => {
     setOpen(!open);
     closeExpanded()
   };
- 
+ const logoutMutation = useMutation({
+  mutationKey:['logout'],
+  mutationFn:logout
+ })
   React.useEffect(()=>{
     if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
       setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
@@ -329,7 +332,8 @@ React.useEffect(()=>{
               </MenuItem>
               <MenuItem
               onClick={()=>{
-                localStorage.clear()
+              localStorage.clear();
+              logoutMutation.mutate();
               navigate('/auth/signin')
                }}
               >
