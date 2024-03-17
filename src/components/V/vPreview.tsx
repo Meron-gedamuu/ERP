@@ -76,8 +76,8 @@ interface previewProps {
   onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
   isFromPreparation:boolean  // to check if its from doucment preparation form not from saved data on db,
   localData?:any;
-  activities:any;
-  handleActivityUpdate:(os:any,documentToUpdate?:string)=>void
+  activities?:any;
+  handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void
 }
  const Vpreview = (props:previewProps)=>{
     const {onEdit,handlePreviewClose,consigneeInfo,isIssued,isVoid,isFromPreparation,localData,activities,handleActivityUpdate} = props
@@ -190,7 +190,11 @@ interface previewProps {
           activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
             <MenuItem 
             key={os.activityDefinition} 
-            onClick={()=>handleActivityUpdate(os,documentCode)}
+            onClick={()=>{
+              if(handleActivityUpdate){
+                handleActivityUpdate(os,documentCode)
+              }
+            }}
             sx={{
               textTransform:"capitalize",
               '&:hover':{

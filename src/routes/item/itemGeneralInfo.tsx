@@ -20,7 +20,7 @@ import getCategories from '../../api/Warehouse/category/getCategories';
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
 import { filterItemData } from './itemForm';
 import dayjs from 'dayjs';
-
+import { Theme, styled } from '@mui/material/styles';
 function CustomToolbar() {
   return (
     <GridToolbarContainer>
@@ -29,13 +29,56 @@ function CustomToolbar() {
   );
 }
 const columns: GridColDef[] = [
-    { field: 'ArticleCode', headerName: 'Code', width: 150 },
-    {field:'ArticleName',headerName:'Name',width:150},
-    {field:'preferenceDesc',headerName:'Category',width:150},
-    {field:'uomDesc',headerName:'UOM',width:150},
-    {field:'ObjectStateDefnDesc',headerName:'State',width:150},  
+    { field: 'ArticleCode', headerName: 'Code',  },
+    {field:'ArticleName',headerName:'Name',},
+    {field:'preferenceDesc',headerName:'Category',},
+    {field:'uomDesc',headerName:'UOM',},
+    {field:'ObjectStateDefnDesc',headerName:'State',},  
   ];
-
+  const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
+    border: 0,
+    color:
+      theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.85)',
+    fontFamily: [
+      '-apple-system',
+      'BlinkMacSystemFont',
+      '"Segoe UI"',
+      'Roboto',
+      '"Helvetica Neue"',
+      'Arial',
+      'sans-serif',
+      '"Apple Color Emoji"',
+      '"Segoe UI Emoji"',
+      '"Segoe UI Symbol"',
+    ].join(','),
+    WebkitFontSmoothing: 'auto',
+    letterSpacing: 'normal',
+    '& .MuiDataGrid-columnsContainer': {
+      backgroundColor: theme.palette.mode === 'light' ? '#fafafa' : '#1d1d1d',
+    },
+    '& .MuiDataGrid-iconSeparator': {
+      display: 'none',
+    },
+    '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
+      borderRight: `0px solid ${
+        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
+      }`,
+    },
+    '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
+      borderBottom: `1px solid ${
+        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
+      }`,
+    },
+    '& .MuiDataGrid-cell': {
+      color:
+        theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.65)',
+    },
+    '& .MuiPaginationItem-root': {
+      borderRadius: 0,
+    },
+    // ...customCheckbox(theme),
+  }));
+  
 export default function GeneralItemInfo(props:{filterPannelVissible:boolean}){
 const [code,setCode] = useState('')
 const {filterPannelVissible} = props
@@ -66,7 +109,7 @@ const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')  
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
 const handleDateCriterialChange = (e:SelectChangeEvent)=>{
   setDateCriterion(e.target.value)
 }
@@ -77,7 +120,7 @@ handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
 const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
-  queryKey:['items_for_DB',category,uom,state],
+  queryKey:['items_for_DB',category,uom,state,fromDate,toDate],
   queryFn:()=>getItemsForDocumentBrowser(
     {
       category:category?.code,
@@ -93,9 +136,11 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
 
 
     return (
-        <div style={{padding:theme.spacing(4),paddingRight:0}}>
+        <div 
+        // style={{padding:theme.spacing(4),paddingRight:0}}
+        >
           {
-            filterPannelVissible&&(
+            false&&(
               <Grid container spacing={2} sx={{border:'1px solid black',pr:1}}>
               <Grid item xs={12} sm={3}>
               <Stack direction="row">
@@ -113,12 +158,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
              </IconButton>
              </Tooltip>
              <Divider orientation='vertical' flexItem/>
-             {/* <Tooltip title="Print">
-             <IconButton 
-             >
-                 <PrintIcon fontSize='large' />
-             </IconButton>
-             </Tooltip> */}
+           
              <Divider orientation='vertical' flexItem/>
              <Tooltip title="New">
              <IconButton onClick={()=>setOPenDrawer(true)}>
@@ -291,17 +331,26 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
           </Grid>
             )
           }
-        <Box sx={{height:555,mt:1}}>
+        <Box
+         sx={{
+          width:'100%',
+          height:600,
+        }}
+         >
     
   
-  <DataGrid
+  <StyledDataGrid
    loading={isLoading || isRefetching}
    columns={columns}
    rows={itemsForDB?itemsForDB:[]}
    getRowId={(row)=>row.ArticleCode}
-   slots={{
-    toolbar:CustomToolbar
-   }}
+   
+  //  slots={{
+  //   toolbar:CustomToolbar
+  //  }}
+  rowSelection
+  checkboxSelection
+  disableRowSelectionOnClick
    />
   
    {

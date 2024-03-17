@@ -1227,8 +1227,10 @@ return(
           }}
           >
              <Stack spacing={.5}>
-          <Typography variant="body2" sx={{mt:1}}>
-              Consignee
+          <Typography variant="body2" sx={{mt:1,textTransform:'capitalize'}}>
+              {
+                documentSettings?.gslName?.first_consignee
+              }
             </Typography>
             <Box
          sx={{

@@ -171,6 +171,9 @@ export default function Root() {
   },[branch,userDetail])
 const navigate = useNavigate()
 const [openDrawer,setOPenDrawer] = React.useState(false)
+React.useEffect(()=>{
+  console.log('root rendered')
+},[])
   return (
   <>
     {
@@ -327,7 +330,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
               <MenuItem
               onClick={()=>{
                 localStorage.clear()
-                navigate('/auth/signin')
+              navigate('/auth/signin')
                }}
               >
                <ListItemIcon>
