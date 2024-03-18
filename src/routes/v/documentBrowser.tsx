@@ -36,6 +36,7 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
+import { BranchContext } from '../../components/context/branchContext';
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
@@ -121,7 +122,7 @@ export default function DocumentBrowser() {
   const handleContextMenuClose = () => {
     setContextMenu(null);
   };
-  const activeBranch = localStorage.getItem('branch') as string
+const {activeBranch}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen')?true:false)
@@ -213,7 +214,7 @@ React.useEffect(()=>{
       setBranchSelectionOff(false)
     }
   }
-},[userDetail])
+},[userDetail,activeBranch])
   const {
     fromDate,
     toDate,

@@ -21,8 +21,9 @@ import getLookups from '../../api/common/getLookups';
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+import { useNavigate } from 'react-router-dom';
 const columns: GridColDef[] = [
-    { field: 'ArticleCode', headerName: 'Code',width:200},
+    { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
     {field:'preferenceDesc',headerName:'Category',flex:1},
     {field:'uomDesc',headerName:'UOM',flex:0.5},
@@ -101,7 +102,6 @@ export default function Inventoryitem(){
       const [uom,setUom] = React.useState<any>(null)
       const [uomInputValue,setUomInputValue] = React.useState('')  
       const theme = useTheme()
-      const [openDrawer,setOPenDrawer] = React.useState(false)
       const [dateCriterion,setDateCriterion] = useState<string>('showAll')
       const handleDateCriterialChange = (e:SelectChangeEvent)=>{
         setDateCriterion(e.target.value)
@@ -128,6 +128,7 @@ export default function Inventoryitem(){
         
       })
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
 const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
 const openBulkAction = Boolean(bulkActionAnchorEl);
 const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -147,6 +148,7 @@ const handleNewTransactionClose = () => {
 };
 const [openSearch,setOpenSearch] = useState(false);
 const smallScreen = useSmallScreen();
+const navigate = useNavigate();
 useEffect(()=>{
 document.title = `Items | For Loop Inventory`
 },[])
@@ -242,7 +244,9 @@ document.title = `Items | For Loop Inventory`
       >
         {
             sampleDocuments?.map((sample)=>(
-                <MenuItem onClick={handleNewTransactionClose}>
+                <MenuItem onClick={()=>{
+                  navigate(`/document/${sample.name.replace(/\s/g, '-')}/new`,{state:{items:selectedItems}})
+                }}>
                     {
                         sample.name
                     }
@@ -315,8 +319,7 @@ document.title = `Items | For Loop Inventory`
    getRowId={(row)=>row.ArticleCode}
    rowSelectionModel={rowSelectionModel}
    onRowSelectionModelChange={(newRowSelectionModel) => {  
-    setRowSelectionModel(newRowSelectionModel);
-    
+    setRowSelectionModel(newRowSelectionModel);    
   }}
    rowSelection
    checkboxSelection

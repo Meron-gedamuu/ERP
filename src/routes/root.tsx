@@ -351,10 +351,32 @@ React.useEffect(()=>{
       <Drawer variant="permanent" open={open}>
         <Box 
         sx={{background:'#1C1D22',height:'100vh',}}>
-        <DrawerHeader sx={{mb:1}}>
-          <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
+        <DrawerHeader 
+        sx={{
+          mt:1,
+          mb:1,
+        }}
+        >
+         <Stack
+         direction={'row'}
+         alignItems={'center'}
+         justifyContent={'space-between'}
+         sx={{
+          width:'100%',
+          pl:2,
+          background:'#051A35',
+        }}
+         >
+          <Typography
+          sx={{color:'white'}}
+          variant='h6'
+          >
+            4loop Inventory
+          </Typography>
+         <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
             {open ? <ChevronLeftIcon  /> : <ChevronRightIcon />}
           </IconButton>
+         </Stack>
         </DrawerHeader>   
       
         <Stack 

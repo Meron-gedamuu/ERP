@@ -1,21 +1,21 @@
 
 import StoreIcon from '@mui/icons-material/Store';
-import InventoryIcon from '@mui/icons-material/Inventory';
-import WorkIcon from '@mui/icons-material/Work';
-import AssessmentIcon from '@mui/icons-material/Assessment';
-import CorporateFareIcon from '@mui/icons-material/CorporateFare';
-import BadgeIcon from '@mui/icons-material/Badge';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import GroupsIcon from '@mui/icons-material/Groups';
-import ReceiptIcon from '@mui/icons-material/Receipt';
-import WarehouseIcon from '@mui/icons-material/Warehouse';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import WorkIcon from '@mui/icons-material/WorkOutlineOutlined';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import CorporateFareOutlinedIcon from '@mui/icons-material/CorporateFareOutlined';
+import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
+import DashboardIcon from '@mui/icons-material/DashboardOutlined';
+import GroupsIcon from '@mui/icons-material/GroupsOutlined';
+import ReceiptIcon from '@mui/icons-material/ReceiptOutlined';
+import WarehouseIcon from '@mui/icons-material/WarehouseOutlined';
 import { sampleDocuments } from './sampleDocuments';
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd';
+import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { Tooltip } from '@mui/material';
-import SummarizeIcon from '@mui/icons-material/Summarize';
-import TableChartIcon from '@mui/icons-material/TableChart';
+import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import GridOnIcon from '@mui/icons-material/GridOn';
+import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
@@ -37,7 +37,7 @@ const sideNavs = [
         children:[
             {
                 description:"Item",
-                icon:<Tooltip placement='right' title="item"><InventoryIcon fontSize='small' color='inherit'/></Tooltip>,
+                icon:<Tooltip placement='right' title="item"><Inventory2OutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/items?activeTab=category',
                 name:'item',
                 hidden:false,
@@ -54,14 +54,14 @@ const sideNavs = [
     },
     {
         description:"Consignees",
-        icon:<Tooltip placement='right' title="Consignees"><AssignmentIndIcon fontSize='small' color='inherit'/></Tooltip>,
+        icon:<Tooltip placement='right' title="Consignees"><AssignmentIndOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'consignee',
         dataToPass:null,
         children:[
             {
                 description:"Suppliers",
-                icon:<Tooltip placement='right' title="supplier"><CorporateFareIcon fontSize='small' color='inherit'/></Tooltip>,
+                icon:<Tooltip placement='right' title="supplier"><CorporateFareOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/suppliers',
                 name:'supplier',
                 hidden:false,
@@ -77,7 +77,7 @@ const sideNavs = [
             },
             {
                 description:"Users",
-                icon:<Tooltip placement='right' title="Users"><BadgeIcon fontSize='small' color='inherit'/></Tooltip>,
+                icon:<Tooltip placement='right' title="Users"><BadgeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/users',
                 name:'users',
                 hidden:false,
@@ -107,14 +107,14 @@ const sideNavs = [
     }, 
     {
         description:"Reports",
-        icon:<Tooltip placement='right' title="report"><AssessmentIcon fontSize='small' color='inherit'/></Tooltip>,
+        icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'report',
         dataToPass:null,
         children:[
             {
                 description:"Stock Reports",
-                icon:<Tooltip placement='right' title="Stock Report"><SummarizeIcon fontSize='small' color='inherit'/></Tooltip>,
+                icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/stockReports?type=stockBalance',
                 name:'stockReport',
                 hidden:!Boolean(hasStockReportAccess),
@@ -122,7 +122,7 @@ const sideNavs = [
             },
             {
                 description:"Document Reports",
-                icon:<Tooltip placement='right' title="Document Report"><TableChartIcon fontSize='small' color='inherit'/></Tooltip>,
+                icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/documentReports',
                 name:'documentReport',
                 hidden:!Boolean(hasDocumentReportAccess),
@@ -132,7 +132,7 @@ const sideNavs = [
     },
     {
         description:"Inventory Count",
-        icon:<Tooltip placement='right' title="Inventory Count"><GridOnIcon fontSize='small' color='inherit'/></Tooltip>,
+        icon:<Tooltip placement='right' title="Inventory Count"><ViewListOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/count',
         children:[],
         name:'count',

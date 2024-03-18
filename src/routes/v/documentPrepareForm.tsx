@@ -25,7 +25,7 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import * as yup from 'yup'
 import { DatePicker } from '@mui/x-date-pickers';
-import { useParams,useNavigate, useBlocker } from 'react-router-dom';
+import { useParams,useNavigate, useBlocker, useLoaderData, useLocation } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs from 'dayjs';
@@ -495,7 +495,8 @@ const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop 
   React.useEffect(()=>{
     document.title = doucmentTitle
   },[])
-const navigate = useNavigate()
+const navigate = useNavigate();
+const location = useLocation();
 const initialRowState = [
   {
     id:randomId(),
@@ -977,7 +978,6 @@ React.useEffect(()=>{
     }
   }
 },[sourceStore])
-console.log(validationErrors)
 React.useEffect(()=>{
   if(!destinationStore&&mandatoryDestinationStore){
     handleValidationErrors({
@@ -1222,6 +1222,28 @@ React.useEffect(()=>{
   }
 
 },[paymentRows])
+React.useEffect(()=>{
+  if(location?.state?.items){
+    setLineItemRows(location?.state?.items?.map((item:any)=>({
+      id: randomId(),
+      description:item?.ArticleName,
+      Qty: 1,
+      unitAmnt: 0,
+      itemCategory:item?.preferenceDesc,
+      itemCode: item?.ArticleCode,
+      uomCode: item?.uomCode,
+      uomDesc: item?.uomDesc,
+      taxableAmount: 0,
+      taxAmount: 0,
+      totalAmount: 0,
+      taxValue: item?.taxTypeValue,
+      taxId: item?.taxTypeCode,
+      balanceOnSourceStore: 0,
+      imageUrl:'',
+    })))
+  }
+},[location])
+
 return(
       <Box
       sx={{
