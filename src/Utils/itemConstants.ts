@@ -1,4 +1,8 @@
 export const serialDefValues = [
+  {
+    value:'LKUP000000718',
+    label:'Batch No'
+  },
     {
       value:'LKUP000000713',
       label:'Chanses No'
@@ -18,10 +22,6 @@ export const serialDefValues = [
     {
       value:'LKUP000000717',
       label:'Side Plate No'
-    },
-    {
-      value:'LKUP000000718',
-      label:'Batch No'
     },
     {
       value:'LKUP000000719',

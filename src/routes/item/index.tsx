@@ -295,6 +295,7 @@ document.title = `Items | For Loop Inventory`
             gap:.5,
         }}
         size='small'
+        onClick={()=>navigate('/items/new')}
         >
         <AddIcon fontSize='small' />
         <Typography

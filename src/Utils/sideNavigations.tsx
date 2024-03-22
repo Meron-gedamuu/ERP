@@ -38,7 +38,7 @@ const sideNavs = [
             {
                 description:"Item",
                 icon:<Tooltip placement='right' title="item"><Inventory2OutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/items?activeTab=category',
+                path:'/items',
                 name:'item',
                 hidden:false,
                 dataToPass:null,

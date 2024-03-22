@@ -142,40 +142,40 @@ export default function BCFilters (props:any){
                           />
         </Grid>
         <Grid item xs={12} sm={3}>
-        <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
-                          value={storeValue}
-                          onChange={handleStoreValueChange}
-                          inputValue={storeInputValue}
-                          onInputChange={handleStoreInputValueChange}
-                          renderInput={(params) => <TextField {...params} label="Store" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
+          <Autocomplete
+                options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                value={storeValue}
+                onChange={handleStoreValueChange}
+                inputValue={storeInputValue}
+                onInputChange={handleStoreInputValueChange}
+                renderInput={(params) => <TextField {...params} label="Store" />}
+                getOptionLabel={(option:any)=>option?.description}
+                renderOption={(props, option, { inputValue })=>{
+                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                  const descriptionParts = parse(option.description, descriptionMatches);
+                  return (
+                    
+                    <Box component='li' sx={{display:"flex"}} {...props} >
+                        <li style={{flexGrow:1}}>
+                      <div>
+                        {descriptionParts?.map((part:any, index:number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text.toUpperCase()}
+                          </span>
+                        ))}
+                      </div>
+                    </li>
+                    </Box>
+                    
+                  );
+                }}
+                />
         </Grid>
         <Grid item xs={12} sm={3}>
         

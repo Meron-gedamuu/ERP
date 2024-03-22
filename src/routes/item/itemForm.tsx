@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box,Tooltip, TextField,Autocomplete,useMediaQuery, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow, Grid } from '@mui/material'
+import { Box,Tooltip, TextField,Autocomplete,useMediaQuery, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow, Grid, Stack, TableContainer, CircularProgress, Fade, Paper } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import getItems from '../../api/Warehouse/item/getItems';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
 import SaveIcon from '@mui/icons-material/Save';
+import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
   GridRowsProp,
   GridRowModesModel,
@@ -29,6 +30,7 @@ import {
   GridRowId,
   GridRowModel,
   GridRowEditStopReasons,
+  GridCell,
 } from '@mui/x-data-grid';
 import {
  randomId,
@@ -40,42 +42,25 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
-interface EditToolbarProps {
-  setRows: (newRows: (oldRows: GridRowsProp) => GridRowsProp) => void;
-  setRowModesModel: (
-    newModel: (oldModel: GridRowModesModel) => GridRowModesModel,
-  ) => void;
+import { FadingBalls } from 'react-cssfx-loading';
+import { useNavigate } from 'react-router-dom';
+import getStores from '../../api/Warehouse/store/getStores';
+import { BranchContext } from '../../components/context/branchContext';
+import { StyledTableCell, StyledTableRow, TableTextField } from '../v/documentPrepareForm';
+import { drawerStateContext, drawerWidth } from '../root';
+interface InventoryInfo {
+  id:string;
+  storeCode:string;
+  storeName:string;
+  balance:string;
+  minValue:string;
+  maxValue:string;
 }
-function EditToolbar(props: EditToolbarProps) {
-  const { setRows, setRowModesModel } = props;
-
-  const handleClick = () => {
-    const id = randomId();
-    setRows((oldRows) => [...oldRows, { id, name: 'LKUP000000718', mandatory: false, isNew: true }]);
-    setRowModesModel((oldModel) => ({
-      ...oldModel,
-      [id]: { mode: GridRowModes.Edit, fieldToFocus: 'name' },
-    }));
-  };
-
-  return (
-    <GridToolbarContainer>
-     <Box sx={{display:'flex',alignItems:'center'}}>
-      <Typography>
-          Batch Control
-      </Typography>
-     <Tooltip title="New">
-     <IconButton
-      sx={{ml:40}}
-      onClick={handleClick}
-      >
-      <AddIcon color='primary'/> 
-      </IconButton>
-     </Tooltip>
-     </Box>
-     <Divider/>
-    </GridToolbarContainer>
-  );
+interface SerialRow {
+  id:string;
+  serialCode:string;
+  serialDescription:string;
+  isMandatory:boolean;
 }
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
@@ -92,10 +77,6 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
 const queryClient = new QueryClient()
-type formProps = {
-    closeForm:()=>void,
-    reftechDocumentBrowserData?:any
-}
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
 const MenuProps = {
@@ -107,40 +88,40 @@ const MenuProps = {
   },
 }
 
-export default function ItemForm(props:formProps){
-  const {closeForm,reftechDocumentBrowserData} = props
-  
-  const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo} = useQuery({
+export default function ItemForm(){
+  const navigate = useNavigate();
+  const [enableSerial,setEnableSerial] = React.useState(false)
+  const [enableStockLeve,setEnableStockLevel] = React.useState(false)
+  const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item'],
     queryFn:getItemInfo,
   })
-  const {data:items,refetch:refetchItemList} = useQuery({
-    queryFn:getItems,
-    queryKey:['allItems']
-})
 const [article,setArticle] = React.useState<any>(null)
+const {open:navDrawerOpened} = React.useContext(drawerStateContext)
+const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
+const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
+[  {
+  id:randomId(),
+  serialCode:serialDefValues[0]?.value,
+  serialDescription:serialDefValues[0]?.label,
+  isMandatory:false,
+}]
+)
 const {data:itemDetail} = useQuery({
   queryKey:['item_detail',article],
   queryFn:()=>getItemDetail(article?.ArticleCode as string),
   enabled:Boolean(article)
 })
-console.log(itemDetail)
+const {data:stores} = useQuery({
+  queryFn:getStores,
+  queryKey:['store'],
+})
 const theme = useTheme()
 const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-
-const [articleInputValue,setArticleInputValue] = React.useState('')
-const handleArticleChange = (e:any,newValue:any)=>{
-if(newValue === null){
-  // setArticle(newValue)
-  setItemCode(itemInfo?.new_article_code)
-  setName('')
-  setPrice('')
-  setLifeTime('')
-  setFactor('')
-  setRows([])
-}
-setArticle(newValue)
-}
+const {activeBranch} = React.useContext(BranchContext)
+const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+const [showValidationErrors,setShowValidationErrors] = React.useState(false)
+const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
 // const [code,setCode] = React.useState('')
 const [name,setName] = React.useState('')
@@ -185,16 +166,14 @@ const handleSuccessSnackBarClose = ()=>{
     setFactor('')
     setPrice('')
   }
-  const mutuation = useMutation({
+  const mutation = useMutation({
     networkMode:'always',
     mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
       queryClient.invalidateQueries({queryKey:['item','items_for_DB','allItems']})
-      reftechDocumentBrowserData()
       refetchItemInfo()
-      refetchItemList()
       setArticle(null)
     },
     onError:()=>{
@@ -367,7 +346,7 @@ const handleSuccessSnackBarClose = ()=>{
         }
       ))
     }
-    mutuation.mutate(itemData)
+    mutation.mutate(itemData)
   }
   React.useEffect(()=>{
     setItemCode(article?.ArticleCode as string)
@@ -410,133 +389,188 @@ const handleSuccessSnackBarClose = ()=>{
     }
     
   },[itemDetail])
+  React.useEffect(()=>{
+    if(Array.isArray(stores) && stores.length>0){
+      setInventoryInfo(stores?.map((store:any)=>(
+        {
+          id:randomId(),
+          storeCode:store?.code,
+          storeName:store?.description,
+          balance:'0',
+          minValue:'0',
+          maxValue:'0',
+        }
+      )))
+    }
+  },[stores])
     return (
-       <Box sx={{padding:1}}>
-
-                <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4,width:455}}>
-                <Box>
-                <h3 style={{fontWeight:'bold'}}>Item</h3>
-                </Box>
-                <Box sx={{flexGrow:1}}>
-                <Autocomplete
-                  options={
-                    items?items?.filter((obj:any, index:any, self:any) =>
-                    index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
-                  }
-                  renderInput={(params) => <TextField {...params}
-                  label={`Item`} 
-                   />}
-                  value={article}
-                  inputValue={articleInputValue}
-                  onInputChange={(event, newInputValue) => {
-                    setArticleInputValue(newInputValue);
-                  }}
-                  filterOptions = {articleFilterOptions}
-                  isOptionEqualToValue={(option,value)=>option?.articleCde === value?.articleCde}
-                  onChange={handleArticleChange}
-                  getOptionLabel={(option:any)=> `${option.ArticleName}`}
-                  renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
-                    const nameParts = parse(option.ArticleName, nameMatches);
-                    const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
-                    const codeParts = parse(option.ArticleCode, codeMatches);
-                    return (
-                     
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                         <li style={{flexGrow:1}}>
-                        <div>
-                          {nameParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-    
-                         <li>
-                        <div>
-                          {codeParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                        
-                      </Box>
-                     
-                    );
-                  }}
-                /> 
-                </Box>
-               <Box>
-               <IconButton onClick={()=>closeForm()}>
-                <CloseIcon fontSize='large' />
-                </IconButton>
-                <Tooltip title="Save">
-                <IconButton 
-                disabled={mutuation.isLoading}
-                  onClick={handleItemSave}
-                
+       <>
+       
+       <Box
+        sx={{
+          display:'flex',
+          flexDirection:'column',
+        }}
+        >
+          {
+            itemInfoLoading ? (
+              
+                <Box
+                sx={{
+                  alignSelf:'center',
+                  mt:1,
+                }}
                 >
-                <SaveIcon fontSize='large' color='primary'/>
-                </IconButton>
-                </Tooltip>
-               </Box>
+                <FadingBalls color='black' />
                 </Box>
-                <Divider/>
-                       {
-                        itemInfoLoading ?
-                        (
-                          <ItemSkeleton/>
-                        ):
-                        (
-                          <Box sx={{display:'flex',gap:smallScreen?8:16,mt:3,flexDirection:smallScreen?'column':'row'}}>
-                            <Grid container spacing={2}>
-                              <Grid item xs={12} sm={6}>
-                              <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
-                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                          <TextField 
+            ):
+            (
+              <Box
+              sx={{
+                display:'flex',
+                flexDirection:'column',
+                height:`calc(100vh - 140px)`,
+                overflowY:'auto',
+                
+              }}
+              >
+          <Box 
+          sx={
+            {display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between',
+            p:1,
+            }}>
+                <Typography variant="h6" fontWeight={'bold'}>
+                  {
+                  // mode === 'EDIT' ? `Edit ${documentName}` :
+                  // `New ${documentName}`
+                  'New Item'
+                  }
+                </Typography>
+                <IconButton
+                onClick={()=>{
+                  navigate(-1)
+                }}
+                >
+                  <CloseIcon/>
+                </IconButton>
+        </Box>
+         {
+          error ? (
+            <>
+            <Divider/>
+              <Box
+              sx={{alignSelf:'center',mt:1}}
+              >
+                <Alert severity="error">
+               {error?.toString()}
+              </Alert>
+              </Box>
+            </>
+          )
+          :
+          (
+           <>
+            <div
+            ref={errorBoxRef}
+            >
+             {
+              validationErrors.length>0&&showValidationErrors&&(
+                <>
+             <Divider/>
+          <Box
+          
+          sx={{
+            p:1,
+            pl:2,
+            background:'#feedee',
+            borderRadius:'8px',
+            m:1,
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
+          >
+         <Stack spacing={.5}>
+            {
+              validationErrors?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+         </Stack>
+         <IconButton
+         onClick={()=>{
+          setShowValidationErrors(false)
+         }}
+         >
+          <CloseIcon fontSize='small' color='error'/>
+         </IconButton>
+          </Box>
+             </>
+              )
+             }
+            </div>
+            <Grid
+            container
+            spacing={1}
+            columnSpacing={4}
+            sx={{
+              p:2,
+              backgroundColor:'#f9f9fb',
+              pt:1,
+              
+            }}
+            >
+              <Grid
+              item
+              xs={12}
+              sm={7}
+              >
+               {/* basic info area */}
+               <Box
+                sx={{
+                  display:'flex',
+                  flexDirection:'column',
+                  gap:1,
+                }}
+               >
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Code
+                    </Typography>
+                    <TextField 
                            defaultValue={itemInfo?.new_article_code}
                            InputProps={{readOnly:true}}
                           value={itemCode}
                           onChange={(e)=>setItemCode(e.target.value)}
-                          sx={{flexGrow:1}} placeholder='Code' />
-                          <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
-                          </Box>
-                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                          <TextField 
+                          
+                          />
+                </Stack>
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Name
+                    </Typography>
+                    <TextField 
                            fullWidth
                            value={name}
                            onChange={(e)=>setName(e.target.value)}
-                           label={"Name"}
+                           
                            />
-                          <TextField 
-                          fullWidth
-                         
-                           value={price}
-                           onChange={(e)=>{
-                            const value = e.target.value
-                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                            setPrice(sanitizedValue)
-                           }}
-                           label={"Price"}
-                           />
-                          </Box>
-                       
-                          <Autocomplete
+                </Stack>
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Unit
+                    </Typography>
+                    <Autocomplete
                           value={uom}
                           onChange={(event: any, newValue: any) => {
                             setUom(newValue);
@@ -547,7 +581,7 @@ const handleSuccessSnackBarClose = ()=>{
                           }}
                           options={itemInfo?filterItemData(itemInfo,'uom'):[]}
                           getOptionLabel={(option:any)=>option?.description}
-                          renderInput={(params) => <TextField {...params} label="UOM" />}
+                          renderInput={(params) => <TextField {...params} />}
                           renderOption={(props, option, { inputValue })=>{
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                             const descriptionParts = parse(option.description, descriptionMatches);
@@ -574,9 +608,14 @@ const handleSuccessSnackBarClose = ()=>{
                             );
                           }}
                           />
-                       
-                          
-                          <Autocomplete
+                </Stack>
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Category
+                    </Typography>
+                    <Autocomplete
                           options={itemInfo?
                             filterItemData(itemInfo,'category'):[]}
                           value={category}
@@ -587,7 +626,7 @@ const handleSuccessSnackBarClose = ()=>{
                           onInputChange={(event, newInputValue) => {
                             setCategoryInputValue(newInputValue);
                           }}
-                          renderInput={(params) => <TextField {...params} label="Category" />}
+                          renderInput={(params) => <TextField {...params}/>}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
@@ -615,7 +654,105 @@ const handleSuccessSnackBarClose = ()=>{
                             );
                           }}
                           />
-                          <Autocomplete
+                </Stack>
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      State
+                    </Typography>
+                    <FormControl fullWidth>
+                              <Select
+                                labelId='statelabel'
+                                multiple
+                                onChange={handleStateChange}
+                                input={<OutlinedInput/>}
+                                renderValue={(selected) => (
+                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                    {selected.map((value) => {
+                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                                          return (
+                                              <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
+                                          )
+                                    }
+                                      
+                                    )}
+                                  </Box>
+                                )}
+                                 MenuProps={MenuProps}
+                                 value={selectedStates}
+                          >
+                               {itemInfo?.object_state_dfn_by_type?.map((state:any) => (
+                                  <MenuItem key={state.code} value={state.code}>
+                                 <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
+                                  <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
+                                  </MenuItem>
+                              ))}
+                          </Select>
+                          </FormControl>
+                </Stack>
+               </Box>
+              </Grid>
+              <Grid
+               item
+               xs={12}
+               sm={5}
+              >
+                  {/* upload images area */}
+                  <Box
+                  sx={{
+                    border:'2px solid black',
+                    p:1,
+                    mt:smallScreen ? 0 :4 ,
+                  }}
+                  >
+                  Image upload area
+                  </Box>
+              </Grid>
+            </Grid>
+            <Box
+            sx={{
+              p:1,
+            }}
+            >
+              <Box
+             sx={{
+              p:1,
+              backgroundColor:'#F8F9F9',
+              width:'100%',
+              borderTopRightRadius:'8px',
+              borderTopLeftRadius:'8px'
+            }}
+            >
+          <Typography fontWeight={'bold'} variant="subtitle1">
+            Value Information
+          </Typography>
+            </Box>
+              <Grid
+              container
+              spacing={1}
+              sx={{background:'white'}}
+              >
+               <Grid
+               item
+               xs={12}
+               sm={7}
+               >
+                 <Box
+               sx={{
+                display:'flex',
+                flexDirection:'column',
+                gap:1,
+                pl:1,
+               }}
+               >
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Tax
+                    </Typography>
+                    <Autocomplete
                           options={itemInfo?itemInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
@@ -625,7 +762,7 @@ const handleSuccessSnackBarClose = ()=>{
                           onInputChange={(event, newInputValue) => {
                             setTaxInputValue(newInputValue);
                           }}
-                          renderInput={(params) => <TextField {...params} label="Tax" />}
+                          renderInput={(params) => <TextField {...params}/>}
                           getOptionLabel={(option:any)=>option?.description}
                           renderOption={(props, option, { inputValue })=>{
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
@@ -653,138 +790,420 @@ const handleSuccessSnackBarClose = ()=>{
                             );
                           }}
                           />
-                          {/* <DatePicker label="Expiration Date"/> */}
-                          <FormControl fullWidth>
-                              <InputLabel id="statelabel">State</InputLabel>
-                              <Select
-                                labelId='statelabel'
-                                multiple
-                                onChange={handleStateChange}
-                                input={<OutlinedInput label="State" />}
-                                renderValue={(selected) => (
-                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                    {selected.map((value) => {
-                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
-                                          return (
-                                              <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
-                                          )
-                                    }
-                                      
-                                    )}
-                                  </Box>
-                                )}
-                                 MenuProps={MenuProps}
-                                 value={selectedStates}
-                          >
-                               {itemInfo?.object_state_dfn_by_type?.map((state:any) => (
-                                  <MenuItem key={state.code} value={state.code}>
-                                 <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
-                                  <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
-                                  </MenuItem>
-                              ))}
-                          </Select>
-                          </FormControl>
-                          <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                          <TextField 
+                </Stack>
+                <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Price
+                    </Typography>
+                    <TextField 
                           fullWidth
-                         
-                           value={lifeTime}
+                           value={price}
                            onChange={(e)=>{
                             const value = e.target.value
                             const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                            setLifeTime(sanitizedValue)
+                            setPrice(sanitizedValue)
                            }}
-                           label={"Life Time"}
                            />
-                              <FormControl fullWidth>
-                              <InputLabel id="factorlabel">Time Factor</InputLabel>
-                              <Select
-                                labelId='factorlabel'
-                                
-                                onChange={handleFactorChange}
-                                input={<OutlinedInput label="Time Factor" />}
-                                 MenuProps={MenuProps}
-                                 value={factor}
-                          >
-                               {
-                               timeFactors.map((factor) => (
-                                  <MenuItem key={factor.value} value={factor.value}>
-                                    {
-                                      factor.label
-                                    }
-                                  </MenuItem>
-                              ))}
-                          </Select>
-                          </FormControl>
-                            </Box>
-                            {/* <Button 
-                            disabled={mutuation.isLoading}
-                            onClick={handleItemSave}
-                            disableElevation sx={{height:'40px'}}>
-                              {
-                                article?'Update':'Save'
-                              }
-                            </Button> */}
-                          </Box>
-                              </Grid>
-                              
-                              <Grid item xs={12} sm={6}>
-                              <Box
-        sx={{
-          height: '100%',
-        //   width: 400,
-          '& .actions': {
-            color: 'text.secondary',
-          },
-          '& .textPrimary': {
-            color: 'text.primary',
-          },
-        }}
-      >
-        <DataGrid
-          hideFooter
-          rows={rows}
-          columns={columns}
-          editMode="row"
-          rowModesModel={rowModesModel}
-          onRowModesModelChange={handleRowModesModelChange}
-          onRowEditStop={handleRowEditStop}
-          processRowUpdate={processRowUpdate}
-          slots={{
-            toolbar: EditToolbar,
-          }}
-          slotProps={{
-            toolbar: { setRows, setRowModesModel },
-          }}
-        />
-      </Box>
-                              </Grid>
-                            </Grid>
-                            </Box>
-                        )
-                       }
-                        {
-            openSuccessSnackBar&&(
-              <Snackbar anchorOrigin={{
-                vertical:'top',
-                horizontal:'right'
-              }} open={openSuccessSnackBar} autoHideDuration={2000} onClose={handleSuccessSnackBarClose}>
-              <Alert onClose={handleSuccessSnackBarClose} severity="success" sx={{ width: '100%' }}>
-                Saved Successfully!
-              </Alert>
-            </Snackbar>
+                </Stack>
+               </Box>
+               </Grid>
+              </Grid>
+            </Box>
+            <Box
+            sx={{
+              p:1,
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+            }}
+            >
+              <Box
+             sx={{
+              p:1,
+              backgroundColor:'#F8F9F9',
+              width:'100%',
+              borderTopRightRadius:'8px',
+              borderTopLeftRadius:'8px',
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            }}
+            >
+          <Typography fontWeight={'bold'} variant="subtitle1">
+            Inventory Information
+          </Typography>
+            </Box>
+             
+               <Grid
+               container
+               spacing={1}
+               columnSpacing={4}
+                sx={
+                  {
+                   
+                    background:'white'
+                  }
+                }
+                > 
+               <Grid
+                item
+                xs={12}
+                sm={7}
+                >
+                   <TableContainer>
+          <Table size="small">
+            <TableHead>
+              <StyledTableRow>
+                <StyledTableCell
+                >
+                  Store 
+                </StyledTableCell>
+                <StyledTableCell
+                >
+                  Balance
+                </StyledTableCell>
+              </StyledTableRow>
+            </TableHead>
+            <TableBody>
+              {
+                inventoryInfo?.map((info)=>(
+                <StyledTableRow key={info?.id}>
+                <StyledTableCell>
+                <TableTextField
+                  name={`storeName`}
+                  sx={{
+                    // ml:'41px',
+                    mt:.5,
+                    flexGrow:1
+                  }}
+                  defaultValue={info.storeName}
+                  InputProps={{readOnly:true}}
+                  />
+                </StyledTableCell>
+              
+              
+                <StyledTableCell align="center">
+                <TableTextField 
+                    name={`minValue`}
+                    // onChange={(e)=>{
+                    //   handleRowChange(info.id,'unitAmnt',e.target.value)
+                    // }}
+                    value={info?.minValue}
+                    type="number"
+                    inputProps={{
+                      min:0
+                    }} 
+                    
+                     />
+                </StyledTableCell>
+              </StyledTableRow>
+                ))
+              }
+            </TableBody>
+          </Table>
+                </TableContainer>
+                </Grid>   
+                <Grid
+               item
+               xs={12}
+               sm={5}
+               >
+                <Stack
+                spacing={1}
+                >
+                      <Stack
+                spacing={.5}
+                >
+                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                      Cost
+                    </Typography>
+                   <TextField/>
+                </Stack>
+               
+                </Stack>
+               
+               </Grid>           
+               </Grid>
+            </Box>
+            <Divider/>
+            <Box
+            sx={{
+              p:1,
+              display:'flex',
+              flexDirection:'column',
+              // gap:1,
+            }}
+            >
+              {/* <Box
+             sx={{
+              p:1,
+              backgroundColor:'#F8F9F9',
+              width:'100%',
+              borderTopRightRadius:'8px',
+              borderTopLeftRadius:'8px'
+            }}
+            >
+          <Typography fontWeight={'bold'} variant="subtitle1">
+            Serial Information
+          </Typography>
+            </Box> */}
+             <Stack
+             direction={'row'}
+             alignItems={'center'}
+             >
+              <Checkbox 
+              size="small"
+              onChange={(e)=>setEnableSerial(e.target.checked)}
+              value={enableSerial}
+              />
+              <Typography variant='body2'>
+                Add Serial Information for this item
+              </Typography>
+             </Stack>
+              {
+                enableSerial && (
+                  <Grid
+                  container
+                  spacing={1}
+                  columnSpacing={4}
+                   sx={
+                     {
+                       background:'white',
+                       p:1,
+                       // width:'80%'
+                     }
+                   }
+                   >
+                   <Grid
+                  item
+                  xs={12}
+                  sm={6}
+                  >
+                   <Stack
+                   spacing={1}
+                   >
+                      <TableContainer>
+             <Table size="small">
+               <TableHead>
+                 <StyledTableRow>
+                   <StyledTableCell
+                   sx={{width:'50%'}}
+                   >
+                     Description
+                   </StyledTableCell>
+                   <StyledTableCell
+                   sx={{width:'50%'}}
+   
+                   >
+                     Is Mandatory
+                   </StyledTableCell>
+                 </StyledTableRow>
+               </TableHead>
+               <TableBody>
+                 {
+                   serialDefRows?.map((row)=>(
+                   <StyledTableRow key={row?.id}>
+                   <StyledTableCell>
+                   <Autocomplete
+                     sx={{width:'100%'}}
+                     options={serialDefValues}
+                     renderInput={(params) => <TableTextField {...params}/>}
+                     
+                     // onChange={(e,newValue:any)=>{
+                      
+                     // }}
+                   
+                   />
+                   </StyledTableCell>
+                   <StyledTableCell >
+                     <TableTextField
+                     fullWidth
+                     select
+                     defaultValue={'false'}
+                     id="serail_mandatory"
+                     >
+                     <MenuItem value={'true'}>True</MenuItem>
+                     <MenuItem value={'false'}>False</MenuItem>
+                     </TableTextField>
+                   </StyledTableCell>
+                   {/* <TableCell>
+                    <Tooltip
+                    title={onlyOneItemLeft?"":"Remove"}
+                    arrow={false}
+                    placement="right-end"
+                    >
+                    <IconButton
+                    onClick={()=>{
+                     handleLineItemRemove(row?.id)
+                    }}
+                    >
+                       <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                     </IconButton>
+                    </Tooltip>
+                   </TableCell> */}
+                 </StyledTableRow>
+                   ))
+                 }
+               </TableBody>
+             </Table>
+                     </TableContainer>   
+                     <Button
+                     size='small'
+                     sx={{
+                       display:'flex',
+                       alignItems:'center',
+                       gap:.5,
+                       alignSelf:'flex-end'
+                     }}
+                     >
+                       <AddIcon fontSize='small'/>
+                       <Typography
+                       variant='body2'
+                       >
+                         Add
+                       </Typography>
+                     </Button>
+                   </Stack>
+                   </Grid>  
+                  <Grid
+                  item
+                  xs={12}
+                  sm={6}
+                  >
+                  
+                   <Stack
+                  spacing={1}
+                  direction={'row'}
+                  alignItems={'center'}
+                  >
+                  <Stack
+                   spacing={.5}
+                   sx={{width:'100%'}}
+                   >
+                      <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                         Life time
+                       </Typography>
+                       <TextField 
+                             
+                              value={lifeTime}
+                              onChange={(e)=>{
+                               const value = e.target.value
+                               const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                               setLifeTime(sanitizedValue)
+                              }}
+                              />
+                   </Stack>
+                   <Stack
+                   spacing={.5}
+                   width={'100%'}
+                   >
+                      <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                         Time factor
+                       </Typography>
+                       <FormControl>
+                                 <Select
+                                   labelId='factorlabel'
+                                   
+                                   onChange={handleFactorChange}
+                                   input={<OutlinedInput label="Time Factor" />}
+                                    MenuProps={MenuProps}
+                                    value={factor}
+                             >
+                                  {
+                                  timeFactors.map((factor) => (
+                                     <MenuItem key={factor.value} value={factor.value}>
+                                       {
+                                         factor.label
+                                       }
+                                     </MenuItem>
+                                 ))}
+                             </Select>
+                             </FormControl>
+                   </Stack>
+                  </Stack>
+                  </Grid>   
+                          
+                  </Grid>
+                )
+              }
+            </Box>
+           </>
+          )
+         }
+              </Box>
             )
           }
-          {
-                                notificationSnackbarOpen&&(
-                                 <CustomAlert
-                                 open={notificationSnackbarOpen}
-                                 handleSnackBarClose = {handleNotificationSnackbarClose}
-                                 severity={notificationSeverity}
-                                 errorMessage={mutuation.error as string}
-                                 />
-                                )
-                               }
-                        </Box>
+        </Box>
+        <TrapFocus open disableAutoFocus disableEnforceFocus>
+        <Fade appear={false} in={true}>
+          <Paper
+            role="dialog"
+            aria-modal="false"
+            aria-label="Cookie banner"
+            square
+            variant="outlined"
+            tabIndex={-1}
+            sx={{
+              position: 'fixed',
+              bottom: 0,
+              left: navDrawerOpened?drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
+              right: 0,
+              m: 0,
+              p: 2,
+              borderWidth: 0,
+              borderTopWidth: 1,
+              height:80,
+            }}
+          >
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              gap={2}
+            >
+              
+              <Stack
+                gap={2}
+                direction={{
+                  xs: 'row-reverse',
+                  sm: 'row',
+                }}
+                sx={{
+                  flexShrink: 0,
+                  alignSelf: { xs: 'flex-end', sm: 'center' },
+                }}
+              >
+                <Button 
+                size="small"  variant="contained"
+                // onClick={handleVSave}
+                sx={{display:'flex',alignItems:'center',gap:.5}}
+                >
+                  <Typography variant='body2'>
+                    {
+                      mutation.isLoading?'Saving':'Save'
+                    }
+                  </Typography>
+                  {
+                    mutation.isLoading&&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                  }
+                </Button>
+              
+                <Button
+                sx={{
+                  color:'black'
+                }}
+                variant="text" size="small" 
+                onClick={()=>navigate(-1)}
+                >
+                  Cancel
+                </Button>
+              </Stack>
+             
+            </Stack>
+          </Paper>
+        </Fade>
+      </TrapFocus>
+            </>
     )
 }

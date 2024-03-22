@@ -123,6 +123,7 @@ const handleNotificationSnackbarClose = ()=>{
               handleLogin()
             }}>
              <Autocomplete
+             loading={isLoading}
              value={user}
              onChange={(e:any,newValue:any)=>{
                 setUser(newValue)  

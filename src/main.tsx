@@ -25,6 +25,7 @@ import Customers from './routes/customer'
 import PeriodList from './routes/period';
 import InventoryCount from './routes/inventoryCount';
 import BranchProvider from './components/context/branchContext';
+import ItemForm from './routes/item/itemForm';
 import './index.css'
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
@@ -76,6 +77,10 @@ const router = createBrowserRouter(
         {
           path:'items',
           element:<AuthLayout><Inventoryitem/></AuthLayout>
+        },
+        {
+          path:'items/new',
+          element:<AuthLayout><ItemForm/></AuthLayout>
         },
         // {
         //   path:'test',
