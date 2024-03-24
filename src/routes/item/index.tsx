@@ -1,5 +1,5 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete} from '@mui/material'
+import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer} from '@mui/material'
 import { useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
 import { GridColDef,DataGrid, GridRowSelectionModel } from '@mui/x-data-grid';
@@ -21,7 +21,10 @@ import getLookups from '../../api/common/getLookups';
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import ItemDetail from './itemDetail';
+import { DrawerHeader } from '../root';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
@@ -72,12 +75,25 @@ const columns: GridColDef[] = [
     },
     // ...customCheckbox(theme),
   }));
-export default function Inventoryitem(){
+export default function ItemList(){
       const [state, setState] = React.useState('');
-      const [code,setCode] = useState('')
+      const [code,setCode] = useState('');
+      const query = useReactRouterQuery()
+      const [showItemDetail,setShowItemDetail] = React.useState(query.get('detailOpen')?true:false);
       const handleStateChange = (event: SelectChangeEvent) => {
         setState(event.target.value as string);
       };
+      const [searchParams, setSearchParams] = useSearchParams();
+      const params = new URLSearchParams(searchParams.toString());
+      const addSearchParam = (name:string,value:string) => {
+        params.set(name, value);
+        setSearchParams(params);
+      };
+      const removePrams = (name:string,) => {
+        params.delete(name);
+        setSearchParams(params);
+      };
+    
       const categoryQueryData = {component:'CoMP000000060',reference:"1"}
       const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
@@ -321,6 +337,12 @@ document.title = `Items | For Loop Inventory`
    rowSelectionModel={rowSelectionModel}
    onRowSelectionModelChange={(newRowSelectionModel) => {  
     setRowSelectionModel(newRowSelectionModel);    
+  }}
+  onRowDoubleClick={(params)=>{
+    setShowItemDetail(true)
+    addSearchParam('detailOpen',`${true}`)
+    addSearchParam('selectedItem',`${params.row.ArticleCode}`)
+
   }}
    rowSelection
    checkboxSelection
@@ -583,6 +605,23 @@ document.title = `Items | For Loop Inventory`
             </Modal>
         )
     }
+      {
+        <Drawer
+        anchor="right"
+        open={showItemDetail}
+        onClose={()=>setShowItemDetail(false)}
+        hideBackdrop
+        >
+        <DrawerHeader/>
+        <ItemDetail
+         handleClose={()=>{
+          setShowItemDetail(false)
+          removePrams('detailOpen')
+          removePrams('selectedItem')
+      }}   
+        />
+        </Drawer>
+      }
     </Box>
      
     )

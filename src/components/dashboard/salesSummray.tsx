@@ -81,6 +81,7 @@ export default function SalesSummary(props:SalesSummaryProps){
                 { data: mainData, label: 'Total', id: 'totalId' },
               ]}
               xAxis={[{ data: xLabels, scaleType: 'band' }]}
+              
             />
                     ):
                     (

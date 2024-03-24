@@ -56,6 +56,7 @@ const {data:userForDb} = useQuery({
 })
 const [role,setRole] = React.useState<any>(null)
 const [branch,setBranch] = React.useState<any>([])
+console.log(branch)
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [employee,setEmployee] = React.useState<any>(null)
 const [employeeInputValue,setEmployeeInputValue] = React.useState('')
@@ -136,6 +137,7 @@ const handleEmployeeSave = ()=>{
     password,
     userId:localStorage.getItem('code'),
     type:14,
+    branch:branch?.map((branch:any)=>branch?.code)
    }
    if(Boolean(employee)){
     delete employee.password

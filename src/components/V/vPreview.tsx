@@ -676,7 +676,7 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
       }
         </Box>
        
-        {/* <PrintFooter>
+        <PrintFooter>
         <Box sx={{display:'flex',gap:4,mb:3}}>
           {
             documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint)?.map((history:any)=>(
@@ -711,7 +711,7 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
           Powered by <span style={{fontWeight:'bold'}}>4Loop</span> : 4loopictsolutions@gmail.com
            </Typography>
          
-        </PrintFooter> */}
+        </PrintFooter>
       </Box>     
   )
 }

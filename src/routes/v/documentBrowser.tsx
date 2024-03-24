@@ -264,7 +264,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
     addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-
   const handleObjectstateClick = (
     os:any,
     documentToUpdate?:string

@@ -105,21 +105,24 @@ export default function InventoryCount(){
         setSnackbar({ children: error.response.data.message, severity: 'error' });
       }, [period,store]);
     return (
-        <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
+        <Box 
+            sx={{
+                display:'flex',
+                flexDirection:'column',
+                gap:1,
+                p:1,
+                pl:2
+                }}>
             <Box sx={{display:'flex',justifyContent:'space-between'}}>
-            <h2>
+            <Typography
+            variant="h5"
+            >
         Inventory Count
-        </h2>
-          {/* <Tooltip title="Full Screen Mode">
-          <IconButton
-          onClick={()=>setFullScreen(true)}
-          >
-            <FullscreenIcon color="primary"/>
-        </IconButton>
-          </Tooltip> */}
+        </Typography>
+         
             </Box>
         <Divider sx={{mb:1}}/>
-        <Grid container spacing={2} sx={{ml:2}}>
+        <Grid container spacing={2}>
         <Grid item xs={12} sm={4}>
        <Box sx={{mt:.5}}>
        <Autocomplete
@@ -256,7 +259,7 @@ export default function InventoryCount(){
             )
 
           }
-        <Box sx={{ height:400,mt:1,ml:4,mr:4}}>
+        <Box sx={{ height:'100%',}}>
       <CountGrid
        data={balanceInfo && store && period
         ?

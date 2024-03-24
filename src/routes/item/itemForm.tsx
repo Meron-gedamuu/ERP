@@ -7,7 +7,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
 import getItemInfo from '../../api/Warehouse/item/getItemInfo';
 import { useQuery,useMutation } from '@tanstack/react-query';
-import ItemSkeleton from './itemSkeleton';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme } from '@mui/material/styles';
@@ -16,30 +15,15 @@ import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import getItems from '../../api/Warehouse/item/getItems';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
-import SaveIcon from '@mui/icons-material/Save';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import {
-  GridRowsProp,
-  GridRowModesModel,
-  GridRowModes,
-  DataGrid,
-  GridColDef,
-  GridToolbarContainer,
-  GridActionsCellItem,
-  GridEventListener,
-  GridRowId,
-  GridRowModel,
-  GridRowEditStopReasons,
-  GridCell,
-} from '@mui/x-data-grid';
+import DeleteIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
+import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
+
 import {
  randomId,
 } from '@mui/x-data-grid-generator';
 import AddIcon from '@mui/icons-material/Add'
-import CancelIcon from '@mui/icons-material/Cancel'
-import EditIcon from '@mui/icons-material/Edit'
-import DeleteIcon from '@mui/icons-material/Delete'
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import { FadingBalls } from 'react-cssfx-loading';
@@ -48,19 +32,27 @@ import getStores from '../../api/Warehouse/store/getStores';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledTableCell, StyledTableRow, TableTextField } from '../v/documentPrepareForm';
 import { drawerStateContext, drawerWidth } from '../root';
+import { useDropzone } from "react-dropzone";
 interface InventoryInfo {
   id:string;
   storeCode:string;
   storeName:string;
   balance:string;
+}
+interface StockLeveRow {
+  id:string;
+  storeCode:string;
+  storeName:string;
   minValue:string;
   maxValue:string;
+  eoq:string;
+  leadTime:string;
 }
 interface SerialRow {
   id:string;
   serialCode:string;
   serialDescription:string;
-  isMandatory:boolean;
+  isMandatory:'true'|'false';
 }
 export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   if(itemToFilter === 'uom') {
@@ -91,27 +83,106 @@ const MenuProps = {
 export default function ItemForm(){
   const navigate = useNavigate();
   const [enableSerial,setEnableSerial] = React.useState(false)
-  const [enableStockLeve,setEnableStockLevel] = React.useState(false)
+  const [enableStockLevel,setEnableStockLevel] = React.useState(false)
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item'],
     queryFn:getItemInfo,
   })
-const [article,setArticle] = React.useState<any>(null)
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
+const handleInventoryInfoRowChange = (rowId:string,name:string,value:string)=>{
+  const rowsCopy = [...inventoryInfo]
+  const rowIndexToUpdate = inventoryInfo?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = inventoryInfo?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+   updatedRow = {...rowToUpdate,[name]:value}
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setInventoryInfo(rowsCopy)
+  }
+ }
+const [stockLevelRow,setStockLevelRow] = React.useState<StockLeveRow[]>([])
+const handleStockLevelRowChange = (rowId:string,name:string,value:string)=>{
+  const rowsCopy = [...stockLevelRow]
+  const rowIndexToUpdate = stockLevelRow?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = stockLevelRow?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+   updatedRow = {...rowToUpdate,[name]:value}
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setStockLevelRow(rowsCopy)
+  }
+ }
 const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
 [  {
   id:randomId(),
-  serialCode:serialDefValues[0]?.value,
-  serialDescription:serialDefValues[0]?.label,
-  isMandatory:false,
+  serialCode:'',
+  serialDescription:'',
+  isMandatory:'false',
 }]
 )
-const {data:itemDetail} = useQuery({
-  queryKey:['item_detail',article],
-  queryFn:()=>getItemDetail(article?.ArticleCode as string),
-  enabled:Boolean(article)
-})
+
+const [serialDefinitionValue,setSerialDefinitionValue] = React.useState<any>(null)
+const [serialDefinitionInputValue,setSerialDefinitionInputValue] = React.useState('')
+const onlyOneItemLeft = serialDefRows?.length === 1
+const handleSerialDefRowRemove = (id:string)=>{
+if(onlyOneItemLeft){
+  return;
+}
+setSerialDefRows(serialDefRows.filter((row:any)=>row.id !== id))
+}
+const handleSerialDefAdd = ()=>{
+  setSerialDefRows([...serialDefRows,{
+    id:randomId(),
+    serialCode:'',
+    serialDescription:'',
+    isMandatory:'false',
+  }])
+  setSerialDefinitionValue(null)
+  setSerialDefinitionInputValue('')
+}
+const handleSerialRowChange = (rowId:string,name:string,value:string)=>{
+  const rowsCopy = [...serialDefRows]
+  const rowIndexToUpdate = serialDefRows?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = serialDefRows?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+   updatedRow = {...rowToUpdate,[name]:value}
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setSerialDefRows(rowsCopy)
+  }
+ }
+ const setSerialDefDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
+  const rowsCopy = [...serialDefRows]
+  const rowIndexToUpdate = serialDefRows?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = serialDefRows?.find((row)=>row?.id === rowId)
+  let updatedRow:any = rowToUpdate
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+    for (const detail of rowDetails){
+      updatedRow = {...updatedRow,[detail.name]:detail.value}
+    }
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setSerialDefRows(rowsCopy)
+  }
+ }
+ const resetSerialDefRows = (rowId:string,)=>{
+  const rowsCopy = [...serialDefRows]
+  const rowIndexToUpdate = serialDefRows?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = serialDefRows?.find((row)=>row?.id === rowId)
+  let updatedRow:any = {}
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+     updatedRow = {
+      ...rowToUpdate,
+      serialCode:'',
+      serialDescription:'',
+      isMandatory:'false',
+    }
+   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+   setSerialDefRows(rowsCopy)
+   setSerialDefinitionValue(null)
+   setSerialDefinitionInputValue('')
+  }
+ }
 const {data:stores} = useQuery({
   queryFn:getStores,
   queryKey:['store'],
@@ -131,7 +202,6 @@ const [tax,setTax] = React.useState<any>(null)
 const [taxInputValue,setTaxInputValue] = React.useState('')
 const [category,setCategory] = React.useState<any>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
-const [isActive,setIsActive] = React.useState<boolean>(article?.isActive!==undefined?article.isActive:true)
 const [factor,setFactor] = React.useState('')
 const handleFactorChange = (e:SelectChangeEvent)=>{
   setFactor(e.target.value as string);
@@ -143,7 +213,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       target: { value },
     } = event;
     setSelctedStates(
-      // On autofill we get a stringified value.
       typeof value === 'string' ? value.split(',') : value,
     );
   };
@@ -161,20 +230,28 @@ const handleSuccessSnackBarClose = ()=>{
     setCategoryInputValue('')
     setTaxInputValue('')
     setSelctedStates(['OSD000000001'])
-    setRows([])
+    // setRows([])
     setLifeTime('')
     setFactor('')
     setPrice('')
   }
   const mutation = useMutation({
     networkMode:'always',
-    mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
+    // mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
+    mutationFn:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
       queryClient.invalidateQueries({queryKey:['item','items_for_DB','allItems']})
       refetchItemInfo()
-      setArticle(null)
+      setSerialDefRows(
+        [{
+        id:randomId(),
+        serialCode:'',
+        serialDescription:'',
+        isMandatory:'false',
+      }]
+      )
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -183,143 +260,70 @@ const handleSuccessSnackBarClose = ()=>{
       setNotificationSnackbarOpen(true)
     }
   })
-  const articleFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.ArticleName + option.ArticleCode
-  });
-  const [itemCode,setItemCode] = React.useState(Boolean(itemInfo)?itemInfo?.new_article_code:'')
+ 
+  const [itemCode,setItemCode] = React.useState('')
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
 
-  const [rows, setRows] = React.useState<GridRowsProp>([]);
-    const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
-    const handleRowEditStop: GridEventListener<'rowEditStop'> = (params, event) => {
-        if (params.reason === GridRowEditStopReasons.rowFocusOut) {
-          event.defaultMuiPrevented = true;
-        }
-      };
-      const handleEditClick = (id: GridRowId) => () => {
-        setRowModesModel({ ...rowModesModel, [id]: { mode: GridRowModes.Edit } });
-      };
-      const handleSaveClick = (id: GridRowId) => () => {
-        setRowModesModel({ ...rowModesModel, [id]: { mode: GridRowModes.View } });
-      };
-    
-      const handleDeleteClick = (id: GridRowId) => () => {
-        setRows(rows.filter((row) => row.id !== id));
-      };
-      const handleCancelClick = (id: GridRowId) => () => {
-        setRowModesModel({
-          ...rowModesModel,
-          [id]: { mode: GridRowModes.View, ignoreModifications: true },
-        });
-    
-        const editedRow = rows.find((row) => row.id === id);
-        if (editedRow!.isNew) {
-          setRows(rows.filter((row) => row.id !== id));
-        }
-      };
-    
-      const processRowUpdate = (newRow: GridRowModel) => {
-        const updatedRow = { ...newRow, isNew: false };
-        setRows(rows.map((row) => (row.id === newRow.id ? updatedRow : row)));
-        return updatedRow;
-      };
-    
-      const handleRowModesModelChange = (newRowModesModel: GridRowModesModel) => {
-        setRowModesModel(newRowModesModel);
-      };
-      const columns: GridColDef[] = [
-        { 
-            field: 'name', 
-            headerName: 'Description',
-            editable:true,
-            type:'singleSelect',
-            valueOptions:serialDefValues,
-            width:180,
-          
-        },
-        { 
-            field: 'mandatory',
-            headerName: 'Is Mandatory',
-            type:'singleSelect',
-            valueOptions:['true','false'],
-            editable:true,
-            width:180,
-            renderCell:(params)=>{
-            const {value} = params
-            return(
-             <>
-             {
-                value==='true'||value===true?<CheckBoxIcon color='success'/>:<CloseIcon color='error'/>
-             }
-             </>
-            )
-            }
-        },
-        {
-            field: 'actions',
-            type: 'actions',
-            headerName: 'Actions',
-            width: 100,
-            cellClassName: 'actions',
-            getActions: ({ id }) => {
-              const isInEditMode = rowModesModel[id]?.mode === GridRowModes.Edit;
-      
-              if (isInEditMode) {
-                return [
-                  <GridActionsCellItem
-                    icon={<SaveIcon />}
-                    label="Save"
-                    sx={{
-                      color: 'primary.main',
-                    }}
-                    onClick={handleSaveClick(id)}
-                  />,
-                  <GridActionsCellItem
-                    icon={<CancelIcon />}
-                    label="Cancel"
-                    className="textPrimary"
-                    onClick={handleCancelClick(id)}
-                    color="inherit"
-                  />,
-                ];
-              }
-      
-              return [
-                <GridActionsCellItem
-                  icon={<EditIcon />}
-                  label="Edit"
-                  className="textPrimary"
-                  onClick={handleEditClick(id)}
-                  color="inherit"
-                />,
-                <GridActionsCellItem
-                  icon={<DeleteIcon />}
-                  label="Delete"
-                  onClick={handleDeleteClick(id)}
-                  color="inherit"
-                />,
-              ];
-            }
-            },
-      ];
+    // image upload
+    const [selectedImages, setSelectedImages] = React.useState<any>([]);
+    const [activeImage,setActiveImage] = React.useState(-1)
+    const [primaryImage,setPrimaryImage] =React.useState(-1)
+    const openImages = (acceptedImages:any) => {
+      const newFiles = acceptedImages.map((file:any,index:number) => {
+        return {
+          file,
+          preview: URL.createObjectURL(file),
+        };
+      });
+      setSelectedImages((prevFiles:any) => [...prevFiles, ...newFiles]);
+      setActiveImage(0)
+      setPrimaryImage(0)
+    };
+    // remove selected images
+    const removeImage = (index:number) => {
+      const updatedFiles = [...selectedImages];
+      updatedFiles.splice(index, 1);
+      setSelectedImages(updatedFiles);
+      if(index !==0){
+        setActiveImage(index-1)
+      }
+      if(index===primaryImage){
+        setPrimaryImage(0)
+      }
+    };
+     //preview images on Drop
+     const onDrop = (acceptedFiles:any) => {
+      openImages(acceptedFiles);
+    };
+     //image dropzone initialization
+     const { getRootProps, getInputProps,open} = useDropzone({
+      onDrop,
+      accept:{
+        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg"],
+      },
+      noClick:selectedImages?.length>0,
+      noKeyboard:selectedImages?.length>0,
+    })
   const handleItemSave = ()=>{
     const factorDescription = timeFactors?.find((f)=>f.value === factor)?.label
+    const selectedSerialDefValues = serialDefRows?.filter((serialDefRow) => Boolean(serialDefRow?.serialCode))
     let itemData:any = {
       code:itemCode,
       gslType:1,
       description:name,
       preference:category?.code,
       uom:uom?.code,
-      isActive,
+      isActive:true,
       tax:tax?.code ,
       organizationUnit:'OUD000000049',
       remark:'item test',
       objectStateDefinition:selectedStates,
       user:localStorage.getItem('code'),
+      // branch:activeBranch
     }
     if(price){
       itemData.value = {
@@ -338,57 +342,47 @@ const handleSuccessSnackBarClose = ()=>{
         value:Number(lifeTime)
       }
     }
-    if(rows?.length>0){
-      itemData.serial_definition = rows.map((row)=>(
+    if(selectedSerialDefValues?.length > 0){
+      itemData.serial_definition = selectedSerialDefValues.map((row)=>(
         {
-          description:row.name,
-          isMandantory:row.mandatory==='true'?true:false
+          description:row.serialCode,
+          isMandantory:row.isMandatory === 'true'?true:false
         }
       ))
     }
     mutation.mutate(itemData)
   }
-  React.useEffect(()=>{
-    setItemCode(article?.ArticleCode as string)
-    setName(article?.ArticleName as string)
-    const selectedPreference = itemInfo?.Preference_by_compand_refer?.find((category:any)=>category?.code === article?.preference)
-    const selectedUom = itemInfo?.lookup_by_type?.find((uom:any)=>uom.code === article?.uom)
-    const selectdTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax.code === article?.tax)
-    setTax(selectdTax)
-    setUom(selectedUom)
-    setCategory(selectedPreference)
-
-  },[article])
-  React.useEffect(()=>{
-    if(itemDetail){
-      const providedStates = itemDetail?.object_state?.map((os:any)=>os.objectStateDefinition)
-      const providedLifeTime = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.value)
-      const providedTimeFactor = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
-      const providedPrice = itemDetail?.value?.map((v:any)=>v?.priceValue)
-      const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
-        {
-          id:randomId(),
-          mandatory:sDef?.isMandantory,
-          name:sDef?.description,
-        }
-      ));
-      setPrice(providedPrice)
-      if(providedTimeFactor){
-        setFactor(providedTimeFactor?.factor)
+ 
+  // React.useEffect(()=>{
+  //   if(itemDetail){
+  //     const providedStates = itemDetail?.object_state?.map((os:any)=>os.objectStateDefinition)
+  //     const providedLifeTime = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.value)
+  //     const providedTimeFactor = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
+  //     const providedPrice = itemDetail?.value?.map((v:any)=>v?.priceValue)
+  //     const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
+  //       {
+  //         id:randomId(),
+  //         mandatory:sDef?.isMandantory,
+  //         name:sDef?.description,
+  //       }
+  //     ));
+  //     setPrice(providedPrice)
+  //     if(providedTimeFactor){
+  //       setFactor(providedTimeFactor?.factor)
   
-      }
-      if(providedLifeTime){
-        setLifeTime(providedLifeTime?.value)
-      }
-      if(providedStates){
-        setSelctedStates(providedStates)
-      }
-      if(Array.isArray(initialRows)&&initialRows?.length>0){
-        setRows(initialRows)
-      }
-    }
+  //     }
+  //     if(providedLifeTime){
+  //       setLifeTime(providedLifeTime?.value)
+  //     }
+  //     if(providedStates){
+  //       setSelctedStates(providedStates)
+  //     }
+  //     if(Array.isArray(initialRows)&&initialRows?.length>0){
+  //     }
+  //   }
     
-  },[itemDetail])
+  // },[itemDetail])
+
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length>0){
       setInventoryInfo(stores?.map((store:any)=>(
@@ -397,12 +391,25 @@ const handleSuccessSnackBarClose = ()=>{
           storeCode:store?.code,
           storeName:store?.description,
           balance:'0',
+        }
+      )))
+      setStockLevelRow(stores?.map((store:any)=>(
+        {
+          id:randomId(),
+          storeCode:store?.code,
+          storeName:store?.description,
           minValue:'0',
           maxValue:'0',
+          eoq:'0',
+          leadTime:'0',
         }
       )))
     }
   },[stores])
+  React.useEffect(()=>{
+  const providedCode = itemInfo?.new_article_code
+  setItemCode(providedCode)
+  },[itemInfo])
     return (
        <>
        
@@ -516,7 +523,7 @@ const handleSuccessSnackBarClose = ()=>{
             <Grid
             container
             spacing={1}
-            columnSpacing={4}
+            columnSpacing={8}
             sx={{
               p:2,
               backgroundColor:'#f9f9fb',
@@ -527,7 +534,7 @@ const handleSuccessSnackBarClose = ()=>{
               <Grid
               item
               xs={12}
-              sm={7}
+              sm={6}
               >
                {/* basic info area */}
                <Box
@@ -544,7 +551,7 @@ const handleSuccessSnackBarClose = ()=>{
                       Code
                     </Typography>
                     <TextField 
-                           defaultValue={itemInfo?.new_article_code}
+                           
                            InputProps={{readOnly:true}}
                           value={itemCode}
                           onChange={(e)=>setItemCode(e.target.value)}
@@ -696,18 +703,159 @@ const handleSuccessSnackBarClose = ()=>{
               <Grid
                item
                xs={12}
-               sm={5}
+               sm={4}
               >
                   {/* upload images area */}
-                  <Box
+             <Stack
+             spacing={1}
+             >
+            {
+              (selectedImages?.length > 0 && activeImage !== -1) ?
+              (
+                <div
+                style={{
+                  height:180,
+                  width:190,
+                  display:'flex',
+                  flexDirection:'column',
+                  border:'1px solid black',
+                  position:'relative'
+                }}
+                >
+                  <img
+                  src={selectedImages[activeImage]?.preview}
+                  width={'100%'}
+                  height={100}
+                  style={{objectFit:'contain',marginTop:'32px'}}
+                  />
+                 
+                    
+                  {
+                    activeImage === primaryImage ? (
+                      <Typography
+                      variant='caption'
+                      sx={{
+                        position:'absolute',
+                        left:.5,
+                        bottom:.5,
+                        p:1,
+                        color:theme.palette.primary.main
+                      }}
+                      >
+                      Primary
+                      </Typography>
+                    ):
+                    (
+                      <Typography
+                     variant='caption'
+                     sx={{
+                      position:'absolute',
+                      left:.5,
+                      bottom:.5,
+                      p:1,
+                      color:'blue',
+                      cursor:'pointer'
+                    }}
+                    onClick={()=>setPrimaryImage(activeImage)}
+                      >
+                        Mark as primary
+                      </Typography>
+                    )
+                   }
+                     <IconButton 
+                  size='small'
                   sx={{
-                    border:'2px solid black',
+                    position:'absolute',
+                    right:.5,
+                    bottom:.5,
                     p:1,
-                    mt:smallScreen ? 0 :4 ,
                   }}
+                  onClick={()=>removeImage(activeImage)}
                   >
-                  Image upload area
-                  </Box>
+                    <DeleteIcon fontSize='small' sx={{fontSize:'1rem'}}/>
+                  </IconButton>
+                  {/* </Stack>  */}
+                
+                </div>
+              )
+              :
+              (
+                <div 
+                {...getRootProps({className: 'dropzone'})}
+               style={{
+                display:'flex',
+                flexDirection:'column', 
+                border:'1px solid black',
+                padding:'8px',
+                cursor:'pointer',
+                height:180,
+                width:190
+                }}>
+              <div 
+              style={{alignSelf:'center',marginTop:'32px'}}
+              >
+              <input {...getInputProps()} />
+              
+              <Box
+              sx={{
+                display:'flex',
+                flexDirection:'column',
+                gap:1,
+              }}
+              >
+                <img style={{alignSelf:'center'}} width={30} src="/fallbackPic.svg"/>
+                <Stack>
+                  <Typography variant='body2'>Drag Or Select Images</Typography>
+                </Stack>
+              </Box>
+              </div>
+                  </div>
+              )
+            }
+      {
+          selectedImages?.length>0&&(
+            <Stack 
+            direction={'row'}
+            sx={{overflowX:'auto'}} 
+            spacing={1}
+            alignItems={'center'}
+            >
+            {
+              selectedImages?.map((selecteImage:any,index:number)=>(
+                <Box
+            sx={{
+              
+              position:'relative',
+              border:index === activeImage ? `1px solid ${theme.palette.primary.main}` : '',
+              borderRadius:1,
+              p:.5,
+              cursor:"pointer",
+            }}
+            onClick={()=>setActiveImage(index)}
+            >
+              <img src={selecteImage.preview} width={40} height={20} style={{objectFit:'contain'}}/>
+            </Box>
+              ))
+            }
+            <IconButton
+            size='small'
+            onClick={open}
+            >
+              <AddIcon
+              // fontSize='small'
+              />
+            </IconButton>
+            </Stack>
+          )
+         }
+             </Stack>
+              </Grid>
+              <Grid
+               item
+               xs={12}
+               sm={2}
+              >
+
               </Grid>
             </Grid>
             <Box
@@ -886,11 +1034,11 @@ const handleSuccessSnackBarClose = ()=>{
               
                 <StyledTableCell align="center">
                 <TableTextField 
-                    name={`minValue`}
-                    // onChange={(e)=>{
-                    //   handleRowChange(info.id,'unitAmnt',e.target.value)
-                    // }}
-                    value={info?.minValue}
+                    name={`balance`}
+                    onChange={(e)=>{
+                      handleInventoryInfoRowChange(info.id,'balance',e.target.value)
+                    }}
+                    value={info?.balance}
                     type="number"
                     inputProps={{
                       min:0
@@ -933,22 +1081,161 @@ const handleSuccessSnackBarClose = ()=>{
               p:1,
               display:'flex',
               flexDirection:'column',
-              // gap:1,
+              gap:1,
             }}
             >
-              {/* <Box
-             sx={{
+              <Stack
+             direction={'row'}
+             alignItems={'center'}
+             >
+              <Checkbox 
+              size="small"
+              onChange={(e)=>setEnableStockLevel(e.target.checked)}
+              value={enableSerial}
+              />
+              <Typography variant='body2'>
+                Set Stock levels for this item
+              </Typography>
+             </Stack>
+              {
+                enableStockLevel && (
+                  <Grid
+                  container
+                  spacing={1}
+                  columnSpacing={4}
+                   sx={
+                     {
+                      
+                       background:'white'
+                     }
+                   }
+                   > 
+                  <Grid
+                   item
+                   xs={12}
+                   sm={8}
+                   >
+              <TableContainer>
+             <Table size="small">
+               <TableHead>
+                 <StyledTableRow>
+                   <StyledTableCell
+                   >
+                     Store 
+                   </StyledTableCell>
+                   <StyledTableCell
+                   >
+                     Min Value
+                   </StyledTableCell>
+                   <StyledTableCell
+                   >
+                     Max Value
+                   </StyledTableCell>
+                   <StyledTableCell
+                   >
+                     EOQ
+                   </StyledTableCell>
+                   <StyledTableCell
+                   >
+                     Lead time
+                   </StyledTableCell>
+                 </StyledTableRow>
+               </TableHead>
+               <TableBody>
+                 {
+                   stockLevelRow?.map((stockLevel)=>(
+                   <StyledTableRow key={stockLevel?.id}>
+                   <StyledTableCell>
+                   <TableTextField
+                     name={`storeName`}
+                     sx={{
+                       // ml:'41px',
+                       mt:.5,
+                       flexGrow:1
+                     }}
+                     defaultValue={stockLevel.storeName}
+                     InputProps={{readOnly:true}}
+                     />
+                   </StyledTableCell>
+                 
+                 
+                   <StyledTableCell align="center">
+                   <TableTextField 
+                       name={`minValue`}
+                       onChange={(e)=>{
+                         handleStockLevelRowChange(stockLevel.id,'minValue',e.target.value)
+                       }}
+                       value={stockLevel?.minValue}
+                       type="number"
+                       inputProps={{
+                         min:0
+                       }} 
+                       
+                        />
+                   </StyledTableCell>
+                   <StyledTableCell align="center">
+                   <TableTextField 
+                       name={`maxValue`}
+                       onChange={(e)=>{
+                        handleStockLevelRowChange(stockLevel.id,'maxValue',e.target.value)
+                      }}
+                       value={stockLevel?.maxValue}
+                       type="number"
+                       inputProps={{
+                         min:0
+                       }} 
+                       
+                        />
+                   </StyledTableCell>
+                   <StyledTableCell align="center">
+                   <TableTextField 
+                       name={`eoq`}
+                       onChange={(e)=>{
+                        handleStockLevelRowChange(stockLevel.id,'eoq',e.target.value)
+                      }}
+                       value={stockLevel?.eoq}
+                       type="number"
+                       inputProps={{
+                         min:0
+                       }} 
+                       
+                        />
+                   </StyledTableCell>
+                   <StyledTableCell align="center">
+                   <TableTextField 
+                       name={`leadTime`}
+                       onChange={(e)=>{
+                        handleStockLevelRowChange(stockLevel.id,'leadTime',e.target.value)
+                      }}
+                       value={stockLevel?.leadTime}
+                       type="number"
+                       inputProps={{
+                         min:0
+                       }} 
+                       
+                        />
+                   </StyledTableCell>
+                 </StyledTableRow>
+                   ))
+                 }
+               </TableBody>
+             </Table>
+                   </TableContainer>
+                   </Grid>   
+                       
+                  </Grid>
+                )
+              }
+            </Box>
+            <Box
+            sx={{
               p:1,
-              backgroundColor:'#F8F9F9',
-              width:'100%',
-              borderTopRightRadius:'8px',
-              borderTopLeftRadius:'8px'
+              display:'flex',
+              flexDirection:'column',
+              
             }}
             >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Serial Information
-          </Typography>
-            </Box> */}
+           
              <Stack
              direction={'row'}
              alignItems={'center'}
@@ -999,6 +1286,7 @@ const handleSuccessSnackBarClose = ()=>{
                    >
                      Is Mandatory
                    </StyledTableCell>
+                   <TableCell/>
                  </StyledTableRow>
                </TableHead>
                <TableBody>
@@ -1006,29 +1294,66 @@ const handleSuccessSnackBarClose = ()=>{
                    serialDefRows?.map((row)=>(
                    <StyledTableRow key={row?.id}>
                    <StyledTableCell>
-                   <Autocomplete
-                     sx={{width:'100%'}}
-                     options={serialDefValues}
-                     renderInput={(params) => <TableTextField {...params}/>}
-                     
-                     // onChange={(e,newValue:any)=>{
-                      
-                     // }}
-                   
-                   />
+                     {
+                      row?.serialCode ? 
+                        ( 
+                          <TextField
+                          name={`serialDescription`}
+                          sx={{
+                            // ml:'41px',
+                            mt:.5,
+                            // flexGrow:1
+                          }}
+                          defaultValue={row.serialDescription}
+                          InputProps={{readOnly:true}}
+                          />
+                        ):
+                        (
+                          <Autocomplete
+                          sx={{width:'100%'}}
+                          options={serialDefValues}
+                          renderInput={(params) => <TableTextField {...params} placeholder="click here to select serial types"/>}
+                          value={serialDefinitionValue}
+                          inputValue={serialDefinitionInputValue}
+                          isOptionEqualToValue={(option,value)=>option?.value === value?.value}
+                          onInputChange={(event, newInputValue) => {
+                           setSerialDefinitionInputValue(newInputValue);
+                         }}
+                          onChange={(e,newValue:any)=>{
+                          setSerialDefinitionValue({...newValue,rowId:row.id})
+                          setSerialDefDetail(
+                           row?.id,
+                           {
+                            name:'serialCode', 
+                            value:newValue?.value,
+                           },
+                           {
+                            name:'serialDescription',
+                            value:newValue?.label,
+                           }
+                          )
+                          }}
+                        />
+                        )
+                     }
                    </StyledTableCell>
                    <StyledTableCell >
                      <TableTextField
+                     name='isMandatory'
                      fullWidth
                      select
                      defaultValue={'false'}
                      id="serail_mandatory"
+                     onChange ={(e)=>{
+                      handleInventoryInfoRowChange(row.id,'isMandatory',e.target.value)
+                    }}
                      >
                      <MenuItem value={'true'}>True</MenuItem>
                      <MenuItem value={'false'}>False</MenuItem>
                      </TableTextField>
                    </StyledTableCell>
-                   {/* <TableCell>
+                   <TableCell>
+                   <Stack spacing={.5} direction={'row'} alignItems={'center'}>
                     <Tooltip
                     title={onlyOneItemLeft?"":"Remove"}
                     arrow={false}
@@ -1036,13 +1361,27 @@ const handleSuccessSnackBarClose = ()=>{
                     >
                     <IconButton
                     onClick={()=>{
-                     handleLineItemRemove(row?.id)
+                     handleSerialDefRowRemove(row?.id)
                     }}
                     >
                        <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
                      </IconButton>
                     </Tooltip>
-                   </TableCell> */}
+                    <Tooltip
+                    title={"Clear"}
+                    arrow={false}
+                    placement="right-end"
+                    >
+                    <IconButton
+                    onClick={()=>{
+                     resetSerialDefRows(row?.id)
+                    }}
+                    >
+                       <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                     </IconButton>
+                    </Tooltip>
+                    </Stack>
+                   </TableCell>
                  </StyledTableRow>
                    ))
                  }
@@ -1057,6 +1396,7 @@ const handleSuccessSnackBarClose = ()=>{
                        gap:.5,
                        alignSelf:'flex-end'
                      }}
+                     onClick={handleSerialDefAdd}
                      >
                        <AddIcon fontSize='small'/>
                        <Typography
@@ -1175,8 +1515,9 @@ const handleSuccessSnackBarClose = ()=>{
                 }}
               >
                 <Button 
-                size="small"  variant="contained"
-                // onClick={handleVSave}
+                size="small"  
+                variant="contained"
+                onClick={handleItemSave}
                 sx={{display:'flex',alignItems:'center',gap:.5}}
                 >
                   <Typography variant='body2'>
@@ -1185,7 +1526,7 @@ const handleSuccessSnackBarClose = ()=>{
                     }
                   </Typography>
                   {
-                    mutation.isLoading&&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                    mutation.isLoading && (<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
               
@@ -1204,6 +1545,16 @@ const handleSuccessSnackBarClose = ()=>{
           </Paper>
         </Fade>
       </TrapFocus>
-            </>
+      { 
+         notificationSnackbarOpen&&(
+          <CustomAlert
+          open={notificationSnackbarOpen}
+          handleSnackBarClose = {handleNotificationSnackbarClose}
+          severity={notificationSeverity}
+          errorMessage={mutation.error as string}
+          />
+         ) 
+      }
+        </>
     )
 }

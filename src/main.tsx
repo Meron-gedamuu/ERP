@@ -14,7 +14,7 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import ReportList from './routes/reports/stockReport/reportList';
-import Inventoryitem from './routes/item';
+import ItemList from './routes/item';
 import Suppliers from './routes/supplier'
 import Store from './routes/store'
 import Signin from './routes/auth/signin'
@@ -76,7 +76,7 @@ const router = createBrowserRouter(
         },
         {
           path:'items',
-          element:<AuthLayout><Inventoryitem/></AuthLayout>
+          element:<AuthLayout><ItemList/></AuthLayout>
         },
         {
           path:'items/new',
