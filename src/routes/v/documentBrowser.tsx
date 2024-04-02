@@ -82,7 +82,7 @@ export default function DocumentBrowser() {
       setNotficationSeverity('success')
       setRowSelectionModel([])
       queryClient.invalidateQueries({
-        queryKey:['document_list','attachment'],
+        queryKey:['document_list',dId,sourceStore,destinationStore,state,branch,fromDate,toDate],
         refetchType:'all'
       })
       // refetch()
@@ -151,8 +151,9 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       objectstate:activityData.stateCode,
       user:localStorage.getItem('code') as string,
       activitiyDefinition:activityData.activityDef,
+      orgUnitDef:activeBranch
     }
-    if(mutation.isLoading){
+    if(mutation.isPending){
       return
     }
     if(selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')){
@@ -279,6 +280,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       objectstate:os?.objectstateCode,
       user:os.userid,
       activitiyDefinition:os.activityDefinition,
+      orgUnitDef:activeBranch,
     }
     :
   
@@ -289,6 +291,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
       objectstate:os?.objectstateCode,
       user:os.userid,
       activitiyDefinition:os.activityDefinition,
+      orgUnitDef:activeBranch,
+
     }
     mutation.mutate(updateData)
   }
@@ -318,7 +322,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
         ObjectStateDescription:state,
         consignee:consignee?.OrganizationCode,
         branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
-        
       }),
       
     })
@@ -444,7 +447,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             open={notificationSnackbarOpen}
             handleSnackBarClose = {handleNotificationSnackbarClose}
             severity={notificationSeverity}
-            errorMessage={mutation.error as string}
+            errorMessage={mutation.error?.message as string}
             />
            )
           }
@@ -502,7 +505,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           rowSelectionModel={rowSelectionModel}
           rows={documents?documents:[]}
           columns={columns}  
-          loading={isLoading || isRefetching || mutation.isLoading}
+          loading={isLoading || isRefetching || mutation.isPending}
           getRowId={(row:any)=>row?.voucherCode}
           isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
           getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
@@ -892,8 +895,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
             >
               <DrawerHeader/>
               <Vpreview
-                 isVoid={isVoid}
-                 isIssued={isIssued} 
                  handlePreviewClose={()=>{
                   setShowDocumentDetail(false)
                   removePrams('detailOpen')
@@ -901,9 +902,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
               }}   
               consigneeInfo = {consigneeInfo}
               onEdit={handleDocumentEdit}
-              isFromPreparation={false}
+              origin={'documentBrowser'}
               activities={activityPrevilages}
               handleActivityUpdate={handleObjectstateClick}
+              
               />
             </Drawer>
          }

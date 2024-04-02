@@ -7,13 +7,15 @@ import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import {Box,CircularProgress,IconButton} from '@mui/material'
+import {Box,CircularProgress,Drawer,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import PreviewDialog from '../../../../components/common/previewDialog';
 import Vpreview from '../../../../components/V/vPreview';
 import getDocuments from '../../../../api/document/getDocuments';
+import { DrawerHeader } from '../../../root';
+import { useSearchParams } from 'react-router-dom';
 
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -31,7 +33,11 @@ import getDocuments from '../../../../api/document/getDocuments';
         return
     }
     setSelectedRow(documentInfo)
+    console.log(documentInfo)
     setPreviewOpen(true)
+    addSearchParam('detailOpen',`${true}`)
+    addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
+
 }
 
   const { row,documentData,store} = props;
@@ -50,6 +56,17 @@ import getDocuments from '../../../../api/document/getDocuments';
   let creditedAmnts:any = []
   let debitedAmnts:any = []
   let balance = previousBalance||0
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name:string,value:string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name:string,) => {
+    params.delete(name);
+    setSearchParams(params); 
+  };
+
  React.useEffect(()=>{
   if(selectedDocument){
     setConsigneeInfo({
@@ -62,12 +79,39 @@ import getDocuments from '../../../../api/document/getDocuments';
  
     return (
       <React.Fragment>
-        <PreviewDialog
+        {/* <PreviewDialog
         previewOpen={previewOpen}
         handlePreviewClose={handlePreviewClose}
         >
-          <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string} consigneeInfo = {consigneeInfo}/>
-        </PreviewDialog>
+          <Vpreview 
+            handlePreviewClose={handlePreviewClose} 
+            title={selectedRow?.documentName as string}  
+            voucherCode={selectedRow?.documentCode as string} 
+            consigneeInfo = {consigneeInfo}
+            />
+        </PreviewDialog> */}
+         {
+          
+          <Drawer
+          anchor="right"
+          open={previewOpen}
+          onClose={handlePreviewClose}
+          hideBackdrop
+          >
+            <DrawerHeader/>
+            <Vpreview
+               handlePreviewClose={()=>{
+                handlePreviewClose();
+                removePrams('detailOpen')
+                removePrams('selectedDocument')
+            }}   
+            consigneeInfo = {consigneeInfo}
+            providedDocumentName={selectedRow?.documentName}
+            providedDocumentCode={selectedRow?.documentDef as string}
+            origin='binCard'
+            />
+          </Drawer>
+       }
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>
             <IconButton

@@ -29,6 +29,11 @@ import { DrawerHeader } from '../../routes/root';
 import {useLocation } from 'react-router-dom';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import getDocumentStates from '../../api/document/getDocumentStateList';
+import InitializeDocument from '../../api/document/initializeDocument';
+import { BranchContext } from '../context/branchContext';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+// import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -68,20 +73,35 @@ const PrintFooter = styled.div`
     // text-align: center;
   }
 `; 
+// Function to remove duplicates activities
+function removeDuplicates(activityHistory:any[]) {
+  let uniqueCodes:any = {};
+  let result:any = [];
+
+  activityHistory?.forEach(obj => {
+      if (!uniqueCodes[obj.activitiyDefinition]) {
+          result.push(obj);
+          uniqueCodes[obj.activitiyDefinition] = true;
+      }
+  });
+
+  return result;
+}
 interface previewProps {
   handlePreviewClose:()=>void,
   consigneeInfo:any,
-  isIssued?:boolean,
-  isVoid?:boolean,
   onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
-  isFromPreparation:boolean  // to check if its from doucment preparation form not from saved data on db,
   localData?:any;
   activities?:any;
-  handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void
+  handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
+  providedDocumentName?:string,
+  providedDocumentCode?:string,
+  origin:'binCard'|'documentCreation'|'documentBrowser'
 }
  const Vpreview = (props:previewProps)=>{
-    const {onEdit,handlePreviewClose,consigneeInfo,isIssued,isVoid,isFromPreparation,localData,activities,handleActivityUpdate} = props
+    const {onEdit,handlePreviewClose,consigneeInfo,origin,localData,activities,handleActivityUpdate,providedDocumentName: providedTitle,providedDocumentCode} = props
     const theme = useTheme()
+    const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
@@ -90,7 +110,7 @@ interface previewProps {
     const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
       queryKey:['attachment',query,documentCode],
       queryFn:()=>getDocumentInfoByCode(documentCode),
-      enabled:Boolean(documentCode) && !isFromPreparation
+      enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
     const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
       queryKey:['companyInfo'],
@@ -103,6 +123,25 @@ interface previewProps {
       copyStyles:true,
       documentTitle:`${documentCode}`,
       removeAfterPrint:true,
+      // print: async (printIframe)=>{
+      //   const document = printIframe.contentDocument;
+      //   if(document){
+      //     const html = document.getElementById('attachment_preview')
+      //     const options = {
+      //       margin: 0,
+      //       filename: `${documentCode}`,
+      //       jsPDF: { unit: "mm", format: "a5", orientation: "portrait" },
+      //       footer: {
+      //         height: "28mm", // Specify the height of the footer
+      //         contents: {
+      //             default: '<div style="text-align: center;">powered by 4loop</div>', // Customize the content of the footer. {page} and {pages} are placeholders for current page number and total pages respectively.
+      //         }
+      //     }
+      //     };
+      //     const exporter = new Html2Pdf(html, options);
+      //     await exporter.getPdf(options);
+      //   }
+      // }
     })
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -112,18 +151,19 @@ interface previewProps {
     const handleClose = () => {
       setAnchorEl(null);
     };
-
+   const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
+   const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
     return(
       <Box
       sx={{
-        width:800,
+        width:mediumScreen ? '100vw' : 800,
         minHeight:'calc(100vh-56px)',
         display:'flex',
         flexDirection:'column',
       }}
       >
         {
-          !isFromPreparation && (companyInfoLoading || isLoading) ?
+          (origin !== 'documentCreation') && (companyInfoLoading || isLoading) ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -142,7 +182,8 @@ interface previewProps {
             sx={{
               display:'flex',
               alignItems:'center',
-              justifyContent:'space-between'
+              justifyContent:'space-between',
+              pl:1,
             }}
             >
             <Typography variant="h6">
@@ -154,14 +195,17 @@ interface previewProps {
             spacing={.5}
             >
             {
-              !isFromPreparation&&(
+              (origin === 'documentBrowser')&&(
                 <Stack
                 spacing={.5}
                 direction={'row'}
                 alignItems={'center'}
                 >
 
-              <IconButton
+            <Tooltip
+            title="More activities"
+            >
+            <IconButton
                 id="activity-button"
                 aria-controls={open ? 'activity-menu' : undefined}
                 aria-haspopup="true"
@@ -170,6 +214,7 @@ interface previewProps {
               >
                 <MoreVertIcon/>
               </IconButton>
+            </Tooltip>
               <Menu
         id="activity-menu"
         anchorEl={anchorEl}
@@ -240,11 +285,14 @@ interface previewProps {
             sx={{display:'flex',alignItems:'center',gap:1,}}
             >
            {
-            !isFromPreparation && (
+            (origin === 'documentBrowser') && (
               <Button
               size="small"
               variant="text"
               onClick={()=>{
+                if(documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045'){
+                  return;
+                }
                 if(onEdit){
                   onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                   return;
@@ -283,21 +331,53 @@ interface previewProps {
               </Typography>
             </Button>
             <Divider orientation="vertical" variant="middle" flexItem />
-           
             </Box>
             <Divider/>
             <Box
             sx={{p:2}}
             >
             <Paper>
-              <Box sx={{p:1}} ref={componentRef}>
+              <Box 
+              sx={{
+                p:1,
+                position:'relative',
+              }} 
+              id="attachment_preview"
+              ref={componentRef}
+              >
+              {
+                (isVoid || !isIssued || (origin==='documentCreation')) && (
+                  <Box
+                  sx={{
+                    position:'absolute',
+                    left:0,
+                    top:0,
+                    p:.4,
+                    minWidth:100,
+                    background: isVoid ? 'red' : (!isIssued && (origin !== 'documentCreation')) ? '#FC9534' : (origin === 'documentCreation') ? 'gray':'',
+                    color:"white"
+                  }}
+                  >
+                    <Typography
+                    textTransform={'uppercase'}
+                    textAlign={'center'}
+                    sx={{
+                      textDecoration: isVoid ? 'line-through' : ''
+                    }}
+                    >
+                     {
+                      isVoid ? 'Void' : (origin === 'documentCreation') ? 'Draft': !isIssued ? 'Invalid' : ''
+                     }
+                    </Typography>
+                  </Box>
+                )
+              }
               <PreviewBoddy
-               issued={isIssued!}
-               isVoid={isVoid!} 
                consigneeInfo={consigneeInfo}
                companyInfo={companyInfo} 
-               documentAttachment={isFromPreparation?localData:documentAttachmentInfo}
-               isFromPreparation={isFromPreparation}
+               documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
+               isFromPreparation={origin === 'documentCreation'}
+               providedDocumentCode={providedDocumentCode}
                />
               </Box>
               </Paper>
@@ -312,7 +392,7 @@ interface previewProps {
         >
         <DrawerHeader/>
        <DocumentHistory
-       documentName={documentTitle!.replace(/-/g, ' ')}
+       documentName={providedTitle? providedTitle : documentTitle!.replace(/-/g, ' ')}
        data={documentAttachmentInfo?.activity_data?.activity_history}
        close={()=>setOpenDocumentHistory(false)}
        />
@@ -320,33 +400,65 @@ interface previewProps {
       </Box>  
       )
 }
-function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoid,isFromPreparation}:({consigneeInfo:any,documentAttachment:any,companyInfo:any,issued:boolean,isVoid:boolean,isFromPreparation:boolean})){
+function PreviewBoddy(
+  {
+    documentAttachment,
+    companyInfo,
+    consigneeInfo,
+    isFromPreparation,
+    providedDocumentCode,
+  }
+  :
+  ({
+    consigneeInfo:any,
+    documentAttachment:any,
+    companyInfo:any,
+    isFromPreparation:boolean,
+    providedDocumentCode?:string
+  })){
   const theme = useTheme()
   const location = useLocation()
   const navigate = useNavigate();
+  const {title,documentCode} = useParams()
+  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const updateQueryParameter = (key:string, value:string) => {
       const searchParams = new URLSearchParams(location.search);
       searchParams.set(key, value);
       navigate(`/document/${sampleDocuments?.find((s)=>s.voucherDef === documentAttachment?.voucher_data?.voucherDefinition)?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
   };
+  const {data:documetnSates} = useQuery({
+    queryKey:['documetn_states',dId],
+    queryFn:()=>getDocumentStates(String(dId))
+   })
+  const getIsManualStates = ()=>{
+    const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.activity_history?.map((history:any)=>history?.activitiyDefinition)))
+    return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
+  }
+  const loggedinUserCode = localStorage.getItem('code')
+  const {activeBranch} = React.useContext(BranchContext)
+  const {data:documentSettings,} = useQuery({
+    queryKey:['document_settings',dId,activeBranch],
+    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
+    enabled:Boolean(activeBranch)
+   })
+   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
+  
   return (
     <Box sx={{
       display:'flex',flexDirection:'column',
       p:2,
+      mt:2
       }}>
-        <Box sx={{alignSelf:'center',}}>
+        {/* <Box sx={{alignSelf:'center',}}>
         <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
-        </Box>
+        </Box> */}
         <Box
          sx={{
           flexGrow:1,
-          background:`url(${getWaterMarkImage(issued,isVoid,isFromPreparation)})`,
-          backgroundSize:'contain',                   
-          backgroundRepeat:'no-repeat',
-          backgroundPosition: 'center center',    
+         
         }}
          >
-        <Grid container spacing={2} sx={{mt:1}} alignItems={'center'}>
+        <Grid container spacing={1}  alignItems={'center'}>
         <Grid item xs={12} sm={6} sx={{}}>
         <Typography fontWeight={'bold'}>
             {companyInfo?.at(0)?.name}
@@ -439,23 +551,8 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         </Grid>
        
     </Grid>
-        
-      
-
-  {/* <Divider
-  sx={{
-    "&::before, &::after": {
-      border: "solid #0A2A49",
-      borderWidth:'thin'
-    },
-  }}
-  textAlign='right'>
-    <Typography fontWeight='bold' variant='h6'>
-    {title}
-    </Typography>
-  </Divider> */}
-        
-     <Grid container spacing={2} sx={{mt:1}} alignItems={'center'}>
+               
+     <Grid container spacing={1} alignItems={'center'}>
         <Grid item xs={12} sm={7} sx={{}}>
             <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                 {
@@ -563,15 +660,24 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
   {/* line item table bellow */}
   <Stack>
   <TableContainer sx={{mt:2,width:'100%'}}>
-<Table>
+<Table
+size='small'
+>
   <TableHead>
     <TableRow>
-      <StyledTableCell sx={{width:'5%'}}>#</StyledTableCell>
-      <StyledTableCell sx={{width:'50%'}}>Description</StyledTableCell>
-      <StyledTableCell sx={{width:'15%'}} align='center'>Qty</StyledTableCell>
-      {/* <StyledTableCell align='center'>UOM</StyledTableCell> */}
-      <StyledTableCell sx={{width:'15%'}} align='center'>Unit Amount</StyledTableCell>
-      <StyledTableCell sx={{width:'15%'}} align='center'>Total Amount</StyledTableCell>
+      <StyledTableCell >#</StyledTableCell>
+      <StyledTableCell >Description</StyledTableCell>
+      <StyledTableCell  align='center'>Qty</StyledTableCell>
+      {
+        !(printValues === 'None') && (
+          <StyledTableCell align='center'>Unit Amount</StyledTableCell>
+        )
+      }
+      {
+        !(printValues === 'None') && (
+          <StyledTableCell align='center'>Total Amount</StyledTableCell>
+        )
+      }
     </TableRow>
   </TableHead>
   <TableBody>
@@ -602,13 +708,22 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         <StyledTableCell align='center'>
         {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
         </StyledTableCell>
-        {/* <StyledTableCell align='center'>{lt?.unit}</StyledTableCell> */}
-        <StyledTableCell align='center'>{
-          new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
-        }</StyledTableCell>
-        <StyledTableCell align='center'>{
-          new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.quantity*lt?.unitAmt)
-        }</StyledTableCell>
+         {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>{
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
+            }
+            </StyledTableCell>
+          )
+         }
+         {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>{
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.quantity*lt?.unitAmt)
+            }
+            </StyledTableCell>
+          )
+         }
       </StyledTableRow>
       
     ))}
@@ -619,7 +734,9 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
 <Box sx={{alignSelf:'flex-end',mt:1,}}>
 <Table size='small'>
   <TableBody>
-  <StyledTableRow>
+   {
+    !(printValues === 'None') && (
+      <StyledTableRow>
       <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
       <StyledTableCell>
         {
@@ -627,7 +744,11 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         }
       </StyledTableCell>
     </StyledTableRow>
-    <StyledTableRow>
+    )
+   }
+   {
+    !(printValues === 'None') && (
+      <StyledTableRow>
       <StyledTableCell>Tax</StyledTableCell>
       <StyledTableCell >
         {
@@ -642,7 +763,11 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         }
       </StyledTableCell>
     </StyledTableRow>
-    <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
+    )
+   }
+   {
+    !(printValues === 'None') && (
+      <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
       <StyledTableCell >Total</StyledTableCell>
       <StyledTableCell/>
       <StyledTableCell>
@@ -651,17 +776,23 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         }
       </StyledTableCell>
     </StyledTableRow>
+    )
+   }
   </TableBody>
 </Table>
 </Box>
   </Stack>
-      <Box sx={{mt:1}}>
-      <Typography variant='h6' fontStyle={'italic'}>
-{convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
-</Typography>
-      </Box>
+     {
+      !(printValues === 'None') && (
+        <Box sx={{mt:1}}>
+        <Typography variant='h6' fontStyle={'italic'}>
+  {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
+  </Typography>
+        </Box>
+      )
+     }
       {
-        documentAttachment?.voucher_note_data?.note&&(
+        documentAttachment?.voucher_note_data?.note&&( 
           <Box sx={{mt:3}}>
             <Typography >
                Note:  
@@ -675,26 +806,79 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
         )
       }
         </Box>
-       
-        <PrintFooter>
-        <Box sx={{display:'flex',gap:4,mb:3}}>
+        {
+          !isFromPreparation && (
+            <Box sx={{m:1}}>
+        <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
+          <Grid 
+          container
+          spacing={2}
+           >
           {
-            documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint)?.map((history:any)=>(
-              <Box key={history?.id} sx={{display:'flex',gap:2}}>
-              <Typography>
+            removeDuplicates(documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint))?.map((history:any)=>(
+             <Grid
+             item 
+             xs={12}
+             sm={6}
+             md={4}
+             >
+               <Box key={history?.id} sx={{display:'flex',gap:1}}>
+              <Typography variant='body2'>
                 {
-                  `${history?.ActivitiyDefinition_Desc?.toUpperCase()} By`
+                  `${history?.ActivitiyDefinition_Desc?.toUpperCase()}`
                 }
               </Typography>
-              <Typography>
+              <Typography variant='body2'>
+               By
+              </Typography>
+              <Typography variant='body2'>
                 {
                   history?.user_name
                 }
               </Typography>
-             
               </Box>
+             </Grid>
             ))
           }
+          {
+            getIsManualStates()?.map((state:any)=>(
+              <Grid
+              item 
+              xs={12}
+              sm={6}
+              md={4}
+              >
+             <Box
+             sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:1
+             }}
+             >
+              <Typography
+              variant='body2'
+              >
+                {
+                  state?.ObjectState
+                }
+              </Typography>
+              <Typography
+              variant='body2'
+              >
+               By
+              </Typography>
+             <Box
+               sx={{
+                borderBottom:'1px solid black',
+                width:'100%',
+                alignSelf:'flex-end'
+               }}
+               /> 
+             </Box>
+              </Grid>
+            ))
+          }
+          </Grid>
         </Box>
         <Divider
          sx={{
@@ -705,13 +889,13 @@ function PreviewBoddy({documentAttachment,companyInfo,consigneeInfo,issued,isVoi
           },
         }}
         />
-        <Typography 
-        variant='body2'
-        >
-          Powered by <span style={{fontWeight:'bold'}}>4Loop</span> : 4loopictsolutions@gmail.com
+        <Typography variant='body2' textAlign={'right'}>
+          powered by <span style={{fontWeight:'bold'}}>4loop</span> : 4loopictsolutions@gmail.com
            </Typography>
-         
-        </PrintFooter>
+        
+        </Box>
+          )
+        }
       </Box>     
   )
 }

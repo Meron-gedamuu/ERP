@@ -98,7 +98,7 @@ const mutation = useMutation({
 })
 const handleImageUpload = (e:any)=>{
   e.preventDefault()
-  if(mutation.isLoading || !article || !selectedFiles){
+  if(mutation.isPending || !article || !selectedFiles){
     return;
   }
   const formData = new FormData()

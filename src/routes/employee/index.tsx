@@ -15,13 +15,17 @@ import { useTheme } from '@mui/material/styles'
 import EmployeeForm from './employeeForm';
 import { useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
+import { DrawerHeader } from '../root';
 const columns: GridColDef[] = [
     { field: 'firstName', headerName: 'First Name', width: 150 },
     {field:'lastName',headerName:'Last Name',width:150},
-    {field:'userName',headerName:'User Name',width:150},
     {field:'genderdesc',headerName:'Gender',width:150},
-    {field:'roledesc',headerName:'Role',width:150},
-    {field:'branchdesc',headerName:'Branch',width:150},  
+    {field:'branchdesc',headerName:'Branch',width:150,
+        valueGetter:((params)=>{
+            const branachDescriptions = params?.row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
+            return branachDescriptions
+        })
+    },  
     {field:'objdesc',headerName:'State',width:150},  
   ];
 export default function Employees(){
@@ -147,7 +151,7 @@ React.useEffect(()=>{
              loading={isLoading || isRefetching}
              columns={columns}
              rows={userForDb?userForDb:[]}
-             getRowId={(row)=>row.usercode}
+             getRowId={(row)=>row.personcode}
              />
                 {
                         openDrawer&&(
@@ -156,6 +160,7 @@ React.useEffect(()=>{
                             open={openDrawer}
                             onClose={()=>setOPenDrawer(false)}
                             >
+                            <DrawerHeader/>
                             <EmployeeForm closeForm={()=>setOPenDrawer(false)}/>
                             </Drawer>
                         )

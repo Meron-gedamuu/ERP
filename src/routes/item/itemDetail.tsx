@@ -1,4 +1,4 @@
-import { Box, Button, Divider, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Divider, Grid, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography,useTheme } from "@mui/material";
 import useReactRouterQuery from "../../Utils/hooks/useQuery";
 import { useQuery } from "@tanstack/react-query";
 import getItemDetail from "../../api/Warehouse/item/getItemDetail";
@@ -9,6 +9,32 @@ import CloseIcon from '@mui/icons-material/Close'
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import React from "react";
+import ImageUploader from "./imageUploader";
+import { styled } from '@mui/material/styles';
+import  { tableCellClasses } from '@mui/material/TableCell';
+import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+export const StyledTableCell = styled(TableCell)(({ theme }) => ({
+  [`&.${tableCellClasses.head}`]: {
+    color: theme.palette.common.black,
+    padding:7,
+    fontSize:'.8rem',
+    borderRight:'1px solid #C6C6C6',
+    borderLeft:'1px solid #C6C6C6',
+    borderTop:'1px solid #C6C6C6',
+
+  },
+  [`&.${tableCellClasses.body}`]: {
+    fontSize: 13,
+    borderRight:'1px solid #C6C6C6',
+    borderLeft:'1px solid #C6C6C6',
+  },
+ 
+}));
+export const StyledTableRow = styled(TableRow)(({ theme }) => ({
+  
+  '&:last-child td, &:last-child th': {
+  },
+}));
 interface ItemDetailProps {
 handleClose:()=>void
 }
@@ -29,7 +55,7 @@ interface TabPanelProps {
         {...other}
       >
         {value === index && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ pt: 3,pl:1, }}>
             {children}
           </Box>
         )}
@@ -43,26 +69,57 @@ interface TabPanelProps {
     };
   }
 export default function ItemDetail(props:ItemDetailProps){
-const {handleClose} = props
+const theme = useTheme();
+const {mediumScreen} = useSmallScreen();
 const query = useReactRouterQuery()
+const {handleClose} = props
 const itemCode = query.get('selectedItem')!
 const {data:ItemDetail,isLoading} = useQuery({
     queryKey:['item_detail',itemCode],
-    queryFn:()=>getItemDetail(itemCode)
+    queryFn:()=>getItemDetail(itemCode),
+    enabled:Boolean(itemCode)
 })
 const [value, setValue] = React.useState(0);
 const handleChange = (event: React.SyntheticEvent, newValue: number) => {
   setValue(newValue);
 };
+const [selectedImages, setSelectedImages] = React.useState<any>([]);
+const [activeImage,setActiveImage] = React.useState(-1)
+const [primaryImage,setPrimaryImage] =React.useState(-1)
+const openImages = (acceptedImages:any) => {
+  const newFiles = acceptedImages.map((file:any,index:number) => {
+    return {
+      file,
+      preview: URL.createObjectURL(file),
+    };
+  });
+  setSelectedImages((prevFiles:any) => [...prevFiles, ...newFiles]);
+  setActiveImage(0)
+  setPrimaryImage(0)
+};
+// remove selected images
+const removeImage = (index:number) => {
+  const updatedFiles = [...selectedImages];
+  updatedFiles.splice(index, 1);
+  setSelectedImages(updatedFiles);
+  if(index !==0){
+    setActiveImage(index-1)
+  }
+  if(index===primaryImage){
+    setPrimaryImage(0)
+  }
+}
 
  return (
     <Box
     sx={{
-        width:800,
+        width:mediumScreen ? '100vw' : 800,
         minHeight:'calc(100vh-56px)',
         display:'flex',
         flexDirection:'column',
         backgroundColor:'#fff',
+        p:1,
+        pl:2
       }}
     >
      {
@@ -81,13 +138,18 @@ const handleChange = (event: React.SyntheticEvent, newValue: number) => {
         direction={'row'}
         alignItems={'center'}
         justifyContent={'space-between'}
-        sx={{
-            p:1,
-        }}
+       
+        >
+        <Stack
+        spacing={.5}
         >
         <Typography variant="h6">
             Item Name    
-        </Typography>    
+        </Typography> 
+        <Typography>
+          {itemCode}
+        </Typography>  
+          </Stack> 
          <Stack
          direction={'row'}
          alignItems={'center'}
@@ -134,7 +196,6 @@ const handleChange = (event: React.SyntheticEvent, newValue: number) => {
          </IconButton>
          </Stack>
         </Stack>
-        <Divider/>
         <Box sx={{ width: '100%' }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
@@ -144,7 +205,287 @@ const handleChange = (event: React.SyntheticEvent, newValue: number) => {
         </Tabs>
       </Box>
       <CustomTabPanel value={value} index={0}>
-        Item One
+       <Grid
+       container
+       spacing={2}
+       >
+        <Grid
+        item
+        xs={12}
+        sm={5}
+        >
+         <Box
+         sx={{
+          display:'flex',
+          flexDirection:'column',
+          gap:2,
+         }}
+         >
+          <Typography>
+            Basic Information
+          </Typography>
+          <Box>
+         <Grid
+          container
+          spacing={1}
+          sx={{mb:1.5}}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={4}
+            >
+              <Typography
+              variant="body2"
+              sx={{
+                color:'#6F757C',
+              }}
+              >
+                Unit
+              </Typography>
+            </Grid>
+            <Grid
+            item
+            xs={12}
+            sm={8}
+            >
+              <Typography
+              variant="body2"
+              >
+                Pcs
+              </Typography>
+            </Grid>
+          </Grid>
+          <Grid
+          container
+          spacing={1}
+          sx={{mb:1.5,}}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={4}
+            >
+              <Typography
+              variant="body2"
+              sx={{
+                color:'#6F757C',
+              }}
+              >
+                Category
+              </Typography>
+            </Grid>
+            <Grid
+            item
+            xs={12}
+            sm={8}
+            >
+              <Typography
+              variant="body2"
+              >
+                Lux
+              </Typography>
+            </Grid>
+          </Grid>
+          <Grid
+          container
+          spacing={1}
+          sx={{mb:1.5,}}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={4}
+            >
+              <Typography
+              variant="body2"
+              sx={{
+                color:'#6F757C',
+              }}
+              >
+                State
+              </Typography>
+            </Grid>
+            <Grid
+            item
+            xs={12}
+            sm={8}
+            >
+              <Typography
+              variant="body2"
+              >
+                Active,Salable
+              </Typography>
+            </Grid>
+          </Grid>
+          <Grid
+          container
+          spacing={1}
+          sx={{mb:1.5,}}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={4}
+            >
+              <Typography
+              variant="body2"
+              sx={{
+                color:'#6F757C',
+              }}
+              >
+                Tax
+              </Typography>
+            </Grid>
+            <Grid
+            item
+            xs={12}
+            sm={8}
+            >
+              <Typography
+              variant="body2"
+              >
+                VAT
+              </Typography>
+            </Grid>
+          </Grid>
+          <Grid
+          container
+          spacing={1}
+          sx={{mb:1.5,}}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={4}
+            >
+              <Typography
+              variant="body2"
+              sx={{
+                color:'#6F757C',
+              }}
+              >
+                Price
+              </Typography>
+            </Grid>
+            <Grid
+            item
+            xs={12}
+            sm={8}
+            >
+              <Typography
+              variant="body2"
+              >
+                {
+                  (Array.isArray(ItemDetail?.value) && ItemDetail?.value?.length > 0) ? ItemDetail?.value?.at(0)?.priceValue : '-'
+                }
+              </Typography>
+            </Grid>
+          </Grid>
+         </Box>
+         <Stack
+         spacing={1}
+         >
+           <Typography>
+            Stock Locations
+          </Typography>
+          <TableContainer>
+            <Table
+            size="small"
+            >
+              <TableHead>
+               <StyledTableRow>
+                 <StyledTableCell>
+                  Warehouse
+                 </StyledTableCell>
+                 <StyledTableCell>
+                  Balance
+                 </StyledTableCell>
+               </StyledTableRow>
+              </TableHead>
+              <TableBody>
+                <StyledTableRow>
+                  <StyledTableCell>
+                    Warhouse 1
+                  </StyledTableCell>
+                  <StyledTableCell>
+                    120
+                  </StyledTableCell>
+                </StyledTableRow>
+                <StyledTableRow>
+                  <StyledTableCell>
+                    Warhouse 2
+                  </StyledTableCell>
+                  <StyledTableCell>
+                    110
+                  </StyledTableCell>
+                </StyledTableRow>
+              </TableBody>
+            </Table>
+          </TableContainer>
+         </Stack>
+         </Box>
+        
+        </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={3}
+        >
+
+        </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={4}
+        >
+         <Stack 
+         spacing={4}
+         >
+           <ImageUploader
+          selectedImages={selectedImages}
+          openImages={openImages}
+          activeImage={activeImage}
+          setActiveImage={setActiveImage}
+          primaryImage={primaryImage}
+          setPrimaryImage={setPrimaryImage}
+          removeImage={removeImage}
+              />
+          <Box
+          sx={{
+            background:'#fbfbfb',
+            p:1,
+            borderRadius:'4px',
+            width:190,
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+          }}
+          >
+           <Typography
+           variant="body2"
+           >
+            <span
+            style={{
+              color:'#3498FC'
+            }}
+            >
+              Opening Stock
+              </span> : <span
+              style={{
+                fontWeight:'bold'
+              }}
+              >300</span>
+           </Typography>
+           <Typography
+           variant="body2"
+           >
+           Stock On Hand : 230
+           </Typography>
+          </Box>
+         </Stack>
+        </Grid>
+       </Grid>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>
         Item Two

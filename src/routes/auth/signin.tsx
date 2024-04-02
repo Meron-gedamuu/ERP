@@ -3,8 +3,6 @@ import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
@@ -36,24 +34,16 @@ export default function Signin() {
 const navigate = useNavigate()
 const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
 const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-const loginButtonRef = React.useRef(null)
-const theme = useTheme()
 const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
   const [password,setPassword] = React.useState('')
   const [user,setUser] = React.useState<any>(null)
   const [userInputValue,setUserInputValue] = React.useState('')
-  const handleEnterKeyPress = (e:any)=>{
-    if (e.key === 'Enter') {
-      // loginButtonRef?.current?.click();
-    }
-  }
   const {data:forLoopUsers,isLoading} = useQuery({
     queryKey:['4loop_users'],
     queryFn:getUsers,
   })
- 
   const mutation = useMutation({
     mutationFn:loginUser,
     networkMode:'always',
@@ -64,7 +54,7 @@ const handleNotificationSnackbarClose = ()=>{
       localStorage.setItem('personCode',response?.data?.user?.person)
       localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
       navigate('/')
-      // window.location.reload()
+      window.location.reload()
     },
     onError:()=>{
       setNotificationSnackbarOpen(true)
@@ -77,7 +67,7 @@ const handleNotificationSnackbarClose = ()=>{
       userId:user?.usercode,
       password,
     }
-    if(mutation.isLoading){
+    if(mutation.isPending){
       return
     }
     mutation.mutate(loginData)
@@ -163,7 +153,7 @@ const handleNotificationSnackbarClose = ()=>{
                 sx={{ mt: 3, mb: 2,height:38 }}
               >
                {
-                mutation.isLoading?
+                mutation.isPending?
                 <BarWave color="white" width="30px" height="10px" duration="1s"/>:
                 ` Sign In`
                }
@@ -178,7 +168,7 @@ const handleNotificationSnackbarClose = ()=>{
             open={notificationSnackbarOpen}
             handleSnackBarClose = {handleNotificationSnackbarClose}
             severity={notificationSeverity}
-            errorMessage={mutation.error as string}
+            errorMessage={mutation.error?.message}
             />
            )
           }

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, InputAdornment } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, InputAdornment, Stack } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
@@ -55,15 +55,16 @@ const {data:userForDb} = useQuery({
   queryKey:['userForDb',activeBranch]
 })
 const [role,setRole] = React.useState<any>(null)
-const [branch,setBranch] = React.useState<any>([])
-console.log(branch)
-const [branchInputValue,setBranchInputValue] = React.useState('')
+const [branch,setBranch] = React.useState<string[]>([])
+// const [branchInputValue,setBranchInputValue] = React.useState('')
+
 const [employee,setEmployee] = React.useState<any>(null)
 const [employeeInputValue,setEmployeeInputValue] = React.useState('')
 const [roleInputValue,setRoleInputValue] = React.useState('')
 const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
 const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
 const [isActive,setIsActive] = React.useState<boolean>(true)
+const [isUser,setIsUser] = React.useState<boolean>(false)
 const [selectedStates,setSelctedStates] = React.useState<string[]>(["OSD000000041"])
 const [firstName,setFirstName] = React.useState('')
 const [lastName,setLastName] = React.useState('')
@@ -83,11 +84,20 @@ const clearFields = ()=>{
   setUserName('')
   setEmployee(null)
 }
-const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
+const handleStateChange = (event: SelectChangeEvent<typeof branch>) => {
   const {
     target: { value },
   } = event;
   setSelctedStates(
+    // On autofill we get a stringified value.
+    typeof value === 'string' ? value.split(',') : value,
+  );
+};
+const handleBranchChange = (event: SelectChangeEvent<typeof branch>) => {
+  const {
+    target: { value },
+  } = event;
+  setBranch(
     // On autofill we get a stringified value.
     typeof value === 'string' ? value.split(',') : value,
   );
@@ -130,21 +140,21 @@ const handleEmployeeSave = ()=>{
     username:userName,
     role:role?.code,
     gender:gender,
-    objectStateDefinition:selectedStates[0],
+    objectStateDefinition:selectedStates,
     activitiyDefinition:'AD-000000012',
     organizationUnit:'OUD000000049',
     preference:"PREFE000000811",
     password,
     userId:localStorage.getItem('code'),
     type:14,
-    branch:branch?.map((branch:any)=>branch?.code)
+    branch:branch
    }
    if(Boolean(employee)){
     delete employee.password
     userData.empCode = employee?.personcode
     userData.userCode = employee?.usercode
    }
-   if(mutation.isLoading){
+   if(mutation.isPending){
     return
    }
    mutation.mutate(userData)
@@ -153,24 +163,31 @@ const handleEmployeeSave = ()=>{
 React.useEffect(()=>{
 if(Boolean(employee)){
   const providedRole = roles?.find((role:any)=>role?.code === employee?.role)
+  const userBranchCodes = employee?.organizationunitdefinition?.map((oud:any)=>oud?.code)
+  const providedBranches = branches?.filter((branch:any)=>userBranchCodes?.includes(branch?.code))
   setFirstName(employee?.firstName)
   setLastName(employee?.lastName)
   setUserName(employee?.userName)
   setGender(employee?.gender)
   setRole(providedRole)
+  setBranch(providedBranches)
 }
 if(employee===null){
   setFirstName('')
   setLastName('')
   setUserName('')
+  setBranch([]);
 }
 },[employee,branches])
-
 return (
-      <>
-      <DrawerHeader/>
-       <Box sx={{padding:1,width:455}}>
-
+<>
+<Box 
+ sx={{
+  pl:1,
+  pr:1,
+  width:455,
+  }}
+  >
 <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:1}}>
 <Box>
 <Typography style={{fontWeight:'bold',flexGrow:1}}>Employee</Typography>
@@ -217,19 +234,6 @@ return (
        </li>
 
           <li>
-         {/* <div>
-           {codeParts.map((part:any, index:number) => (
-             <span
-               key={index}
-               style={{
-                 fontWeight: part.highlight ? 700 : 400,
-                 color: part.highlight ? theme.palette.primary.main : 'inherit',
-               }}
-             >
-               {part.text}
-             </span>
-           ))}
-         </div> */}
        </li>
          
        </Box>
@@ -253,131 +257,97 @@ return (
 </Box>
 <Divider/>
 
-<Box sx={{display:"flex",flexDirection:'column',gap:2,mt:1}}>
+<Box 
+  sx={{
+    display:"flex",
+    flexDirection:'column',
+    gap:1.5,
+    mt:1,
+  }}
+  component={'form'}
+  onSubmit={(e)=>{
+    e.preventDefault();
+    handleEmployeeSave();
+  }}
+    >
 <Box sx={{display:'flex',alignItems:'center',gap:2}}>
 <TextField  sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:true}}/>
 <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
 </Box>
-<Box sx={{display:'flex',alignItems:'center',gap:2}}>
+<Box sx={{display:'flex',gap:2}}>
 <TextField
 name='firstName' value={firstName} onChange={(e)=>setFirstName(e.target.value)} 
-size='medium' placeholder="first name" label="First Name"
-//  error={(touched.firstName&&errors.firstName) as boolean}
-//  helperText={errors.firstName}
+size='small' placeholder="first name" label="First Name"
+required
 />
 <TextField 
 name='lastName' value={lastName} onChange={(e)=>setLastName(e.target.value)} 
-size='medium' placeholder="last name" label="Last Name"
-// error={(touched.lastName&&errors.lastName) as boolean}
-// helperText={errors.lastName}
+size='small' placeholder="last name" label="Last Name"
 />
 </Box>
-<Box sx={{display:'flex',alignItems:'center',gap:2}}>
-<TextField
-name='userName' value={userName} onChange={(e)=>setUserName(e.target.value)}
-size='medium' placeholder="user name " label="User Name"
-// error={(touched.userName&&errors.userName) as boolean}
-// helperText={errors.userName}
-/>
-<FormControl sx={{width:210}} >
+<Box sx={{display:'flex',alignItems:'center',gap:1}}>
+<FormControl
+fullWidth
+required
+>
  <InputLabel id="gender">Gender</InputLabel>
  <Select
-     size='medium'
+     size='small'
      labelId="gender"
      id="gender-select"
      name='gender'
      value={gender}
      onChange={(e)=>setGender(e.target.value)}
-     // value={age}
      label="Gender"
-     // onChange={handleChange}
- >
+    
+>
      <MenuItem value={'LKUP000000379'}>Male</MenuItem>
      <MenuItem value={'LKUP000000380'}>Female</MenuItem>
      
  </Select>
 </FormControl>
+<FormControl 
+fullWidth
+required
+>
+              <InputLabel id="statelabel">Branch</InputLabel>
+              <Select
+                size='small'
+                labelId='statelabel'
+                multiple
+                onChange={handleBranchChange}
+                input={<OutlinedInput label="State" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((value) => {
+                      const selectedOne = branches?.find((branch:any)=>branch.code===value)
+                          return (
+                              <Chip  key={selectedOne?.code} label={selectedOne?.description} />
+                          )
+                    }
+                      
+                    )}
+                  </Box>
+                )}
+                 MenuProps={MenuProps}
+                 value={branch}
+          >
+               {branches?.map((br:any) => (
+                  <MenuItem key={br.code} value={br.code}>
+                 <Checkbox checked={branch.indexOf(br.code) > -1} />
+                  <ListItemText  primary={br?.description} />
+                  </MenuItem>
+              ))}
+          </Select>
+</FormControl>
 </Box>
-<Autocomplete
-value={role}
-onChange={(event: any, newValue: any) => {
-setRole(newValue);
-}}
-inputValue={roleInputValue}
-onInputChange={(event, newInputValue) => {
-setRoleInputValue(newInputValue);
-}}
-options={roles?roles:[]}
-getOptionLabel={(option:any)=>option?.description}
-renderInput={(params) => <TextField {...params} label="Role" size='medium' />}
-renderOption={(props, option, { inputValue })=>{
-const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-const descriptionParts = parse(option.description, descriptionMatches);
-return (
-
-<Box component='li' sx={{display:"flex"}} {...props} >
-  <li style={{flexGrow:1}}>
- <div>
-   {descriptionParts?.map((part:any, index:number) => (
-     <span
-       key={index}
-       style={{
-         fontWeight: part.highlight ? 700 : 400,
-         color: part.highlight ? theme.palette.primary.main : 'inherit',
-       }}
-     >
-       {part.text.toLowerCase()}
-     </span>
-   ))}
- </div>
-</li>
-</Box>
-
-);
-}}
-/>
-<Autocomplete
-multiple
-value={branch}
-onChange={(event: any, newValue: any) => {
-setBranch(newValue);
-}}
-inputValue={branchInputValue}
-onInputChange={(event, newInputValue) => {
-setBranchInputValue(newInputValue);
-}}
-options={branches?branches:[]}
-getOptionLabel={(option:any)=>option?.description}
-renderInput={(params) => <TextField {...params} label="Branch" size='medium' />}
-renderOption={(props, option, { inputValue })=>{
-const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-const descriptionParts = parse(option.description, descriptionMatches);
-return (
-
-<Box component='li' sx={{display:"flex"}} {...props} >
-  <li style={{flexGrow:1}}>
- <div>
-   {descriptionParts?.map((part:any, index:number) => (
-     <span
-       key={index}
-       style={{
-         fontWeight: part.highlight ? 700 : 400,
-         color: part.highlight ? theme.palette.primary.main : 'inherit',
-       }}
-     >
-       {part.text.toLowerCase()}
-     </span>
-   ))}
- </div>
-</li>
-</Box>
-
-);
-}}
-/>
-<FormControl fullWidth>
+<FormControl 
+fullWidth
+required
+>
               <InputLabel id="statelabel">State</InputLabel>
               <Select
+                size='small'
                 labelId='statelabel'
                 multiple
                 onChange={handleStateChange}
@@ -404,7 +374,57 @@ return (
                   </MenuItem>
               ))}
           </Select>
-          </FormControl>
+</FormControl>
+<FormControlLabel control={<Checkbox value={isUser} onChange={(e)=>setIsUser(e.target.checked)} />} label="Is user ? " />
+ {
+  isUser && (
+    <>
+    <Autocomplete
+value={role}
+onChange={(event: any, newValue: any) => {
+setRole(newValue);
+}}
+inputValue={roleInputValue}
+onInputChange={(event, newInputValue) => {
+setRoleInputValue(newInputValue);
+}}
+options={roles?roles:[]}
+getOptionLabel={(option:any)=>option?.description}
+renderInput={(params) => <TextField {...params} label="Role" size='small' required={isUser} />}
+renderOption={(props, option, { inputValue })=>{
+const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+const descriptionParts = parse(option.description, descriptionMatches);
+return (
+<Box component='li' sx={{display:"flex"}} {...props} >
+  <li style={{flexGrow:1}}>
+ <div>
+   {descriptionParts?.map((part:any, index:number) => (
+     <span
+       key={index}
+       style={{
+         fontWeight: part.highlight ? 700 : 400,
+         color: part.highlight ? theme.palette.primary.main : 'inherit',
+       }}
+     >
+       {part.text.toLowerCase()}
+     </span>
+   ))}
+ </div>
+</li>
+</Box>
+);
+}}
+/>
+<Stack
+spacing={2}
+direction={'row'}
+alignItems={'center'}
+>
+<TextField
+name='userName' value={userName} onChange={(e)=>setUserName(e.target.value)}
+size='small' placeholder="user name " label="User Name"
+required={isUser}
+/>
 <TextField 
 InputProps={{
 readOnly:Boolean(employee),
@@ -413,22 +433,37 @@ endAdornment:(
 <IconButton
 aria-label="toggle password visibility"
 onClick={handleShowPassword}
-
+size='small'
 edge="end"
 >
-{showPassword ? <VisibilityOff /> : <Visibility />}
+{showPassword ? <VisibilityOff fontSize='small' /> : <Visibility fontSize='small' />}
 </IconButton>
 </InputAdornment>
 )
 }}
 name='password' value={password} onChange={(e)=>setPassword(e.target.value)}
-type={showPassword?'text':'password'} size='medium' label="Password"
-
+type={showPassword?'text':'password'} size='small' label="Password"
+required={isUser}
 />
-
+</Stack>
+    </>
+  )
+ }
 <Button 
-onClick={handleEmployeeSave}
-disabled={mutation.isLoading} type='submit'  disableElevation sx={{height:'40px'}}>
+disabled={mutation.isPending} 
+type='submit'  
+disableElevation 
+sx={
+  {
+    height:'40px',
+    position:'absolute',
+    bottom:3,
+    right:0,
+    ml:2
+  }
+  }
+fullWidth
+>
 Save
 </Button>
 </Box>
@@ -439,7 +474,13 @@ notificationSnackbarOpen&&(
 open={notificationSnackbarOpen}
 handleSnackBarClose = {handleNotificationSnackbarClose}
 severity={notificationSeverity}
-errorMessage={mutation.error as string}
+errorMessage={mutation.error?.message}
+position={
+  {
+    veritcal:'bottom',
+    horizontal:"center"
+  }
+}
 />
 )
 }

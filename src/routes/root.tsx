@@ -219,7 +219,7 @@ React.useEffect(()=>{
                  <MenuIcon fontSize='small' />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 <Avatar src='/ykLogo.jpg'/>
+                 {/* <Avatar src='/ykLogo.jpg'/> */}
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?

@@ -1,4 +1,4 @@
-import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, InputBase } from "@mui/material";
+import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, InputBase, Tooltip } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
@@ -7,7 +7,7 @@ import Select,{SelectChangeEvent} from '@mui/material/Select'
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from 'react-cssfx-loading';
-import {useEffect, useState } from "react";
+import {useContext, useEffect, useState } from "react";
 import useDate from "../../Utils/hooks/useDate";
 import dateCriteria from "../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -22,6 +22,11 @@ import Checkbox from '@mui/material/Checkbox';
 import TaxEnums from "../../Utils/taxEnums";
 import { ROW } from "./documentPrepareForm";
 import { randomId } from "@mui/x-data-grid-generator";
+import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
+import { BranchContext } from "../../components/context/branchContext";
+import match from "autosuggest-highlight/match";
+import parse from "autosuggest-highlight/parse";
+import getUserDetail from "../../api/User/getUserDetail";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
@@ -32,30 +37,17 @@ interface ItemsFromReferencedProps {
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems,lineitems} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
-    const [referencedLineitems,setReferencedLineItems] = useState<any[]>([])
-    // check if items are already  in the main document preparing lineitem table with full qty consumed
-    const  checkIfItemIsFullyConsumed = (item:any)=>{
-      let fullyConsumed = false
-      const existingItem = lineitems?.find((lineitem)=>lineitem.referencedLineitem === item.code)
-      if(existingItem){
-       fullyConsumed = Number(existingItem.Qty) === item?.qtyDue
-      }
-      return fullyConsumed
-    }
-    // const getPartiallyConsumedQty = (code:string)=>{
-    //     let consumedQty = 0;
-    //     const existingItem = lineitems?.find((lineitem)=>lineitem.referencedLineitem === code)
-    //     if(existingItem){
-    //      consumedQty = Number(existingItem.Qty)
-    //     }
-    //     if(consumedQty > 0) {
-    //     let stateCopy = [...referencedLineitems]
-    //     let itemToUpdate = stateCopy?.find((referenced:any)=>referenced?.code === code)
-    //     console.log(itemToUpdate)
-    //     console.log(consumedQty)
-    //     let itemIndex = stateCopy?.findIndex((referenced:any)=>referenced?.code === code)
-    //     stateCopy?.splice(itemIndex,1,{...itemToUpdate,qtyDue:itemToUpdate?.qtyDue - consumedQty})
-    //     setReferencedLineItems(stateCopy)
+    const [referencedLineitems,setReferencedLineItems] = useState<{
+        document:string,
+        lineitems:any[]
+    }[]>([])
+    console.log(referencedLineitems)
+    // const handleAllSelection = ()=> {
+    //     if(referencedLineitems.length > 0) {
+    //      const itemsToSelect =  referencedLineitems?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
+    //      const itemsToSelectWithQty = itemsToSelect?.map((lineItem:any)=>({ ...lineItem,Qty:lineItem?.qtyDue}))
+    //     // console.log(itemsToSelectWithQty)
+    //      setSelectedItems(itemsToSelectWithQty)
     //     }
     // }
     const theme = useTheme()
@@ -91,6 +83,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         setSelectedItems(selectedItemsCopy)
     }
     const [selectedDocument,setSelectedDocument] = useState('')
+    const [selectedDocumentsHistory,setSelectedDocumentsHistory] = useState<string[]>([])
     const [dateCriterion,setDateCriterion]= useState<string>('daily')
    const {
     fromDate,
@@ -104,8 +97,18 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const [code,setCode] = useState('')
   const [user,setUser] = useState<any>(null)
   const [userInputValue,setUserInputValue] = useState('')
+  const [consignee,setConsignee] = useState<any>(null)
+  const [consigneeInputValue,setConsigneeInputValue] = useState('')
+  const {activeBranch}  = useContext(BranchContext)
+  const [branch,setBranch] = useState<any>([])
+  const [branchInputValue,setBranchInputValue] = useState('')
+ const [branchSelectionOff,setBranchSelectionOff] = useState(true)
   const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
+  const {data:userDetail,isLoading:userDetailLoading} = useQuery({
+    queryKey:['userDetail'],
+    queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
+  })
   const {data:referedDocuments,isInitialLoading,refetch,isRefetching} = useQuery({
     queryKey:['document_list',],
     queryFn:() => getReferencedDocumentList({
@@ -113,6 +116,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       relationalStates:refereceDocumet?.states,
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      user:user?.usercode,
+      consignee:consignee?.OrganizationCode,
+      code:[code].join(','),
+      branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
     }),
     enabled:false
     
@@ -137,33 +144,49 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         queryKey:['4loop_users'],
         queryFn:getUsers,
       })
+      const {data:consignees} = useQuery({
+        queryKey:['consignees'],
+        queryFn:()=>getConsigneesForDocumentBrowser({
+            gslType:6
+          })
+      })
    const getReferedQty = (code:string)=>{
     return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
    }
-   const checkIfItemIsInSelected = (code:string)=>{
-    return selectedItems?.some((selected:any)=>selected?.code === code)
-   }
+ 
     useEffect(()=>{
-      if(Array.isArray(data) && data?.length > 0){
-        setReferencedLineItems(data)
+      if(Array.isArray(data) && data?.length > 0) {
+        const documentCodeArray = data?.map((d:any)=>d?.voucher)
+        const documentCode = Array.from(new Set(documentCodeArray))[0]
+        setReferencedLineItems([...referencedLineitems, {
+            document:documentCode,
+            lineitems:data
+        }])
       }
     },[data])
 
+    // useEffect(()=>{
+    //   let alreadySelectedItemCodes:string[] = []
+    //   let alreadyReferedItems:any[] = []
+    //   if(Array.isArray(referencedLineitems) && referencedLineitems?.length > 0){
+    //     const alreadySelectedItems = lineitems?.filter((lineitem)=>lineitem.referencedLineitem)
+    //     if(alreadySelectedItems.length > 0){
+    //       alreadySelectedItemCodes = alreadySelectedItems?.map((alreadySelected)=>alreadySelected.referencedLineitem as string)
+    //     }
+    //     // filter items that are already in the main line item table and that are not in selected lists 
+    //     alreadyReferedItems = referencedLineitems?.filter((referenced:any)=>alreadySelectedItemCodes?.includes(referenced?.code ))?.filter((referenced:any)=>!checkIfItemIsSelected(referenced?.code))
+    //     setSelectedItems(selectedItems?.concat(alreadyReferedItems?.map((selected:any)=>({...selected,Qty:getReferedQty(selected?.code)}))))
+    //   }
+    // },[lineitems,referencedLineitems])
+
     useEffect(()=>{
-      let alreadySelectedItemCodes:string[] = []
-      let alreadyReferedItems:any[] = []
-      if(Array.isArray(referencedLineitems) && referencedLineitems?.length > 0){
-        const alreadySelectedItems = lineitems?.filter((lineitem)=>lineitem.referencedLineitem)
-        if(alreadySelectedItems.length > 0){
-          alreadySelectedItemCodes = alreadySelectedItems?.map((alreadySelected)=>alreadySelected.referencedLineitem as string)
+        if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
+          setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+          if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+            setBranchSelectionOff(false)
+          }
         }
-        // filter items that are already in the main line item table and that are not in selected lists 
-        alreadyReferedItems = referencedLineitems?.filter((referenced:any)=>alreadySelectedItemCodes?.includes(referenced?.code ))?.filter((referenced:any)=>!checkIfItemIsSelected(referenced?.code))
-        setSelectedItems(selectedItems?.concat(alreadyReferedItems?.map((selected:any)=>({...selected,Qty:getReferedQty(selected?.code)}))))
-      }
-    
-    },[lineitems,referencedLineitems])
-    
+      },[userDetail,activeBranch])
     return (
         <Box
         sx={{
@@ -199,8 +222,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
          }}
          >
            
-          <Grid container columnSpacing={3} rowSpacing={1} alignItems={'center'}>
-          <Grid item xs={12} sm={4}>
+          <Grid container columnSpacing={2} rowSpacing={1} alignItems={'center'}>
+          <Grid item xs={12} sm={3}>
                    <Stack spacing={2} direction={'row'}>
                    <Autocomplete
                    disabled = {selectedItems?.length > 0}
@@ -218,8 +241,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     renderInput={(params) => <TextField {...params} label="Select Document Type"/>}
                     />
                    </Stack>
-                    </Grid>
-                    <Grid item xs={12} sm={4}>
+        </Grid>
+                    <Grid item xs={12} sm={3}>
                   <FormControl fullWidth>
                     <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                     <Select
@@ -244,32 +267,29 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                             })
                                 }
 
-  </Select>
-</FormControl>
-
-                         
+                    </Select>
+                    </FormControl>
                     </Grid>
-                    <Grid item xs={12} sm={4}>
-                    <Stack direction={'row'} spacing={1}>
- <DatePicker
-slotProps={{textField:{size:'small',fullWidth:true}}}
-label={dateCriterion==='atdo'?'Date':"From"}
-value={fromDate}
-onChange={newValue=>handleFromDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
-/>
-<DatePicker
-sx={{display:dateCriterion==='atdo'?'none':''}}
-slotProps={{textField:{size:'small',fullWidth:true}}}
-label="To"
-value={toDate}
-onChange={newValue=>handleToDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
-/>
-                  
-                  </Stack>
+                    <Grid item xs={12} sm={3}>
+                    <DatePicker
+                    slotProps={{textField:{size:'small',fullWidth:true}}}
+                    label={dateCriterion==='atdo'?'Date':"From"}
+                    value={fromDate}
+                    onChange={newValue=>handleFromDate(newValue)}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    />
                     </Grid>
-                    <Grid item xs={12} sm={4}>
+                    <Grid item xs={12} sm={3}>
+                    <DatePicker
+                    sx={{display:dateCriterion==='atdo'?'none':''}}
+                    slotProps={{textField:{size:'small',fullWidth:true}}}
+                    label="To"
+                    value={toDate}
+                    onChange={newValue=>handleToDate(newValue)}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    />
+                    </Grid>
+                    <Grid item xs={12} sm={3}>
                     <TextField
                     fullWidth
                     value={code}
@@ -277,8 +297,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     label='Code'
                  />
                     </Grid>
-                    <Grid item xs={12} sm={4}>
-                   <Stack spacing={2} direction={'row'}>
+                    <Grid item xs={12} sm={3}>
                    <Autocomplete
                    sx={{width:'100%'}}
              value={user}
@@ -292,31 +311,91 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
              
              options={forLoopUsers?forLoopUsers:[]}
              getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Users"/>}
+                  renderInput={(params) => <TextField {...params} label="Users"/>}
              />
-                   </Stack>
                     </Grid>
-                    <Grid item xs={12} sm={4}>
-                        <Button
+                    <Grid item xs={12} sm={3}>
+                   <Autocomplete
+                    value={consignee}
+                    onChange={(e:any,newValue:any)=>{
+                    setConsignee(newValue)
+                    }}
+                    inputValue={consigneeInputValue}
+                    onInputChange={(e:any,newValue:any)=>{
+                    setConsigneeInputValue(newValue)
+                    }}
+                    options={consignees?consignees:[]}
+                    getOptionLabel={(option:any)=>option?.tradeName}
+                    renderInput={(params) => <TextField {...params} label="Consignees"/>}
+             />
+                    </Grid>
+                    <Grid item xs={12} sm={3}>
+                       <Stack
+                       spacing={1}
+                       direction={'row'}
+                       alignItems={'center'}
+                       >
+                         <Autocomplete
+                            multiple
+                            disabled = {branchSelectionOff}
+                            value={branch}
+                            onChange={(event: any, newValue: any) => {
+                            setBranch(newValue);
+                            }}
+                        inputValue={branchInputValue}
+                        onInputChange={(event, newInputValue) => {
+                            setBranchInputValue(newInputValue);
+                            }}
+          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          getOptionLabel={(option:any)=>option?.branchdesc}
+          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+          renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.branchdesc, descriptionMatches);
+              return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toLowerCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+          />
+                       <Button
                         onClick={()=>refetch()}
                         size="small"
                         sx={{
                             display:'flex',
                             alignItems:'center',
-                            gap:1,
+                            gap:.5,
                         }}
                         >
                         <TuneIcon fontSize="small"/>
-                        <Typography variant="body2">
+                        <Typography variant="caption">
                             Search
                         </Typography>
                         </Button>
+                       </Stack>
                     </Grid>
                  </Grid>
          </Box>
-     <Grid container sx={{position:'relative',height:'90vh'}}>
-                
-            <Grid item xs={12} sm={7} sx={{backgroundColor:'#f9f9fb',}}>
+     <Grid container sx={{position:'relative',minHeight:'90vh'}}>  
+            <Grid 
+            item xs={12} sm={7} sx={{backgroundColor:'#f9f9fb',}}>
                 <Box
                 sx={{
                 p:1,                
@@ -383,15 +462,18 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                sx={{
                                 visibility:(hovered.hovered&&(hovered.id === document?.code))?'visible':'hidden'
                             }}
-                            onClick={()=>setSelectedDocument(document?.code)}
+                            onClick={()=>{
+                                setSelectedDocument(document?.code)
+                                setSelectedDocumentsHistory([...selectedDocumentsHistory,document?.code])
+                            }}
                               >
                                 <KeyboardArrowDownIcon/>
                               </IconButton>
                               
                             </Box>
                              {
-                                selectedDocument === document?.code && (
-                                    <Collapse in={selectedDocument === document?.code}>
+                                selectedDocumentsHistory?.includes(document?.code) && (
+                                    <Collapse in={selectedDocumentsHistory?.includes(document?.code)}>
                                     <Stack
                                     spacing={1}
                                     sx={{p:.5,}}
@@ -419,12 +501,22 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                                     <TableCell>
                                                         Consumed Qty
                                                     </TableCell>
-                                                    <TableCell/>
+                                                    {/* <TableCell>
+                                                        <Tooltip
+                                                        title="Select all"
+                                                        >
+                                                        <Checkbox 
+                                                        size="small"
+                                                        // onClick={handleAllSelection}
+                                                        />
+                                                        </Tooltip>
+                                                    </TableCell> */}
                                                 </TableRow>
                                             </TableHead>
                                             <TableBody>
                                                 {
-                                                    referencedLineitems
+                                                    referencedLineitems?.find((rl)=>rl.document === document?.code)
+                                                    ?.lineitems
                                                     ?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
                                                     ?.map((lineItem:any)=>(
                                                         <TableRow
@@ -497,7 +589,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                      }
                                      <IconButton 
                                      size="small"
-                                     onClick={()=>setSelectedDocument('')}
+                                     onClick={()=>{
+                                        setSelectedDocument('')
+                                        setSelectedDocumentsHistory(selectedDocumentsHistory?.filter(sd=>sd!==document?.code))
+                                     }}
                                      sx={{alignSelf:'flex-end'}}>
                                          <KeyboardArrowUpIcon fontSize="small"/>
                                      </IconButton>
@@ -539,6 +634,43 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 <Typography>
                     Total Quantity : {selectedItems?.reduce((acc:any,cv:any)=>acc+cv?.Qty,0)}
                 </Typography>
+                <Button
+                    disabled = {selectedItems.length === 0}
+                    size="small"
+                    onClick={()=>{
+                    handleAddItems(
+                        refereceDocumet?.referenceObject,
+                        selectedItems?.map((selected:any)=>({
+                            Qty:selected?.Qty,
+                            description:selected?.name,
+                            unitAmnt:(Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3),
+                            itemCategory:selected?.category,
+                            itemCode:selected?.article,
+                            uomCode:selected?.uomCode,
+                            uomDesc:selected?.uom,
+                            referencedLineitem:selected?.code,
+                            referencedDocumentCode:selected?.voucher,
+                            taxId:`${selected?.tax}`,
+                            imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
+                            serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
+                                        selected?.serial_definition?.map((s:any)=>(
+                                            {
+                                                id:randomId(),
+                                                serialDefCode:s?.serialDefinition,
+                                                isMandatory: s?.isMandantory,
+                                                description: s?.description,
+                                                serialNumber: s?.number,
+                                                remark:s?.remark||''
+                                            }
+                                        )) :
+                                        null
+                        }))
+                    )
+                    handleClose();
+                    }}
+                 >
+                        Add Items
+                </Button>
                 </Box>
                 <Divider/>
                 {
@@ -619,7 +751,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     </Typography>
                  )
                 }
-              <Stack
+              {/* <Stack
               direction={'row'}
               alignItems={'center'}
               spacing={1}
@@ -674,12 +806,10 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 >
                     Cancel
                 </Button>
-              </Stack>
+              </Stack> */}
                 </Paper>
             </Grid>
-            </Grid>
-           
-      
+     </Grid>
         </Box>
     )
 }
