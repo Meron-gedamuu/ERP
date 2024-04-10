@@ -163,7 +163,7 @@ const handleNewTransactionClose = () => {
   setNewTransactionAnchorEl(null);
 };
 const [openSearch,setOpenSearch] = useState(false);
-const smallScreen = useSmallScreen();
+const {smallScreen} = useSmallScreen();
 const navigate = useNavigate();
 useEffect(()=>{
 document.title = `Items | For Loop Inventory`
@@ -356,16 +356,24 @@ document.title = `Items | For Loop Inventory`
             >
                 <Box
                  sx={{
+                    // position: 'absolute' as 'absolute',
+                    // left: smallScreen ? 2:200,
+                    // width: smallScreen? '100%' : '60%',
+                    // bgcolor: 'background.paper',
+                    // p: 2,
+                    // display:'flex',
+                    // flexDirection:'column',
+                    // gap:2,
                     position: 'absolute' as 'absolute',
-                    left: smallScreen ? 2:200,
-                    width: smallScreen? '100%' : '60%',
+                    left: smallScreen ? 1 : 100,
+                    width: smallScreen ? '100%' :'85%',
                     bgcolor: 'background.paper',
                     p: 2,
-                    // pl:3,
-                    // pr:8,
+                    pl:3,
+                    // pr:smallScreen ? 0 :8,
                     display:'flex',
                     flexDirection:'column',
-                    gap:2,
+                    gap:1,
                    }}
                 >
                 <Stack
@@ -390,11 +398,15 @@ document.title = `Items | For Loop Inventory`
                 <Grid
                 container
                 spacing={1}
+                sx={{
+                  // p:1,
+                }}
                 >
                 <Grid
                 item
                 sm={12}
                 md={6}
+                xs={12}
                 >
                  <FormControl fullWidth>
                           <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
@@ -425,6 +437,7 @@ document.title = `Items | For Loop Inventory`
                 item
                 sm={12}
                 md={6}
+                xs={12}
                 >
                 <Stack direction={'row'} gap={1}>
                           <DatePicker
@@ -449,6 +462,7 @@ document.title = `Items | For Loop Inventory`
                  item
                  sm={12}
                  md={6}
+                 xs={12}
                 >
                 <TextField 
                   value={code}
@@ -463,6 +477,7 @@ document.title = `Items | For Loop Inventory`
                  item
                  sm={12}
                  md={6}
+                 xs={12}
                 >
                        <Autocomplete
                           value={uom}
@@ -507,6 +522,7 @@ document.title = `Items | For Loop Inventory`
                  item
                  sm={12}
                  md={6}
+                 xs={12}
                 >
                      <FormControl fullWidth>
         <InputLabel id="demo-simple-select-label">State</InputLabel>
@@ -533,6 +549,7 @@ document.title = `Items | For Loop Inventory`
                  item
                  sm={12}
                  md={6}
+                 xs={12}
                 >
                         <Autocomplete
                             options={

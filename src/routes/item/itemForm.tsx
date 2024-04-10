@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box,Tooltip, TextField,Autocomplete,useMediaQuery, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow, Grid, Stack, TableContainer, CircularProgress, Fade, Paper } from '@mui/material'
+import { Box,Tooltip, TextField,Autocomplete,useMediaQuery, Divider,Snackbar,createFilterOptions, Button,IconButton,Chip,FormControl,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Table, TableHead, TableCell, TableBody, TableRow, Grid, Stack, TableContainer, CircularProgress, Fade, Paper, Dialog, DialogTitle, DialogContent } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
@@ -29,15 +29,16 @@ import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate } from 'react-router-dom';
 import getStores from '../../api/Warehouse/store/getStores';
 import { BranchContext } from '../../components/context/branchContext';
-import { StyledTableCell, StyledTableRow, TableTextField } from '../v/documentPrepareForm';
+import { PaperComponent, StyledTableCell, StyledTableRow, TableTextField } from '../v/documentPrepareForm';
 import { drawerStateContext, drawerWidth } from '../root';
-import { useDropzone } from "react-dropzone";
 import ImageUploader from './imageUploader';
 import getOrganizationDef from '../../api/User/getOrganizationDef';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
-const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
-const checkedIcon = <CheckBoxIcon fontSize="small" />;
+import ConversionForm from './conversionForm';
+import getLookups from '../../api/common/getLookups';
+// const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
+// const checkedIcon = <CheckBoxIcon fontSize="small" />;
 interface InventoryInfo {
   id:string;
   storeCode:string;
@@ -90,12 +91,30 @@ export default function ItemForm(){
   const [enableSerial,setEnableSerial] = React.useState(false)
   const [enableStockLevel,setEnableStockLevel] = React.useState(false)
   const [enableInventoryInfo,setEnableInventoryInfo] = React.useState(false)
+  const [enableConversionDef,setEnableConversionDef] = React.useState(false)
+  const [openConversionForm,setOpenConversionForm] = React.useState(false)
   const [branch,setBranch] = React.useState<any>([])
   const [branchInputValue,setBranchInputValue] = React.useState('')
+  const [conversionData,setConversionData] = React.useState<any>([])
+  const handleConversionData = (data:any)=>{
+    setConversionData([...conversionData,data])
+  }
+  const handleRemoveConversionDef = (index:string)=>{
+    setConversionData(conversionData.filter((sc:any)=>sc.index !== index))
+  }
+  const handleConversionDefEdit = (index:string,updatedData:any)=>{
+    const indexToEdit = conversionData?.findIndex((c:any)=>c?.index === index)
+    const stateCopy = [...conversionData]
+    setConversionData(stateCopy?.splice(indexToEdit,1,updatedData))
+  }
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item'],
-    queryFn:getItemInfo,
+    queryFn:()=>getItemInfo(activeBranch),
   })
+  const {data:uoms,isLoading} = useQuery({
+    queryKey:['units'],
+    queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
+})
   const {data:branches,isLoading:branchesLoading} = useQuery({
     queryKey:['branches'],
     queryFn:()=>getOrganizationDef('LKUP000000491')
@@ -306,19 +325,19 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const factorDescription = timeFactors?.find((f)=>f.value === factor)?.label
     let formData = new FormData();
     const selectedSerialDefValues = serialDefRows?.filter((serialDefRow) => Boolean(serialDefRow?.serialCode))
-    let itemData:any = {
-      code:itemCode,
-      gslType:1,
-      description:name,
-      preference:category?.code,
-      uom:uom?.code,
-      isActive:true,
-      tax:tax?.code ,
-      organizationUnit:activeBranch,
-      objectStateDefinition:selectedStates,
-      user:localStorage.getItem('code'),
-      branch:branch?.map((branch:any)=>branch?.code),
-    }
+    // let itemData:any = {
+    //   code:itemCode,
+    //   gslType:1,
+    //   description:name,
+    //   preference:category?.code,
+    //   uom:uom?.code,
+    //   isActive:true,
+    //   tax:tax?.code ,
+    //   organizationUnit:activeBranch,
+    //   objectStateDefinition:selectedStates,
+    //   user:localStorage.getItem('code'),
+    //   branch:branch?.map((branch:any)=>branch?.code),
+    // }
     formData.append('code',itemCode)
     formData.append('gslType','1')
     formData.append('description',name)
@@ -334,14 +353,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       formData.append('image',selectedImages?.map((image:any)=>image?.file))
     }
     if(price){
-      // itemData.value = {
-      //   value:Number(price),
-      //   isDefault:true,
-      //   currency:'Curr000000001',
-      //   priority:1,
-      //   description:'Default Price',
-      //   remark:'4loop price',
-      // }
       formData.append('value',JSON.stringify( {
         value:Number(price),
         isDefault:true,
@@ -352,11 +363,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       }))
     }
     if(lifeTime&&factor){
-      // itemData.life_time = {
-      //   description:factorDescription,
-      //   factor,
-      //   value:Number(lifeTime)
-      // }
       formData.append('life_time',JSON.stringify({
         description:factorDescription,
         factor,
@@ -364,12 +370,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       }))
     }
     if(selectedSerialDefValues?.length > 0){
-      // itemData.serial_definition = selectedSerialDefValues.map((row)=>(
-      //   {
-      //     description:row.serialCode,
-      //     isMandantory:row.isMandatory === 'true'?true:false
-      //   }
-      // ))
       formData.append('serial_definition',JSON.stringify(selectedSerialDefValues.map((row)=>(
         {
           description:row.serialCode,
@@ -379,14 +379,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     }
     if(stockLevelRow?.length > 0) {
       const stockLevels = stockLevelRow?.filter((row)=>Number(row.maxValue) > 0 || Number(row.minValue) > 0)
-      // itemData.stock = stockLevels?.map((stockLevel)=>({
-      // economicOrderQty:Number(stockLevel.eoq),
-      // leadTime:Number(stockLevel.leadTime),
-      // maxLevel:Number(stockLevel.maxValue),
-      // minLevel:Number(stockLevel.minValue),
-      // remark:"",
-      // store:stockLevel.storeCode
-      // }))
       formData.append('stock',JSON.stringify( stockLevels?.map((stockLevel)=>({
         economicOrderQty:Number(stockLevel.eoq),
         leadTime:Number(stockLevel.leadTime),
@@ -407,8 +399,18 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         }))
       ))
     }
+    if(conversionData?.length > 0){
+      formData.append('conversion_data',JSON.stringify(
+        conversionData?.map((data:any)=>({
+          fromUom:data?.fromUnit?.code, 
+          fromQty:data?.fromQty,
+          toUom:data?.toUnit?.code, 
+          toQty:data?.toQty,
+          index:data?.index
+        }))
+      ))
+    }
     mutation.mutate(formData)
-    // console.log(itemData)
   }
  
   // React.useEffect(()=>{
@@ -472,6 +474,11 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const providedCode = itemInfo?.new_article_code
   setItemCode(providedCode)
   },[itemInfo])
+  React.useEffect(()=>{
+    if(uom === null) {
+      setConversionData([])
+    }
+  },[uom])
     return (
        <>
        
@@ -640,6 +647,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Unit
                     </Typography>
                     <Autocomplete
+                          loading={isLoading}
                           value={uom}
                           onChange={(event: any, newValue: any) => {
                             setUom(newValue);
@@ -648,7 +656,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                           onInputChange={(event, newInputValue) => {
                             setUomInputValue(newInputValue);
                           }}
-                          options={itemInfo?filterItemData(itemInfo,'uom'):[]}
+                          options={uoms ? uoms:[]}
                           getOptionLabel={(option:any)=>option?.description}
                           renderInput={(params) => <TextField {...params} />}
                           renderOption={(props, option, { inputValue })=>{
@@ -903,6 +911,133 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               </Grid>
             </Grid>
            
+            <Divider/>
+            <Box
+             sx={{
+              p:1,
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+            }}
+            >
+
+              <Stack
+               direction={'row'}
+               alignItems={'center'}
+              >
+                 <Checkbox 
+              size="small"
+              onChange={(e)=>setEnableConversionDef(e.target.checked)}
+              value={enableConversionDef}
+              />
+              <Typography variant='body2'>
+                Enable UOM conversion for this item
+              </Typography>
+              </Stack>
+              {
+                enableConversionDef && (
+                  <Grid
+                  container
+                  spacing={1}
+                  >
+                  <Grid
+                  item
+                  xs={12}
+                  sm={7}
+                  >
+                  <Stack
+                  spacing={1}
+                  >
+                     <TableContainer>
+                    <Table
+                    size='small'
+                    >
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>
+                            Index
+                          </TableCell>
+                          <TableCell>
+                            Basic Unit
+                          </TableCell>
+                          <TableCell>
+                            From Qty
+                          </TableCell>
+                          <TableCell>
+                            To Qty
+                          </TableCell>
+                          <TableCell>
+                            To Unit
+                          </TableCell>
+                          <TableCell/>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                         {
+                          conversionData?.map((data:any)=>(
+                            <TableRow>
+                              <TableCell>
+                              {
+                                  data?.index
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.basicUnit?.description
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.basicQty
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.toQty
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.toUnit?.description
+                                }
+                              </TableCell>
+                              <TableCell>
+                                <IconButton
+                                size='small'
+                                onClick={()=>{
+                                  handleRemoveConversionDef(data?.index)
+                                }}
+                                >
+                                  <CloseIcon
+                                  fontSize='small'
+                                  color='error'
+                                  />
+                                </IconButton>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                         }
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                  <Button
+                  size='small'
+                  sx={{
+                    alignSelf:'flex-end'
+                  }}
+                  onClick={()=>{
+                    setOpenConversionForm(true)
+                  }}
+                  disabled={!Boolean(uom)}
+                  >
+                    Add
+                  </Button>
+                  </Stack>
+                  </Grid>
+                  </Grid>
+                )
+              }
+            </Box>
             <Divider/>
             <Box
             sx={{
@@ -1501,6 +1636,28 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           errorMessage={mutation.error?.message as string}
           />
          ) 
+      }
+      {
+        <Dialog
+               
+        aria-labelledby="draggable-modal"
+       //  style={{cursor:'move'}}
+        onClose={()=>setOpenConversionForm(false)}
+        open={openConversionForm}
+        PaperComponent={PaperComponent}
+        >
+         <DialogTitle style={{ cursor: 'move' }} id='draggable-modal'>
+   
+    </DialogTitle>
+           <DialogContent>
+           <ConversionForm 
+           closeForm={()=>setOpenConversionForm(false)}
+           handleSave={handleConversionData}
+           conversionData={conversionData}
+           defaultUnit={uom}
+           />
+           </DialogContent>
+       </Dialog>
       }
         </>
     )

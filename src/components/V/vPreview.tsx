@@ -107,7 +107,7 @@ interface previewProps {
     const documentCode = query.get('selectedDocument')!
     const {title:documentTitle} = useParams()   
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
-    const {data:documentAttachmentInfo,isLoading,isSuccess,error} = useQuery({
+    const {data:documentAttachmentInfo,isLoading,refetch} = useQuery({
       queryKey:['attachment',query,documentCode],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
@@ -238,6 +238,7 @@ interface previewProps {
             onClick={()=>{
               if(handleActivityUpdate){
                 handleActivityUpdate(os,documentCode)
+                refetch();
               }
             }}
             sx={{
@@ -706,7 +707,27 @@ size='small'
           </Stack>
         </StyledTableCell>
         <StyledTableCell align='center'>
-        {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+         <Stack
+         spacing={.2}
+         >
+          <Typography
+          variant='body2'
+          >
+          {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+          </Typography>
+           {
+            lt?.conversion && (
+              <Typography
+              variant='body2'
+              textTransform={'lowercase'}
+            >
+              {
+                `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+              }
+            </Typography>
+            )
+           }
+         </Stack>
         </StyledTableCell>
          {
           !(printValues === 'None') && (

@@ -1,5 +1,4 @@
 import {useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import Paper from '@mui/material/Paper';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -60,6 +59,7 @@ import Vpreview from '../../components/V/vPreview';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 // import getLookups from '../../api/';
 export interface ROW {
   id:string
@@ -81,7 +81,9 @@ export interface ROW {
   balanceOnSourceStore?:number,
   imageUrl?:string,
   serialData?:any,
-  unitPrice?:number
+  unitPrice?:number,
+  defaultUomCode?:string,
+  conversionUomCodes?:string[]
 }
 export interface BatchRow {
   id:string;
@@ -128,14 +130,14 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   },
  
 }));
-function calculateAmounts(lineItems:ROW[],isTaxInclusive:boolean){
+function calculateAmounts(lineItems:ROW[]){
   // filter rows with items selected
  const rowWithItems = lineItems?.filter((row)=> row.itemCategory) 
   const subTotal = rowWithItems?.reduce((acc:any,cv:any)=>{
-    return acc + (isTaxInclusive ? (Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv.taxValue/100)):(Number(cv?.Qty) * Number(cv?.unitAmnt)))
+    return acc + Number(cv?.totalAmount)
      },0)
      const taxAmnt = lineItems?.filter((row)=>row.itemCategory)?.reduce((acc:any,cv:any)=>{
-      return acc + (isTaxInclusive ? (Number(cv?.Qty) * Number(cv?.unitAmnt))/(1+(cv?.taxValue/100))*(cv?.taxValue/100) : (cv?.taxValue/100)*(Number(cv.Qty) * Number(cv.unitAmnt)))
+      return acc + Number(cv?.taxAmount)
       
       },0)
     const totalQuantity = lineItems?.filter((row)=>row.itemCategory)?.reduce((acc:any,cv:any)=>{
@@ -169,7 +171,7 @@ function checkMandatorySerialFields(serials:any[]){
 export function PaperComponent(props: PaperProps) {
   return (
     <Draggable
-      handle="#draggable-new-consignee"
+      handle="#draggable-modal"
       cancel={'[class*="MuiDialogContent-root"]'}
     >
       <Paper {...props} />
@@ -220,8 +222,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const {activeBranch} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const theme = useTheme();
-  const [lineItems,setLineItems] = React.useState<LINEITEM[]>([])
-  const matches = useMediaQuery(theme.breakpoints.down('sm'));
+  const {mediumScreen} = useSmallScreen();
   const date = dayjs()
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
@@ -495,7 +496,6 @@ const {data:lifoAndBalance} = useQuery({
 })
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 React.useEffect(()=>{
-    setLineItems([])
     setSourceStore(null)
     setDestinationStore(null)
     setDocumentNote('')
@@ -539,10 +539,14 @@ const initialRowState = [
     taxValue:0,
     taxId:'0',
     balanceOnSourceStore:0,
-    imageUrl:''
+    imageUrl:'',
+    unitPrice:0,
+    defaultUomCode:'',
+    conversionUomCodes:[]
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
+console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const itemsInRow = lineItemRows?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
 const balanceResults = useQueries({
@@ -585,6 +589,9 @@ const handleLineItemAdd = ()=>{
     taxId:'0',
     balanceOnSourceStore:0,
     imageUrl:'',
+    unitPrice:0,
+    defaultUomCode:'',
+    conversionUomCodes:[]
   }])
   setItem(null)
   setItemInputValue('')
@@ -602,7 +609,16 @@ let items = itemsFromReferenced?.map((item:any)=>({
 setLineItemRows(items)
 setReferedDocumentDef(referedDocumentDef)
 }
-const {subTotal,taxAmnt,total,totalQuantity} = calculateAmounts(lineItemRows,valueIsTaxInclusive);
+const [showUnitPrice,setShowUnitPrice] = React.useState({
+  id:'all',
+  status:true,
+});
+const [showUomSelection,setShowUomSelection] = React.useState({
+  id:'all',
+  status:true,
+});
+const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
+const {subTotal,taxAmnt,total,totalQuantity} = calculateAmounts(lineItemRows);
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
   let taxAmount = 0;
@@ -628,7 +644,7 @@ if(name=='Qty'){
   valueIsTaxInclusive?
   (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100))*(rowToUpdate?.taxValue!/100)
   :
-  (rowToUpdate?.taxValue!/100)*(Number(rowToUpdate?.Qty) * Number(unitAmnt))
+  (rowToUpdate?.taxValue!/100)*(Number(quantity) * Number(unitAmnt))
 // }
  let updatedRow:any = {}
  if(rowIndexToUpdate !== -1 && rowToUpdate ){   
@@ -639,13 +655,15 @@ if(name=='Qty'){
 }
 const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
   const rowsCopy = [...lineItemRows]
-  const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
+  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
   let updatedRow:any = rowToUpdate
   if(rowIndexToUpdate !== -1 && rowToUpdate){
+  // console.log('called',rowId)
     for (const detail of rowDetails){
       updatedRow = {...updatedRow,[detail.name]:detail.value}
     }
+    console.log(updatedRow)
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
   }
@@ -656,7 +674,21 @@ const resetRow = (rowId:string,)=>{
   const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
   let updatedRow:any = {}
   if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,Qty:'1',unitAmnt:'0',itemCategory:'',uomCode:'',uomDesc:'',itemCode:'',description:'',referencedLineitem:undefined,referencedDocumentCode:undefined}
+     updatedRow = {
+      ...rowToUpdate,
+      Qty:'1',
+      unitAmnt:'0',
+      itemCategory:'',
+      uomCode:'',
+      uomDesc:'',
+      itemCode:'',
+      description:'',
+      referencedLineitem:undefined,
+      referencedDocumentCode:undefined,
+      taxAmount:0,
+      totalAmount:0,
+    
+    }
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
   }
@@ -675,7 +707,6 @@ const resetRow = (rowId:string,)=>{
 //   )),
   
 // })
-
 const itemDetailResults = useQueries({
   queries:itemsInRow?.map(item=>(
     {
@@ -683,14 +714,50 @@ const itemDetailResults = useQueries({
       queryFn:()=>getItemDetail(item.item as string),
     }
   )),
+  combine:(results)=>{
+    return {
+      data: results.map((result) => result.data),
+      pending: results.some((result) => result.isPending),
+    }
+  }
 })
-// console.log(itemDetailResults)
+const {data:uoms,isLoading:uomsLoading} = useQuery({
+  queryKey:['units'],
+  queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
+})
+React.useEffect(()=>{
+  if(itemDetailResults?.pending){
+    return;
+  }
+  console.log('running')
+  console.log(itemDetailResults)
+  if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0){
+    const itemData = itemDetailResults.data
+    for(let i=0;i<itemsInRow?.length;i++){
+      // const itemCode = itemsInRow[i].item!
+      const itemPrice = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue
+      const itemImage = itemData[i]?.attachment?.at(0)?.url
+      const defaultUomCode = itemData[i]?.article_info?.at(0)?.uom
+      const conversionUomCodes  = itemData[i]?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
+      setRowItemDetail(
+        itemsInRow[i]?.id,
+        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
+        {name:'imageUrl',value:itemImage?itemImage:''},
+        {name:'defaultUomCode',value:defaultUomCode},
+        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
+        )
+    }
+  }
+},[itemDetailResults])
 const getDetailOfItem = (itemCode:string) => {
+  if(itemDetailResults?.pending){
+    return;
+  }
   let itemDetails:any[]=[]
   for(let i=0;i<itemsInRow?.length;i++) {
     if(Array.isArray(itemDetailResults)){
       itemDetails.push({
-        ...itemDetailResults[i],
+        ...itemDetailResults[i]?.data,
         item:itemsInRow[i].item,
       })
     }
@@ -775,15 +842,19 @@ const handleAddRowMenuClose = () => {
     for(let i=0;i<itemsInRow?.length;i++){
       const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
       const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
+      const defaultUomCode = getDetailOfItem(itemsInRow[i].item!)?.data?.article_info?.at(0)?.uom
+      const conversionUomCodes  = getDetailOfItem(itemsInRow[i].item!)?.data?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
       setRowItemDetail(
         itemsInRow[i]?.id,
         {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
-        {name:'imageUrl',value:itemImage?itemImage:''}
+        {name:'imageUrl',value:itemImage?itemImage:''},
+        {name:'defaultUomCode',value:defaultUomCode},
+        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
         )
     }
   }
   
-},[mode])
+},[mode,])
 //construct extenssion data from form
 const createExtenssionObject = (extenssionDescriptonData:any)=>{
   let extenssionValues = []
@@ -860,12 +931,13 @@ const handleVSave = async ()=>{
       {
         // voucher:voucherInfo?.voucher_code,
         article:row.itemCode,
-        unitAmt:row?.unitPrice,
+        unitAmt:row?.unitPrice||0,
         quantity:row.Qty,
         UOM:row.uomCode,
-        totalAmount:row?.totalAmount,
-        taxableAmount:row.totalAmount,
-        taxAmount:row?.taxAmount,
+        // UOM:'LKUP000000876',
+        totalAmount:row?.totalAmount||0,
+        taxableAmount:row.totalAmount||0,
+        taxAmount:row?.taxAmount||0,
         calculatedCost:0,
         tax:row.taxId,
         serial_data:row?.serialData ?
@@ -942,22 +1014,22 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
  }
  mutation.mutate(vData)
 }
-console.log(lineItemRows)
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
+  const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0)
+  const invalidUom = lineItemRows?.some((row)=>!Boolean(row.uomCode))
+  const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
+  const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string)))
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
-  console.log(invalidItemName)
-  console.log(invalidItemErrorIndex)
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter a valid item Description'})
     return;
   }
   if(!invalidItemName && invalidItemErrorIndex !== -1) {
-    console.log('running')
    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
   }
@@ -965,28 +1037,47 @@ React.useEffect(()=>{
     handleValidationErrors(
       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
       )
+      return;
   }
   if(insufficentBalanceIndex !== -1 && !insufficentBalances){
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
     setValidationErros(currentEroorStateCopy)
   } 
-},[lineItemRows])
-React.useEffect(()=>{
-  const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
- if(zeroPricedItems && valueType!=='NotApplicable'){
+  if(zeroPricedItems && valueType!=='NotApplicable'){
     handleValidationErrors(
       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
       )
+      return;
   }
-  else {
-    const currentEroorStateCopy = [...validationErrors]
-    const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
-    if(zeroPircedItemIndex !== -1){
+  if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
     setValidationErros(currentEroorStateCopy)
-    }
+  }
+  if(invalidUom){
+    handleValidationErrors({name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'})
+    return;
+  }
+  if(!invalidUom && invalidUomErrorIndex !== -1) {
+   currentEroorStateCopy.splice(invalidUomErrorIndex,1)
+   setValidationErros(currentEroorStateCopy)
   }
 },[lineItemRows])
+// React.useEffect(()=>{
+//   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
+//  if(zeroPricedItems && valueType!=='NotApplicable'){
+//     handleValidationErrors(
+//       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
+//       )
+//   }
+//   else {
+//     const currentEroorStateCopy = [...validationErrors]
+//     const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
+//     if(zeroPircedItemIndex !== -1){
+//     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
+//     setValidationErros(currentEroorStateCopy)
+//     }
+//   }
+// },[lineItemRows])
 
 React.useEffect(()=>{
   if(!sourceStore && mandatorySourceStore) {
@@ -1076,7 +1167,7 @@ React.useEffect(()=>{
  },[terms])
  React.useEffect(()=>{
   if(documentCode && mode === 'EDIT'){
-  const prodIdedConsignee = documentSettings?.first_consignee.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
@@ -1091,7 +1182,8 @@ React.useEffect(()=>{
     description:ltData?.articleName,
     Qty:`${ltData?.quantity}`,
     // unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
-    unitAmnt:ltData?.unitAmt,
+    unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.taxId as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
+    unitPrice:ltData?.unitAmt,
     placeHolder:'click to select an item',
     itemCategory:ltData?.category,
     itemCode:ltData?.articleCode,
@@ -1119,6 +1211,9 @@ React.useEffect(()=>{
       :null,
     referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
     referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+    defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.UOM,
+    conversionUomCodes:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM) :[]
+  
     }
   ))
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
@@ -1204,7 +1299,6 @@ setConsignee2(
 },[documentCode,documentInfo,documentSettings,mode])
 React.useEffect(()=>{
  if(mode==='CREATE') {
-  setLineItems([])
   setDocumentNote('')
   setVoucherExtenssions((prev:any)=>{
     let emptyExt:any = {}
@@ -1430,112 +1524,109 @@ return(
             gap:1,
           }}
           >
-            {
-              [
-                {objectKey:'first_consignee',label:'Consignee'},
-                // {objectKey:'second_consignee',label:'Consignee 2'},
-              ].map((con)=>(
-                <Stack spacing={.5}>
-                <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                    {
-                      documentSettings?.gslName?.first_consignee
-                      // con.label
+           {
+            documentSettings?.first_consignee && (
+              <Stack spacing={.5}>
+              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                  {
+                    documentSettings?.first_consignee?.gslName
+                    // con.label
+                  }
+                </Typography>
+                <Box
+             sx={{
+              display:'flex',alignItems:'flex-start',gap:1
+             }}
+             >
+            
+                   <Stack
+                   sx={{width:'100%'}}
+                   spacing={1}
+                   >
+                     <Autocomplete
+                    fullWidth
+                    options={
+                      documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
+                      index === self.findIndex((t:any) => t.name === obj.name)):[]
                     }
-                  </Typography>
-                  <Box
-               sx={{
-                display:'flex',alignItems:'flex-start',gap:1
-               }}
-               >
-              
-                     <Stack
-                     sx={{width:'100%'}}
-                     spacing={1}
-                     >
-                       <Autocomplete
-                      fullWidth
-                      options={
-                        documentSettings?documentSettings[con.objectKey]?.filter((obj:any, index:any, self:any) =>
-                        index === self.findIndex((t:any) => t.name === obj.name)):[]
-                      }
-                      renderInput={(params) => <TextField {...params}/>
-                      }
-                      value={consignee}
-                      filterOptions = {consigneeFilterOptions}
-                      onChange={handleConsigneeChange}
-                      inputValue={consigneeInputValue}
-                      onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
-                      getOptionLabel={(option:any)=> `${option?.name}`}
-                      renderOption={(props, option, { inputValue })=>{
-                      const nameMatches = match(option.name, inputValue, { insideWords: true });
-                      const nameParts = parse(option.name, nameMatches);
-                      const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                      const idNumberParts = parse(option.idNumber, idNumberMatches);
-                        return (
-                         
-                          <Box component='li' sx={{display:"flex"}} {...props} >
-                             <li style={{flexGrow:1}}>
-                            <div>
-                              {nameParts.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                  }}
-                                >
-                                  {part.text.toLowerCase()}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-        
-                             <li>
-                            <div>
-                              {idNumberParts.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                  }}
-                                >
-                                  {part.text}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-                            
-                          </Box>
-                         
-                        );
-                      }}
-                    />
-                    <Box sx={{p:1}}>
-                     {
-                      consignee?.idNumber&&(
-                        <Typography variant='body2'>
-                        TIN: <span style={{color:'#1C8BEC'}}>{consignee?.idNumber}</span>
-                      </Typography>
-                      )
-                     }  
-                      {
-                      consignee?.Address&&(
-                        <Typography variant='body2'>
-                        Phone Number: <span style={{color:'#1C8BEC'}}>{consignee?.Address}</span>
-                      </Typography>
-                      )
-                     }  
-                  </Box>   
+                    renderInput={(params) => <TextField {...params}/>
+                    }
+                    value={consignee}
+                    filterOptions = {consigneeFilterOptions}
+                    onChange={handleConsigneeChange}
+                    inputValue={consigneeInputValue}
+                    onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
+                    getOptionLabel={(option:any)=> `${option?.name}`}
+                    renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
+                    const idNumberParts = parse(option.idNumber, idNumberMatches);
+                      return (
+                       
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                           <li style={{flexGrow:1}}>
+                          <div>
+                            {nameParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
       
-                     </Stack>
-                   <IconButton>
-                    <AddIcon color="primary"/>
-                  </IconButton>
-               </Box>
-                </Stack>
-              ))
-            }
+                           <li>
+                          <div>
+                            {idNumberParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                          
+                        </Box>
+                       
+                      );
+                    }}
+                  />
+                  <Box sx={{p:1}}>
+                   {
+                    consignee?.idNumber&&(
+                      <Typography variant='body2'>
+                      TIN: <span style={{color:'#1C8BEC'}}>{consignee?.idNumber}</span>
+                    </Typography>
+                    )
+                   }  
+                    {
+                    consignee?.Address&&(
+                      <Typography variant='body2'>
+                      Phone Number: <span style={{color:'#1C8BEC'}}>{consignee?.Address}</span>
+                    </Typography>
+                    )
+                   }  
+                </Box>   
+    
+                   </Stack>
+                 <IconButton>
+                  <AddIcon color="primary"/>
+                </IconButton>
+             </Box>
+              </Stack>
+            )
+           }
             <Stack
             spacing={.5}
             >
@@ -1558,7 +1649,8 @@ return(
             </Typography>
             <DatePicker
            sx={{width:'100%'}}
-           disableFuture  value={issueDate}
+          //  disableFuture  
+           value={issueDate}
            onChange={(newValue)=>setIssueDate(newValue)} 
            disabled={!useFlexibleDate}
            />
@@ -1620,7 +1712,7 @@ return(
         sx={{
           p:1,
           backgroundColor:'#F8F9F9',
-          width:navDrawerOpened?'100%':'90%',
+          // width:navDrawerOpened?'100%':'90%',
           borderTopRightRadius:'8px',
           borderTopLeftRadius:'8px'
         }}
@@ -1629,13 +1721,13 @@ return(
             Item Table
           </Typography>
         </Box>
-        <Box sx={{backgroundColor:'white',p:1,width:navDrawerOpened?'100%':'90%'}}>
+        <Box sx={{backgroundColor:'white',p:1,}}>
         <TableContainer>
           <Table size="small">
             <TableHead>
               <StyledTableRow>
                 <StyledTableCell
-                sx={{width:'40%'}}
+                sx={{width:'30%'}}
                 >
                   Item Details
                 </StyledTableCell>
@@ -1644,7 +1736,14 @@ return(
                 >
                   Qty
                 </StyledTableCell>
-                <StyledTableCell 
+                <StyledTableCell
+                sx={{width:'20%'}}
+                >
+                  UOM
+                </StyledTableCell>
+                {
+                  valueType!=='NotApplicable'&&(
+                    <StyledTableCell 
                 sx={{width:'15%'}}
                 >
                   <Stack
@@ -1656,7 +1755,7 @@ return(
                     variant='caption'
                     fontWeight={'bold'}
                     >
-                      Unit Price
+                      Unit Amount
                     </Typography>
                     <Tooltip
                     title={
@@ -1674,18 +1773,30 @@ return(
                     </Tooltip>
                   </Stack>
                 </StyledTableCell>
-                <StyledTableCell
-                 align="center"
-                 sx={{width:'10%'}}
-                 >
-                  Tax
-                </StyledTableCell>
-                <StyledTableCell
-                 align="right"
-                 sx={{width:'15%'}}
-                 >
-                  Total
-                </StyledTableCell>
+                  )
+                }
+                
+                {
+                   valueType!=='NotApplicable'&&(
+                    <StyledTableCell
+                    align="center"
+                    sx={{width:'10%'}}
+                    >
+                     Tax
+                   </StyledTableCell>
+                   )
+                }
+               {
+                valueType!=='NotApplicable'&&(
+                  <StyledTableCell
+                  align="right"
+                  sx={{width:'15%'}}
+                  >
+                   Total
+                 </StyledTableCell>
+                )
+               }
+               
               </StyledTableRow>
             </TableHead>
             <TableBody>
@@ -1855,14 +1966,7 @@ return(
                         name:'itemCategory',
                         value:newValue?.preferenceDesc,
                       },
-                      {
-                        name:'uomCode',
-                        value:newValue?.uom,
-                      },
-                      {
-                        name:'uomDesc',
-                        value:newValue?.Unit,
-                      },
+                    
                       {
                         name:'taxValue',
                         value:newValue?.TaxValue,
@@ -1969,8 +2073,9 @@ return(
                             :
                             getBalanceOnSourceStore(row?.itemCode as string)
                           }
-                            ${row.uomDesc}
                           `
+                          // ${row.uomDesc}
+
                         }
                       </Typography>
                       <Typography
@@ -1991,9 +2096,10 @@ return(
                          </Stack>
                         ):
                         (
-                          <Typography variant='caption'>
-                            {row?.uomDesc}
-                          </Typography>
+                          // <Typography variant='caption'>
+                          //   {row?.uomDesc}
+                          // </Typography>
+                          null
                         )
                       }
                       </>
@@ -2001,56 +2107,173 @@ return(
                    
                   }
                 </StyledTableCell>
-                <StyledTableCell >
-                 {
-                  getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference && false  ?
-                  (
-                    <Skeleton variant='text' width={'100%'} animation="wave"/>
-                  ):
-                  (
-                    <TableTextField 
-                    name={`unitAmnt`}
-                    onChange={(e)=>{
-                      handleRowChange(row.id,'unitAmnt',e.target.value)
+                <StyledTableCell>
+                  {
+                    // ((showUomSelection.status && showUomSelection.id === row?.id)|| showUomSelection.id==='all') 
+                    !row.uomDesc
+                    ?
+                    <Autocomplete
+                    loading={uomsLoading}
+                    defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                    onChange={(e,newValue:any)=>{
+                      setItem({...newValue,rowId:row.id})
+                      setRowItemDetail(
+                        row?.id,
+                        {
+                          name:'uomCode',
+                          value:newValue?.code,
+                        },
+                        {
+                          name:'uomDesc',
+                          value:newValue?.description,
+                        },
+                        )
+                        
                     }}
-                    value={row?.unitAmnt}
-                    type="number"
-                    inputProps={{
-                      min:0
-                    }} 
-                    InputProps={{readOnly:valueRule==='Fixed'}}
-                     />
+                  
+                    disabled={Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0}
+                    options={
+                      !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                    }
+                    getOptionLabel={(option:any)=>option?.description}
+                    renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                    popupIcon={null}
+                    renderOption={(props, option, { inputValue })=>{
+                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                      const descriptionParts = parse(option.description, descriptionMatches);
+                      return (
+                       
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                           <li style={{flexGrow:1}}>
+                          <div>
+                            {descriptionParts?.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                        </Box>
+                       
+                      );
+                    }}
+                    />
+                    :
+                    (
+                      <Typography
+                         variant='body2'
+                         sx={{
+                           cursor:'pointer'
+                         }}
+                         onClick={()=>{
+                          setRowItemDetail(
+                            row?.id,
+                            {
+                              name:'uomDesc',
+                              value:'',
+                            },
+                          )
+                         }}
+                         >
+                          {
+                            row.uomDesc
+                          }
+                         </Typography>
+                    )
+                  }
+              
+                </StyledTableCell>
+                {
+                  valueType!=='NotApplicable'&&(
+                    <StyledTableCell >
+                    {
+                     getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference && false  ?
+                     (
+                       <Skeleton variant='text' width={'100%'} animation="wave"/>
+                     ):
+                     (
+                       (showUnitPrice.status && showUnitPrice.id === row?.id)|| showUnitPrice.id==='all' ? (
+                         <Typography
+                         variant='body2'
+                         sx={{
+                           cursor:'pointer'
+                         }}
+                         onClick={()=>{
+                           setShowUnitPrice({
+                             status:false,
+                             id:row?.id,
+                           })
+                           unitAmountRef?.current?.focus()
+                           unitAmountRef?.current?.click()
+                         }}
+                         >
+                           {
+                             new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.unitPrice!)
+                           }
+                         </Typography>
+                       ):
+                       (
+                         <TableTextField 
+                       ref={unitAmountRef}
+                       name={`unitAmnt`}
+                       onChange={(e)=>{
+                         handleRowChange(row.id,'unitAmnt',e.target.value)
+                       }}
+                       value={row?.unitAmnt}
+                       type="number"
+                       inputProps={{
+                         min:0
+                       }} 
+                       InputProps={{readOnly:valueRule==='Fixed'}}
+                       onBlur={()=>{
+                         setShowUnitPrice({
+                           status:true,
+                           id:'all',
+                         })
+                       }}
+                       
+                        />
+                       )
+                     )
+                    }
+                   </StyledTableCell>
+                  )
+                }
+                {
+                  valueType!=='NotApplicable' && (
+                    <StyledTableCell align="center">
+                    <Typography
+                    variant="body2"
+                    
+                    >
+                    {
+                      new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
+                      .format(row?.taxAmount!)
+                    }
+                    </Typography>
+                  </StyledTableCell>
+                  )
+                }
+                 {
+                  valueType!=='NotApplicable' && (
+                    <TableCell align="right">
+                    <Typography
+                    variant="body2"
+                    fontWeight={'bold'}
+                    >
+                    {
+                      new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.totalAmount!)
+                    }
+                    </Typography>
+                  </TableCell>
                   )
                  }
-                </StyledTableCell>
-                <StyledTableCell align="center">
-                  <Typography
-                  variant="body2"
-                  
-                  >
-                  {
-                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                    .format(
-                      // (
-                    //  valueIsTaxInclusive ? (Number(row.Qty) * Number(row.unitAmnt))/(1+(row?.taxValue/100))*(row?.taxValue/100) :
-                    //  (row?.taxValue/100)*(Number(row.Qty) * Number(row.unitAmnt))
-                    row?.taxAmount!
-                      // )
-                      )
-                  }
-                  </Typography>
-                </StyledTableCell>
-                <TableCell align="right">
-                  <Typography
-                  variant="body2"
-                  fontWeight={'bold'}
-                  >
-                  {
-                    // valueIsTaxInclusive ? (Number(row?.Qty)*Number(row?.unitAmnt)) : ((row?.taxValue/100)*(Number(row.Qty) * Number(row.unitAmnt)) + Number(row?.unitAmnt))
-                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.totalAmount!)
-                  }
-                  </Typography>
-                </TableCell>
                 <TableCell>
                  <Tooltip
                  title={onlyOneItemLeft?"":"Remove"}
@@ -2131,8 +2354,9 @@ return(
         }
           
           </ButtonGroup>
-           
-        <Box
+           {
+            valueType!=='NotApplicable' && (
+              <Box
         sx={{
           backgroundColor:'#f9f9fb',
           p:2,
@@ -2193,6 +2417,8 @@ return(
           </Typography>
           </Box>
         </Box>
+            )
+           }
         </Box> 
         </Box>
         </Box>
@@ -2692,7 +2918,7 @@ return(
           <Box
           sx={{
             position: 'absolute' as 'absolute',
-            left: 400,
+            left: mediumScreen ? 12 : 400,
             bgcolor: 'background.paper',
             p: 2,
             pl:3,

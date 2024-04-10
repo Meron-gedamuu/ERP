@@ -5,8 +5,17 @@ const columns: GridColDef[] = [
   {field:'articleName',headerName:'Item Name',width:150},
   {field:'uom',headerName:'UOM',width:150},
   {field:'pref',headerName:'Item Category',width:150},
-  { field: 'balance', headerName: 'Balance', width: 150 },
-
+  { field: 'balance', headerName: 'Balance', width: 150 ,
+  valueGetter:((params)=>{
+    return `${params.row.balance} ${params.row.uom.toLowerCase()}`
+  })
+  },
+  { field: 'conversion', headerName: 'Conversion', flex: 1 ,
+    valueGetter:((params)=>{
+      const conversionData = params.row.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining>0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`)
+      return conversionData?.join(',')
+    })
+   },
 ];
 function CustomToolbar() {
   return (
@@ -16,9 +25,7 @@ function CustomToolbar() {
   );
 }
 export default function SBGrid({data,loading}:{data:any,loading:boolean}){
-   console.log(data)
       return (
-      //  <div style={{width:'100%'}}>
          <DataGrid
             loading={loading}
             rows={data?data:[]}
@@ -28,8 +35,6 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
             slots={{
               toolbar:CustomToolbar
              }}
-            // hideFooter
       />
-      //  </div>
       )
     }

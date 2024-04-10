@@ -170,7 +170,7 @@ if(period){
                  <Button 
                           fullWidth
                           onClick={handlePeriodSave}
-                          disabled={periodMutation.isLoading}
+                          disabled={periodMutation.isPending}
                           disableElevation
                          sx={{height:'40px',alignSelf:'flex-end',mt:2}}
                           >
@@ -181,7 +181,7 @@ if(period){
             open = {notificationSnackbarOpen}
             severity={notificationSeverity}
             handleSnackBarClose = {handleNotificationSnackbarClose}
-            errorMessage = {periodMutation.error as string}
+            errorMessage = {periodMutation.error?.message as string}
             />
           )
         }

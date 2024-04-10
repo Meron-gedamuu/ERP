@@ -85,7 +85,11 @@ export default function DocumentBrowser() {
         queryKey:['document_list',dId,sourceStore,destinationStore,state,branch,fromDate,toDate],
         refetchType:'all'
       })
-      // refetch()
+      queryClient.invalidateQueries({
+        queryKey:['attachment'],
+        refetchType:'all'
+      })
+      refetch()
     },
     onError:()=>{
       setNotficationSeverity('error')

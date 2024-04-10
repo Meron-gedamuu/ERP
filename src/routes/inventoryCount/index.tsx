@@ -1,6 +1,6 @@
 import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
 import { useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
@@ -17,58 +17,70 @@ import FullscreenIcon from '@mui/icons-material/Fullscreen';
 import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import PeriodForm from "../period/periodForm";
 import { PaperComponent } from "../v/documentPrepareForm";
-import { DataGrid,GridColDef, GridRowModel, GridToolbar,} from '@mui/x-data-grid';
+import { DataGrid,GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar,} from '@mui/x-data-grid';
 import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
 import axios from 'axios'
 import BASE_URL from "../../api/apiConfig";
 import FullScreenDialog from "../../components/common/fullScreenDialog";
 import { BranchContext } from "../../components/context/branchContext";
+import CommitIcon from '@mui/icons-material/Commit';
+import commitCount from "../../api/count/commitCount";
+import CustomAlert from "../../components/common/alert";
+const columns:GridColDef[] = [
+    {
+        field: 'article',
+        headerName: 'Item Code',
+        
+    },
+    {
+        field: 'name',
+        headerName: 'Item Name',
+        width:200
+        
+    },
+    {
+        field: 'balance',
+        headerName: 'Balance',
+        type:'number',
+    },
+    {
+        field: 'count',
+        headerName: 'Count',
+        type:'number',
+        editable:true
+    },
+    {
+        field: 'diffrence',
+        headerName: 'Difference',
+        valueGetter:(params)=>{
+            return Number(params.row.count) - Number(params.row.balance)
+        }
+        
+    },
+    {
+        field: 'wac',
+        headerName: 'Cost',
+        editable:true,
+        type:'number'
+    },
+    // {
+    //     field: 'remark',
+    //     headerName: 'Status',
+    //     editable:false,
+    // },
+]
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
-    const columns:GridColDef[] = [
-        {
-            field: 'article',
-            headerName: 'Item Code',
-            
-        },
-        {
-            field: 'name',
-            headerName: 'Item Name',
-            width:200
-            
-        },
-        {
-            field: 'balance',
-            headerName: 'Balance',
-            type:'number',
-        },
-        {
-            field: 'count',
-            headerName: 'Count',
-            type:'number',
-            editable:true
-        },
-        {
-            field: 'diffrence',
-            headerName: 'Difference',
-            valueGetter:(params)=>{
-                return Number(params.row.count) - Number(params.row.balance)
-            }
-            
-        },
-        {
-            field: 'wac',
-            headerName: 'Cost',
-            editable:true,
-            type:'number'
-        },
-    ]
+    const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
+    const handleRowSelection = (newRowSelectionModel:GridRowSelectionModel)=>{
+        setRowSelectionModel(newRowSelectionModel)
+    }
     const [periodInputValue,setPeriodInputValue] = useState('')
     const [storeInputValue,setStoreInputValue] = useState('')
     const [openPeriodModal,setOpenPeriodModal] = useState(false)
-    const [fullScreen,setFullScreen] = useState(false)
+    const queryClient = useQueryClient()
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
     const {data:stores} = useQuery({
@@ -92,18 +104,51 @@ export default function InventoryCount(){
   const handleCloseSnackbar = () => setSnackbar(null);
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
-        const data = {...newRow,store:store?.code,period:period?.code}
+        const data = {...newRow,store:store?.code,period:period?.code,count:[{quantity:newRow?.count,uom:newRow?.uom}]}
         await axios.put(`${BASE_URL}article/inventorycount`,data);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
           return data;  
         },
         [period,store],
       );
-    
       const handleProcessRowUpdateError = useCallback((error: any) => {
         console.log(error)
         setSnackbar({ children: error.response.data.message, severity: 'error' });
       }, [period,store]);
+  const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
+  const [notificationSeverity,setNotficationSeverity] = useState<'error'|'success'|undefined>()
+  const handleNotificationSnackbarClose = ()=>{
+    setNotificationSnackbarOpen(false)
+  }
+
+    const {mutate:commit,error:commitError,isPending:commitPending} = useMutation({
+        mutationFn:commitCount,
+        mutationKey:['commit_count'],
+        onSuccess:()=>{
+            setNotficationSeverity('success')
+            setRowSelectionModel([])
+            queryClient.invalidateQueries({queryKey:['balanceInfo'],type:'all'})
+            refetch();
+        },
+        onError:()=>{
+            setNotficationSeverity('error')
+        },
+        onSettled:()=>{
+         setNotificationSnackbarOpen(true)
+        }
+    })
+    const handleCommit = ()=>{
+        const payload = {
+            article:rowSelectionModel,
+            orgUnitDef:activeBranch,
+            period:period?.code,
+            store:store?.code,
+        }
+        if(commitPending){
+            return;
+        }
+    commit(payload)
+    }
     return (
         <Box 
             sx={{
@@ -221,21 +266,30 @@ export default function InventoryCount(){
          </Box>
         </Grid>
         <Grid item xs={12} sm={4}>
-            <Stack spacing={1} direction={'row'} sx={{mt:1}}>
+            <Stack spacing={2} direction={'row'} sx={{mt:1}}>
                 <Button
+                size="small"
                 onClick={()=>refetch()}
-                sx={{borderRadius:'8px',display:'flex',alignItems:'center',gap:1}}>
+                sx={{display:'flex',alignItems:'center',gap:1}}>
                     <Typography variant="body1">
                         Show
                     </Typography>
-                    <VisibilityIcon/>
+                    <VisibilityIcon fontSize="small"/>
                 </Button>
-                {/* <Button sx={{borderRadius:'8px',display:'flex',alignItems:'center',gap:1}}>
-                    <Typography variant="body1">
-                        Save
-                    </Typography>
-                    <SaveIcon/>
-                </Button> */}
+                {
+                    rowSelectionModel?.length > 0 && (
+                        <Button
+                        disabled={commitPending}
+                        onClick={handleCommit}
+                        size="small"
+                        sx={{display:'flex',alignItems:'center',gap:1}}>
+                            <Typography variant="body1">
+                                Commit
+                            </Typography>
+                            <CommitIcon fontSize="small"/>
+                        </Button>
+                    )
+                }
             </Stack>
         </Grid>
         </Grid>
@@ -243,13 +297,13 @@ export default function InventoryCount(){
             openPeriodModal&&(
               <Dialog
                
-               aria-labelledby="draggable-new-consignee"
+               aria-labelledby="draggable-modal"
               //  style={{cursor:'move'}}
                onClose={()=>setOpenPeriodModal(false)}
                open={openPeriodModal}
                PaperComponent={PaperComponent}
                >
-                <DialogTitle style={{ cursor: 'move' }} id='draggable-new-consignee'>
+                <DialogTitle style={{ cursor: 'move' }} id='draggable-modal'>
           
         </DialogTitle>
                   <DialogContent>
@@ -272,6 +326,8 @@ export default function InventoryCount(){
     period={period}
     processRowUpdate={processRowUpdate}
     handleProcessRowUpdateError={handleProcessRowUpdateError}
+    rowSelectionModel={rowSelectionModel}
+    handleRowSelction={handleRowSelection}
       />
     </Box>
     {!!snackbar && (
@@ -284,7 +340,7 @@ export default function InventoryCount(){
           <Alert {...snackbar} onClose={handleCloseSnackbar} />
         </Snackbar>
       )}
-      {
+      {/* {
         fullScreen&&(
             <FullScreenDialog
             open={fullScreen}
@@ -310,10 +366,23 @@ export default function InventoryCount(){
     period={period}
     processRowUpdate={processRowUpdate}
     handleProcessRowUpdateError={handleProcessRowUpdateError}
+    rowSelectionModel={rowSelectionModel}
+    handleRowSelction={handleRowSelection}
       />
             </Box>
             </FullScreenDialog>
         )
+      } */}
+       { 
+         notificationSnackbarOpen&&(
+          <CustomAlert
+          open={notificationSnackbarOpen}
+          handleSnackBarClose = {handleNotificationSnackbarClose}
+          severity={notificationSeverity}
+          errorMessage={commitError?.message}
+          successMessage="Successfuly commited"
+          />
+         ) 
       }
         </Box>
     )
@@ -324,16 +393,20 @@ interface CountGridProps {
     columns:any,
     processRowUpdate:any
     handleProcessRowUpdateError:any,
-    period:any
+    period:any,
+    rowSelectionModel:GridRowSelectionModel,
+    handleRowSelction:(newRowSelectionModel: GridRowSelectionModel) => void
 }
 function CountGrid(props:CountGridProps){
-const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period} = props
+const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period,rowSelectionModel,handleRowSelction} = props
     return (
         <DataGrid
         disableColumnFilter
         disableColumnSelector
         disableDensitySelector
-        disableRowSelectionOnClick
+        disableRowSelectionOnClick   
+        rowSelection
+        checkboxSelection
        rows={data}
        loading={loading}
        columns={columns}
@@ -341,6 +414,8 @@ const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period}
        processRowUpdate={processRowUpdate}
        onProcessRowUpdateError={handleProcessRowUpdateError}
        slots={{ toolbar: GridToolbar }}
+       rowSelectionModel={rowSelectionModel}
+       onRowSelectionModelChange={handleRowSelction}
        slotProps={{
            toolbar:{
                showQuickFilter:true,
@@ -354,6 +429,7 @@ const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period}
            
            }
        }}
+       isRowSelectable={(params)=>params.row?.remark !== 'CLOSED'}
      />
     )
 }
