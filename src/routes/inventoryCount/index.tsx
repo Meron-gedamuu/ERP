@@ -27,48 +27,59 @@ import { BranchContext } from "../../components/context/branchContext";
 import CommitIcon from '@mui/icons-material/Commit';
 import commitCount from "../../api/count/commitCount";
 import CustomAlert from "../../components/common/alert";
+import RemoveIcon from '@mui/icons-material/Remove';
 const columns:GridColDef[] = [
     {
         field: 'article',
         headerName: 'Item Code',
-        
+        // width:200
     },
     {
         field: 'name',
         headerName: 'Item Name',
-        width:200
+        // width:200
         
     },
     {
         field: 'balance',
         headerName: 'Balance',
         type:'number',
+        flex:1,
     },
     {
         field: 'count',
         headerName: 'Count',
         type:'number',
-        editable:true
+        editable:true,
+        flex:1,
+        valueGetter:(params)=>{
+            return params.row.count?.at(0)?.quantity
+        },
     },
     {
         field: 'diffrence',
         headerName: 'Difference',
         valueGetter:(params)=>{
-            return Number(params.row.count) - Number(params.row.balance)
-        }
-        
+            return Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)
+        },
+        flex:1,
     },
     {
         field: 'wac',
         headerName: 'Cost',
         editable:true,
-        type:'number'
+        type:'number',
+        flex:1
     },
-    // {
-    //     field: 'remark',
-    //     headerName: 'Status',
-    //     editable:false,
-    // },
+    {
+        field: 'remark',
+        headerName: 'Status',
+        editable:false,
+        valueGetter:(params)=>{
+            return params.row.remark === 'CLOSED' ? params.row.remark : Boolean(params.row.remark) ? 'OPEN':'-'
+        },
+        flex:0.5
+    },
 ]
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
@@ -278,7 +289,11 @@ export default function InventoryCount(){
                 </Button>
                 {
                     rowSelectionModel?.length > 0 && (
-                        <Button
+                        <Stack
+                        spacing={1}
+                        direction={'row'}
+                        >
+                            <Button
                         disabled={commitPending}
                         onClick={handleCommit}
                         size="small"
@@ -288,6 +303,18 @@ export default function InventoryCount(){
                             </Typography>
                             <CommitIcon fontSize="small"/>
                         </Button>
+                        <Button
+                        // disabled={commitPending}
+                        // onClick={handleCommit}
+                        color="error"
+                        size="small"
+                        sx={{display:'flex',alignItems:'center',gap:.5}}>
+                            <Typography variant="body1">
+                                Remove
+                            </Typography>
+                            <RemoveIcon fontSize="small"/>
+                        </Button>
+                        </Stack>
                     )
                 }
             </Stack>
@@ -313,7 +340,7 @@ export default function InventoryCount(){
             )
 
           }
-        <Box sx={{ height:'100%',}}>
+        <Box sx={{ height:'100vh',}}>
       <CountGrid
        data={balanceInfo && store && period
         ?
@@ -340,39 +367,6 @@ export default function InventoryCount(){
           <Alert {...snackbar} onClose={handleCloseSnackbar} />
         </Snackbar>
       )}
-      {/* {
-        fullScreen&&(
-            <FullScreenDialog
-            open={fullScreen}
-            onClose={()=>setFullScreen(false)}
-            >  
-            <Box sx={{display:'flex',flexDirection:'column',gap:1}}>
-                <Tooltip title="Exit Full Screen">
-                <IconButton
-                onClick={()=>setFullScreen(false)}
-                sx={{alignSelf:'flex-end'}}>
-                    <FullscreenExitIcon color="primary"/>
-                </IconButton>
-                </Tooltip>
-                <CountGrid
-       data={balanceInfo && store && period
-        ?
-        balanceInfo
-        :
-        []
-    }
-    loading={isInitialLoading || isRefetching}
-    columns={columns}
-    period={period}
-    processRowUpdate={processRowUpdate}
-    handleProcessRowUpdateError={handleProcessRowUpdateError}
-    rowSelectionModel={rowSelectionModel}
-    handleRowSelction={handleRowSelection}
-      />
-            </Box>
-            </FullScreenDialog>
-        )
-      } */}
        { 
          notificationSnackbarOpen&&(
           <CustomAlert
@@ -429,7 +423,8 @@ const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period,
            
            }
        }}
-       isRowSelectable={(params)=>params.row?.remark !== 'CLOSED'}
+       isRowSelectable={(params)=>params.row?.remark !== 'CLOSED' && Boolean(params.row?.remark)}
+       isCellEditable={(params)=>params.row.remark !== 'CLOSED'}
      />
     )
 }

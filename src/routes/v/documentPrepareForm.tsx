@@ -82,8 +82,8 @@ export interface ROW {
   imageUrl?:string,
   serialData?:any,
   unitPrice?:number,
-  defaultUomCode?:string,
-  conversionUomCodes?:string[]
+  defaultUomCode:string,
+  conversionUomCodes:string[]
 }
 export interface BatchRow {
   id:string;
@@ -738,13 +738,17 @@ React.useEffect(()=>{
       const itemPrice = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue
       const itemImage = itemData[i]?.attachment?.at(0)?.url
       const defaultUomCode = itemData[i]?.article_info?.at(0)?.uom
+      const defaultUomDescription = itemData[i]?.article_info?.at(0)?.description
       const conversionUomCodes  = itemData[i]?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
       setRowItemDetail(
         itemsInRow[i]?.id,
         {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
         {name:'imageUrl',value:itemImage?itemImage:''},
         {name:'defaultUomCode',value:defaultUomCode},
-        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
+        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+        {name:'uomDesc',value:defaultUomDescription},
+        {name:'uomCode',value:defaultUomCode}
+        // 
         )
     }
   }
@@ -755,16 +759,19 @@ const getDetailOfItem = (itemCode:string) => {
   }
   let itemDetails:any[]=[]
   for(let i=0;i<itemsInRow?.length;i++) {
-    if(Array.isArray(itemDetailResults)){
+    if(Array.isArray(itemDetailResults?.data)){
       itemDetails.push({
-        ...itemDetailResults[i]?.data,
+        ...itemDetailResults?.data[i],
         item:itemsInRow[i].item,
       })
     }
   }
   const itemDetail = itemDetails?.find((detail:any)=>detail?.item === itemCode)  
+  console.log(itemDetailResults)
+  console.log(itemDetail)
   return itemDetail
 }
+console.log(itemDetailResults)
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
@@ -837,24 +844,24 @@ const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 const handleAddRowMenuClose = () => {
   setAddRowAnchorEl(null);
 };
- React.useEffect(()=>{
-  if(mode === 'CREATE' && !itemsAreFromReference) {
-    for(let i=0;i<itemsInRow?.length;i++){
-      const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
-      const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
-      const defaultUomCode = getDetailOfItem(itemsInRow[i].item!)?.data?.article_info?.at(0)?.uom
-      const conversionUomCodes  = getDetailOfItem(itemsInRow[i].item!)?.data?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
-      setRowItemDetail(
-        itemsInRow[i]?.id,
-        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
-        {name:'imageUrl',value:itemImage?itemImage:''},
-        {name:'defaultUomCode',value:defaultUomCode},
-        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
-        )
-    }
-  }
+//  React.useEffect(()=>{
+//   if(mode === 'CREATE' && !itemsAreFromReference) {
+//     for(let i=0;i<itemsInRow?.length;i++){
+//       const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
+//       const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
+//       const defaultUomCode = getDetailOfItem(itemsInRow[i].item!)?.data?.article_info?.at(0)?.uom
+//       const conversionUomCodes  = getDetailOfItem(itemsInRow[i].item!)?.data?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
+//       setRowItemDetail(
+//         itemsInRow[i]?.id,
+//         {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
+//         {name:'imageUrl',value:itemImage?itemImage:''},
+//         {name:'defaultUomCode',value:defaultUomCode},
+//         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
+//         )
+//     }
+//   }
   
-},[mode,])
+// },[mode,])
 //construct extenssion data from form
 const createExtenssionObject = (extenssionDescriptonData:any)=>{
   let extenssionValues = []
@@ -1878,7 +1885,7 @@ return(
                   InputProps={{readOnly:true}}
                   />
                   {
-                    enableSerialNumber && !Boolean(row?.referencedLineitem)  && Array.isArray(getDetailOfItem(row?.itemCode!)?.data?.serial_definition) && getDetailOfItem(row?.itemCode!)?.data?.serial_definition?.length > 0 && (
+                    enableSerialNumber && !Boolean(row?.referencedLineitem)  && Array.isArray(getDetailOfItem(row?.itemCode!)?.serial_definition) && getDetailOfItem(row?.itemCode!)?.serial_definition?.length > 0 && (
                       <>
                     <Tooltip
                      title="Manage Batch"
@@ -1891,7 +1898,7 @@ return(
                           row?.id,
                           row?.itemCode!,
                           row?.description,
-                          getDetailOfItem(row?.itemCode!)?.data?.serial_definition
+                          getDetailOfItem(row?.itemCode!)?.serial_definition
                         )
                         // hanldeOpenSerialSelection(e)
                       }}
@@ -2166,7 +2173,10 @@ return(
                     />
                     :
                     (
-                      <Typography
+                      <Stack
+                      spacing={1}
+                      >
+                        <Typography
                          variant='body2'
                          sx={{
                            cursor:'pointer'
@@ -2185,6 +2195,19 @@ return(
                             row.uomDesc
                           }
                          </Typography>
+                         {
+                          row?.conversionUomCodes?.length>0 && (
+                            <Typography
+                            variant='caption'
+                            sx={{
+                             color:theme.palette.primary.main
+                            }}
+                            >
+                             Other Units of measurment are available for selection
+                            </Typography>
+                          )
+                         }
+                      </Stack>
                     )
                   }
               
