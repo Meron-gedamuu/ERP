@@ -3,6 +3,8 @@ import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
 import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
@@ -17,9 +19,10 @@ import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
 import { BarWave } from "react-cssfx-loading";
 import {useTheme } from '@mui/material/styles';
+import { alpha, styled } from '@mui/material/styles';
 function Copyright(props: any) {
   return (
-    <Typography variant="body2" color="text.secondary" align="center" {...props}>
+    <Typography variant="body2" sx={{color:'white'}} align="center" {...props}>
       {'Copyright © '}
       <Link color="inherit" href="#">
         for loop ict solutions
@@ -34,16 +37,24 @@ export default function Signin() {
 const navigate = useNavigate()
 const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
 const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+const loginButtonRef = React.useRef(null)
+const theme = useTheme()
 const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
   const [password,setPassword] = React.useState('')
   const [user,setUser] = React.useState<any>(null)
   const [userInputValue,setUserInputValue] = React.useState('')
+  const handleEnterKeyPress = (e:any)=>{
+    if (e.key === 'Enter') {
+      // loginButtonRef?.current?.click();
+    }
+  }
   const {data:forLoopUsers,isLoading} = useQuery({
     queryKey:['4loop_users'],
     queryFn:getUsers,
   })
+ 
   const mutation = useMutation({
     mutationFn:loginUser,
     networkMode:'always',
@@ -75,7 +86,14 @@ const handleNotificationSnackbarClose = ()=>{
   
   return (
     // <ThemeProvider theme={defaultTheme}>
-      <Grid container component="main" sx={{ height: '100vh' }}>
+      <Grid
+       container component="form" 
+       sx={{ height: '100vh' }}
+       onSubmit={(e)=>{
+        e.preventDefault()
+        handleLogin()
+       }}
+       >
         <CssBaseline />
         <Grid
           item
@@ -83,16 +101,22 @@ const handleNotificationSnackbarClose = ()=>{
           sm={4}
           md={7}
           sx={{
-            backgroundImage: 'url(/img.png)',
+            backgroundImage: 'url(/samiLogo.jpeg)',
             backgroundRepeat: 'no-repeat',
             backgroundColor: (t) =>
               t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
-            backgroundSize: 'cover',
+            backgroundSize: 'contain',
             backgroundPosition: 'center',
+            
             // borderRadius:"20px"
           }}
         />
-        <Grid item xs={12} sm={8} md={5} component={Paper} elevation={6} square >
+        <Grid 
+        item 
+        xs={12} sm={8} md={5} 
+        // elevation={6}  
+        sx={{background:'#0174ad',color:'white'}} 
+        >
           <Box
             sx={{
               my: 8,
@@ -102,18 +126,15 @@ const handleNotificationSnackbarClose = ()=>{
               alignItems: 'center',
             }}
           >
-            <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+            <Avatar sx={{ m: 1, bgcolor: 'white',color:'#0174ad' }}>
               <LockOutlinedIcon />
             </Avatar>
             <Typography component="h1" variant="h5">
               Sign in
             </Typography>
-            <Box sx={{ mt: 1, width:'100%'}} component={'form'} onSubmit={(e)=>{
-              e.preventDefault()
-              handleLogin()
-            }}>
+            <Box sx={{ mt: 1, width:'100%'}}>
              <Autocomplete
-             loading={isLoading}
+             sx={{background:'white'}}
              value={user}
              onChange={(e:any,newValue:any)=>{
                 setUser(newValue)  
@@ -125,10 +146,47 @@ const handleNotificationSnackbarClose = ()=>{
              size='medium'
              options={forLoopUsers?forLoopUsers:[]}
              getOptionLabel={(option:any)=>option?.userName}
-             renderInput={(params) => <TextField {...params} label="Users" size='medium' />}
+             renderInput={(params) =>
+               <TextField
+                {...params} label="Users"
+                 size='medium' 
+                 sx={{
+                  background:'white',
+                  '& label.Mui-focused': {
+                    color: 'black',
+                  },
+                
+                  '& .MuiOutlinedInput-root': {
+                   
+                    '&:hover fieldset': {
+                      borderColor: 'white',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: 'white',
+                    },
+                  },  
+                }}
+                 />
+              }
              />
             
               <TextField
+                sx={{
+                  background:'white',
+                  '& label.Mui-focused': {
+                    color: 'black',
+                  },
+                
+                  '& .MuiOutlinedInput-root': {
+                   
+                    '&:hover fieldset': {
+                      borderColor: 'white',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: 'white',
+                    },
+                  },  
+                }}
                 margin="normal"
                 required
                 fullWidth
@@ -143,24 +201,38 @@ const handleNotificationSnackbarClose = ()=>{
               />
             
               {/* <FormControlLabel
-                control={<Checkbox value="remember" color="primary" />}
+                
+                control={<Checkbox value="remember" sx={{
+                  color:'white',
+                  '&.Mui-checked': {
+                    color: 'white',
+                  },
+                }} />}
                 label="Remember me"
               /> */}
               <Button
+               ref={loginButtonRef}
                 type="submit"
                 fullWidth
                 variant="contained"
-                sx={{ mt: 3, mb: 2,height:38 }}
+                sx={{
+                  '&:hover':{
+                    background:'white'
+                  },
+                   mt: 3, mb: 2,height:38,
+                  color:'#0174ad',background:'white'
+                }}
               >
                {
                 mutation.isPending?
-                <BarWave color="white" width="30px" height="10px" duration="1s"/>:
+                <BarWave color="#0174ad" width="30px" height="10px" duration="1s"/>:
                 ` Sign In`
                }
               </Button>
               <Copyright sx={{ mt: 5 }} />
             </Box>
           </Box>
+          <input style={{display:'none'}} onKeyDown={handleEnterKeyPress}/>
         </Grid>
         {
            notificationSnackbarOpen&&(

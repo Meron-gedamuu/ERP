@@ -16,6 +16,7 @@ import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
+import GradingIcon from '@mui/icons-material/GradingOutlined';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
@@ -105,6 +106,13 @@ const sideNavs = [
         )
         )
     }, 
+    {
+        description:'Orders',
+        icon:<Tooltip title="Orders"><GradingIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'/orders',
+        name:'orders',
+        children:[],
+    },
     {
         description:"Reports",
         icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,

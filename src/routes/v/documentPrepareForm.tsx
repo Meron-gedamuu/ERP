@@ -213,7 +213,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const {title,documentCode} = useParams()
   const queryClient = useQueryClient()
   const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const {data:documentInfo,isInitialLoading} = useQuery({
+  const {data:documentInfo} = useQuery({
     queryKey:['document_info'],
     queryFn:()=>getDocumentToUpdateInfo(documentCode as string),
     enabled:!!documentCode
@@ -687,7 +687,7 @@ const resetRow = (rowId:string,)=>{
       referencedDocumentCode:undefined,
       taxAmount:0,
       totalAmount:0,
-    
+      unitPrice:0,
     }
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
@@ -721,6 +721,7 @@ const itemDetailResults = useQueries({
     }
   }
 })
+console.log(itemDetailResults)
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
@@ -729,13 +730,13 @@ React.useEffect(()=>{
   if(itemDetailResults?.pending){
     return;
   }
-  console.log('running')
-  console.log(itemDetailResults)
   if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0){
     const itemData = itemDetailResults.data
     for(let i=0;i<itemsInRow?.length;i++){
       // const itemCode = itemsInRow[i].item!
-      const itemPrice = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue
+      const itemPrice = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue || 0
+      const itemTaxValue = Number(itemData[i]?.article_info?.at(0)?.taxAmount)
+      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemPrice)/(1+itemTaxValue/100)) : Number(itemPrice)
       const itemImage = itemData[i]?.attachment?.at(0)?.url
       const defaultUomCode = itemData[i]?.article_info?.at(0)?.uom
       const defaultUomDescription = itemData[i]?.article_info?.at(0)?.description
@@ -747,8 +748,8 @@ React.useEffect(()=>{
         {name:'defaultUomCode',value:defaultUomCode},
         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
         {name:'uomDesc',value:defaultUomDescription},
-        {name:'uomCode',value:defaultUomCode}
-        // 
+        {name:'uomCode',value:defaultUomCode},
+        {name:'unitPrice',value:calculatedUnitPrice},
         )
     }
   }
@@ -786,6 +787,15 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 }
 const clearDocumentFields = ()=>{
      setLineItemRows(initialRowState)
+     setPaymentRows([
+      {
+        id:randomId(),
+        method:'LKUP000000508',
+        amount:'0',
+        referenceNumber:'',
+        remark:'',
+      }
+     ])
      setBatchRows([])
      setValidationErros([])
      setSourceStore(null)
@@ -1388,7 +1398,7 @@ React.useEffect(()=>{
     }
   }
 
-},[paymentRows])
+},[paymentRows,total])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({

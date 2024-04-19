@@ -4,7 +4,6 @@ import InventoryInfo from '../components/dashboard/inventoryInfo';
 import SalesSummary from '../components/dashboard/salesSummray';
 import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
-import Muitooltip from '@mui/material/Tooltip'
 import dayjs from 'dayjs'
 import React, { useContext, useEffect, useState } from 'react';
 import { Dayjs } from 'dayjs';
@@ -19,17 +18,20 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { BranchContext } from '../components/context/branchContext';
 import TotalPriceVsCost from '../components/dashboard/priceVsCost';
-import FilterAltIcon from '@mui/icons-material/FilterAlt';
 import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
+import OrderInfo from '../components/dashboard/orderInfo';
+import PaymentInfo from '../components/dashboard/paymentInfo';
+import getOrderSummary from '../api/dashBoard/orders/orderSummary';
+import AmountsInformation from '../components/dashboard/amountsInformation';
 import CloseIcon from '@mui/icons-material/Close'
 import TuneIcon from '@mui/icons-material/Tune'
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
   const [openFilter,setOpenFilter] = useState(false)
-  const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('month'))
+  const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('day'))
   const [toDate,setToDate] = useState<Dayjs|null>(date)
-  const smallScreen = useSmallScreen()
+  const {activeBranch} = React.useContext(BranchContext)
   const [store,setStore] = useState<any>(null)
   const [storeInputValue,setStoreInputValue] = useState('')
   const handleStoreChange = (event: any, newValue: any) => {
@@ -38,12 +40,10 @@ export default function Index(){
     const handleStoreInputValueChange = (event:any, newInputValue:any) => {
         setStoreInputValue(newInputValue);
     }
-  const {activeBranch} = useContext(BranchContext)
   const {data:stores} = useQuery({
     queryFn:getStores,
     queryKey:['store'],
   })
-  const mainStore = stores?.at(0)
   const {data:inventorySummaryData,refetch,isLoading,isRefetching:inventorySummaryRefetching} = useQuery({
     queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
@@ -71,6 +71,10 @@ export default function Index(){
       activeBranch,
     ),
     queryKey:['today_lowBalance',store,activeBranch]
+  })
+  const {data:orderSummary,isLoading:loading} = useQuery({
+    queryKey:['order_summary',fromDate,activeBranch],
+    queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch)
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
@@ -106,6 +110,35 @@ export default function Index(){
              <InventoryInfo  data={inventorySummaryData} loading={isLoading || inventorySummaryRefetching} />
 
             <Grid container spacing={2}>
+              <Grid
+              item
+              sm={12}
+              >
+              <OrderInfo
+             loading={loading}
+             orderSummary={orderSummary}
+             />
+              </Grid>
+              <Grid 
+                item 
+                md={6} 
+                sm={12}
+              >
+              <AmountsInformation
+              loading={loading}
+              data = {orderSummary}
+              />
+            </Grid>
+            <Grid 
+            item 
+            xs={12} 
+            md={6}
+            >
+            <PaymentInfo
+             loading={loading}
+             paymentInfo={orderSummary?.paymentmethod_info}
+             />
+            </Grid>
               <Grid item xs={12} sm={6}>
               <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
               </Grid>

@@ -29,10 +29,11 @@ const MenuProps = {
 }
 type formProps = {
     closeForm:()=>void,
-    refetchData:any
+    refetchData?:any,
+    refetchCustomer?:any
 }
 export default function CustomerForm(props:formProps){
-const {closeForm,refetchData} = props
+const {closeForm,refetchData,refetchCustomer} = props
 const theme = useTheme()
 const [tradeName,setTradeName] = React.useState('')
 const [tinNumber,setTinNumber] = React.useState('')
@@ -100,6 +101,7 @@ const mutation = useMutation({
     queryClient.invalidateQueries({queryKey:['customer_info','customersForDb']})
     refetch()
     refetchData()
+    refetchCustomer();
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -315,7 +317,7 @@ React.useEffect(()=>{
                              onChange={(e)=>setRemark(e.target.value)}
                              placeholder="remark" label="Remark"/>
                           <Button
-                            disabled={mutation.isLoading}
+                            disabled={mutation.isPending}
                             onClick={handleCustomerSave}
                             disableElevation sx={{height:'40px'}}>
                             Save
@@ -328,7 +330,7 @@ React.useEffect(()=>{
                                  open={notificationSnackbarOpen}
                                  handleSnackBarClose = {handleNotificationSnackbarClose}
                                  severity={notificationSeverity}
-                                 errorMessage={mutation.error as string}
+                                 errorMessage={mutation.error?.message as string}
                                  />
                                 )
                                }

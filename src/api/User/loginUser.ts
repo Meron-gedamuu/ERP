@@ -6,8 +6,8 @@ axios.interceptors.response.use( (response) => {
 	
 }, (error) => {
 	if ([401].includes(error.response.status)) {
-        // localStorage.clear();
-		// window.location.href = '/auth/signin';
+        localStorage.clear();
+		window.location.href = '/auth/signin';
 	}
 	return Promise.reject(error);
 });

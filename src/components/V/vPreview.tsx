@@ -201,20 +201,24 @@ interface previewProps {
                 direction={'row'}
                 alignItems={'center'}
                 >
-
-            <Tooltip
-            title="More activities"
-            >
-            <IconButton
-                id="activity-button"
-                aria-controls={open ? 'activity-menu' : undefined}
-                aria-haspopup="true"
-                aria-expanded={open ? 'true' : undefined}
-                onClick={handleClick}
-              >
-                <MoreVertIcon/>
-              </IconButton>
-            </Tooltip>
+              {
+                !documentAttachmentInfo?.voucher_data?.isVoid && (
+                  <Tooltip
+                  title="More activities"
+                  >
+                  <IconButton
+                      id="activity-button"
+                      aria-controls={open ? 'activity-menu' : undefined}
+                      aria-haspopup="true"
+                      aria-expanded={open ? 'true' : undefined}
+                      onClick={handleClick}
+                    >
+                      <MoreVertIcon/>
+                    </IconButton>
+                  </Tooltip>
+                )
+              }
+           
               <Menu
         id="activity-menu"
         anchorEl={anchorEl}
@@ -290,6 +294,9 @@ interface previewProps {
               <Button
               size="small"
               variant="text"
+              disabled={
+                documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
+              }
               onClick={()=>{
                 if(documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045'){
                   return;

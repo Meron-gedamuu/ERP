@@ -182,6 +182,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const [isVoid,setIsVoid] = React.useState(false)
   const {title} = useParams()
   const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  console.log(dId)
   const [code,setCode] = React.useState('')
   const [openAdvancedFilter,setOpenAdvancedFilter] = React.useState(false)
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
@@ -392,19 +393,23 @@ const [userInputValue,setUserInputValue] = React.useState('')
         </Typography>
       </Button>
       </Tooltip>
-      <Button
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        gap:.5
-      }}
-      onClick={()=>navigate(`/document/${title}/new`)} 
-      >
-        <AddIcon fontSize='small'/>
-        <Typography variant='body2'>
-        New Document
-        </Typography>
-      </Button>
+      {
+        (dId !== 109) && (
+          <Button
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            gap:.5
+          }}
+          onClick={()=>navigate(`/document/${title}/new`)} 
+          >
+            <AddIcon fontSize='small'/>
+            <Typography variant='body2'>
+            New Document
+            </Typography>
+          </Button>
+        )
+      }
       </Stack>
     <Box>
        

@@ -5,28 +5,35 @@ export const sampleDocuments = [
     },
     
     {
-      name:'Store Issue',
+      name:'Sales',
       voucherDef:118
     },
+    // {
+    //   name:'Stock Adjustment',
+    //   voucherDef:121
+    // },
+    // {
+    //   name:'Damage Store Transfer',
+    //   voucherDef:119
+    // },
+    // {
+    //   name:'Store Order',
+    //   voucherDef:115
+    // },
+    // {
+    //   name:'Store Request',
+    //   voucherDef:116
+    // },
+    // {
+    //   name:'Store Return ',
+    //   voucherDef:120
+    // },
+    // {
+    //   name:'Count Document',
+    //   voucherDef:109
+    // },
     {
-      name:'Stock Adjustment',
-      voucherDef:121
-    },
-    {
-      name:'Damage Store Transfer',
-      voucherDef:119
-    },
-    {
-      name:'Store Order',
-      voucherDef:115
-    },
-    {
-      name:'Store Request',
-      voucherDef:116
-    },
-    {
-      name:'Proforma Invoice',
+      name:'Proforma invoice',
       voucherDef:103
-    }
- 
+    },
   ]

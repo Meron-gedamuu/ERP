@@ -27,6 +27,8 @@ import InventoryCount from './routes/inventoryCount';
 import BranchProvider from './components/context/branchContext';
 import ItemForm from './routes/item/itemForm';
 import './index.css'
+import Orders from './routes/orders';
+import OrderForm from './routes/orders/orderForm';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   networkMode:'always',
@@ -58,10 +60,6 @@ const router = createBrowserRouter(
           path:'document/:title/:documentCode?/edit',
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
         },
-        // {
-        //   path:'d/dfromd/:referingId/:referenceId',
-        //   element:<AuthLayout><ReferencedDocumentForm/></AuthLayout>
-        // },
         {
           path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>
@@ -82,14 +80,6 @@ const router = createBrowserRouter(
           path:'items/new',
           element:<AuthLayout><ItemForm/></AuthLayout>
         },
-        // {
-        //   path:'test',
-        //   element:<AuthLayout>
-        //     <PDFViewer showToolbar>
-        //       <MyDocument/>
-        //     </PDFViewer>
-        //   </AuthLayout>
-        // },
         {
           path:'period',
           element:<AuthLayout><PeriodList/></AuthLayout>
@@ -111,14 +101,26 @@ const router = createBrowserRouter(
           path:'count',
           element:<AuthLayout><InventoryCount/></AuthLayout>
         },
-        
+        {
+          path:'orders',
+          element:<AuthLayout><Orders/></AuthLayout>
+        },
+        {
+          path:'createOrder',
+          element:<AuthLayout><OrderForm mode='CREATE'/></AuthLayout>
+        },
+        {
+          path:'editOrder/:orderCode',
+          element:<AuthLayout><OrderForm mode='EDIT'/></AuthLayout>
+        },
       ]
   
     },
     {
       path:'auth/signin',
       element:<Signin/>
-    }
+    },
+  
 
   ]
 )

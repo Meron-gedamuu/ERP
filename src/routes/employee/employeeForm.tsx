@@ -164,7 +164,7 @@ React.useEffect(()=>{
 if(Boolean(employee)){
   const providedRole = roles?.find((role:any)=>role?.code === employee?.role)
   const userBranchCodes = employee?.organizationunitdefinition?.map((oud:any)=>oud?.code)
-  const providedBranches = branches?.filter((branch:any)=>userBranchCodes?.includes(branch?.code))
+  const providedBranches = branches?.filter((branch:any)=>userBranchCodes?.includes(branch?.code))?.map((b:any)=>b?.code)
   setFirstName(employee?.firstName)
   setLastName(employee?.lastName)
   setUserName(employee?.userName)
@@ -179,6 +179,7 @@ if(employee===null){
   setBranch([]);
 }
 },[employee,branches])
+console.log(branch)
 return (
 <>
 <Box 
