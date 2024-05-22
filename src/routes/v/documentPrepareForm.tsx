@@ -22,12 +22,11 @@ import InitializeDocument from '../../api/document/initializeDocument'
 import { useQuery,useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import * as yup from 'yup'
-import { DatePicker } from '@mui/x-date-pickers';
-import { useParams,useNavigate, useBlocker, useLoaderData, useLocation } from 'react-router-dom';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { useParams,useNavigate, useBlocker,useLocation } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import removeDuplicates from '../../Utils/removeDuplicates';
 import {PaperProps} from '@mui/material/Paper'
 import CustomAlert from '../../components/common/alert';
@@ -35,7 +34,7 @@ import Alert from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
-import getLifoAndBalance from '../../api/document/getLifoAndBalance';
+import getBalanceOnStore from '../../api/document/getBalance';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
@@ -60,6 +59,11 @@ import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import CustomerForm from '../customer/customerForm';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import getCostsOfItem from '../../api/document/getCosts';
+import SupplierForm from '../supplier/supplierForm';
+import EmployeeForm from '../employee/employeeForm';
 // import getLookups from '../../api/';
 export interface ROW {
   id:string
@@ -212,8 +216,8 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
   const queryClient = useQueryClient()
-  const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const {data:documentInfo} = useQuery({
+  const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
     queryKey:['document_info'],
     queryFn:()=>getDocumentToUpdateInfo(documentCode as string),
     enabled:!!documentCode
@@ -234,6 +238,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
   });
+  
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
@@ -247,9 +252,8 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   queryKey:['document_references'],
   queryFn:()=>getDocumentReference(String(dId)),
  })
-  // document settings 
 
-  
+  // document settings   
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
 const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
@@ -258,6 +262,7 @@ const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.a
 const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+// const valueIsTaxInclusive = true;
 const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
 const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
@@ -268,7 +273,11 @@ const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribu
 const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
 const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-
+const enableUomConversion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
+const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
+const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
+const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
+const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -326,13 +335,26 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const [consignee,setConsignee] = React.useState<any>(null)
- const [consignee2,setConsignee2] = React.useState<{[key:string]:any}|any>()
-//  console.log(consignee2)
+ const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
+ const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
+ const [thirdConsignee,setThirdConsignee] = React.useState<any>(null)
+ const [fourthConsignee,setFourthConsignee] = React.useState<any>(null)
+ console.log(secondConsignee)
+ const [thirdConsigneeInputValue,setThirdConsigneeInputValue] = React.useState<any>(null)
+ const [fourthConsigneeInputVlaue,setFourthConsigneeInputValue] = React.useState<any>(null)
  const handleConsigneeChange = (e:any,newValue:any)=>{
-    // console.log(e)
     setConsignee(newValue)
  }
+ const handleSecondConsigneeChange = (e:any,newValue:any)=>{
+  setSecondConsignee(newValue)
+}
+const handleThirdConsigneeChange = (e:any,newValue:any)=>{
+  setThirdConsignee(newValue)
+}
+const handleFourthConsigneeChange = (e:any,newValue:any)=>{
+  setFourthConsignee(newValue)
+}
 const [item,setItem] = React.useState<any>(null)
 const [itemInputValue,setItemInputValue] = React.useState('')
 const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
@@ -365,8 +387,14 @@ const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     [name]:value
   })
 }
-const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState(false)
-const [issueDate,setIssueDate] = React.useState<typeof date|null>(date)
+const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
+  status:boolean,
+  consigneeType:number|null
+}>({
+  status:false,
+  consigneeType:null
+})
+const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [openBatchControl,setOpenBatchControl] = React.useState(false)
 const [lineItemRowId,setLineItemRowId] = React.useState('')
 const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
@@ -377,7 +405,6 @@ const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDe
    setLineItemRowId(rowId)
    setItemCodeForBatch(itemCode)
    setItemNameForBatch(itemName)
-  //  console.log(sDefData)
    if(sDefData) {
     const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
     if(itemAlreadyHasBatchInfo !== -1){
@@ -490,10 +517,10 @@ const handleAddSerialInformation = (serialInfo:any)=>{
   }
   setLineItemRows(stateCopy)
 }
-const {data:lifoAndBalance} = useQuery({
-  queryKey:['lifoAndBalance',item,destinationStore],
-  queryFn:()=>getLifoAndBalance(destinationStore?.store,item?.ArticleCode)
-})
+// const {data:lifoAndBalance} = useQuery({
+//   queryKey:['lifoAndBalance',item,destinationStore],
+//   queryFn:()=>getBalanceOnStore(destinationStore?.store,item?.ArticleCode)
+// })
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 React.useEffect(()=>{
     setSourceStore(null)
@@ -548,20 +575,54 @@ const initialRowState = [
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
 console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const itemsInRow = lineItemRows?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
+const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
+const itemsInRow = lineItemRows?.filter((row)=>Boolean(row?.itemCode))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
 const balanceResults = useQueries({
   queries:itemsInRow?.map(item=>(
     {
-      queryKey:['balanceInSourceStore',item,sourceStore,destinationStore],
-      queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item.item),
+      queryKey:['balanceInSourceStore',item,sourceStore],
+      queryFn:()=>getBalanceOnStore(enableSourceStore ? sourceStore?.store : destinationStore?.store , item.item),
+      
     }
   )),
+  combine:(results)=>{
+    return {
+      data: results.map((result) => result.data),
+      pending: results.some((result) => result.isPending),
+    }
+  }
 })
-const getBalanceOnSourceStore = (itemCode:string) => {
-  const balances = balanceResults?.map((balance:any)=>balance?.data?.stock_balance?.at(0))
-  const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)?.currentBalance
-  return itemBalance
+const costResults = useQueries({
+  queries:itemsInRow?.map(item=>(
+    {
+      queryKey:['cost_of_item',item],
+      queryFn:()=>getCostsOfItem(item.item),
+    }
+  )),
+  combine:(results)=>{
+    return {
+      data: results.map((result) => result.data),
+      pending: results.some((result) => result.isPending),
+    }
+  }
+})
+
+const getBalanceOnSourceStore = (itemCode:string,uom?:string) => {
+  let stockBalance
+  const balances = balanceResults?.data?.map((balance:any)=>balance?.stock_balance)
+  const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)
+  stockBalance = itemBalance?.currentBalance
+  if(uom){
+    if(Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0){
+      const converted = itemBalance?.conversion?.find((conv:any)=>conv?.uomCode === uom)
+      if(converted){
+        stockBalance = converted?.balance
+      }
+    }
+  }
+  return stockBalance
 }
+
 const onlyOneItemLeft = lineItemRows?.length === 1
 const onReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const handleLineItemRemove = (id:string)=>{
@@ -597,15 +658,21 @@ const handleLineItemAdd = ()=>{
   setItemInputValue('')
 }
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
-let items = itemsFromReferenced?.map((item:any)=>({
-  ...item,
-  id:randomId(),
-  placeHolder:'click to select an item',
-  taxableAmount:0,
-  taxAmount:0,
-  totalAmount:0,
-  taxValue:TaxEnums[item?.taxId as 1||2||3|4],
-}))
+let items = itemsFromReferenced?.map((item:any)=>{
+  const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
+  return  {
+    ...item,
+    id:randomId(),
+    placeHolder:'click to select an item',
+    unitPrice: valueIsTaxInclusive ? (Number(item?.unitAmnt)/(1 + item?.unitAmnt/100))||0 : Number(item?.unitAmnt)||0,
+    taxableAmount:0,
+    taxAmount:valueType==='NotApplicable'?0:
+    valueIsTaxInclusive?
+    (Number(item?.Qty) * Number(item?.unitAmnt))/(1+(taxValue!/100))*(taxValue!/100):(taxValue!/100)*(Number(item?.Qty) * Number(item?.unitAmnt)),
+    totalAmount:valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(item?.Qty) * Number(item?.unitAmnt))/(1+(taxValue!/100)) :(Number(item?.Qty) * Number(item?.unitAmnt)),
+    taxValue,
+  }
+})
 setLineItemRows(items)
 setReferedDocumentDef(referedDocumentDef)
 }
@@ -619,6 +686,7 @@ const [showUomSelection,setShowUomSelection] = React.useState({
 });
 const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
 const {subTotal,taxAmnt,total,totalQuantity} = calculateAmounts(lineItemRows);
+// console.log(total)
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
   let taxAmount = 0;
@@ -639,7 +707,7 @@ if(name=='Qty'){
 }
 //  if(name === 'unitAmnt' || name=='Qty'){
   calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(unitAmnt)/(1+rowToUpdate?.taxValue!/100)) : Number(unitAmnt)
-  totalAmount = valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100)) : Number(quantity) * Number(unitAmnt)
+  totalAmount = valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100)) :(Number(quantity) * Number(unitAmnt))
   taxAmount = valueType==='NotApplicable'?0:
   valueIsTaxInclusive?
   (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100))*(rowToUpdate?.taxValue!/100)
@@ -648,26 +716,38 @@ if(name=='Qty'){
 // }
  let updatedRow:any = {}
  if(rowIndexToUpdate !== -1 && rowToUpdate ){   
-   updatedRow = {...rowToUpdate,[name]:value,unitPrice:calculatedUnitPrice,taxAmount,totalAmount}
+   updatedRow = {...rowToUpdate,[name]:value,unitPrice:calculatedUnitPrice,taxAmount:parseFloat(taxAmount.toFixed(3)),totalAmount:parseFloat(totalAmount.toFixed(3))}
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
  }
 }
 const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
-  const rowsCopy = [...lineItemRows]
-  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-  let updatedRow:any = rowToUpdate
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-  // console.log('called',rowId)
-    for (const detail of rowDetails){
-      updatedRow = {...updatedRow,[detail.name]:detail.value}
-    }
-    console.log(updatedRow)
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setLineItemRows(rowsCopy)
+    setLineItemRows(prevRows=>{
+      const rowsCopy = [...prevRows]
+      const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+      const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+      let updatedRow:any = rowToUpdate
+      if(rowIndexToUpdate !== -1 && rowToUpdate){
+        for (const detail of rowDetails){
+          updatedRow = {...updatedRow,[detail.name]:detail.value}
+        }
+        }
+      rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+      return rowsCopy
+    })
+    // const rowsCopy = [...lineItemRows]
+    // const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+    // const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+    // let updatedRow:any = rowToUpdate
+    // if(rowIndexToUpdate !== -1 && rowToUpdate){
+    //   for (const detail of rowDetails){
+    //     updatedRow = {...updatedRow,[detail.name]:detail.value}
+    //   }
+    //   }
+    // rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+    // setLineItemRows(rowsCopy)
   }
- }
+//  }
 const resetRow = (rowId:string,)=>{
   const rowsCopy = [...lineItemRows]
   const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
@@ -688,6 +768,12 @@ const resetRow = (rowId:string,)=>{
       taxAmount:0,
       totalAmount:0,
       unitPrice:0,
+      conversionUomCodes:[],
+      defaultUomCode:'',
+      imageUrl:'',
+      taxId:'0',
+      taxValue:0,
+      taxableAmount:0,
     }
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setLineItemRows(rowsCopy)
@@ -698,20 +784,12 @@ const resetRow = (rowId:string,)=>{
 //   queryFn:()=>getItemDetail(item?.ArticleCode as string),
 //   enabled:Boolean(item) 
 // })
-// const balanceResults = useQueries({
-//   queries:itemsInRow?.map(item=>(
-//     {
-//       queryKey:['balanceInSourceStore',item,sourceStore,destinationStore],
-//       queryFn:()=>getLifoAndBalance(enableSourceStore?sourceStore?.store:destinationStore.store,item.item),
-//     }
-//   )),
-  
-// })
+// 
 const itemDetailResults = useQueries({
   queries:itemsInRow?.map(item=>(
     {
       queryKey:['item_detail',item,],
-      queryFn:()=>getItemDetail(item.item as string),
+      queryFn:()=>getItemDetail(encodeURIComponent(item.item as string)),
     }
   )),
   combine:(results)=>{
@@ -721,7 +799,7 @@ const itemDetailResults = useQueries({
     }
   }
 })
-console.log(itemDetailResults)
+
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
@@ -730,26 +808,51 @@ React.useEffect(()=>{
   if(itemDetailResults?.pending){
     return;
   }
-  if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0){
+  if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0 && typeof itemDetailResults?.data?.at(0) !== 'undefined'){
     const itemData = itemDetailResults.data
     for(let i=0;i<itemsInRow?.length;i++){
-      // const itemCode = itemsInRow[i].item!
-      const itemPrice = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue || 0
+      //         {name:'unitAmnt',value:valueType === 'LIFOCost' ? lifoCost: valueType === 'WAC'? wac : 0},
+      const price = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue || 0
+      const lifoCost = itemData[i]?.LIFO || 0
+      const wac = itemData[i]?.WAC?.wac || 0
+      const itemValue = valueType === 'LIFOCost' ? lifoCost : valueType === 'WAC' ? wac : price
       const itemTaxValue = Number(itemData[i]?.article_info?.at(0)?.taxAmount)
-      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemPrice)/(1+itemTaxValue/100)) : Number(itemPrice)
+      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
+      const totalAmount = valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+      const taxAmount = valueType==='NotApplicable'?0:
+      valueIsTaxInclusive?
+      (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+      :
+      (itemTaxValue/100)*(Number(itemValue))
       const itemImage = itemData[i]?.attachment?.at(0)?.url
-      const defaultUomCode = itemData[i]?.article_info?.at(0)?.uom
-      const defaultUomDescription = itemData[i]?.article_info?.at(0)?.description
-      const conversionUomCodes  = itemData[i]?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
+      const defaultItemUomCode = itemData[i]?.article_info?.at(0)?.uom||''
+      const defaultItemUomDescription = itemData[i]?.article_info?.at(0)?.description
+      const conversionUomCodes1  = itemData[i]?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+      const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
+      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+      const defaultUomDescription =enableUomConversion && itemData[i]?.conversion_definition?.at(0)?.description ? itemData[i]?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+      if(mode === 'EDIT' || itemsAreFromReference) {
+        setRowItemDetail(
+          itemsInRow[i]?.id,
+          {name:'imageUrl',value:itemImage?itemImage:''},
+          {name:'defaultUomCode',value:defaultUomCode},
+          {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+          // {name:'uomDesc',value:defaultUomDescription},
+          // {name:'uomCode',value:defaultUomCode},
+          )
+          return;
+      }
       setRowItemDetail(
         itemsInRow[i]?.id,
-        {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
+        {name:'unitAmnt',value:itemValue},
+        {name:'unitPrice',value:calculatedUnitPrice},
+        {name:'totalAmount',value:valueType === 'Price' ? totalAmount : 0},
+        {name:'taxAmount',value:valueType === 'Price' ? taxAmount : 0},
         {name:'imageUrl',value:itemImage?itemImage:''},
         {name:'defaultUomCode',value:defaultUomCode},
         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-        {name:'uomDesc',value:defaultUomDescription},
-        {name:'uomCode',value:defaultUomCode},
-        {name:'unitPrice',value:calculatedUnitPrice},
+        // {name:'uomDesc',value:defaultUomDescription},
+        // {name:'uomCode',value:defaultUomCode},
         )
     }
   }
@@ -768,15 +871,14 @@ const getDetailOfItem = (itemCode:string) => {
     }
   }
   const itemDetail = itemDetails?.find((detail:any)=>detail?.item === itemCode)  
-  console.log(itemDetailResults)
-  console.log(itemDetail)
   return itemDetail
 }
-console.log(itemDetailResults)
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+console.log(validationErrors)
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const handleValidationErrors = (...errors:typeof validationErrors)=>{
+  console.log(errors)
   for (const err of errors){
     const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
     if(errorAlreadyExists !== -1) {
@@ -798,8 +900,8 @@ const clearDocumentFields = ()=>{
      ])
      setBatchRows([])
      setValidationErros([])
-     setSourceStore(null)
-     setDestinationStore(null)
+    //  setSourceStore(null)
+    //  setDestinationStore(null)
      setDocumentNote('')
      setVoucherExtenssions((prev:any)=>{
        let emptyExt:any = {}
@@ -814,10 +916,10 @@ const clearDocumentFields = ()=>{
       }),{})
     )
      setConsignee(null)
-     setItem(null)
+    setShowValidationErrors(false)
 }
 const mutation = useMutation({
-  networkMode:'always',
+  //networkMode:'always',
   mutationFn:mode==='CREATE'?saveV:updateDocument,
   onSuccess:()=> {
     clearDocumentFields()
@@ -907,6 +1009,31 @@ const createTermsObject = (termsDescriptionData:any)=>{
 
 const handleVSave = async ()=>{
   let referencedDocuments:any[] = []
+  let otherConsignee:any[] = []
+  if(secondConsignee){
+    otherConsignee.push(
+      { 
+      requiredGSL:secondConsignee?.requiredGsl,
+      consignee:secondConsignee?.code
+    }  
+    )
+  }
+  if(thirdConsignee){
+    otherConsignee.push(
+      { 
+      requiredGSL:thirdConsignee?.requiredGsl,
+      consignee:thirdConsignee?.code
+    }  
+    )
+  }
+  if(fourthConsignee){
+    otherConsignee.push(
+      { 
+      requiredGSL:thirdConsignee?.requiredGsl,
+      consignee:thirdConsignee?.code
+    }  
+    )
+  }
   if(itemsAreFromReference){
     const uniqueSet = new Set(lineItemRows?.map((item)=>item?.referencedDocumentCode))
     referencedDocuments = Array.from(uniqueSet)
@@ -917,9 +1044,7 @@ const handleVSave = async ()=>{
       if(!voucherExtenssions![`${vExt?.code}`]){
         setValidationErros([...validationErrors,{name:vExt?.description,errorDescription:`Please Enter ${vExt?.description}`}])
         return
-      }
-
-      
+      }      
     }
   }
   const termsDescription = terms? Object?.keys(terms!):null
@@ -1014,6 +1139,9 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
  )
+ if(otherConsignee?.length > 0){
+  vData.otherConsignee = otherConsignee
+ }
  if(mode==='CREATE'){
   vData.iscinema = 'False'
   vData.objectType = "CoMP000000129"
@@ -1039,7 +1167,7 @@ React.useEffect(()=>{
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string)))
+  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode)))
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
@@ -1064,7 +1192,7 @@ React.useEffect(()=>{
     handleValidationErrors(
       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
       )
-      return;
+      return
   }
   if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
@@ -1097,7 +1225,7 @@ React.useEffect(()=>{
 // },[lineItemRows])
 
 React.useEffect(()=>{
-  if(!sourceStore && mandatorySourceStore) {
+  if(!sourceStore && mandatorySourceStore && enableSourceStore) {
     
     handleValidationErrors({
       name:'sourceStore',
@@ -1114,7 +1242,7 @@ React.useEffect(()=>{
   }
 },[sourceStore])
 React.useEffect(()=>{
-  if(!destinationStore&&mandatoryDestinationStore){
+  if(!destinationStore && mandatoryDestinationStore && enableDestinationStore){
     handleValidationErrors({
       name:'destinationStore',
       errorDescription:'Destination Store is mandatory'
@@ -1185,6 +1313,8 @@ React.useEffect(()=>{
  React.useEffect(()=>{
   if(documentCode && mode === 'EDIT'){
   const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
+  const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.consignee)
+  const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.consignee)
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
@@ -1228,9 +1358,14 @@ React.useEffect(()=>{
       :null,
     referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
     referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
-    defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.UOM,
+    // defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.UOM,
+    // conversionUomCodes:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM) :[]
+    defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.fromUOM,
     conversionUomCodes:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM) :[]
-  
+
+    // const defaultUomCode = conversionUomCodes[0]
+    // const defaultUomDescription =itemData[i]?.conversion_definition?.at(0)?.fromUOM
+
     }
   ))
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
@@ -1272,14 +1407,23 @@ React.useEffect(()=>{
         }),{})
       )
 }
- 
-  setDocumentNote(prodIdedNote)
-  setConsignee(prodIdedConsignee)
-  if(enableSourceStore){
+  if(prodIdedNote){
+    setDocumentNote(prodIdedNote)
+  }
+  if(prodIdedConsignee){
+    setConsignee(prodIdedConsignee)
+  }
+  if(enableSourceStore && proVIdedSourceStore){
     setSourceStore(proVIdedSourceStore)
   }
-  if(enableDestinationStore){
+  if(enableDestinationStore && provIdedDestinationStore){
     setDestinationStore(provIdedDestinationStore)
+  }
+  if(provIdedSecondConsignee){
+    setSecondConsignee(provIdedSecondConsignee)
+  }
+  if(provIdedThirdConsignee){
+    setThirdConsignee(provIdedThirdConsignee)
   }
   setLineItemRows(providedLineItems)
   return;
@@ -1290,29 +1434,13 @@ React.useEffect(()=>{
     }),{})
   )
 const defaultSourceStore = documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store)?.at(0)
+const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== defaultSourceStore?.store)?.at(0)
 if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
 }
 if(defaultDestinationStore && enableDestinationStore && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
-setConsignee2(
-  [
-   {
-    label:"first_consignee",
-    value:null
-   },
-   
-    {
-      label:"second_consignee",
-      value:null
-     }
-
-  ].reduce((acc:any,cv:any)=>({
-    ...acc, [cv?.label]:cv?.value
-  }),{})
-)
 },[documentCode,documentInfo,documentSettings,mode])
 React.useEffect(()=>{
  if(mode==='CREATE') {
@@ -1337,68 +1465,68 @@ React.useEffect(()=>{
  }
 
 },[mode])
-React.useEffect(()=>{
-  const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
-  if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
-  const calculatedUnitPrice =  valueIsTaxInclusive? (Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)/(1+activeRow?.taxValue!/100)) : Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
-  const totalAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100)) : Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
-  const taxAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100))*(activeRow?.taxValue!/100):(activeRow?.taxValue!/100)*(Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))
-  setRowItemDetail(
-    activeRow?.id!,
-    {
-      name:'unitAmnt',
-      value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number,
-    },
-    {
-      name:'unitPrice',
-      value:calculatedUnitPrice,
-    },
-    {
-      name:'totalAmount',
-      value:totalAmount,
-    },
-    {
-      name:'taxAmount',
-      value:taxAmount,
-    },
-    )
-  }
+// React.useEffect(()=>{
+//   const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
+//   if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
+//   const calculatedUnitPrice =  valueIsTaxInclusive? (Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)/(1+activeRow?.taxValue!/100)) : Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
+//   const totalAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100)) : Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
+//   const taxAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100))*(activeRow?.taxValue!/100):(activeRow?.taxValue!/100)*(Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))
+//   setRowItemDetail(
+//     activeRow?.id!,
+//     {
+//       name:'unitAmnt',
+//       value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number,
+//     },
+//     {
+//       name:'unitPrice',
+//       value:calculatedUnitPrice,
+//     },
+//     {
+//       name:'totalAmount',
+//       value:totalAmount,
+//     },
+//     {
+//       name:'taxAmount',
+//       value:taxAmount,
+//     },
+//     )
+//   }
  
-},[lifoAndBalance])
-React.useEffect(()=>{
-  const amountPaid = paymentRows?.reduce((acc:any,cv:any)=>acc + Number(cv.amount),0) 
-  const amountIsDifferent = Number(amountPaid) !== total 
-  if(amountPaid <= 0 && enablePaymentOption) {
-    handleValidationErrors({
-      name:'amountPaidIsZero',
-      errorDescription:'Amount in payment option can not be zero'
-    })
-    return;
-  }
-  if(amountPaid > 0) {
-    const currentEroorStateCopy = [...validationErrors]
-    const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountPaidIsZero')
-    if(advanceErrorIndex !== -1){
-    currentEroorStateCopy.splice(advanceErrorIndex,1)
-    setValidationErros(currentEroorStateCopy)
-    }
-    if(amountIsDifferent && enablePaymentOption){
-      handleValidationErrors({
-        name:'amountIsDifferent',
-        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-      })
-    }
-    else {
-      const currentEroorStateCopy = [...validationErrors]
-      const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountIsDifferent')
-      if(advanceErrorIndex !== -1){
-      currentEroorStateCopy.splice(advanceErrorIndex,1)
-      setValidationErros(currentEroorStateCopy)
-      }
-    }
-  }
+// },[lifoAndBalance])
+// React.useEffect(()=>{
+//   const amountPaid = paymentRows?.reduce((acc:any,cv:any)=>acc + Number(cv.amount),0) 
+//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
+//   if(amountPaid <= 0 && enablePaymentOption) {
+//     handleValidationErrors({
+//       name:'amountPaidIsZero',
+//       errorDescription:'Amount in payment option can not be zero'
+//     })
+//     return;
+//   }
+//   if(amountPaid > 0) {
+//     const currentEroorStateCopy = [...validationErrors]
+//     const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountPaidIsZero')
+//     if(advanceErrorIndex !== -1){
+//     currentEroorStateCopy.splice(advanceErrorIndex,1)
+//     setValidationErros(currentEroorStateCopy)
+//     }
+//     if(amountIsDifferent && enablePaymentOption){
+//       handleValidationErrors({
+//         name:'amountIsDifferent',
+//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+//       })
+//     }
+//     else {
+//       const currentEroorStateCopy = [...validationErrors]
+//       const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountIsDifferent')
+//       if(advanceErrorIndex !== -1){
+//       currentEroorStateCopy.splice(advanceErrorIndex,1)
+//       setValidationErros(currentEroorStateCopy)
+//       }
+//     }
+//   }
 
-},[paymentRows,total])
+// },[paymentRows,total])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
@@ -1420,7 +1548,7 @@ React.useEffect(()=>{
     })))
   }
 },[location])
-React.useEffect
+// React.useEffect
 return(
       <Box
       sx={{
@@ -1429,7 +1557,7 @@ return(
       }}
       >
        {
-        documentSettingsLoading || documentSettingRefetching ?(
+        documentSettingsLoading || documentInfoLoading ? (
           <Box
           sx={{
             alignSelf:'center',
@@ -1551,14 +1679,16 @@ return(
                   }
                 </Typography>
                 <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
+                sx={{
+                display:'flex',
+                alignItems:'flex-start',
+                gap:1
+                }}
              >
             
                    <Stack
                    sx={{width:'100%'}}
-                   spacing={1}
+                  //  spacing={1}
                    >
                      <Autocomplete
                     fullWidth
@@ -1637,9 +1767,360 @@ return(
                 </Box>   
     
                    </Stack>
-                 <IconButton>
-                  <AddIcon color="primary"/>
-                </IconButton>
+                 {
+                  enableNewConsignee&&(
+                    <IconButton
+                    onClick={()=>setOPenNewConsigneeModal({
+                      status:true,
+                      consigneeType:documentSettings?.first_consignee?.gslType
+                    })}
+                    >
+                    <AddIcon color="primary"/>
+                  </IconButton>
+                  )
+                 }
+             </Box>
+              </Stack>
+            )
+           }
+            {
+            documentSettings?.second_consignee && (
+              <Stack spacing={.5}>
+              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                  {
+                    documentSettings?.second_consignee?.gslName
+                    // con.label
+                  }
+                </Typography>
+                <Box
+             sx={{
+              display:'flex',alignItems:'flex-start',gap:1
+             }}
+             >
+            
+                   <Stack
+                   sx={{width:'100%'}}
+                   spacing={1}
+                   >
+                     <Autocomplete
+                    fullWidth
+                    options={
+                      documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
+                      index === self.findIndex((t:any) => t.name === obj.name)):[]
+                    }
+                    renderInput={(params) => <TextField {...params}/>
+                    }
+                    value={secondConsignee}
+                    // filterOptions = {consigneeFilterOptions}
+                    onChange={(e,newValue)=>{
+                      setSecondConsignee({...newValue,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
+                    }}
+                    inputValue={secondConsigneeInputValue}
+                    onInputChange={(e:any,newValue:any)=>setSecondConsigneeInptValue(newValue)}
+                    getOptionLabel={(option:any)=> `${option?.name}`}
+                    renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
+                    const idNumberParts = parse(option.idNumber, idNumberMatches);
+                      return (
+                       
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                           <li style={{flexGrow:1}}>
+                          <div>
+                            {nameParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+      
+                           <li>
+                          <div>
+                            {idNumberParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                          
+                        </Box>
+                       
+                      );
+                    }}
+                  />
+                  <Box sx={{p:1}}>
+                   {
+                    secondConsignee?.idNumber&&(
+                      <Typography variant='body2'>
+                      TIN: <span style={{color:'#1C8BEC'}}>{secondConsignee?.idNumber}</span>
+                    </Typography>
+                    )
+                   }  
+                    {
+                    secondConsignee?.Address&&(
+                      <Typography variant='body2'>
+                      Phone Number: <span style={{color:'#1C8BEC'}}>{secondConsignee?.Address}</span>
+                    </Typography>
+                    )
+                   }  
+                </Box>   
+    
+                   </Stack>
+                 {
+                  enableNewConsignee&&(
+                    <IconButton
+                    onClick={()=>setOPenNewConsigneeModal({
+                      status:true,
+                      consigneeType:documentSettings?.second_consignee?.gslType
+                    })}
+                    >
+                    <AddIcon color="primary"/>
+                  </IconButton>
+                  )
+                 }
+             </Box>
+              </Stack>
+            )
+           }
+             {
+            documentSettings?.third_consignee && (
+              <Stack spacing={.5}>
+              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                  {
+                    documentSettings?.third_consignee?.gslName
+                    // con.label
+                  }
+                </Typography>
+                <Box
+             sx={{
+              display:'flex',alignItems:'flex-start',gap:1
+             }}
+             >
+            
+                   <Stack
+                   sx={{width:'100%'}}
+                   spacing={1}
+                   >
+                     <Autocomplete
+                    fullWidth
+                    options={
+                      documentSettings?.third_consignee ? documentSettings?.third_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
+                      index === self.findIndex((t:any) => t.name === obj.name)):[]
+                    }
+                    renderInput={(params) => <TextField {...params}/>
+                    }
+                    value={thirdConsignee}
+                    // filterOptions = {consigneeFilterOptions}
+                    onChange={(e,newValue)=>{
+                      setThirdConsignee({...newValue,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
+                    }}
+                    inputValue={thirdConsigneeInputValue}
+                    onInputChange={(e:any,newValue:any)=>setThirdConsigneeInputValue(newValue)}
+                    getOptionLabel={(option:any)=> `${option?.name}`}
+                    renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
+                    const idNumberParts = parse(option.idNumber, idNumberMatches);
+                      return (
+                       
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                           <li style={{flexGrow:1}}>
+                          <div>
+                            {nameParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+      
+                           <li>
+                          <div>
+                            {idNumberParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                          
+                        </Box>
+                       
+                      );
+                    }}
+                  />
+                  <Box sx={{p:1}}>
+                   {
+                    thirdConsignee?.idNumber&&(
+                      <Typography variant='body2'>
+                      TIN: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.idNumber}</span>
+                    </Typography>
+                    )
+                   }  
+                    {
+                    thirdConsignee?.Address&&(
+                      <Typography variant='body2'>
+                      Phone Number: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.Address}</span>
+                    </Typography>
+                    )
+                   }  
+                </Box>   
+    
+                   </Stack>
+                 {
+                  enableNewConsignee&&(
+                    <IconButton
+                    onClick={()=>setOPenNewConsigneeModal({
+                      status:true,
+                      consigneeType:documentSettings?.third_consignee?.gslType
+                    })}
+                    >
+                    <AddIcon color="primary"/>
+                  </IconButton>
+                  )
+                 }
+             </Box>
+              </Stack>
+            )
+           }
+            {
+            documentSettings?.fourth_consignee && (
+              <Stack spacing={.5}>
+              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                  {
+                    documentSettings?.fourth_consignee?.gslName
+                    // con.label
+                  }
+                </Typography>
+                <Box
+             sx={{
+              display:'flex',alignItems:'flex-start',gap:1
+             }}
+             >
+            
+                   <Stack
+                   sx={{width:'100%'}}
+                   spacing={1}
+                   >
+                     <Autocomplete
+                    fullWidth
+                    options={
+                      documentSettings?.fourth_consignee ? documentSettings?.fourth_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
+                      index === self.findIndex((t:any) => t.name === obj.name)):[]
+                    }
+                    renderInput={(params) => <TextField {...params}/>
+                    }
+                    value={fourthConsignee}
+                    // filterOptions = {consigneeFilterOptions}
+                    onChange={(e,newValue)=>{
+                      setFourthConsignee({...newValue,requiredGsl:documentSettings?.fourth_consignee?.requiredGslCode})
+                    }}
+                    inputValue={fourthConsigneeInputVlaue}
+                    onInputChange={(e:any,newValue:any)=>setFourthConsigneeInputValue(newValue)}
+                    getOptionLabel={(option:any)=> `${option?.name}`}
+                    renderOption={(props, option, { inputValue })=>{
+                    const nameMatches = match(option.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option.name, nameMatches);
+                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
+                    const idNumberParts = parse(option.idNumber, idNumberMatches);
+                      return (
+                       
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                           <li style={{flexGrow:1}}>
+                          <div>
+                            {nameParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+      
+                           <li>
+                          <div>
+                            {idNumberParts.map((part:any, index:number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                          
+                        </Box>
+                       
+                      );
+                    }}
+                  />
+                  <Box sx={{p:1}}>
+                   {
+                    fourthConsignee?.idNumber&&(
+                      <Typography variant='body2'>
+                      TIN: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.idNumber}</span>
+                    </Typography>
+                    )
+                   }  
+                    {
+                    fourthConsignee?.Address&&(
+                      <Typography variant='body2'>
+                      Phone Number: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.Address}</span>
+                    </Typography>
+                    )
+                   }  
+                </Box>   
+    
+                   </Stack>
+                 {
+                  enableNewConsignee&&(
+                    <IconButton
+                    onClick={()=>setOPenNewConsigneeModal({
+                      status:true,
+                      consigneeType:documentSettings?.fourth_consignee?.gslType
+                    })}
+                    >
+                    <AddIcon color="primary"/>
+                  </IconButton>
+                  )
+                 }
              </Box>
               </Stack>
             )
@@ -1670,6 +2151,15 @@ return(
            value={issueDate}
            onChange={(newValue)=>setIssueDate(newValue)} 
            disabled={!useFlexibleDate}
+          //  slotProps={{
+          //   textField:{
+          //     onKeyDown:(e)=>{
+          //       if (e.key === 'Backspace') {
+          //         e.preventDefault();
+          //       }
+          //     }
+          //   }
+          //  }}
            />
             </Stack>
               {
@@ -1683,6 +2173,7 @@ return(
               <Autocomplete
                           value={sourceStore}
                           inputValue={sourceStoreInputValue}
+                          disableClearable={mandatorySourceStore}
                           onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
                           onChange={handleSourceStoreChange}
                           // popupIcon={null}
@@ -1704,6 +2195,7 @@ return(
                  <Autocomplete
                   value={destinationStore}
                   inputValue={destinationStoreInputValue}
+                  disableClearable={mandatoryDestinationStore}
                   onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
                   onChange={handleDestinationStoreChange}
                   options={documentSettings?documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store):[]}
@@ -1753,11 +2245,15 @@ return(
                 >
                   Qty
                 </StyledTableCell>
-                <StyledTableCell
-                sx={{width:'20%'}}
-                >
-                  UOM
-                </StyledTableCell>
+                {
+                  enableUomConversion && (
+                    <StyledTableCell
+                    sx={{width:'20%'}}
+                    >
+                      UOM
+                    </StyledTableCell>
+                  )
+                }
                 {
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell 
@@ -1823,7 +2319,7 @@ return(
                 <StyledTableCell>
                   <>
                   {
-                  row.itemCategory?
+                  row.itemCode?
                   (
                    <>
                    {
@@ -1957,6 +2453,7 @@ return(
                     <Autocomplete
                   sx={{mt:1}}
                   disabled={lineItemRows?.some((row=> Boolean(row.referencedLineitem)))}
+                  disableClearable
                   options={documentSettings?removeDuplicates(documentSettings['article']):[]}
                   renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
                   value={item?.rowId === row.id ? item : null}
@@ -1991,9 +2488,16 @@ return(
                       {
                         name:'taxId',
                         value:String(newValue?.tax)
+                      },
+                      {
+                        name:'uomCode',
+                        value:String(newValue?.uom)
+                      },
+                      {
+                        name:'uomDesc',
+                        value:String(newValue?.Unit)
                       }
                       )
-                  
                   }}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
                   renderOption={(props, option, { inputValue })=>{
@@ -2058,24 +2562,25 @@ return(
                   value={row?.Qty}
                   type="number"
                   InputProps={{
-                    readOnly:Boolean(row?.referencedLineitem)
+                  readOnly:Boolean(row?.referencedLineitem) || !Boolean(row?.itemCode)
                   }}
+                  
                   />
                   {
-                    // (sourceStoreBalanceLoading || sourceStoreBalanceRefetching)  && (item?.rowId === row?.id)
-                    false
+                    (balanceResults.pending)  && (item?.rowId === row?.id)
+                    // false
                     ?
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                     :
                     (
                       <>
                       {
-                         row?.uomDesc&& getBalanceOnSourceStore(row?.itemCode as string)?(
+                         row?.uomDesc&& (typeof getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode) === 'number') && stockBalanceViewOption !== 'NotApplicable' ? (
                          <Stack>
                            <Typography
                           sx={{
                             ml:1,
-                            color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string))&&enableSourceStore)?theme.palette.error.main:''
+                            color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode))&&enableSourceStore)?theme.palette.error.main:''
                           }}
                           variant="caption"
                       >
@@ -2088,11 +2593,10 @@ return(
                             ? 
                             row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0) 
                             :
-                            getBalanceOnSourceStore(row?.itemCode as string)
+                            `${getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode)}`
                           }
+                          ${row.uomDesc}
                           `
-                          // ${row.uomDesc}
-
                         }
                       </Typography>
                       <Typography
@@ -2113,9 +2617,7 @@ return(
                          </Stack>
                         ):
                         (
-                          // <Typography variant='caption'>
-                          //   {row?.uomDesc}
-                          // </Typography>
+                         
                           null
                         )
                       }
@@ -2124,109 +2626,116 @@ return(
                    
                   }
                 </StyledTableCell>
-                <StyledTableCell>
-                  {
-                    // ((showUomSelection.status && showUomSelection.id === row?.id)|| showUomSelection.id==='all') 
-                    !row.uomDesc
-                    ?
-                    <Autocomplete
-                    loading={uomsLoading}
-                    defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
-                    onChange={(e,newValue:any)=>{
-                      setItem({...newValue,rowId:row.id})
-                      setRowItemDetail(
-                        row?.id,
-                        {
-                          name:'uomCode',
-                          value:newValue?.code,
-                        },
-                        {
-                          name:'uomDesc',
-                          value:newValue?.description,
-                        },
-                        )
-                        
-                    }}
-                  
-                    disabled={Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0}
-                    options={
-                      !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
-                    }
-                    getOptionLabel={(option:any)=>option?.description}
-                    renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
-                    popupIcon={null}
-                    renderOption={(props, option, { inputValue })=>{
-                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                      const descriptionParts = parse(option.description, descriptionMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {descriptionParts?.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                        </Box>
-                       
-                      );
-                    }}
-                    />
-                    :
-                    (
-                      <Stack
-                      spacing={1}
-                      >
-                        <Typography
-                         variant='body2'
-                         sx={{
-                           cursor:'pointer'
-                         }}
-                         onClick={()=>{
-                          setRowItemDetail(
-                            row?.id,
-                            {
-                              name:'uomDesc',
-                              value:'',
-                            },
-                          )
-                         }}
-                         >
+                 {
+                  enableUomConversion && (
+                    <StyledTableCell>
+                    {
+                      
+                      !row.uomDesc
+                      ?
+                      <Autocomplete
+                      loading={uomsLoading}
+                      defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                      disableClearable
+                      onChange={(e,newValue:any)=>{
+                        setItem({...newValue,rowId:row.id})
+                        setRowItemDetail(
+                          row?.id,
                           {
-                            row.uomDesc
-                          }
-                         </Typography>
-                         {
-                          row?.conversionUomCodes?.length>0 && (
-                            <Typography
-                            variant='caption'
-                            sx={{
-                             color:theme.palette.primary.main
-                            }}
-                            >
-                             Other Units of measurment are available for selection
-                            </Typography>
+                            name:'uomCode',
+                            value:newValue?.code,
+                          },
+                          {
+                            name:'uomDesc',
+                            value:newValue?.description,
+                          },
                           )
-                         }
-                      </Stack>
-                    )
-                  }
-              
-                </StyledTableCell>
+                          
+                      }}
+                    
+                      disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
+                      options={
+                        !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                      }
+                      getOptionLabel={(option:any)=>option?.description}
+                      renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                      popupIcon={null}
+                      renderOption={(props, option, { inputValue })=>{
+                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                        const descriptionParts = parse(option.description, descriptionMatches);
+                        return (
+                         
+                          <Box component='li' sx={{display:"flex"}} {...props} >
+                             <li style={{flexGrow:1}}>
+                            <div>
+                              {descriptionParts?.map((part:any, index:number) => (
+                                <span
+                                  key={index}
+                                  style={{
+                                    fontWeight: part.highlight ? 700 : 400,
+                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                  }}
+                                >
+                                  {part.text.toLowerCase()}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                          </Box>
+                         
+                        );
+                      }}
+                      />
+                      :
+                      (
+                        <Stack
+                        spacing={1}
+                        >
+                          <Typography
+                           variant='body2'
+                           sx={{
+                             cursor:'pointer'
+                           }}
+                           onClick={()=>{
+                            setRowItemDetail(
+                              row?.id,
+                              {
+                                name:'uomDesc',
+                                value:'',
+                              },
+                            )
+                           }}
+                           >
+                            {
+                              row.uomDesc
+                            }
+                           </Typography>
+                           {
+                            row?.conversionUomCodes?.length > 1 && (
+                              <Typography
+                              variant='caption'
+                              sx={{
+                               color:theme.palette.primary.main
+                              }}
+                              >
+                               Other Units of measurment are available for selection
+                              </Typography>
+                            )
+                           }
+                        </Stack>
+                      )
+                    }
+                
+                  </StyledTableCell>
+                  )
+                 }
                 {
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell >
                     {
-                     getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference && false  ?
+                     ((itemDetailResults.pending && valueType === 'Price')||(costResults.pending && valueType !== 'Price'))  && (item?.rowId === row?.id) && !itemsAreFromReference  
+                    
+                     ?
                      (
                        <Skeleton variant='text' width={'100%'} animation="wave"/>
                      ):
@@ -2254,7 +2763,7 @@ return(
                        (
                          <TableTextField 
                        ref={unitAmountRef}
-                       name={`unitAmnt`}
+                       name={'unitAmnt'}
                        onChange={(e)=>{
                          handleRowChange(row.id,'unitAmnt',e.target.value)
                        }}
@@ -2263,7 +2772,7 @@ return(
                        inputProps={{
                          min:0
                        }} 
-                       InputProps={{readOnly:valueRule==='Fixed'}}
+                       InputProps={{readOnly:valueRule==='Fixed' || !Boolean(row?.itemCode)} || (itemsAreFromReference && referredPriceRule === 'Fixed')}
                        onBlur={()=>{
                          setShowUnitPrice({
                            status:true,
@@ -2301,7 +2810,8 @@ return(
                     fontWeight={'bold'}
                     >
                     {
-                      new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.totalAmount!)
+                      new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
+                      .format(valueIsTaxInclusive ? row?.totalAmount! : row?.totalAmount! + row?.taxAmount!)
                     }
                     </Typography>
                   </TableCell>
@@ -2340,7 +2850,8 @@ return(
           <ButtonGroup size='large' color='inherit'>
           <Button
         onClick={handleLineItemAdd}
-        disabled = {onReference}
+        // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+        disabled = {onReference || fixedDirectItemSelection || emptyRowsExist} 
         disableRipple
         sx={{
           backgroundColor:'#f9f9fb',
@@ -2663,9 +3174,23 @@ return(
                       return  (
                         <>
                           <Stack  spacing={.5}>
-                            <Typography variant="body2">
+                             <Stack
+                             direction={'row'}
+                             alignItems={'center'}
+                             spacing={1}
+                             >
+                                 <Typography variant="body2">
                                   {ve.description}
                                 </Typography>
+                                 {
+                                  ve?.IsMandatory && (
+                                    <Typography variant="body2" color={'red'}>
+                                    *
+                                </Typography>
+                                  )
+                                 }
+                             </Stack>
+                               
                               <Box>
                                 {
                                    ve.ExDataType === 'Date Time'?
@@ -2888,7 +3413,14 @@ return(
            pt:1,
            minHeight:'90vh',
          }}>
-          <ItemsFromReferenced lineitems={lineItemRows} handleAddItems={handleAddItemsFromReference} referingDocumentCode = {dId!} handleClose={()=>setOpenReference(false)} references={documentReferences}/>
+          <ItemsFromReferenced 
+            lineitems={lineItemRows} 
+            handleAddItems={handleAddItemsFromReference} 
+            referingDocumentCode = {dId!} 
+            handleClose={()=>setOpenReference(false)} 
+            references={documentReferences}
+            qtyRule = {referredQtyRule}
+            />
          </Box>
         </Drawer>
        )
@@ -3055,7 +3587,7 @@ return(
             voucher_data:{
               code:mode==='CREATE'?documentSettings?.voucher_code:documentCode,
               voucherDefinitionName:documentName,
-              IssuedDate:issueDate?.toISOString(),
+              IssuedDate: issueDate?.toDate(),
               grandTotal:total??0
             },
             store_taransaction_data:{
@@ -3090,6 +3622,54 @@ return(
            />
          </Drawer>
        }
+        <Drawer
+     open={openNewConsigneeModal.status}
+     anchor="right"
+     >
+      {
+        openNewConsigneeModal?.consigneeType === 6 && (
+          <CustomerForm 
+        closeForm={()=>{
+          setOPenNewConsigneeModal({
+            status:false,
+            consigneeType:null
+          })
+        }} 
+        documentId={dId}
+        branch={activeBranch}
+        />
+        )
+      }
+       {
+        openNewConsigneeModal?.consigneeType === 7 && (
+          <SupplierForm 
+          closeForm={()=>{
+          setOPenNewConsigneeModal({
+            status:false,
+            consigneeType:null
+          })
+        }} 
+        documentId={dId}
+        branch={activeBranch}
+        />
+        )
+      }
+       {
+        openNewConsigneeModal?.consigneeType === 14 && (
+          <EmployeeForm 
+          closeForm={()=>{
+          setOPenNewConsigneeModal({
+            status:false,
+            consigneeType:null
+          })
+        }} 
+        documentId={dId}
+        doucumentSourceBranch = {activeBranch}
+        makeUser={false}
+        />
+        )
+      }
+     </Drawer>
       </Box>
     )
 }

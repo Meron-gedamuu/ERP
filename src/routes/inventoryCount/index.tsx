@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Popover, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -28,6 +28,7 @@ import CommitIcon from '@mui/icons-material/Commit';
 import commitCount from "../../api/count/commitCount";
 import CustomAlert from "../../components/common/alert";
 import RemoveIcon from '@mui/icons-material/Remove';
+import deleteCount from "../../api/count/deleteCount";
 const columns:GridColDef[] = [
     {
         field: 'article',
@@ -102,7 +103,7 @@ export default function InventoryCount(){
         queryFn:getPeriodByType,
         queryKey:['period']
       })
-    const {data:balanceInfo,refetch,isRefetching,isInitialLoading} = useQuery({
+    const {data:balanceInfo,refetch,isRefetching} = useQuery({
         queryKey:['balanceInfo'],
         queryFn:()=>getBalanceInfo(period?.code,store?.code),
         enabled:false
@@ -131,7 +132,11 @@ export default function InventoryCount(){
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-
+  const [removeNotificationSnackbarOpen,setRemoveNotificationSnackbarOpen] =useState(false)
+  const [removeNotificationSeverity,setRemoveNotficationSeverity] = useState<'error'|'success'|undefined>()
+  const handleRemoveNotificationSnackbarClose = ()=>{
+    setRemoveNotificationSnackbarOpen(false)
+  }
     const {mutate:commit,error:commitError,isPending:commitPending} = useMutation({
         mutationFn:commitCount,
         mutationKey:['commit_count'],
@@ -148,18 +153,62 @@ export default function InventoryCount(){
          setNotificationSnackbarOpen(true)
         }
     })
+    const {mutate:remove,error:removeError,isPending:removePending} = useMutation({
+        mutationFn:deleteCount,
+        mutationKey:['remove_count'],
+        onSuccess:()=>{
+            setRemoveNotficationSeverity('success')
+            setRowSelectionModel([])
+            queryClient.invalidateQueries({queryKey:['balanceInfo'],type:'all'})
+            refetch();
+        },
+        onError:()=>{
+            setRemoveNotficationSeverity('error')
+        },
+        onSettled:()=>{
+         setRemoveNotificationSnackbarOpen(true)
+        }
+    })
     const handleCommit = ()=>{
         const payload = {
             article:rowSelectionModel,
             orgUnitDef:activeBranch,
             period:period?.code,
             store:store?.code,
+            userId:localStorage.getItem('code')
         }
         if(commitPending){
             return;
         }
     commit(payload)
     }
+    const handleRemove = ()=>{
+        const removePayload = {
+            article:rowSelectionModel,
+            orgUnitDef:activeBranch,
+            period:period?.code,
+            store:store?.code,
+            userId:localStorage.getItem('code')
+        }
+        if(removePending){
+            return;
+        }
+    console.log(removePayload)
+    remove(removePayload)
+    }
+    useEffect(()=>{
+    if(Array.isArray(stores) && stores.length > 0){
+    const firstStore = stores?.filter((store:any)=>store?.parentId === activeBranch)[0]
+    if(firstStore){
+        setStore(firstStore)
+    }
+    }
+    },[activeBranch])
+    useEffect(()=>{
+     if(store && period){
+        refetch();
+     }
+    },[store,period])
     return (
         <Box 
             sx={{
@@ -304,8 +353,8 @@ export default function InventoryCount(){
                             <CommitIcon fontSize="small"/>
                         </Button>
                         <Button
-                        // disabled={commitPending}
-                        // onClick={handleCommit}
+                        disabled={removePending}
+                        onClick={handleRemove}
                         color="error"
                         size="small"
                         sx={{display:'flex',alignItems:'center',gap:.5}}>
@@ -348,7 +397,7 @@ export default function InventoryCount(){
         :
         []
     }
-    loading={isInitialLoading || isRefetching}
+    loading={isRefetching}
     columns={columns}
     period={period}
     processRowUpdate={processRowUpdate}
@@ -375,6 +424,17 @@ export default function InventoryCount(){
           severity={notificationSeverity}
           errorMessage={commitError?.message}
           successMessage="Successfuly commited"
+          />
+         ) 
+      }
+       { 
+         removeNotificationSnackbarOpen&&(
+          <CustomAlert
+          open={removeNotificationSnackbarOpen}
+          handleSnackBarClose = {handleRemoveNotificationSnackbarClose}
+          severity={removeNotificationSeverity}
+          errorMessage={removeError?.message}
+          successMessage="Successfuly Removed"
           />
          ) 
       }

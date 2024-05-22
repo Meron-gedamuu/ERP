@@ -12,7 +12,9 @@ type QueryTypes =  {
 }
 async function getReferencedDocumentList(queryData:QueryTypes){
 const {relationalStates,voucherDefinition,consignee,startDate,endDate,user,code,branch} = queryData
-let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}&startDate=${startDate||''}&endDate=${endDate||''}`
+let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}`
+if(startDate&&!endDate) url = `${url}&startDate=${startDate}&endDate=${startDate}`
+if(startDate&&endDate) url= `${url}&startDate=${startDate}&endDate=${endDate}`
 if(consignee){
     url=`${url}&consignee=${consignee}`
 }

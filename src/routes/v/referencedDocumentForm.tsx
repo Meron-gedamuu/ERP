@@ -106,7 +106,7 @@ const {
     queryFn:getUsers,
   })
   const {data:referedDocuments,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['document_list',referenceId,user,states],
+    queryKey:['document_list',referenceId,user,states,fromDate,toDate],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:referenceId as string,
       relationalStates:states,
@@ -323,7 +323,7 @@ React.useEffect(()=>{
             <Box sx={{display:'flex',justifyContent:'space-between',borderBottom:'1px solid black',alignItems:'center'}}>
               <Box>
               <Vtitle title=
-                {sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===referingId as string)?.name as string}
+                {sampleDocuments?.find((sv:any)=>sv?.voucherDef!.toString()===referingId as string)?.name as string}
               />
               </Box>
               <Box>
@@ -354,7 +354,7 @@ React.useEffect(()=>{
               <ArticleIcon fontSize='inherit'/>
               </IconButton >
               </Tooltip>
-              <Tooltip title={`Browse ${sampleDocuments?.find(sv=>sv?.voucherDef!.toString()===referingId as string)?.name as string}`}>
+              <Tooltip title={`Browse ${sampleDocuments?.find((sv:any)=>sv?.voucherDef!.toString()===referingId as string)?.name as string}`}>
               <IconButton 
               onClick={()=>navigate(`/d/${referingId}/view`)}
               size='large'

@@ -1,8 +1,8 @@
 import { useTheme } from '@mui/material/styles'
 import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer} from '@mui/material'
-import { useEffect, useState} from 'react';
+import { useContext, useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
-import { GridColDef,DataGrid, GridRowSelectionModel } from '@mui/x-data-grid';
+import { GridColDef,DataGrid, GridRowSelectionModel,GridToolbar } from '@mui/x-data-grid';
 import { Theme, styled } from '@mui/material/styles';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useQuery } from '@tanstack/react-query';
@@ -25,11 +25,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ItemDetail from './itemDetail';
 import { DrawerHeader } from '../root';
+import { BranchContext } from '../../components/context/branchContext';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
     {field:'preferenceDesc',headerName:'Category',flex:1},
     {field:'uomDesc',headerName:'UOM',flex:0.5},
+    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
     {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
   ];
   const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
@@ -79,6 +81,7 @@ export default function ItemList(){
       const [state, setState] = React.useState('');
       const [code,setCode] = useState('');
       const query = useReactRouterQuery()
+      const {activeBranch} = useContext(BranchContext)
       const [showItemDetail,setShowItemDetail] = React.useState(query.get('detailOpen')?true:false);
       const handleStateChange = (event: SelectChangeEvent) => {
         setState(event.target.value as string);
@@ -105,7 +108,7 @@ export default function ItemList(){
           }
           const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
             queryKey:['item'],
-            queryFn:getItemInfo,
+            queryFn:()=>getItemInfo(activeBranch),
           })
       const {data:categories} = useQuery({
           queryKey:['category',categoryQueryData],
@@ -118,7 +121,7 @@ export default function ItemList(){
       const [uom,setUom] = React.useState<any>(null)
       const [uomInputValue,setUomInputValue] = React.useState('')  
       const theme = useTheme()
-      const [dateCriterion,setDateCriterion] = useState<string>('showAll')
+      const [dateCriterion,setDateCriterion] = useState<string>('daily')
       const handleDateCriterialChange = (e:SelectChangeEvent)=>{
         setDateCriterion(e.target.value)
       }
@@ -138,7 +141,8 @@ export default function ItemList(){
             state,
             uom:uom?.code,
             startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-            endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+            endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+            branch:activeBranch
           }
         ),
         
@@ -259,7 +263,7 @@ document.title = `Items | For Loop Inventory`
         }}
       >
         {
-            sampleDocuments?.map((sample)=>(
+            sampleDocuments?.map((sample:any)=>(
                 <MenuItem onClick={()=>{
                   navigate(`/document/${sample.name.replace(/\s/g, '-')}/new`,{state:{items:selectedItems}})
                 }}>
@@ -311,7 +315,7 @@ document.title = `Items | For Loop Inventory`
             gap:.5,
         }}
         size='small'
-        onClick={()=>navigate('/items/new')}
+        onClick={()=>navigate('/items/newItem')}
         >
         <AddIcon fontSize='small' />
         <Typography
@@ -330,6 +334,9 @@ document.title = `Items | For Loop Inventory`
         }}
          >
   <StyledDataGrid
+   disableColumnFilter
+   disableColumnSelector
+   disableDensitySelector
    loading={isLoading || isRefetching}
    columns={columns}
    rows={itemsForDB?itemsForDB:[]}
@@ -347,6 +354,20 @@ document.title = `Items | For Loop Inventory`
    rowSelection
    checkboxSelection
    disableRowSelectionOnClick
+   slotProps={{
+    toolbar:{
+        showQuickFilter:true,
+        printOptions:{
+            disableToolbarButton:true
+        },
+        csvOptions:{
+            utf8WithBom:true,
+            fileName:`item list`
+        }
+    
+    }
+}}
+   slots={{ toolbar: GridToolbar }}
    />
         </Box>
     {

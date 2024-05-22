@@ -211,7 +211,9 @@ React.useEffect(()=>{
                         onClose={()=>setOPenDrawer(false)}
                         hideBackdrop
                         >
-                        <CustomerForm refetchData = {refetch} closeForm={()=>setOPenDrawer(false)}/>
+                        <CustomerForm  
+                        closeForm={()=>setOPenDrawer(false)}
+                        />
                         </Drawer>
                     )
                 }

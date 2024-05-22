@@ -173,7 +173,7 @@ const {data:activityPrevilages} = useQuery({
   queryFn:()=>getDocumentPrivelages({voucherDef:'102',loggedInUserCode:localStorage.getItem('code') as string})
  })
  const bulkUpdateMutation = useMutation({
-  networkMode:'always',
+  //networkMode:'always',
   mutationFn:updateDocumentState,
   onSuccess:()=>{
     setBulkNotficationSeverity('success')

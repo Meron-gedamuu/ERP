@@ -13,6 +13,7 @@ import ImageUploader from "./imageUploader";
 import { styled } from '@mui/material/styles';
 import  { tableCellClasses } from '@mui/material/TableCell';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import { Navigate, useNavigate } from "react-router-dom";
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
@@ -71,6 +72,7 @@ interface TabPanelProps {
 export default function ItemDetail(props:ItemDetailProps){
 const theme = useTheme();
 const {mediumScreen} = useSmallScreen();
+const navigate = useNavigate();
 const query = useReactRouterQuery()
 const {handleClose} = props
 const itemCode = query.get('selectedItem')!
@@ -144,7 +146,9 @@ const removeImage = (index:number) => {
         spacing={.5}
         >
         <Typography variant="h6">
-            Item Name    
+            {
+              ItemDetail?.article_info?.at(0)?.name
+            }
         </Typography> 
         <Typography>
           {itemCode}
@@ -160,6 +164,9 @@ const removeImage = (index:number) => {
          >
          <IconButton
          size="small"
+         onClick={()=>{
+          navigate(`/items/editItem/${ItemDetail?.article_info?.at(0)?.code}`)
+         }}
          >
             <EditOutlinedIcon
             />

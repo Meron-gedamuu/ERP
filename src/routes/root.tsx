@@ -219,7 +219,7 @@ React.useEffect(()=>{
                  <MenuIcon fontSize='small' />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 {/* <Avatar src='/ykLogo.jpg'/> */}
+                 <Avatar src='/awach_small_logo.jpg'/>
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?
@@ -241,6 +241,7 @@ React.useEffect(()=>{
               setBranch(newValue);
             }}
           inputValue={branchInputValue}
+          disableClearable
           onInputChange={(event, newInputValue) => {
               setBranchInputValue(newInputValue);
             }}
@@ -380,7 +381,7 @@ React.useEffect(()=>{
         </DrawerHeader>   
       
         <Stack 
-        spacing={2.5}
+        spacing={1.5}
         sx={{
            width: '100%', maxWidth: 300,color:"white",pl:2,background:'#1C1D22',
           }}
@@ -388,7 +389,7 @@ React.useEffect(()=>{
         
         >
          {
-      sideNavs.map((nav)=>(
+      sideNavs?.filter((s)=>!s?.hidden)?.map((nav)=>(
         <React.Fragment key={nav.name}>
         <NavLink 
        
@@ -402,6 +403,7 @@ React.useEffect(()=>{
               borderRadius:(isActive&&!(nav.path==='*'))?'2px':'',
           }
          }}
+         end={false}
          >
         <Box
         sx={{
@@ -417,12 +419,12 @@ React.useEffect(()=>{
         >
         <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
         {nav.icon}
-        <Typography variant='body2'>{nav.description}</Typography>
+        <Typography variant='caption'>{nav.description}</Typography>
         </Box>
         {
         <Box sx={{mr:2,}}>
           {
-            (nav.children.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />:null
+            (nav?.children?.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />:null
           }
         </Box>
         }
@@ -434,7 +436,7 @@ React.useEffect(()=>{
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
               <Stack spacing={2.5} component={'div'}  >
               {
-              nav.children?.filter((n)=>n.hidden===false).map((child)=>(
+              nav?.children?.filter((n:any)=>n.hidden===false).map((child:any)=>(
                 <NavLink 
                 key={child.name}
                 to={child.path}
@@ -449,12 +451,13 @@ React.useEffect(()=>{
                       // minWidth:360
                   }
                  }}
+                 end={false}
                 >
               <Box
               sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:2}}
               >
               {child.icon}
-              <Typography variant='body2'>
+              <Typography variant='caption'>
                 {child.description}
               </Typography>
               </Box>
@@ -474,10 +477,7 @@ React.useEffect(()=>{
         </Box>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1,}}>
-        {
-          true&&(<DrawerHeader />)
-        }
-      
+          <DrawerHeader />
       <drawerStateContext.Provider value={{open}}>
         <Outlet/>
         </drawerStateContext.Provider>

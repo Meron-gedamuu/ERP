@@ -6,7 +6,7 @@ import InputMask from 'react-input-mask';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
-import { useQuery,useMutation,QueryClient } from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material'
@@ -16,7 +16,7 @@ import ItemSkeleton from '../item/itemSkeleton';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import updateConsignee from '../../api/consignees/updateConsignee';
 import { DrawerHeader } from '../root';
-const queryClient = new QueryClient()
+import { BranchContext } from '../../components/context/branchContext';
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
 const MenuProps = {
@@ -29,16 +29,20 @@ const MenuProps = {
 }
 type formProps = {
     closeForm:()=>void,
-    refetchData?:any,
+     // optional doucment id and branch if invalidation of document initialization is wanted
+     documentId?:string,
+     branch?:string
 }
 export default function SupplierForm(props:formProps){
-const {closeForm,refetchData} = props
+const {closeForm,documentId,branch} = props
 const theme = useTheme()
+const queryClient = useQueryClient();
 const [tradeName,setTradeName] = React.useState('')
 const [tinNumber,setTinNumber] = React.useState('')
 const [phoneNumber,setPhoneNumber] = React.useState('')
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000022'])
+const {activeBranch} = React.useContext(BranchContext)
 const supplierFilterOptions = createFilterOptions({
   stringify: (option:any) => option.name + option.OrganizationCode
 });
@@ -92,14 +96,18 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
 })
   const mutation = useMutation({
     mutationKey:['add_supplier'],
-    networkMode:'always',
+    //networkMode:'always',
     mutationFn:Boolean(supplier)?updateConsignee:saveConsignee,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
-      queryClient.invalidateQueries({queryKey:['supplier_info','supplierssForDb,suppliersForDb']})
-      refetch()
-      refetchData()
+      queryClient.invalidateQueries({queryKey:['supplier_info']})
+      queryClient.invalidateQueries({queryKey:['suppliersForDb']})
+      if(documentId && branch) {
+        queryClient.invalidateQueries({
+          predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === branch
+        })
+      }
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -117,7 +125,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         preference:'PREFE000001057',
         isActive: true,
         remark,
-        organizationUnit:'OUD000000049',
+        organizationUnit:activeBranch,
         activitiyDefinition:'AD-000000009',
         tax:tax?.code,
         objectStateDefinition:selectedStates,
@@ -317,7 +325,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                              onChange={(e)=>setRemark(e.target.value)}
                              placeholder="remark" label="Remark"/>
                           <Button
-                            disabled={mutation.isLoading}
+                            disabled={mutation.isPending}
                             onClick={handleSupplierSave}
                             disableElevation sx={{height:'40px'}}>
                             Save
@@ -330,7 +338,13 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                                  open={notificationSnackbarOpen}
                                  handleSnackBarClose = {handleNotificationSnackbarClose}
                                  severity={notificationSeverity}
-                                 errorMessage={mutation.error as string}
+                                 errorMessage={mutation.error?.message}
+                                 position={
+                                  {
+                                    veritcal:'bottom',
+                                    horizontal:"center"
+                                  }
+                                 }
                                  />
                                 )
                                }

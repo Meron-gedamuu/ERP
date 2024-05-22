@@ -16,6 +16,7 @@ import EmployeeForm from './employeeForm';
 import { useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
 import { DrawerHeader } from '../root';
+import { BranchContext } from '../../components/context/branchContext';
 const columns: GridColDef[] = [
     { field: 'firstName', headerName: 'First Name', width: 150 },
     {field:'lastName',headerName:'Last Name',width:150},
@@ -29,7 +30,7 @@ const columns: GridColDef[] = [
     {field:'objdesc',headerName:'State',width:150},  
   ];
 export default function Employees(){
-    const activeBranch = localStorage.getItem('branch') as string
+    const {activeBranch} = React.useContext(BranchContext)
     const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
         queryFn:()=>getUsersForDb(activeBranch),
         queryKey:['userForDb']
@@ -54,7 +55,9 @@ React.useEffect(()=>{
     return (
       <>
       {
-        hasEmployeeGeneralAccess&&(
+        // hasEmployeeGeneralAccess 
+        true
+        && (
             <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
             <h2>Users</h2>
             <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
@@ -160,8 +163,10 @@ React.useEffect(()=>{
                             open={openDrawer}
                             onClose={()=>setOPenDrawer(false)}
                             >
-                            <DrawerHeader/>
-                            <EmployeeForm closeForm={()=>setOPenDrawer(false)}/>
+                            <EmployeeForm 
+                            closeForm={()=>setOPenDrawer(false)}
+                            makeUser
+                            />
                             </Drawer>
                         )
                     }

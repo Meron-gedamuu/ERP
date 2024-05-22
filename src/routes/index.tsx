@@ -72,8 +72,8 @@ export default function Index(){
     ),
     queryKey:['today_lowBalance',store,activeBranch]
   })
-  const {data:orderSummary,isLoading:loading} = useQuery({
-    queryKey:['order_summary',fromDate,activeBranch],
+  const {data:orderSummary,isLoading:loading,refetch:orderSummaryRefetch} = useQuery({
+    queryKey:['order_summary',fromDate,activeBranch,toDate],
     queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch)
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
@@ -254,6 +254,7 @@ export default function Index(){
                   onClick={()=>{
                     refetch()
                     refetchSalesByCategory()
+                    orderSummaryRefetch()
                     setOpenFilter(false)
                   }}
                   sx={{

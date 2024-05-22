@@ -78,7 +78,7 @@ export default function ProfitTable(props:profitTableProps){
           endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
         }),
         enabled:Boolean(filterBranch),
-        refetchOnWindowFocus:false
+        // refetchOnWindowFocus:false
       })
       // get company information
         const {data:companyInfo,} = useQuery({

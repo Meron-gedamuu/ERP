@@ -55,7 +55,7 @@ export default function StoreForm(props:formProps){
       const [remark,setRemark] = React.useState('')
       const [abbrevation,setAbbrevation] = React.useState('')
       const mutation = useMutation({
-        networkMode:'always',
+        //networkMode:'always',
         mutationFn:saveStore,
         onSuccess:()=>{
           setNotficationSeverity('success')

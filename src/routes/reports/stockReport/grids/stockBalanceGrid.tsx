@@ -6,9 +6,9 @@ const columns: GridColDef[] = [
   {field:'uom',headerName:'UOM',width:150},
   {field:'pref',headerName:'Item Category',width:150},
   { field: 'balance', headerName: 'Balance', width: 150 ,
-  valueGetter:((params)=>{
-    return `${params.row.balance} ${params.row.uom.toLowerCase()}`
-  })
+  // valueGetter:((params)=>{
+  //   return `${params.row.balance} ${params.row.uom.toLowerCase()}`
+  // })
   },
   { field: 'conversion', headerName: 'Conversion', flex: 1 ,
     valueGetter:((params)=>{

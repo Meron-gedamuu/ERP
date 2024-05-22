@@ -26,7 +26,7 @@ export default function StockLevelForm(props:formProps){
       setNotificationSnackbarOpen(false)
     }
     const mutation = useMutation({
-       networkMode:'always',
+       //networkMode:'always',
         mutationFn:addStockLevel,
         onSuccess:()=>{
           setNotficationSeverity('success')

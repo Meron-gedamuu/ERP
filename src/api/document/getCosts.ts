@@ -1,10 +1,10 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
 import dayjs from 'dayjs'
-async function getLifoAndBalance(store?:string,item?:string){
+async function getCostsOfItem(item?:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/stock/?article=${item||''}&store=${store||''}&enquiryDate=${dayjs().format('YYYY-MM-DD')}`
+        `${BASE_URL}voucher/stock/?article=${item||''}&enquiryDate=${dayjs().format('YYYY-MM-DD')}`
     )
     return data
 } catch (error:any) {
@@ -12,4 +12,4 @@ try {
     throw new Error(error?.response.data.message)
 }
 }
-export default getLifoAndBalance
+export default getCostsOfItem

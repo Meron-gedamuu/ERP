@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams } from '@mui/x-data-grid';
+import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams, GridRowClassNameParams } from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
@@ -76,7 +76,7 @@ export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    networkMode:'always',
+    //networkMode:'always',
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')
@@ -163,7 +163,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     if(selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')){
       return
     }
-    if(activityData?.stateCode === 'OSD000000051'){
+    if(activityData?.stateCode === 'OSD000000051' || activityData?.stateCode === 'OSD000000100'){
       // if(selectedRow?.length ===13){
       //   setReferenceError({
       //     error:true,
@@ -181,8 +181,10 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const [isIssued,setIsissued] = React.useState(true)
   const [isVoid,setIsVoid] = React.useState(false)
   const {title} = useParams()
-  const dId = sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  console.log(dId)
+  const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+  const dId = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const userAllowedActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
+  const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code,setCode] = React.useState('')
   const [openAdvancedFilter,setOpenAdvancedFilter] = React.useState(false)
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
@@ -280,10 +282,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
     const updateData = documentToUpdate ? 
     {
       ids:[documentToUpdate],
-      isvoid:os?.objectstateCode==='OSD000000045' ? false : true,
+      isvoid:os?.objectstateCode==='OSD000000044' ? true : false,
       isissued:os.hasIssuingEffect,
       objectstate:os?.objectstateCode,
-      user:os.userid,
+      // user:os.userId,
+      user:localStorage.getItem('code') as string,
       activitiyDefinition:os.activityDefinition,
       orgUnitDef:activeBranch,
     }
@@ -291,13 +294,12 @@ const [userInputValue,setUserInputValue] = React.useState('')
   
     {
       ids:rowSelectionModel,
-      isvoid:os?.objectstateCode==='OSD000000045' ? false : true,
+      isvoid:os?.objectstateCode === 'OSD000000044' ? true : false,
       isissued:os.hasIssuingEffect,
       objectstate:os?.objectstateCode,
-      user:os.userid,
+      user:localStorage.getItem('code'),
       activitiyDefinition:os.activityDefinition,
       orgUnitDef:activeBranch,
-
     }
     mutation.mutate(updateData)
   }
@@ -330,7 +332,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       }),
       
     })
-
+   
   React.useEffect(()=>{
     setConsignee(null)
   },[dId])
@@ -343,7 +345,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
    
       <Typography variant='h5' sx={{m:1.5,mb:0}}>
       {
-        sampleDocuments.find(sv=>sv.voucherDef.toString()=== String(dId))?.name
+        sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
       }
       </Typography>
       <Divider/>
@@ -394,7 +396,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       </Button>
       </Tooltip>
       {
-        (dId !== 109) && (
+        (dId !== 109) && userHasPreparePrevilage && (
           <Button
           sx={{
             display:'flex',
@@ -485,6 +487,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               '& .MuiDataGrid-cell:hover': {
               },
             }}
+        
           autoHeight
           disableRowSelectionOnClick
           checkboxSelection
@@ -505,19 +508,23 @@ const [userInputValue,setUserInputValue] = React.useState('')
             addSearchParam('selectedDocument',`${params.row.voucherCode}`)
             // setDocumentName(params.row.voucherDefinitionName)
           }}
-          slotProps={{
+          slotProps={
+            {
             row: {
               onContextMenu: handleContextMenu,
-              style: { cursor: 'context-menu' },
+              style: { 
+                cursor: 'context-menu',
+              },
             },
-          }}
+          }
+        }
           rowSelectionModel={rowSelectionModel}
           rows={documents?documents:[]}
           columns={columns}  
           loading={isLoading || isRefetching || mutation.isPending}
           getRowId={(row:any)=>row?.voucherCode}
           isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
-          getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`} 
+          getRowClassName={(params) =>  params.row.color ? `row-${params.row.voucherCode}` : ''} 
           
         />
    </Box>
@@ -914,7 +921,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
               origin={'documentBrowser'}
               activities={activityPrevilages}
               handleActivityUpdate={handleObjectstateClick}
-              
               />
             </Drawer>
          }

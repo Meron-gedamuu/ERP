@@ -32,16 +32,17 @@ interface ItemsFromReferencedProps {
     references:any,
     referingDocumentCode:number,
     handleAddItems:(referedDocumentDef:string,data:any[])=>void,
-    lineitems:ROW[]
+    lineitems:ROW[],
+    qtyRule:string;
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references,referingDocumentCode,handleAddItems,lineitems} = props
+    const {handleClose,references,referingDocumentCode,handleAddItems,lineitems,qtyRule} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
     const [referencedLineitems,setReferencedLineItems] = useState<{
         document:string,
         lineitems:any[]
     }[]>([])
-    console.log(referencedLineitems)
+    
     // const handleAllSelection = ()=> {
     //     if(referencedLineitems.length > 0) {
     //      const itemsToSelect =  referencedLineitems?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
@@ -121,7 +122,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       code:[code].join(','),
       branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
     }),
-    enabled:false
+    // enabled:false
     
   })
   const {data,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
@@ -640,31 +641,35 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     onClick={()=>{
                     handleAddItems(
                         refereceDocumet?.referenceObject,
-                        selectedItems?.map((selected:any)=>({
-                            Qty:selected?.Qty,
-                            description:selected?.name,
-                            unitAmnt:(Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3),
-                            itemCategory:selected?.category,
-                            itemCode:selected?.article,
-                            uomCode:selected?.uomCode,
-                            uomDesc:selected?.uom,
-                            referencedLineitem:selected?.code,
-                            referencedDocumentCode:selected?.voucher,
-                            taxId:`${selected?.tax}`,
-                            imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
-                            serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
-                                        selected?.serial_definition?.map((s:any)=>(
-                                            {
-                                                id:randomId(),
-                                                serialDefCode:s?.serialDefinition,
-                                                isMandatory: s?.isMandantory,
-                                                description: s?.description,
-                                                serialNumber: s?.number,
-                                                remark:s?.remark||''
-                                            }
-                                        )) :
-                                        null
-                        }))
+                        selectedItems?.map((selected:any)=>{
+                            // const unitAmnt = (Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3)
+                            return   {
+                                Qty:selected?.Qty,
+                                description:selected?.name,
+                                unitAmnt:selected?.unitAmt,
+                                itemCategory:selected?.category,
+                                itemCode:selected?.article,
+                                uomCode:selected?.uomCode,
+                                uomDesc:selected?.uom,
+                                referencedLineitem:selected?.code,
+                                referencedDocumentCode:selected?.voucher,
+                                taxId:`${selected?.tax}`,
+                                imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
+                                serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
+                                            selected?.serial_definition?.map((s:any)=>(
+                                                {
+                                                    id:randomId(),
+                                                    serialDefCode:s?.serialDefinition,
+                                                    isMandatory: s?.isMandantory,
+                                                    description: s?.description,
+                                                    serialNumber: s?.number,
+                                                    remark:s?.remark||''
+                                                }
+                                            )) :
+                                            null
+                            }
+                        }
+                    )
                     )
                     handleClose();
                     }}
@@ -685,7 +690,6 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         justifyContent:'space-between',
                         p:1,
                         mt:.5,
-                        
                         }}
                     >
                     <Typography variant="body2">
@@ -708,7 +712,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     }}
                     >
                     <IconButton
-                     disabled = {selectedItem?.Qty <= 1}
+                     disabled = {selectedItem?.Qty <= 1 || qtyRule === 'Fixed'}
                      size="small"
                      onClick={()=>decrement(selectedItem?.code)}
                      >
@@ -723,10 +727,11 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     }}
                     value={ selectedItem?.Qty}
                     onChange={(e)=>handleQtyChange(selectedItem?.code,e.target.value === '0' ? '1' : e.target.value)}
+                    readOnly = {qtyRule === 'Fixed'}
                     />
                     </Box>
                     <IconButton 
-                    disabled = {selectedItem?.Qty === selectedItem?.qtyDue}
+                    disabled = {selectedItem?.Qty === selectedItem?.qtyDue || qtyRule === 'Fixed'}
                     size="small"
                     onClick={()=>increment(selectedItem?.code)}
                     >

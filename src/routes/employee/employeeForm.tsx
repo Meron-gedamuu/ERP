@@ -4,7 +4,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
-import { useQuery,useMutation } from '@tanstack/react-query';
+import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
 import getOrganizationDef from '../../api/User/getOrganizationDef';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -20,8 +20,12 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import updateUser from '../../api/User/updateUser';
 import { DrawerHeader } from '../root';
+import { FadingBalls } from 'react-cssfx-loading';
 type formProps = {
-    closeForm:()=>void
+    closeForm:()=>void,
+    documentId?:string,
+    doucumentSourceBranch?:string,
+    makeUser?:boolean
 }
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -34,7 +38,8 @@ const MenuProps = {
   },
 }
 export default function EmployeeForm(props:formProps){
-const {closeForm} = props
+const {closeForm,documentId,doucumentSourceBranch,makeUser} = props
+const queryClient = useQueryClient();
 const theme = useTheme()
 const {data:roles} = useQuery({
   queryKey:['roles'],
@@ -45,7 +50,7 @@ const {data:branches} = useQuery({
   queryFn:()=>getOrganizationDef('LKUP000000491')
 })
 
-const {data:userInfo} = useQuery({
+const {data:userInfo,isLoading:userInfoLoading} = useQuery({
   queryFn:getUserInfo,
   queryKey:['userInfo']
 })
@@ -106,12 +111,19 @@ const handleNotificationSnackbarClose = ()=>{
   setNotificationSnackbarOpen(false)
 }
 const mutation = useMutation({
-  networkMode:'always',
+  //networkMode:'always',
   mutationFn:Boolean(employee)?updateUser:saveUser,
   onSuccess:()=>{
-setNotficationSeverity('success')
-clearFields()
-  },
+  setNotficationSeverity('success')
+  clearFields()
+  queryClient.invalidateQueries({queryKey:['userForDb']})
+  queryClient.invalidateQueries({queryKey:['userInfo']})
+  if(documentId && doucumentSourceBranch) {
+    queryClient.invalidateQueries({
+      predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === doucumentSourceBranch
+    })
+  }
+},
   onError:()=>{
 setNotficationSeverity('error')
   },
@@ -120,7 +132,7 @@ setNotficationSeverity('error')
   }
 })
 const resetPassMutation = useMutation({
-  networkMode:'always',
+  //networkMode:'always',
   mutationFn:resetPassword,
   onSuccess:()=>{
     setNotficationSeverity('success')
@@ -182,18 +194,37 @@ if(employee===null){
 console.log(branch)
 return (
 <>
+<DrawerHeader/>
 <Box 
  sx={{
   pl:1,
   pr:1,
   width:455,
+  display:'flex',
+  flexDirection:'column'
   }}
   >
-<Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:1}}>
+{
+  userInfoLoading? (
+    <Box
+    sx={{
+      alignSelf:'center'
+    }}
+    >
+      <FadingBalls
+      color='black'
+      />
+    </Box>
+  ):
+  (
+    <>
+    <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:1}}>
 <Box>
 <Typography style={{fontWeight:'bold',flexGrow:1}}>Employee</Typography>
 </Box>
-<Box sx={{flexGrow:1}}>
+ {
+  !documentId && !doucumentSourceBranch && (
+    <Box sx={{flexGrow:1}}>
   <Autocomplete
    options={userForDb?userForDb:[]}
    fullWidth
@@ -243,21 +274,26 @@ return (
    }}
   />
 </Box>
+  )
+ }
 <Tooltip title="Close">
 <IconButton onClick={()=>closeForm()}>
-<CloseIcon color='primary' fontSize='large'/>
+<CloseIcon/>
 </IconButton>
 </Tooltip>
-<Tooltip title="Reset Password">  
+ {
+  !documentId && !doucumentSourceBranch && (
+    <Tooltip title="Reset Password">  
   <IconButton
   onClick={()=>resetPassMutation.mutate(employee?.usercode as string)}
   disabled={!employee}>
     <LockResetIcon color='primary' fontSize='large'/>
   </IconButton>
 </Tooltip>
+  )
+ }
 </Box>
 <Divider/>
-
 <Box 
   sx={{
     display:"flex",
@@ -376,7 +412,11 @@ required
               ))}
           </Select>
 </FormControl>
-<FormControlLabel control={<Checkbox value={isUser} onChange={(e)=>setIsUser(e.target.checked)} />} label="Is user ? " />
+{
+  makeUser && (
+    <FormControlLabel control={<Checkbox value={isUser} onChange={(e)=>setIsUser(e.target.checked)} />} label="Is user ? " />
+  )
+}
  {
   isUser && (
     <>
@@ -468,7 +508,9 @@ fullWidth
 Save
 </Button>
 </Box>
-
+    </>
+  )
+}
 {
 notificationSnackbarOpen&&(
 <CustomAlert

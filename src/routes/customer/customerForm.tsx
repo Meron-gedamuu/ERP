@@ -6,7 +6,7 @@ import InputMask from 'react-input-mask';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
-import { useQuery,useMutation,QueryClient } from '@tanstack/react-query';
+import { useQuery,useMutation,QueryClient, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme} from '@mui/material'
@@ -16,7 +16,8 @@ import ItemSkeleton from '../item/itemSkeleton';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import updateConsignee from '../../api/consignees/updateConsignee';
 import { DrawerHeader } from '../root';
-const queryClient = new QueryClient()
+import { BranchContext } from '../../components/context/branchContext';
+// const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
 const MenuProps = {
@@ -29,17 +30,20 @@ const MenuProps = {
 }
 type formProps = {
     closeForm:()=>void,
-    refetchData?:any,
-    refetchCustomer?:any
+    // optional doucment id and branch if invalidation of document initialization is wanted
+    documentId?:string,
+    branch?:string
 }
 export default function CustomerForm(props:formProps){
-const {closeForm,refetchData,refetchCustomer} = props
+const {closeForm,documentId,branch,} = props
 const theme = useTheme()
+const queryClient = useQueryClient();
 const [tradeName,setTradeName] = React.useState('')
 const [tinNumber,setTinNumber] = React.useState('')
 const [phoneNumber,setPhoneNumber] = React.useState('')
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000021'])
+const {activeBranch} = React.useContext(BranchContext)
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -93,15 +97,18 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       })
 })
 const mutation = useMutation({
-  networkMode:'always',
+  //networkMode:'always',
   mutationFn:Boolean(customer)?updateConsignee:saveConsignee,
   onSuccess:()=>{
     setNotficationSeverity('success')
     clearFields()
-    queryClient.invalidateQueries({queryKey:['customer_info','customersForDb']})
-    refetch()
-    refetchData()
-    refetchCustomer();
+    queryClient.invalidateQueries({queryKey:['customer_info']})
+    queryClient.invalidateQueries({queryKey:['customersForDb']})
+    if(documentId && branch) {
+      queryClient.invalidateQueries({
+        predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === branch
+      })
+    }
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -119,9 +126,10 @@ const handleCustomerSave = ()=>{
       preference:'PREFE000001057',
       isActive: true,
       remark,
-      organizationUnit:'OUD000000049',
+      organizationUnit:activeBranch,
       tax:tax?.code,
       activitiyDefinition:'AD-000000009',
+      orgUnitDef:activeBranch,
       objectStateDefinition:selectedStates,
       user:localStorage.getItem('code'),
       identification:{idNumber:tinNumber} ,
@@ -331,6 +339,12 @@ React.useEffect(()=>{
                                  handleSnackBarClose = {handleNotificationSnackbarClose}
                                  severity={notificationSeverity}
                                  errorMessage={mutation.error?.message as string}
+                                 position={
+                                  {
+                                    veritcal:'bottom',
+                                    horizontal:"center"
+                                  }
+                                 }
                                  />
                                 )
                                }

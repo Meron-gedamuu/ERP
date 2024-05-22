@@ -348,7 +348,7 @@ const clearDocumentFields = ()=>{
   setValue(null) 
 }
 const mutation = useMutation({
- networkMode:'always',
+ //networkMode:'always',
  mutationFn:mode==='CREATE'?saveDocument:updateDocument,
  onSuccess:()=> {
    clearDocumentFields()

@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import Root from './routes/root'
-import { ThemeProvider } from  '@mui/material/styles';
+import { ThemeProvider} from  '@mui/material/styles';
 import { theme } from './theme';
 import MainDocumentForm from './routes/v/documentPrepareForm'
 import Index from './routes/index';
@@ -29,14 +29,15 @@ import ItemForm from './routes/item/itemForm';
 import './index.css'
 import Orders from './routes/orders';
 import OrderForm from './routes/orders/orderForm';
+import { CssBaseline } from '@mui/material';
 const queryClient = new QueryClient()
-queryClient.setQueryDefaults([],{
-  networkMode:'always',
-  refetchOnWindowFocus:false
-})
-queryClient.setMutationDefaults(['add_supplier'],{
-  networkMode:'always'
-})
+// queryClient.setQueryDefaults([],{
+//   //networkMode:'always',
+//   refetchOnWindowFocus:false
+// })
+// queryClient.setMutationDefaults(['add_supplier'],{
+//   //networkMode:'always'
+// })
 const router = createBrowserRouter(
   [
     {
@@ -77,8 +78,12 @@ const router = createBrowserRouter(
           element:<AuthLayout><ItemList/></AuthLayout>
         },
         {
-          path:'items/new',
-          element:<AuthLayout><ItemForm/></AuthLayout>
+          path:'items/newItem',
+          element:<AuthLayout><ItemForm mode="CREATE"/></AuthLayout>
+        },
+        {
+          path:'items/editItem/:code',
+          element:<AuthLayout><ItemForm mode='EDIT'/></AuthLayout>
         },
         {
           path:'period',
@@ -129,6 +134,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
     <ThemeProvider theme={theme}>
+    <CssBaseline/>
     <BranchProvider>
     <RouterProvider router={router} />
     </BranchProvider>

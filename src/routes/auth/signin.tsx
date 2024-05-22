@@ -19,7 +19,6 @@ import CustomAlert from '../../components/common/alert';
 import { useNavigate } from 'react-router-dom';
 import { BarWave } from "react-cssfx-loading";
 import {useTheme } from '@mui/material/styles';
-import { alpha, styled } from '@mui/material/styles';
 function Copyright(props: any) {
   return (
     <Typography variant="body2" sx={{color:'white'}} align="center" {...props}>
@@ -57,13 +56,14 @@ const handleNotificationSnackbarClose = ()=>{
  
   const mutation = useMutation({
     mutationFn:loginUser,
-    networkMode:'always',
+    //networkMode:'always',
     onSuccess:(response:any)=>{
       localStorage.setItem('token',response?.data?.token)
       localStorage.setItem('code',response?.data?.user?.code)
       localStorage.setItem('userName',response?.data?.user?.userName)
       localStorage.setItem('personCode',response?.data?.user?.person)
       localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
+      localStorage.setItem('userDocuments',JSON.stringify(response?.data?.user_privilage))
       navigate('/')
       window.location.reload()
     },
@@ -101,7 +101,8 @@ const handleNotificationSnackbarClose = ()=>{
           sm={4}
           md={7}
           sx={{
-            backgroundImage: 'url(/samiLogo.jpeg)',
+            // backgroundImage: 'url(/img.png)',
+            backgroundImage: 'url(/awach_logo.png)',
             backgroundRepeat: 'no-repeat',
             backgroundColor: (t) =>
               t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
@@ -115,7 +116,7 @@ const handleNotificationSnackbarClose = ()=>{
         item 
         xs={12} sm={8} md={5} 
         // elevation={6}  
-        sx={{background:'#0174ad',color:'white'}} 
+        sx={{background:'#3955a5',color:'white'}} 
         >
           <Box
             sx={{
@@ -126,7 +127,7 @@ const handleNotificationSnackbarClose = ()=>{
               alignItems: 'center',
             }}
           >
-            <Avatar sx={{ m: 1, bgcolor: 'white',color:'#0174ad' }}>
+            <Avatar sx={{ m: 1, bgcolor: 'white',color:'#3955a5' }}>
               <LockOutlinedIcon />
             </Avatar>
             <Typography component="h1" variant="h5">
@@ -139,6 +140,7 @@ const handleNotificationSnackbarClose = ()=>{
              onChange={(e:any,newValue:any)=>{
                 setUser(newValue)  
              }}
+             loading={isLoading}
              inputValue={userInputValue}
              onInputChange={(e:any,newValue:any)=>{
               setUserInputValue(newValue)
@@ -225,7 +227,7 @@ const handleNotificationSnackbarClose = ()=>{
               >
                {
                 mutation.isPending?
-                <BarWave color="#0174ad" width="30px" height="10px" duration="1s"/>:
+                <BarWave color="#3955a5" width="30px" height="10px" duration="1s"/>:
                 ` Sign In`
                }
               </Button>

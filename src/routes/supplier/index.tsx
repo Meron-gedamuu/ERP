@@ -47,13 +47,13 @@ toDate,
 handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
-const consigneeType = 6
-const {data:customerInfo,} = useQuery(({
-    queryKey:['customer_info',consigneeType],
+const consigneeType = 7
+const {data:supplierInfo,} = useQuery(({
+    queryKey:['supplier_info',consigneeType],
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
-const {data:customersForDB,isLoading,isRefetching,refetch} = useQuery({
-    queryKey:['supplierssForDb',,state],
+const {data:supplierForDb,isLoading,isRefetching,refetch} = useQuery({
+    queryKey:['suppliersForDb',,state],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:7,
         id:tin,
@@ -180,7 +180,7 @@ React.useEffect(()=>{
         >
             <MenuItem value="">none</MenuItem>
             {
-                customerInfo?.object_state_dfn_by_type?.map((state:any)=>(
+                supplierInfo?.object_state_dfn_by_type?.map((state:any)=>(
                     <MenuItem key = {state?.id} value={state?.description}>
                         {state?.description}
                     </MenuItem>
@@ -201,7 +201,7 @@ React.useEffect(()=>{
     
         <DataGrid
         columns={columns}
-        rows={customersForDB?customersForDB:[]}
+        rows={supplierForDb?supplierForDb:[]}
         loading={isLoading||isRefetching}
         getRowId={(row)=>row?.OrganizationCode}
         />
@@ -220,8 +220,9 @@ React.useEffect(()=>{
                             sx:{}
                         }}
                         >
-                        <SupplierForm refetchData={refetch} closeForm={()=>setOPenDrawer(false)}/>
-                        
+                        <SupplierForm  
+                        closeForm={()=>setOPenDrawer(false)}
+                        />
                         </Drawer>
                        </>
                     )

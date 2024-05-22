@@ -26,7 +26,7 @@ import AddIcon from '@mui/icons-material/Add'
 import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import { FadingBalls } from 'react-cssfx-loading';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import getStores from '../../api/Warehouse/store/getStores';
 import { BranchContext } from '../../components/context/branchContext';
 import { PaperComponent, StyledTableCell, StyledTableRow, TableTextField } from '../v/documentPrepareForm';
@@ -37,6 +37,9 @@ import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import ConversionForm from './conversionForm';
 import getLookups from '../../api/common/getLookups';
+import Collapse from '@mui/material/Collapse';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 // const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
 // const checkedIcon = <CheckBoxIcon fontSize="small" />;
 interface InventoryInfo {
@@ -85,9 +88,14 @@ const MenuProps = {
     },
   },
 }
-
-export default function ItemForm(){
+interface ItemFormProps {
+  mode:'EDIT'|'CREATE'
+}
+export default function ItemForm(props:ItemFormProps){
+  const {mode} = props
+  const {code} = useParams()
   const navigate = useNavigate();
+  const {activeBranch} = React.useContext(BranchContext)
   const [enableSerial,setEnableSerial] = React.useState(false)
   const [enableStockLevel,setEnableStockLevel] = React.useState(false)
   const [enableInventoryInfo,setEnableInventoryInfo] = React.useState(false)
@@ -96,6 +104,7 @@ export default function ItemForm(){
   const [branch,setBranch] = React.useState<any>([])
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const [conversionData,setConversionData] = React.useState<any>([])
+  console.log(conversionData)
   const handleConversionData = (data:any)=>{
     setConversionData([...conversionData,data])
   }
@@ -110,6 +119,7 @@ export default function ItemForm(){
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item'],
     queryFn:()=>getItemInfo(activeBranch),
+    enabled:Boolean(activeBranch)
   })
   const {data:uoms,isLoading} = useQuery({
     queryKey:['units'],
@@ -119,6 +129,11 @@ export default function ItemForm(){
     queryKey:['branches'],
     queryFn:()=>getOrganizationDef('LKUP000000491')
   })
+  const {data:ItemDetail,isLoading:itemDetailLoading} = useQuery({
+    queryKey:['item_detail',code],
+    queryFn:()=>getItemDetail(code as string),
+    // enabled:Boolean(code)
+})
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
 const handleInventoryInfoRowChange = (rowId:string,name:string,value:string)=>{
@@ -220,7 +235,6 @@ const {data:stores} = useQuery({
 })
 const theme = useTheme()
 const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-const {activeBranch} = React.useContext(BranchContext)
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
@@ -262,9 +276,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setPrice('')
   }
   const mutation = useMutation({
-    networkMode:'always',
-    // mutationFn:Boolean(article)?updateItem:saveBasicItemInfo,
-    mutationFn:saveBasicItemInfo,
+    //networkMode:'always',
+    mutationFn:mode === 'EDIT' ? updateItem : saveBasicItemInfo,
+    // mutationFn:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')
       clearFields()
@@ -350,7 +364,11 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     formData.append('user',localStorage.getItem('code') as string)
     formData.append('branch',JSON.stringify(branch?.map((branch:any)=>branch?.code)))
     if(selectedImages?.length > 0){
-      formData.append('image',selectedImages?.map((image:any)=>image?.file))
+      selectedImages?.forEach((image:any,index:number)=>{
+        formData.append('image',image?.file)
+        formData.append('remark',index===0 ? 'primary' : '')
+      })
+      // formData.append('image',selectedImages?.map((image:any)=>image?.file))
     }
     if(price){
       formData.append('value',JSON.stringify( {
@@ -413,39 +431,80 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     mutation.mutate(formData)
   }
  
-  // React.useEffect(()=>{
-  //   if(itemDetail){
-  //     const providedStates = itemDetail?.object_state?.map((os:any)=>os.objectStateDefinition)
-  //     const providedLifeTime = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.value)
-  //     const providedTimeFactor = itemDetail?.life_time?.find((lifeTime:any)=>lifeTime?.factor)
-  //     const providedPrice = itemDetail?.value?.map((v:any)=>v?.priceValue)
-  //     const initialRows: GridRowsProp = itemDetail?.serial_definition?.map((sDef:any)=>(
-  //       {
-  //         id:randomId(),
-  //         mandatory:sDef?.isMandantory,
-  //         name:sDef?.description,
-  //       }
-  //     ));
-  //     setPrice(providedPrice)
-  //     if(providedTimeFactor){
-  //       setFactor(providedTimeFactor?.factor)
-  
-  //     }
-  //     if(providedLifeTime){
-  //       setLifeTime(providedLifeTime?.value)
-  //     }
-  //     if(providedStates){
-  //       setSelctedStates(providedStates)
-  //     }
-  //     if(Array.isArray(initialRows)&&initialRows?.length>0){
-  //     }
-  //   }
+  React.useEffect(()=>{
+    if(ItemDetail && mode === 'EDIT'){
+      const itemBasicInfo = ItemDetail?.article_info?.at(0)
+      const providedCode = itemBasicInfo?.code
+      const providedName = itemBasicInfo?.name
+      const providedUom = uoms?.find((uom:any)=>uom?.code === itemBasicInfo?.uom)
+      const providedCategory = itemInfo?.Preference_by_compand_refer?.find((cat:any)=>cat?.code === itemBasicInfo?.preference)
+      const providedDefaultValue = ItemDetail?.value?.find((value:any)=>value?.isDefault)?.priceValue
+      const providedStates = ItemDetail?.object_state?.map((os:any)=>os?.objectStateDefinition)
+      const providedTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === itemBasicInfo?.taxCode)
+      const providedBranchCodes = ItemDetail?.org?.map((o:any)=>o?.organizationUnitDefinition)
+      const providedBranches = branches?.filter((branch:any)=>providedBranchCodes?.includes(branch?.code))
+      const providedUomConversions = ItemDetail?.conversion_definition
+      const providedStockLevels = ItemDetail?.stock_level
+      if(providedCode){
+        setItemCode(providedCode)
+      }
+      if(providedName){
+        setName(providedName)
+      }
+      if(providedUom){
+        setUom(providedUom)
+      }
+      if(providedStates){
+        setSelctedStates(providedStates)
+      }
+      if(providedTax){
+        setTax(providedTax)
+      }
+      if(providedCategory){
+        setCategory(providedCategory)
+      }
+      if(providedBranches){
+        setBranch(providedBranches)
+      }
+      if(providedDefaultValue){
+        setPrice(providedDefaultValue)
+      }
+      if( Array.isArray(providedUomConversions) && providedUomConversions?.length>0 ) {
+        const conversionData = providedUomConversions?.map((conversion:any,index:number)=>{
+          const fromUnit = uoms?.find((uom:any)=>uom?.code === conversion?.fromUOM)
+          const toUnit = uoms?.find((uom:any)=>uom?.code === conversion?.toUOM)
+          return {
+            index:index+1,
+            fromUnit,
+            toUnit,
+            fromQty:conversion?.toQty,
+            toQty:conversion?.fromQty
+          }
+        })
+        setEnableConversionDef(true)
+        setConversionData(conversionData)
+      }
+    if(Array.isArray(providedStockLevels) && providedStockLevels?.length > 0) {
+      setStockLevelRow(providedStockLevels?.map((stockLevel:any)=>(
+        {
+          id:randomId(),
+          storeCode:stockLevel?.orgCode,
+          storeName:stockLevel?.description,
+          minValue:stockLevel?.minLevel,
+          maxValue:stockLevel?.maxLevel,
+          eoq:stockLevel?.economicOrderQty,
+          leadTime:stockLevel?.leadTime
+        }
+      )))
+      setEnableStockLevel(true)
+    }
+    }
     
-  // },[itemDetail])
+  },[ItemDetail,mode,itemInfo,branches,uom])
 
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length>0 ){
-      if(enableInventoryInfo){
+      if(mode === 'CREATE'){
         setInventoryInfo(stores?.map((store:any)=>(
           {
             id:randomId(),
@@ -455,7 +514,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           }
         )))
       }
-     if(enableStockLevel){
+     if(mode === 'CREATE'){
       setStockLevelRow(stores?.map((store:any)=>(
         {
           id:randomId(),
@@ -469,10 +528,12 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       )))
      }
     }
-  },[stores,enableInventoryInfo,enableStockLevel])
+  },[stores,mode])
   React.useEffect(()=>{
   const providedCode = itemInfo?.new_article_code
-  setItemCode(providedCode)
+  if(mode === 'CREATE'){
+    setItemCode(providedCode)
+  }
   },[itemInfo])
   React.useEffect(()=>{
     if(uom === null) {
@@ -489,7 +550,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         }}
         >
           {
-            itemInfoLoading ? (
+            itemInfoLoading || itemDetailLoading ? (
               
                 <Box
                 sx={{
@@ -918,25 +979,31 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               display:'flex',
               flexDirection:'column',
               gap:1,
+              ml:2
             }}
             >
 
-              <Stack
-               direction={'row'}
-               alignItems={'center'}
-              >
-                 <Checkbox 
-              size="small"
-              onChange={(e)=>setEnableConversionDef(e.target.checked)}
-              value={enableConversionDef}
-              />
-              <Typography variant='body2'>
+             <Stack
+             direction={'row'}
+             alignItems={'center'}
+             justifyContent={'space-between'}
+             sx={{
+             width:350
+             }}
+             >
+              <Typography variant='body1'>
                 Enable UOM conversion for this item
               </Typography>
-              </Stack>
-              {
-                enableConversionDef && (
-                  <Grid
+              <IconButton
+            aria-label="expand row"
+            // size="small"
+            onClick={() => setEnableConversionDef(!enableConversionDef)}
+          >
+            {enableConversionDef ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
+             </Stack>
+             <Collapse in={enableConversionDef} timeout="auto" unmountOnExit>
+               <Grid
                   container
                   spacing={1}
                   >
@@ -958,7 +1025,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                             Index
                           </TableCell>
                           <TableCell>
-                            Basic Unit
+                            From Unit
                           </TableCell>
                           <TableCell>
                             From Qty
@@ -983,12 +1050,12 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                               </TableCell>
                               <TableCell>
                                 {
-                                  data?.basicUnit?.description
+                                  data?.fromUnit?.description
                                 }
                               </TableCell>
                               <TableCell>
                                 {
-                                  data?.basicQty
+                                  1
                                 }
                               </TableCell>
                               <TableCell>
@@ -1035,8 +1102,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   </Stack>
                   </Grid>
                   </Grid>
-                )
-              }
+             </Collapse>
             </Box>
             <Divider/>
             <Box
@@ -1045,25 +1111,31 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               display:'flex',
               flexDirection:'column',
               gap:1,
+              ml:2
             }}
             >
             
-               <Stack
+              <Stack
              direction={'row'}
              alignItems={'center'}
+             justifyContent={'space-between'}
+             sx={{
+             width:350
+             }}
              >
-              <Checkbox 
-              size="small"
-              onChange={(e)=>setEnableInventoryInfo(e.target.checked)}
-              value={enableInventoryInfo}
-              />
-              <Typography variant='body2'>
+              <Typography variant='body1'>
                 Add stock beginnings for this item
               </Typography>
+              <IconButton
+            aria-label="expand row"
+            // size="small"
+            onClick={() => setEnableInventoryInfo(!enableInventoryInfo)}
+          >
+            {enableInventoryInfo ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
              </Stack>
-              {
-                enableInventoryInfo && (
-                  <Grid
+              <Collapse in={enableInventoryInfo} timeout="auto" unmountOnExit>
+              <Grid
                   container
                   spacing={1}
                   columnSpacing={4}
@@ -1153,8 +1225,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   
                   </Grid>           
                   </Grid>
-                )
-              }
+              </Collapse>
             </Box>
             <Divider/>
             <Box
@@ -1163,24 +1234,31 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               display:'flex',
               flexDirection:'column',
               gap:1,
+              ml:2,
             }}
             >
               <Stack
              direction={'row'}
              alignItems={'center'}
+             justifyContent={'space-between'}
+             sx={{
+             width:350
+             }}
+
              >
-              <Checkbox 
-              size="small"
-              onChange={(e)=>setEnableStockLevel(e.target.checked)}
-              value={enableStockLevel}
-              />
-              <Typography variant='body2'>
+              <Typography variant='body1'>
                 Set Stock levels for this item
               </Typography>
+              <IconButton
+            aria-label="expand row"
+            // size="small"
+            onClick={() => setEnableStockLevel(!enableStockLevel)}
+          >
+            {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
              </Stack>
-              {
-                enableStockLevel && (
-                  <Grid
+             <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
+             <Grid
                   container
                   spacing={1}
                   columnSpacing={4}
@@ -1305,8 +1383,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                    </Grid>   
                        
                   </Grid>
-                )
-              }
+             </Collapse>
             </Box>
             <Divider/>
             <Box
@@ -1314,26 +1391,31 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               p:1,
               display:'flex',
               flexDirection:'column',
-              
+              ml:2
             }}
             >
            
              <Stack
              direction={'row'}
              alignItems={'center'}
+             justifyContent={'space-between'}
+             sx={{
+             width:350
+             }}
              >
-              <Checkbox 
-              size="small"
-              onChange={(e)=>setEnableSerial(e.target.checked)}
-              value={enableSerial}
-              />
-              <Typography variant='body2'>
-                Add Serial Information for this item
+              <Typography variant='body1'>
+                Add serial information for this item
               </Typography>
+              <IconButton
+            aria-label="expand row"
+            // size="small"
+            onClick={() => setEnableSerial(!enableSerial)}
+          >
+            {enableSerial ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
              </Stack>
-              {
-                enableSerial && (
-                  <Grid
+             <Collapse in={enableSerial} timeout={'auto'} unmountOnExit>
+               <Grid
                   container
                   spacing={1}
                   columnSpacing={4}
@@ -1548,8 +1630,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   </Grid>   
                           
                   </Grid>
-                )
-              }
+             </Collapse>
             </Box>
            </>
           )

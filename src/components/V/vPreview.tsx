@@ -240,6 +240,13 @@ interface previewProps {
             <MenuItem 
             key={os.activityDefinition} 
             onClick={()=>{
+              if(os?.objectstateCode === 'OSD000000100'){
+                if(onEdit){
+                  onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
+                  return;
+                }
+                navigate(`/document/${documentTitle}/${documentCode}/edit`)
+              }
               if(handleActivityUpdate){
                 handleActivityUpdate(os,documentCode)
                 refetch();
@@ -425,14 +432,16 @@ function PreviewBoddy(
     providedDocumentCode?:string
   })){
   const theme = useTheme()
+  console.log(documentAttachment)
   const location = useLocation()
   const navigate = useNavigate();
   const {title,documentCode} = useParams()
-  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments.find((sample)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const updateQueryParameter = (key:string, value:string) => {
+  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const updateQueryParameter = (key:string, value:string,documentDef:number) => {
+    
       const searchParams = new URLSearchParams(location.search);
       searchParams.set(key, value);
-      navigate(`/document/${sampleDocuments?.find((s)=>s.voucherDef === documentAttachment?.voucher_data?.voucherDefinition)?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
+      navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
   };
   const {data:documetnSates} = useQuery({
     queryKey:['documetn_states',dId],
@@ -453,9 +462,11 @@ function PreviewBoddy(
   
   return (
     <Box sx={{
-      display:'flex',flexDirection:'column',
+      display:'flex',
+      flexDirection:'column',
       p:2,
-      mt:2
+      mt:2,
+      gap:4,
       }}>
         {/* <Box sx={{alignSelf:'center',}}>
         <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
@@ -466,7 +477,7 @@ function PreviewBoddy(
          
         }}
          >
-        <Grid container spacing={1}  alignItems={'center'}>
+        <Grid container spacing={1}  alignItems={'center'} sx={{mb:1,}}>
         <Grid item xs={12} sm={6} sx={{}}>
         <Typography fontWeight={'bold'}>
             {companyInfo?.at(0)?.name}
@@ -477,12 +488,11 @@ function PreviewBoddy(
             
             </Typography>
             <Typography variant='body2'>
-            Addis Abbaba Ethiopia
+            { companyInfo?.at(0)?.cityAddress || 'Addis Abbaba Ethiopia'}
             
             </Typography>
             <Typography variant='body2'>
-            Tel:0947552694
-            
+            Tel:{companyInfo?.at(0)?.PhoneNumber}
             </Typography>
         </Grid>
         <Grid item xs={12} sm={6} >
@@ -509,7 +519,7 @@ function PreviewBoddy(
                           color:'#2E84CC'
                           }}
                           onClick={()=>{
-                          updateQueryParameter('selectedDocument',`${ref}`)
+                          updateQueryParameter('selectedDocument',`${ref}`,documentAttachment?.referredVoucherDefn)
                           }}
                           key={ref as string}
                           >
@@ -540,7 +550,7 @@ function PreviewBoddy(
                           color:'#2E84CC'
                           }}
                           onClick={()=>{
-                          updateQueryParameter('selectedDocument',`${ref?.code}`)
+                          updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition)
                           }}
                           key={ref as string}
                           >
@@ -560,13 +570,19 @@ function PreviewBoddy(
        
     </Grid>
                
-     <Grid container spacing={1} alignItems={'center'}>
+     <Grid container spacing={1} alignItems={'center'} sx={{mb:1,}}>
         <Grid item xs={12} sm={7} sx={{}}>
-            <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+              {
+                <Stack
+                spacing={3}
+                direction={'row'}
+                alignItems={'center'}
+                >
+                  <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                 {
                   consigneeInfo?.name&&(
                     <>
-                     <Typography variant="body1" fontWeight={'bold'}>
+                     <Typography variant="body2" fontWeight={'bold'}>
                         Consignee
                     </Typography>
                      {
@@ -594,12 +610,48 @@ function PreviewBoddy(
                     </Typography>
                       )
                     }
-                           
-                              </>
+                    </>
                   )
                 }
-
                </Box>
+               <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+                {
+                  documentAttachment?.voucher_data?.first_consignee&&(
+                    <>
+                     <Typography variant="body2" fontWeight={'bold'}>
+                        Consignee 2
+                    </Typography>
+                     {
+                    documentAttachment?.voucher_data?.first_consignee.consigneeName&&(
+                      <>
+                        <Typography variant="body2" >
+                        {documentAttachment?.voucher_data?.first_consignee.consigneeName}
+                    </Typography>
+                      </>
+                    )
+                     }
+                    {/* {
+                      consigneeInfo.tin&&(
+                        <>
+                           <Typography variant="body2" >
+                           {consigneeInfo.tin}
+                       </Typography>
+                        </>
+                      )
+                    } */}
+                    {/* {
+                      consigneeInfo.phone&&(
+                        <Typography variant="body2" >
+                        {consigneeInfo.phone}
+                    </Typography>
+                      )
+                    } */}
+                    </>
+                  )
+                }
+               </Box>
+                </Stack>
+              }
                <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                {
                                 Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 &&
@@ -833,6 +885,39 @@ size='small'
             </Box>
         )
       }
+       {
+        Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
+        && (
+          <Box sx={{
+            mt:4,
+            display:'flex',
+            flexDirection:'column',
+            gap:2
+            }}>
+           <Stack>
+            {
+              documentAttachment?.voucher_term?.map((term:any)=>(
+                <Typography fontWeight={'bold'}>
+                {
+                `${term?.description} : ${term?.value}`
+                }
+              </Typography>
+              ))
+            }
+           </Stack>
+            <Typography            >
+              Please don't hesitate to contact us if you have any questions about the terms stated above.
+            </Typography>
+            <Typography
+             sx={{
+              ml:1,
+            }}
+            >
+              Best Regards !
+            </Typography>
+          </Box>
+        )
+       }
         </Box>
         {
           !isFromPreparation && (

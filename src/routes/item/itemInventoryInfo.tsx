@@ -146,7 +146,7 @@ const handleArticleChange = (e:any,newValue:any)=>{
     const mutation = useMutation({
       mutationKey:['costAndBalanceDelete'],
       mutationFn:value===0?deleteCost:deleteStockBalance,
-      networkMode:'always',
+      //networkMode:'always',
       onSuccess:()=>{
         setNotficationSeverity('success')
         queryClient.invalidateQueries(['balance_list','begnning_cost'])

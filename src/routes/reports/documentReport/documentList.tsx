@@ -15,7 +15,7 @@ export default function DocumentList(props:documentListProps){
     return(
         <List sx={{ width: '100%',bgcolor: 'background.paper',height:'63vh'}}>
         {
-        sampleDocuments.map((value,index) => {
+        sampleDocuments?.map((value,index) => {
           const labelId = `checkbox-list-label-${value.voucherDef}`;
   
           return (

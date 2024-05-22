@@ -173,7 +173,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(',')
     }),
     enabled:open,
-    refetchOnWindowFocus:false,
+    // refetchOnWindowFocus:false,
   
   })
 

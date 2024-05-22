@@ -45,7 +45,7 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
   }
   const mutation = useMutation({
     mutationFn:updatePassword,
-    networkMode:'always',
+    //networkMode:'always',
     onSuccess:()=>{
       setNotficationSeverity('success')
       setNewPassword('')

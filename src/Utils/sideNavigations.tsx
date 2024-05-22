@@ -18,8 +18,9 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import GradingIcon from '@mui/icons-material/GradingOutlined';
 const access = JSON.parse(localStorage.getItem('access') as string)
-const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
-const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
+const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
+const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
+const hasCountPrevilage = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -27,7 +28,8 @@ const sideNavs = [
         path:'/',
         children:[],
         name:'dashboard',
-        dataToPass:null
+        dataToPass:null,
+        hidden:false
     },
     {
         description:"Warehouse",
@@ -35,6 +37,7 @@ const sideNavs = [
         path:'*',
         name:'warehouse',
         dataToPass:null,
+        hidden:false,
         children:[
             {
                 description:"Item",
@@ -59,6 +62,7 @@ const sideNavs = [
         path:'*',
         name:'consignee',
         dataToPass:null,
+        hidden:false,
         children:[
             {
                 description:"Suppliers",
@@ -93,10 +97,10 @@ const sideNavs = [
         path:'*',
         name:'document',
         dataToPass:null,
-        children:sampleDocuments.map(sv=>(
+        children:sampleDocuments?.map((sv:any)=>(
             {
                 description:sv.name,
-                icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
+                // icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
                 name:sv.name,
                 hidden:false,
@@ -112,6 +116,7 @@ const sideNavs = [
         path:'/orders',
         name:'orders',
         children:[],
+        hidden:false
     },
     {
         description:"Reports",
@@ -119,6 +124,7 @@ const sideNavs = [
         path:'*',
         name:'report',
         dataToPass:null,
+        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
         children:[
             {
                 description:"Stock Reports",
@@ -144,6 +150,7 @@ const sideNavs = [
         path:'/count',
         children:[],
         name:'count',
+        hidden:!Boolean(hasCountPrevilage),
         dataToPass:null,
     }
 ]

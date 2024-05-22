@@ -37,7 +37,7 @@ const handleNotificationSnackbarClose = ()=>{
   }
 const periodMutation = useMutation({
     mutationFn:Boolean(period)?updatePeriod:savePeriod,
-    networkMode:'always',
+    //networkMode:'always',
     mutationKey:['savePeriod'],
     onSuccess:()=>{
         setNotficationSeverity('success')
