@@ -2,10 +2,10 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Dialog, DialogContent, DialogTitle, IconButton, Popover, Snackbar, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, IconButton, Popover, Snackbar, Stack, Switch, Tooltip, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -29,66 +29,121 @@ import commitCount from "../../api/count/commitCount";
 import CustomAlert from "../../components/common/alert";
 import RemoveIcon from '@mui/icons-material/Remove';
 import deleteCount from "../../api/count/deleteCount";
-const columns:GridColDef[] = [
-    {
-        field: 'article',
-        headerName: 'Item Code',
-        // width:200
+import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import Slide from '@mui/material/Slide';
+import { TransitionProps } from '@mui/material/transitions';
+import { styled } from '@mui/material/styles';
+const Transition = forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement<any, any>;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
+    '& .row-style--CLOSED': {
+      color:'red',
     },
-    {
-        field: 'name',
-        headerName: 'Item Name',
-        // width:200
-        
+    '& .row-style--OPEN': {
+      color:'green',
     },
-    {
-        field: 'balance',
-        headerName: 'Balance',
-        type:'number',
-        flex:1,
-    },
-    {
-        field: 'count',
-        headerName: 'Count',
-        type:'number',
-        editable:true,
-        flex:1,
-        valueGetter:(params)=>{
-            return params.row.count?.at(0)?.quantity
-        },
-    },
-    {
-        field: 'diffrence',
-        headerName: 'Difference',
-        valueGetter:(params)=>{
-            return Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)
-        },
-        flex:1,
-    },
-    {
-        field: 'wac',
-        headerName: 'Cost',
-        editable:true,
-        type:'number',
-        flex:1
-    },
-    {
-        field: 'remark',
-        headerName: 'Status',
-        editable:false,
-        valueGetter:(params)=>{
-            return params.row.remark === 'CLOSED' ? params.row.remark : Boolean(params.row.remark) ? 'OPEN':'-'
-        },
-        flex:0.5
-    },
-]
+    // '& .row-style--VOID': {
+    //    color:'red',
+    //    textDecoration:'line-through'
+    // },
+  }));
 export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
+    const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+    const [openModal,setOPenModal] = useState(true)
+    const handleClickOpen = () => {
+        setOPenModal(true);
+      };
+    
+      const handleClose = () => {
+        setOPenModal(false);
+      };
+    const userAllowedCountActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
+    const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
+    const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
+    const userHasRemoveCountPrevilage = userAllowedCountActivites?.includes("OSD000000049")  
+    const userAllowedSalesActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '106')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
+    const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")  
+    const userAllowedSalesReturnActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
+    const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")  
+    const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
+    const columns:GridColDef[] = [
+        {
+            field: 'article',
+            headerName: 'Item Code',
+            width:150
+        },
+        {
+            field: 'name',
+            headerName: 'Item Name',
+            width:150
+            
+        },
+        {
+            field: 'balance',
+            headerName: 'Balance',
+            type:'number',
+            width:150
+        },
+        {
+            field: 'count',
+            headerName: salesMode ? 'Sales Return' : 'Count',
+            type:'number',
+            editable:true,
+            width:150,
+            // flex:1,
+            valueGetter:(params)=>{
+                return params.row.count?.at(0)?.quantity
+            },
+        },
+        {
+            field: 'diffrence',
+            headerName: salesMode ? 'Sales' : 'Difference',
+            width:150,
+            valueGetter:(params)=>{
+                return  salesMode ? Math.abs(Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)) : Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)
+            },
+            // flex:1,
+        },
+        {
+            field: 'wac',
+            headerName: 'Cost',
+            editable:true,
+            width:150,
+            type:'number',
+            // flex:1
+        },
+        {
+            field: 'batch',
+            headerName: 'Status',
+            editable:false,
+            width:150,
+            valueGetter:(params)=>{
+                return params.row.batch === 'CLOSED' ? params.row.batch : Boolean(params.row.remark) ? 'OPEN' : '-'
+            },
+            // flex:0.5
+        },
+    ]
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const handleRowSelection = (newRowSelectionModel:GridRowSelectionModel)=>{
         setRowSelectionModel(newRowSelectionModel)
     }
+    
+  const handleSalesModeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSalesMode(event.target.checked);
+  };
     const [periodInputValue,setPeriodInputValue] = useState('')
     const [storeInputValue,setStoreInputValue] = useState('')
     const [openPeriodModal,setOpenPeriodModal] = useState(false)
@@ -103,9 +158,9 @@ export default function InventoryCount(){
         queryFn:getPeriodByType,
         queryKey:['period']
       })
-    const {data:balanceInfo,refetch,isRefetching} = useQuery({
-        queryKey:['balanceInfo'],
-        queryFn:()=>getBalanceInfo(period?.code,store?.code),
+    const {data:balanceInfo,refetch,isRefetching,isFetching} = useQuery({
+        queryKey:['balanceInfo',salesMode],
+        queryFn:()=>getBalanceInfo(period?.code,store?.code,salesMode as boolean),
         enabled:false
     })
     const [snackbar, setSnackbar] = useState<Pick<
@@ -116,15 +171,25 @@ export default function InventoryCount(){
   const handleCloseSnackbar = () => setSnackbar(null);
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
-        const data = {...newRow,store:store?.code,period:period?.code,count:[{quantity:newRow?.count,uom:newRow?.uom}]}
+        console.log(newRow)
+        if((Number(newRow?.count) > Number(newRow?.balance)) && salesMode){
+             throw {
+                response:{
+                    data:{
+                        message:'Invalid entry'
+                    }
+                }
+            }
+        }
+        const data = {...newRow,store:store?.code,period:period?.code,count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
         await axios.put(`${BASE_URL}article/inventorycount`,data);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
+          queryClient.invalidateQueries({queryKey:['balanceInfo']})
           return data;  
         },
-        [period,store],
+        [period,store,salesMode],
       );
       const handleProcessRowUpdateError = useCallback((error: any) => {
-        console.log(error)
         setSnackbar({ children: error.response.data.message, severity: 'error' });
       }, [period,store]);
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
@@ -170,12 +235,15 @@ export default function InventoryCount(){
         }
     })
     const handleCommit = ()=>{
-        const payload = {
-            article:rowSelectionModel,
+        let payload:any = {
             orgUnitDef:activeBranch,
             period:period?.code,
             store:store?.code,
-            userId:localStorage.getItem('code')
+            userId:localStorage.getItem('code'),
+            count:!salesMode
+        }
+        if(!salesMode){
+            payload.article = rowSelectionModel
         }
         if(commitPending){
             return;
@@ -193,7 +261,6 @@ export default function InventoryCount(){
         if(removePending){
             return;
         }
-    console.log(removePayload)
     remove(removePayload)
     }
     useEffect(()=>{
@@ -210,7 +277,48 @@ export default function InventoryCount(){
      }
     },[store,period])
     return (
-        <Box 
+       <>
+       {
+        openModal && (userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? 
+        (
+            <Dialog
+            open={openModal}
+            TransitionComponent={Transition}
+            keepMounted
+            onClose={handleClose}
+            aria-describedby="count-dialog"
+          >
+            <DialogTitle>{"Select Your Action"}</DialogTitle>
+            <DialogContent>
+              <DialogContentText id="count-dialog">
+              {/* Please choose one of the following actions to proceed. You can either perform an inventory
+               count to update the current stock levels or generate sales from the sales return data to 
+               reflect recent transactions.               */}
+               Please choose an action to proceed: You can either perform an inventory count or generate sales from sales return data
+               </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button 
+              onClick={()=>{
+                setSalesMode(false)
+                handleClose();
+              }}
+              >
+                Count
+             </Button>
+              <Button 
+              onClick={()=>{
+                setSalesMode(true)
+                handleClose();
+              }}
+              >
+                Sales
+                </Button>
+            </DialogActions>
+          </Dialog>
+        ):
+        (
+            <Box 
             sx={{
                 display:'flex',
                 flexDirection:'column',
@@ -222,9 +330,29 @@ export default function InventoryCount(){
             <Typography
             variant="h5"
             >
-        Inventory Count
-        </Typography>
-         
+             Inventory Count
+            </Typography>
+             {/* {
+                userHasSalesPreparePrevilage && (
+                    <FormControlLabel
+                    control={
+                    <Switch 
+                    defaultChecked
+                    value={salesMode}
+                    onChange={handleSalesModeChange}
+                    />
+                  }
+                    label = "Sales Mode"
+                  />
+                )
+             } */
+             
+             }
+             <Typography>
+                {
+                    salesMode ? 'Sales Mode' : 'Count Mode'
+                }
+             </Typography>
             </Box>
         <Divider sx={{mb:1}}/>
         <Grid container spacing={2}>
@@ -342,28 +470,52 @@ export default function InventoryCount(){
                         spacing={1}
                         direction={'row'}
                         >
-                            <Button
+                           {
+                            userHasCommitPrevilage &&
+                           ( <Button
                         disabled={commitPending}
                         onClick={handleCommit}
                         size="small"
                         sx={{display:'flex',alignItems:'center',gap:1}}>
-                            <Typography variant="body1">
+                            <Typography variant="body2">
                                 Commit
                             </Typography>
-                            <CommitIcon fontSize="small"/>
+                            <CommitIcon fontSize="small" />
                         </Button>
-                        <Button
-                        disabled={removePending}
-                        onClick={handleRemove}
-                        color="error"
-                        size="small"
-                        sx={{display:'flex',alignItems:'center',gap:.5}}>
-                            <Typography variant="body1">
+                        )
+                        }
+                         {
+                            userHasRemoveCountPrevilage && (
+                                <Button
+                                disabled={removePending}
+                                onClick={handleRemove}
+                                color="error"
+                                size="small"
+                                sx={{display:'flex',alignItems:'center',gap:.5}}
+                                >
+                            <Typography variant="body2">
                                 Remove
                             </Typography>
                             <RemoveIcon fontSize="small"/>
                         </Button>
+                            )
+                         }
                         </Stack>
+                    )
+                }
+                {
+                    salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length>0 && (
+                        <Button
+                        size="small"
+                        disabled={commitPending}
+                        onClick={handleCommit}
+                        sx={{display:'flex',alignItems:'center',gap:.5}}
+                        >
+                            <Typography variant="body2">
+                                Create Sales
+                            </Typography>
+                            <MonetizationOnIcon fontSize="small"/>
+                        </Button>
                     )
                 }
             </Stack>
@@ -372,7 +524,6 @@ export default function InventoryCount(){
         {
             openPeriodModal&&(
               <Dialog
-               
                aria-labelledby="draggable-modal"
               //  style={{cursor:'move'}}
                onClose={()=>setOpenPeriodModal(false)}
@@ -390,21 +541,44 @@ export default function InventoryCount(){
 
           }
         <Box sx={{ height:'100vh',}}>
-      <CountGrid
-       data={balanceInfo && store && period
+       <StyledDataGrid
+        disableColumnFilter
+        disableColumnSelector
+        disableDensitySelector
+        disableRowSelectionOnClick   
+        rowSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+        checkboxSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+       rows={balanceInfo && store && period
         ?
         balanceInfo
         :
         []
     }
-    loading={isRefetching}
-    columns={columns}
-    period={period}
-    processRowUpdate={processRowUpdate}
-    handleProcessRowUpdateError={handleProcessRowUpdateError}
-    rowSelectionModel={rowSelectionModel}
-    handleRowSelction={handleRowSelection}
-      />
+       loading={isRefetching || isFetching}
+       columns={columns}
+       getRowId={(row)=>row?.article}
+       processRowUpdate={processRowUpdate}
+       onProcessRowUpdateError={handleProcessRowUpdateError}
+       slots={{ toolbar: GridToolbar }}
+       rowSelectionModel={rowSelectionModel}
+       onRowSelectionModelChange={handleRowSelection}
+       slotProps={{
+           toolbar:{
+               showQuickFilter:true,
+               printOptions:{
+                   disableToolbarButton:true
+               },
+               csvOptions:{
+                   utf8WithBom:true,
+                   fileName:`${period?period?.periodName:"today's"} count`
+               }
+           
+           }
+       }}
+       isRowSelectable={(params)=>params.row?.batch !== 'CLOSED' && Boolean(params.row?.remark)}
+       isCellEditable={(params)=>params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
+       getRowClassName={(params) =>  `row-style--${params.row.batch}`} 
+     />
     </Box>
     {!!snackbar && (
         <Snackbar
@@ -439,52 +613,8 @@ export default function InventoryCount(){
          ) 
       }
         </Box>
-    )
-}
-interface CountGridProps {
-    data:any,
-    loading:boolean,
-    columns:any,
-    processRowUpdate:any
-    handleProcessRowUpdateError:any,
-    period:any,
-    rowSelectionModel:GridRowSelectionModel,
-    handleRowSelction:(newRowSelectionModel: GridRowSelectionModel) => void
-}
-function CountGrid(props:CountGridProps){
-const {data,loading,columns,processRowUpdate,handleProcessRowUpdateError,period,rowSelectionModel,handleRowSelction} = props
-    return (
-        <DataGrid
-        disableColumnFilter
-        disableColumnSelector
-        disableDensitySelector
-        disableRowSelectionOnClick   
-        rowSelection
-        checkboxSelection
-       rows={data}
-       loading={loading}
-       columns={columns}
-       getRowId={(row)=>row?.article}
-       processRowUpdate={processRowUpdate}
-       onProcessRowUpdateError={handleProcessRowUpdateError}
-       slots={{ toolbar: GridToolbar }}
-       rowSelectionModel={rowSelectionModel}
-       onRowSelectionModelChange={handleRowSelction}
-       slotProps={{
-           toolbar:{
-               showQuickFilter:true,
-               printOptions:{
-                   disableToolbarButton:true
-               },
-               csvOptions:{
-                   utf8WithBom:true,
-                   fileName:`${period?period?.periodName:"today's"} count`
-               }
-           
-           }
-       }}
-       isRowSelectable={(params)=>params.row?.remark !== 'CLOSED' && Boolean(params.row?.remark)}
-       isCellEditable={(params)=>params.row.remark !== 'CLOSED'}
-     />
+        )
+       }
+       </>
     )
 }

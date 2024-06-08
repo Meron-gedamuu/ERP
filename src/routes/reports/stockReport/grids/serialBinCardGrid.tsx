@@ -12,7 +12,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import PreviewDialog from '../../../../components/common/previewDialog';
-import Vpreview from '../../../../components/V/vPreview';
+import DocumentPreview from '../../../../components/V/documentPreview';
 import getDocuments from '../../../../api/document/getDocuments';
 
   function Row(props:any) {
@@ -67,7 +67,7 @@ import getDocuments from '../../../../api/document/getDocuments';
         previewOpen={previewOpen}
         handlePreviewClose={handlePreviewClose}
         >
-          <Vpreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string} consigneeInfo = {consigneeInfo}/>
+          <DocumentPreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string} consigneeInfo = {consigneeInfo}/>
         </PreviewDialog>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>

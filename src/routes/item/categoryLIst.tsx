@@ -12,7 +12,10 @@ import { useQuery } from '@tanstack/react-query';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
 import CloseIcon from '@mui/icons-material/Close';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
- 
+import 'ka-table/style.css';
+import { Table,useTableInstance} from 'ka-table';
+import { DataType} from 'ka-table/enums';
+import { ICellTextProps } from 'ka-table/props';
   export default function CategoryList(){
     const theme = useTheme()
     const [confirmDelete,setConfirmDelete] = React.useState(false)
@@ -29,29 +32,26 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
     const handleNewCategoryModalClose = ()=>{
         setOpenDrawer(false)
     }
-
-  
-    const  getCategoryName = (categoryCode:string)=>{
-        const category = categories?.find((cat:any)=>cat.code === categoryCode)
-        return category?.description
-    }
-    const columns:GridColDef[] = [
-      {field:'description',headerName:'Description',width:250},
-      {field:'parent',headerName:'Parent',width:250,
-       renderCell:(params)=>(
-        <span>
-          {getCategoryName(params.row?.parent)}
-        </span>
-       )
-    },
-      {field:'isActive',headerName:'Is Active',width:250,
-        renderCell:(params)=>(
-          params.row?.isActive?
-          <CheckBoxIcon color='primary'/>:
-          <CloseIcon color='error'/>
-        )
-    },
-      {field:'remark',headerName:'Remark',width:250},
+    const CustomCell = ({
+      column,
+      rowKeyValue,
+      value,
+  }: ICellTextProps) => {
+      const table = useTableInstance();
+      return (
+          <>
+          {
+            value ?  <CheckBoxIcon color='primary'/>:
+            <CloseIcon color='error'/>
+          }
+          </>
+      );
+  };
+    const columns = [
+      {key:'description',title:'Description',dataType:DataType.String},
+      // {field:'parent',headerName:'Parent',},
+      {key:'isActive',title:'Is Active',dataType:DataType.Boolean},
+      {key:'remark',title:'Remark',dataType:DataType.String},
     ]
     return (
     <>
@@ -67,10 +67,21 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
                 </IconButton>
             </Box>
             <Box sx={{mt:2}}>
-            <DataGrid
+            <Table
             columns={columns}
-            rows={categories?categories:[]
-            }
+            data={categories}
+            treeGroupsExpanded={[]}
+            rowKeyField={'code'}
+            treeGroupKeyField={'parent'}
+            childComponents={{
+              cellText: {
+                  content: (props) => {
+                      switch (props.column.key){
+                      case 'isActive': return <CustomCell {...props}/>;
+                      }
+                  }
+              }
+          }}
             />
             </Box>
       {

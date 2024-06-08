@@ -1,5 +1,5 @@
 const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
-export const  sampleDocuments = userDocuments?.map((d:any)=>({
+export const  sampleDocuments = userDocuments?.filter((d:any)=>d?.voucherDefinition !== '102')?.map((d:any)=>({
   name:d?.name,
   voucherDef:d?.voucherDefinition
 }))

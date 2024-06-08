@@ -5,15 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import getLookups from "../../api/common/getLookups";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { randomId } from "@mui/x-data-grid-generator";
 interface ConversionProps {
     closeForm:()=>void
     handleSave:(data:any)=>void,
     conversionData:any,
-    defaultUnit:any
+    defaultUnit:any,
+    mode:'EDIT'|'CREATE',
+    dataToUpdate?:any
 }
 export default function ConversionForm(props:ConversionProps){
-const {closeForm,handleSave,conversionData,defaultUnit} = props;
+const {closeForm,handleSave,conversionData,defaultUnit,mode,dataToUpdate} = props;
 const {smallScreen} = useSmallScreen();
 const [fromUnit,setFromUnit] = useState<any|null>(null)
 const [fromUnitInputValue,setFromUnitInputValue] = useState('')
@@ -29,6 +32,7 @@ const {data:uoms,isLoading} = useQuery({
 })
 const handleSubmit = ()=> {
     const payload = {
+      id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
       toQty,
       fromQty,
       fromUnit,
@@ -37,6 +41,19 @@ const handleSubmit = ()=> {
     }
     handleSave(payload);
 }
+useEffect(()=>{
+    if(mode === 'EDIT') {
+        if(dataToUpdate?.fromUnit){
+            setFromUnit(dataToUpdate?.fromUnit)
+        }
+        if(dataToUpdate?.toQty){
+            setToQty(dataToUpdate?.toQty)
+        }
+        if(dataToUpdate?.index){
+            setIndex(dataToUpdate?.index)
+        }
+    }
+},[dataToUpdate,mode])
     return (
      <Box
      sx={{
@@ -203,7 +220,9 @@ const handleSubmit = ()=> {
             alignSelf:'flex-end'
          }}
          >
-            Save
+            {
+                mode === 'CREATE' ? 'Save' : 'Update'
+            }
          </Button>
         </Stack>
      </Box>

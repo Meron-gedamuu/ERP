@@ -30,6 +30,7 @@ import './index.css'
 import Orders from './routes/orders';
 import OrderForm from './routes/orders/orderForm';
 import { CssBaseline } from '@mui/material';
+import CategoryList from './routes/item/categoryLIst';
 const queryClient = new QueryClient()
 // queryClient.setQueryDefaults([],{
 //   //networkMode:'always',
@@ -76,6 +77,10 @@ const router = createBrowserRouter(
         {
           path:'items',
           element:<AuthLayout><ItemList/></AuthLayout>
+        },
+        {
+          path:'category',
+          element:<AuthLayout><CategoryList/></AuthLayout>
         },
         {
           path:'items/newItem',

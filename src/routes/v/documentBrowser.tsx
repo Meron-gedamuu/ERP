@@ -22,7 +22,7 @@ import getStores from '../../api/Warehouse/store/getStores';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
-import Vpreview from '../../components/V/vPreview';
+import DocumentPreview from '../../components/V/documentPreview';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
@@ -37,6 +37,7 @@ import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSear
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
+import DocumentPreview2 from '../../components/V/documentPreview2';
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
@@ -396,7 +397,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       </Button>
       </Tooltip>
       {
-        (dId !== 109) && userHasPreparePrevilage && (
+        (dId !== '109') && userHasPreparePrevilage && (
           <Button
           sx={{
             display:'flex',
@@ -524,7 +525,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           loading={isLoading || isRefetching || mutation.isPending}
           getRowId={(row:any)=>row?.voucherCode}
           isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
-          getRowClassName={(params) =>  params.row.color ? `row-${params.row.voucherCode}` : ''} 
+          getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
           
         />
    </Box>
@@ -907,16 +908,16 @@ const [userInputValue,setUserInputValue] = React.useState('')
             anchor="right"
             open={showDocumentDetail}
             onClose={()=>setShowDocumentDetail(false)}
-            hideBackdrop
+            // hideBackdrop
             >
               <DrawerHeader/>
-              <Vpreview
+              <DocumentPreview2
                  handlePreviewClose={()=>{
                   setShowDocumentDetail(false)
                   removePrams('detailOpen')
                   removePrams('selectedDocument')
               }}   
-              consigneeInfo = {consigneeInfo}
+              // consigneeInfo = {consigneeInfo}
               onEdit={handleDocumentEdit}
               origin={'documentBrowser'}
               activities={activityPrevilages}

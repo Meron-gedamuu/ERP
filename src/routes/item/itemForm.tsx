@@ -40,6 +40,7 @@ import getLookups from '../../api/common/getLookups';
 import Collapse from '@mui/material/Collapse';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import PriceForm from './priceForm';
 // const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
 // const checkedIcon = <CheckBoxIcon fontSize="small" />;
 interface InventoryInfo {
@@ -101,29 +102,76 @@ export default function ItemForm(props:ItemFormProps){
   const [enableInventoryInfo,setEnableInventoryInfo] = React.useState(false)
   const [enableConversionDef,setEnableConversionDef] = React.useState(false)
   const [openConversionForm,setOpenConversionForm] = React.useState(false)
+  const [enablePrice,setEnablePrice] = React.useState(false)
+  const [openPriceForm,setOpenPriceForm] = React.useState(false)
+
   const [branch,setBranch] = React.useState<any>([])
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const [conversionData,setConversionData] = React.useState<any>([])
-  console.log(conversionData)
+  const [priceData,setPriceData] = React.useState<any>([])
+  console.log(priceData)
+  const [priceMode,setPriceMode] = React.useState<'EDIT'|'CREATE'>('CREATE')
+  const [conversionMode,setConversionMode] = React.useState<'CREATE'|'EDIT'>('CREATE')
+  const [conversionToUpdate,setConversionToUpdate] = React.useState();
+  const [priceToUpdate,setPriceToUpdate] = React.useState();
+  const handleConversionRowClick = (e:React.MouseEvent<HTMLTableRowElement>,dataToUpdate:any)=>{
+    if(e.detail===1){
+        return;
+    }
+    setConversionMode('EDIT')
+    setOpenConversionForm(true)
+    setConversionToUpdate(dataToUpdate)
+  }
+  const handlePriceRowClick = (e:React.MouseEvent<HTMLTableRowElement>,dataToUpdate:any)=>{
+    if(e.detail===1){
+        return;
+    }
+    setPriceMode('EDIT')
+    setOpenPriceForm(true)
+    setPriceToUpdate(dataToUpdate)
+  }
   const handleConversionData = (data:any)=>{
     setConversionData([...conversionData,data])
   }
-  const handleRemoveConversionDef = (index:string)=>{
-    setConversionData(conversionData.filter((sc:any)=>sc.index !== index))
+  const updateConversionData = (data:any)=>{
+    const {id} = data
+    const indexToUpdate = conversionData?.findIndex((data:any)=>data?.id === id)
+    const conversionStateCopy = [...conversionData]
+    if(indexToUpdate !== -1) {
+      conversionStateCopy?.splice(indexToUpdate,1,data)
+    }
+    setConversionData(conversionStateCopy)
   }
-  const handleConversionDefEdit = (index:string,updatedData:any)=>{
-    const indexToEdit = conversionData?.findIndex((c:any)=>c?.index === index)
-    const stateCopy = [...conversionData]
-    setConversionData(stateCopy?.splice(indexToEdit,1,updatedData))
+  const handlePriceData = (data:any)=>{
+    setPriceData([...priceData,data])
+  }
+  const updatePriceData = (data:any)=>{
+    const {id} = data
+    const indexToUpdate = priceData?.findIndex((data:any)=>data?.id === id)
+    const priceStateCopy = [...priceData]
+    if(indexToUpdate !== -1) {
+      priceStateCopy?.splice(indexToUpdate,1,data)
+    }
+    setPriceData(priceStateCopy)
+  }
+  const handleRemoveConversionDef = (id:string)=>{
+    setConversionData(conversionData.filter((sc:any)=>sc.id !== id))
+  }
+  const handleRemovePriceData = (id:string)=>{
+    setPriceData(priceData.filter((sc:any)=>sc.id !== id))
   }
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item'],
     queryFn:()=>getItemInfo(activeBranch),
     enabled:Boolean(activeBranch)
   })
-  const {data:uoms,isLoading} = useQuery({
+  const {data:uoms,isLoading: uomLoading} = useQuery({
     queryKey:['units'],
     queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
+})
+const {data:priceTypes,isLoading} = useQuery({
+  queryKey:['pirce_types'],
+  queryFn:()=>getLookups('Price Description','CoMP000000003')
 })
   const {data:branches,isLoading:branchesLoading} = useQuery({
     queryKey:['branches'],
@@ -132,7 +180,7 @@ export default function ItemForm(props:ItemFormProps){
   const {data:ItemDetail,isLoading:itemDetailLoading} = useQuery({
     queryKey:['item_detail',code],
     queryFn:()=>getItemDetail(code as string),
-    // enabled:Boolean(code)
+    enabled:Boolean(code)
 })
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
@@ -167,7 +215,7 @@ const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
   isMandatory:'false',
 }]
 )
-
+console.log(serialDefRows)
 const [serialDefinitionValue,setSerialDefinitionValue] = React.useState<any>(null)
 const [serialDefinitionInputValue,setSerialDefinitionInputValue] = React.useState('')
 const onlyOneItemLeft = serialDefRows?.length === 1
@@ -248,6 +296,7 @@ const [taxInputValue,setTaxInputValue] = React.useState('')
 const [category,setCategory] = React.useState<any>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [factor,setFactor] = React.useState('')
+const [beggningCost,setBeggningCost] = React.useState('0')
 const handleFactorChange = (e:SelectChangeEvent)=>{
   setFactor(e.target.value as string);
 }
@@ -274,6 +323,14 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setLifeTime('')
     setFactor('')
     setPrice('')
+    setSerialDefRows(
+      [{
+      id:randomId(),
+      serialCode:'',
+      serialDescription:'',
+      isMandatory:'false',
+    }]
+    )
   }
   const mutation = useMutation({
     //networkMode:'always',
@@ -284,14 +341,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       clearFields()
       queryClient.invalidateQueries({queryKey:['item','items_for_DB','allItems']})
       refetchItemInfo()
-      setSerialDefRows(
-        [{
-        id:randomId(),
-        serialCode:'',
-        serialDescription:'',
-        isMandatory:'false',
-      }]
-      )
+      if(mode === 'EDIT') {
+        navigate(-1)
+      }
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -364,21 +416,26 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     formData.append('user',localStorage.getItem('code') as string)
     formData.append('branch',JSON.stringify(branch?.map((branch:any)=>branch?.code)))
     if(selectedImages?.length > 0){
-      selectedImages?.forEach((image:any,index:number)=>{
-        formData.append('image',image?.file)
-        formData.append('remark',index===0 ? 'primary' : '')
-      })
-      // formData.append('image',selectedImages?.map((image:any)=>image?.file))
+      // selectedImages?.forEach((image:any,index:number)=>{
+      //   formData.append('image',image?.file)
+      //   formData.append('remark',index===0 ? 'primary' : '')
+      // })
+      formData.append('image',selectedImages?.map((image:any)=>image?.file))
+      // formData.append('imageRemark',selectedImages?.map((image:any,index:number)=>image?.file))
     }
-    if(price){
-      formData.append('value',JSON.stringify( {
-        value:Number(price),
-        isDefault:true,
-        currency:'Curr000000001',
-        priority:1,
-        description:'Default Price',
-        remark:'4loop price',
-      }))
+    if(Array.isArray(priceData) && priceData?.length>0){
+      formData.append('value',JSON.stringify( 
+      priceData?.map((price:any)=>(
+        {
+          value:price?.value,
+          isDefault:price?.isDefault,
+          currency:'Curr000000001',
+          priority:1,
+          description:price?.priceType?.code,
+          remark:'4loop price',
+        }
+      ))
+    ))
     }
     if(lifeTime&&factor){
       formData.append('life_time',JSON.stringify({
@@ -391,7 +448,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       formData.append('serial_definition',JSON.stringify(selectedSerialDefValues.map((row)=>(
         {
           description:row.serialCode,
-          isMandantory:row.isMandatory === 'true'?true:false
+          isMandantory:row.isMandatory === 'true' ? true : false
         }
       ))))
     }
@@ -413,7 +470,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           store:beg.storeCode,
           quantity:Number(beg.balance),
           period:new Date().toISOString(),
-          value:300,
+          value:beggningCost,
         }))
       ))
     }
@@ -445,6 +502,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedBranches = branches?.filter((branch:any)=>providedBranchCodes?.includes(branch?.code))
       const providedUomConversions = ItemDetail?.conversion_definition
       const providedStockLevels = ItemDetail?.stock_level
+      const providedSerialDefs = ItemDetail?.serial_definition
+      const providedTimeFactor = ItemDetail?.life_time?.at(0)
+      const providedPriceValues = ItemDetail?.value
       if(providedCode){
         setItemCode(providedCode)
       }
@@ -469,16 +529,32 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       if(providedDefaultValue){
         setPrice(providedDefaultValue)
       }
+      if(Array.isArray(providedPriceValues) && providedPriceValues?.length>0){
+        const priceData = providedPriceValues?.map((price:any)=>{
+          const priceType = priceTypes?.find((type:any)=>type?.code === price?.description)
+          return {
+            id:price?.id,
+            value:price?.priceValue,
+            isDefault:price?.isDefault,
+            currency:price?.currency,
+            priority:price?.priority,
+            priceType
+          }
+        })
+        setEnablePrice(true);
+        setPriceData(priceData)
+      }
       if( Array.isArray(providedUomConversions) && providedUomConversions?.length>0 ) {
         const conversionData = providedUomConversions?.map((conversion:any,index:number)=>{
           const fromUnit = uoms?.find((uom:any)=>uom?.code === conversion?.fromUOM)
           const toUnit = uoms?.find((uom:any)=>uom?.code === conversion?.toUOM)
           return {
-            index:index+1,
+            id:conversion?.id,
+            index:conversion?.index,
             fromUnit,
             toUnit,
-            fromQty:conversion?.toQty,
-            toQty:conversion?.fromQty
+            fromQty:conversion?.fromQty,
+            toQty:conversion?.toQty
           }
         })
         setEnableConversionDef(true)
@@ -498,13 +574,27 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       )))
       setEnableStockLevel(true)
     }
+    if(Array.isArray(providedSerialDefs) && providedSerialDefs?.length > 0){
+     setSerialDefRows(providedSerialDefs?.map((sDef:any)=>{
+       return {
+        id:sDef?.id as string ,
+        serialCode:sDef?.description as string,
+        serialDescription:serialDefValues?.find((value)=>value?.value === sDef?.description)?.label as string,
+        isMandatory:sDef?.isMandantory ? 'true' :'false'
+     }
+     })) 
+     setEnableSerial(true)
     }
-    
+    if(providedTimeFactor){
+      setLifeTime(providedTimeFactor?.value)
+      setFactor(providedTimeFactor?.factor)
+    }
+    }
   },[ItemDetail,mode,itemInfo,branches,uom])
 
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length>0 ){
-      if(mode === 'CREATE'){
+      if(mode === 'CREATE' || ItemDetail?.beginning_balance?.length === 0){
         setInventoryInfo(stores?.map((store:any)=>(
           {
             id:randomId(),
@@ -528,7 +618,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       )))
      }
     }
-  },[stores,mode])
+  },[stores,mode,ItemDetail])
   React.useEffect(()=>{
   const providedCode = itemInfo?.new_article_code
   if(mode === 'CREATE'){
@@ -550,7 +640,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         }}
         >
           {
-            itemInfoLoading || itemDetailLoading ? (
+            itemInfoLoading || itemDetailLoading || uomLoading || branchesLoading ? (
               
                 <Box
                 sx={{
@@ -708,7 +798,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Unit
                     </Typography>
                     <Autocomplete
-                          loading={isLoading}
+                          loading={uomLoading}
                           value={uom}
                           onChange={(event: any, newValue: any) => {
                             setUom(newValue);
@@ -930,7 +1020,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                           }}
                           />
                 </Stack>
-                <Stack
+                {/* <Stack
                 spacing={.5}
                 >
                    <Typography variant="body2" sx={{textTransform:'capitalize'}}>
@@ -945,7 +1035,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                             setPrice(sanitizedValue)
                            }}
                            />
-                </Stack>
+                </Stack> */}
                </Box>
               </Grid>
               <Grid
@@ -971,7 +1061,136 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
 
               </Grid>
             </Grid>
-           
+             <Divider/>
+             <Box
+             sx={{
+              p:1,
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+              ml:2
+            }}
+            >
+
+             <Stack
+             direction={'row'}
+             alignItems={'center'}
+             justifyContent={'space-between'}
+             sx={{
+             width:350
+             }}
+             >
+              <Typography variant='body1'>
+                Set Price Values for this item
+              </Typography>
+              <IconButton
+            aria-label="expand row"
+            // size="small"
+            onClick={() => setEnablePrice(!enablePrice)}
+          >
+            {enablePrice ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+          </IconButton>
+             </Stack>
+             <Collapse in={enablePrice} timeout="auto" unmountOnExit>
+               <Grid
+                  container
+                  spacing={1}
+                  >
+                  <Grid
+                  item
+                  xs={12}
+                  sm={7}
+                  >
+                  <Stack
+                  spacing={1}
+                  >
+                     <TableContainer>
+                    <Table
+                    size='small'
+                    >
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>
+                            #
+                          </TableCell>
+                          <TableCell>
+                            Description
+                          </TableCell>
+                          <TableCell>
+                            Value
+                          </TableCell>
+                          <TableCell>
+                            Is Default
+                          </TableCell>
+                          <TableCell/>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                         {
+                          priceData?.map((data:any,index:number)=>(
+                            <TableRow
+                             onClick = {(e)=>handlePriceRowClick(e,data)}
+                            >
+                              <TableCell>
+                              {
+                                  index+1
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.priceType?.description
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.value
+                                }
+                              </TableCell>
+                              <TableCell>
+                                {
+                                  data?.isDefault ? (
+                                    <CheckBoxIcon fontSize='small' color='success'/>
+                                  ):
+                                  <CloseIcon fontSize='small' color="error"/>
+                                }
+                              </TableCell>
+                                <TableCell>
+                                <IconButton
+                                size='small'
+                                onClick={()=>{
+                                  handleRemovePriceData(data?.id)
+                                }}
+                                >
+                                  <CloseIcon
+                                  fontSize='small'
+                                  color='error'
+                                  />
+                                </IconButton>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                         }
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                  <Button
+                  size='small'
+                  sx={{
+                    alignSelf:'flex-end'
+                  }}
+                  onClick={()=>{
+                    setOpenPriceForm(true)
+                    setPriceToUpdate(undefined)
+                    setPriceMode('CREATE')
+                  }}
+                  >
+                    Add
+                  </Button>
+                  </Stack>
+                  </Grid>
+                  </Grid>
+             </Collapse>
+            </Box>
             <Divider/>
             <Box
              sx={{
@@ -1042,7 +1261,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       <TableBody>
                          {
                           conversionData?.map((data:any)=>(
-                            <TableRow>
+                            <TableRow
+                             onClick = {(e)=>handleConversionRowClick(e,data)}
+                            >
                               <TableCell>
                               {
                                   data?.index
@@ -1068,11 +1289,13 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                                   data?.toUnit?.description
                                 }
                               </TableCell>
-                              <TableCell>
+                             {
+                              mode==='CREATE' && (
+                                <TableCell>
                                 <IconButton
                                 size='small'
                                 onClick={()=>{
-                                  handleRemoveConversionDef(data?.index)
+                                  handleRemoveConversionDef(data?.id)
                                 }}
                                 >
                                   <CloseIcon
@@ -1081,6 +1304,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                                   />
                                 </IconButton>
                               </TableCell>
+                              )
+                             }
                             </TableRow>
                           ))
                          }
@@ -1094,6 +1319,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   }}
                   onClick={()=>{
                     setOpenConversionForm(true)
+                    setConversionToUpdate(undefined)
+                    setConversionMode('CREATE')
                   }}
                   disabled={!Boolean(uom)}
                   >
@@ -1218,7 +1445,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       <Typography variant="body2" sx={{textTransform:'capitalize'}}>
                       Beginning Cost
                        </Typography>
-                      <TextField/>
+                      <TextField
+                      value={beggningCost}
+                      onChange={(e)=>setBeggningCost(e.target.value)}
+                      />
                    </Stack>
                   
                    </Stack>
@@ -1506,10 +1736,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                      name='isMandatory'
                      fullWidth
                      select
-                     defaultValue={'false'}
+                     value={row?.isMandatory}
                      id="serail_mandatory"
                      onChange ={(e)=>{
-                      handleInventoryInfoRowChange(row.id,'isMandatory',e.target.value)
+                      handleSerialRowChange(row.id,'isMandatory',e.target.value)
                     }}
                      >
                      <MenuItem value={'true'}>True</MenuItem>
@@ -1576,8 +1806,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   xs={12}
                   sm={6}
                   >
-                  
-                   <Stack
+                   {
+                    serialDefRows?.filter((sDef)=>Boolean(sDef?.serialCode))?.length > 0 && (
+                      <Stack
                   spacing={1}
                   direction={'row'}
                   alignItems={'center'}
@@ -1609,7 +1840,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                        <FormControl>
                                  <Select
                                    labelId='factorlabel'
-                                   
                                    onChange={handleFactorChange}
                                    input={<OutlinedInput label="Time Factor" />}
                                     MenuProps={MenuProps}
@@ -1627,6 +1857,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                              </FormControl>
                    </Stack>
                   </Stack>
+                    )
+                   }
                   </Grid>   
                           
                   </Grid>
@@ -1733,9 +1965,34 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
            <DialogContent>
            <ConversionForm 
            closeForm={()=>setOpenConversionForm(false)}
-           handleSave={handleConversionData}
+           handleSave={conversionMode==='CREATE' ? handleConversionData : updateConversionData}
            conversionData={conversionData}
            defaultUnit={uom}
+           mode={conversionMode}
+           dataToUpdate={conversionMode==='EDIT' ? conversionToUpdate : undefined}
+           />
+           </DialogContent>
+       </Dialog>
+      }
+        {
+        <Dialog
+               
+        aria-labelledby="draggable-modal"
+       //  style={{cursor:'move'}}
+        onClose={()=>setOpenPriceForm(false)}
+        open={openPriceForm}
+        PaperComponent={PaperComponent}
+        >
+         <DialogTitle style={{ cursor: 'move' }} id='draggable-modal'>
+   
+    </DialogTitle>
+           <DialogContent>
+           <PriceForm 
+           closeForm={()=>setOpenPriceForm(false)}
+           handleSave={priceMode==='CREATE' ? handlePriceData : updatePriceData}
+           priceData={priceData}
+           mode={priceMode}
+           dataToUpdate={priceMode==='EDIT' ? priceToUpdate : undefined}
            />
            </DialogContent>
        </Dialog>

@@ -101,8 +101,8 @@ const handleNotificationSnackbarClose = ()=>{
           sm={4}
           md={7}
           sx={{
-            // backgroundImage: 'url(/img.png)',
-            backgroundImage: 'url(/awach_logo.png)',
+            backgroundImage: 'url(/img.png)',
+            // backgroundImage: 'url(/awach_logo.png)',
             backgroundRepeat: 'no-repeat',
             backgroundColor: (t) =>
               t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],
@@ -116,7 +116,11 @@ const handleNotificationSnackbarClose = ()=>{
         item 
         xs={12} sm={8} md={5} 
         // elevation={6}  
-        sx={{background:'#3955a5',color:'white'}} 
+        sx={{
+          // background:'#3955a5', //awach background
+          background:'rgb(1, 116, 173)',
+          color:'white',
+        }} 
         >
           <Box
             sx={{

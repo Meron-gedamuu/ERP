@@ -98,7 +98,7 @@ interface previewProps {
   providedDocumentCode?:string,
   origin:'binCard'|'documentCreation'|'documentBrowser'
 }
- const Vpreview = (props:previewProps)=>{
+ const DocumentPreview = (props:previewProps)=>{
     const {onEdit,handlePreviewClose,consigneeInfo,origin,localData,activities,handleActivityUpdate,providedDocumentName: providedTitle,providedDocumentCode} = props
     const theme = useTheme()
     const {mediumScreen} = useSmallScreen();
@@ -202,7 +202,7 @@ interface previewProps {
                 alignItems={'center'}
                 >
               {
-                !documentAttachmentInfo?.voucher_data?.isVoid && (
+                !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
                   <Tooltip
                   title="More activities"
                   >
@@ -230,7 +230,7 @@ interface previewProps {
      
         PaperProps={{
           sx:{
-            width:140,
+            // width:200,
             mt:1,
           }
         }}
@@ -297,7 +297,7 @@ interface previewProps {
             sx={{display:'flex',alignItems:'center',gap:1,}}
             >
            {
-            (origin === 'documentBrowser') && (
+            (origin === 'documentBrowser') && (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000051')) && (
               <Button
               size="small"
               variant="text"
@@ -477,8 +477,15 @@ function PreviewBoddy(
          
         }}
          >
-        <Grid container spacing={1}  alignItems={'center'} sx={{mb:1,}}>
-        <Grid item xs={12} sm={6} sx={{}}>
+        <Grid 
+              container
+              alignItems={'center'} 
+              columnSpacing={4}
+              spacing={1}
+              sx={{mb:1,}}
+
+              >
+        <Grid item xs={12} sm={7} >
         <Typography fontWeight={'bold'}>
             {companyInfo?.at(0)?.name}
             
@@ -491,16 +498,19 @@ function PreviewBoddy(
             { companyInfo?.at(0)?.cityAddress || 'Addis Abbaba Ethiopia'}
             
             </Typography>
-            <Typography variant='body2'>
-            Tel:{companyInfo?.at(0)?.PhoneNumber}
-            </Typography>
+           {
+            companyInfo?.at(0)?.PhoneNumber &&
+             (<Typography variant='body2'>
+             Tel:{companyInfo?.at(0)?.PhoneNumber}
+             </Typography>)
+           }
         </Grid>
-        <Grid item xs={12} sm={6} >
-           <Typography variant='h5'>
+        <Grid item xs={12} sm={5} >
+           <Typography variant='h6'>
                 {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
            </Typography>
           <Stack spacing={1}>
-          <Typography variant='body1'>
+          <Typography >
                 {`Document# ${documentAttachment?.voucher_data?.code}`}
            </Typography>
            {
@@ -562,28 +572,28 @@ function PreviewBoddy(
                    }
               </Stack>
               </Stack>
-           
             )
            }
           </Stack>
         </Grid>
-       
     </Grid>
                
      <Grid container spacing={1} alignItems={'center'} sx={{mb:1,}}>
-        <Grid item xs={12} sm={7} sx={{}}>
+        <Grid item xs={12} sm={7} >
               {
                 <Stack
-                spacing={3}
-                direction={'row'}
-                alignItems={'center'}
+                // spacing={1}
+                // direction={'row'}
+                // alignItems={'center'}
                 >
                   <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                 {
                   consigneeInfo?.name&&(
                     <>
                      <Typography variant="body2" fontWeight={'bold'}>
-                        Consignee
+                        
+                          {documentAttachment?.voucher_data?.gslName}
+                        
                     </Typography>
                      {
                     consigneeInfo.name&&(
@@ -652,6 +662,26 @@ function PreviewBoddy(
                </Box>
                 </Stack>
               }
+               <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+                {
+                  documentAttachment?.voucher_data?.branch && (
+                    <>
+                     <Typography variant="body2" fontWeight={'bold'}>
+                       Branch
+                    </Typography>
+                   
+                    <Typography 
+                    variant="body2" 
+                   
+                    >
+                        {
+                        documentAttachment?.voucher_data?.branch
+                        }
+                    </Typography>
+                    </>
+                  )
+                }
+               </Box>
                <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                {
                                 Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 &&
@@ -863,15 +893,54 @@ size='small'
 </Box>
   </Stack>
      {
-      !(printValues === 'None') && (
+      !(printValues === 'None') && documentAttachment?.voucher_data?.grandTotal>0 &&(
         <Box sx={{mt:1}}>
-        <Typography variant='h6' fontStyle={'italic'}>
+        <Typography  fontStyle={'italic'} fontWeight={'bold'}>
   {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
   </Typography>
         </Box>
       )
      }
-      {
+     
+       {
+        Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
+        && (
+          <Box sx={{
+            mt:4,
+            display:'flex',
+            flexDirection:'column',
+            gap:2
+            }}>
+           <Stack>
+            {
+              documentAttachment?.voucher_term?.map((term:any)=>(
+                <Typography variant='body2' fontWeight={'bold'}>
+                {
+                `${term?.description} : ${term?.value}`
+                }
+              </Typography>
+              ))
+            }
+           </Stack>
+             <Stack
+             spacing={.5}
+             >
+             <Typography            >
+              Please don't hesitate to contact us if you have any questions about the terms stated above.
+            </Typography>
+            <Typography
+             sx={{
+              // ml:1,
+            }}
+            >
+              Best Regards !
+            </Typography>
+             </Stack>
+            
+          </Box>
+        )
+       }
+        {
         documentAttachment?.voucher_note_data?.note&&( 
           <Box sx={{mt:3}}>
             <Typography >
@@ -885,39 +954,6 @@ size='small'
             </Box>
         )
       }
-       {
-        Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
-        && (
-          <Box sx={{
-            mt:4,
-            display:'flex',
-            flexDirection:'column',
-            gap:2
-            }}>
-           <Stack>
-            {
-              documentAttachment?.voucher_term?.map((term:any)=>(
-                <Typography fontWeight={'bold'}>
-                {
-                `${term?.description} : ${term?.value}`
-                }
-              </Typography>
-              ))
-            }
-           </Stack>
-            <Typography            >
-              Please don't hesitate to contact us if you have any questions about the terms stated above.
-            </Typography>
-            <Typography
-             sx={{
-              ml:1,
-            }}
-            >
-              Best Regards !
-            </Typography>
-          </Box>
-        )
-       }
         </Box>
         {
           !isFromPreparation && (
@@ -1013,4 +1049,4 @@ size='small'
   )
 }
 
-export default Vpreview
+export default DocumentPreview

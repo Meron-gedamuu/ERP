@@ -12,7 +12,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useQuery } from '@tanstack/react-query';
 import PreviewDialog from '../../../../components/common/previewDialog';
-import Vpreview from '../../../../components/V/vPreview';
+import DocumentPreview from '../../../../components/V/documentPreview';
 import getDocuments from '../../../../api/document/getDocuments';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
@@ -99,7 +99,7 @@ import { useSearchParams } from 'react-router-dom';
           hideBackdrop
           >
             <DrawerHeader/>
-            <Vpreview
+            <DocumentPreview
                handlePreviewClose={()=>{
                 handlePreviewClose();
                 removePrams('detailOpen')

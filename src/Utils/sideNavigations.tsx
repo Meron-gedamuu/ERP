@@ -17,10 +17,13 @@ import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import GradingIcon from '@mui/icons-material/GradingOutlined';
+import CategoryIcon from '@mui/icons-material/Category';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasCountPrevilage = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
+const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+const orderEanbled = userDocuments?.find((d:any)=>d?.voucherDefinition === '102')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -47,6 +50,14 @@ const sideNavs = [
                 hidden:false,
                 dataToPass:null,
             },
+            {
+                description:"Category",
+                icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/category',
+                name:'category',
+                hidden:false,
+                dataToPass:null,
+            }
             // {
             //     description:"Store",
             //     icon:<Tooltip placement='right' title="store"><StoreIcon fontSize='small' color='inherit'/></Tooltip>,
@@ -116,7 +127,7 @@ const sideNavs = [
         path:'/orders',
         name:'orders',
         children:[],
-        hidden:false
+        hidden:!orderEanbled
     },
     {
         description:"Reports",

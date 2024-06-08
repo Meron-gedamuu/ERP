@@ -76,7 +76,7 @@ export const theme = createTheme({
         },
         MuiDrawer:{
         defaultProps:{
-            hideBackdrop:true
+            hideBackdrop:false
         }
         },
         MuiSelect:{

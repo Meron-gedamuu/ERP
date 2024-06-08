@@ -109,6 +109,7 @@ export default function ItemList(){
           const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
             queryKey:['item'],
             queryFn:()=>getItemInfo(activeBranch),
+            enabled:Boolean(activeBranch)
           })
       const {data:categories} = useQuery({
           queryKey:['category',categoryQueryData],
@@ -145,7 +146,7 @@ export default function ItemList(){
             branch:activeBranch
           }
         ),
-        
+        enabled:Boolean(activeBranch)
       })
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))

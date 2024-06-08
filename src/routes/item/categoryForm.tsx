@@ -12,6 +12,7 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import updateCategory from '../../api/Warehouse/category/updateCategory';
 import { DrawerHeader } from '../root';
+import { BranchContext } from '../../components/context/branchContext';
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
@@ -31,6 +32,7 @@ export default function CategoryForm(props:formProps){
     const [parentValue,setParentValue] = React.useState('')
     const [selectedCategory,setSelectedCategory] = React.useState<any>(null)
     const [selectedCategoryInputValue,setSelectedCategoryInputValue] = React.useState('')
+    const {activeBranch} = React.useContext(BranchContext)
     const {data:categories} = useQuery({
       queryKey:['category',queryData],
       queryFn:()=>getCategories(queryData),
@@ -73,7 +75,8 @@ export default function CategoryForm(props:formProps){
             isActive,
             color:null,
             remark,
-            isImport:false
+            isImport:false,
+            branch:[activeBranch]
         }
         if(Boolean(selectedCategory)){
           delete categoryData.isImport
@@ -82,7 +85,7 @@ export default function CategoryForm(props:formProps){
         mutation.mutate(categoryData)
     }
   React.useEffect(()=>{
-   const selectedParent = categories.find((cat:any)=>cat.parent === selectedCategory?.parent)
+   const selectedParent = categories.find((cat:any)=>cat.code === selectedCategory?.parent)
    setDescription(selectedCategory?.description)
    setRemark(selectedCategory?.remark)
    setIsActive(selectedCategory?.isActive)
@@ -200,7 +203,7 @@ export default function CategoryForm(props:formProps){
        <FormControlLabel control={<Checkbox checked={isActive}  value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
           <Button 
           onClick={handleCategorySave}
-          disabled={mutation.isLoading}
+          disabled={mutation.isPending}
           disableElevation sx={{height:'40px'}}>
             Save
           </Button>
@@ -212,7 +215,11 @@ notificationSnackbarOpen&&(
 open = {notificationSnackbarOpen}
 severity={notificationSeverity}
 handleSnackBarClose = {handleNotificationSnackbarClose}
-errorMessage = {mutation.error as string}
+errorMessage = {mutation.error?.message as string}
+position={{
+  horizontal:'center',
+  veritcal:'bottom'
+}}
 />
 )
 }

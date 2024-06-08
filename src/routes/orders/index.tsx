@@ -112,6 +112,7 @@ export default function Orders(){
   const [selectedOrder,setSelectedOrder] = React.useState('') 
   const [openReport,setOpenReport] = React.useState(false)
   const theme = useTheme()
+  const [branch,setBranch] = React.useState<any>([])
   const componentRef = React.useRef<HTMLElement|null>(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current
@@ -139,7 +140,7 @@ const {
   handleToDate
 } = useDate(dateCriterion)
  const {data:orders,isLoading,refetch,isRefetching} = useQuery({
-  queryKey:['orders'],
+  queryKey:['orders',branch,fromDate,toDate],
   queryFn:()=>getOrders({
     code,
     user:user?.code,
@@ -219,7 +220,7 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
       isvoid:OS?.objectstateCode==='OSD000000044'?true:false,
       // isissued:false,
       objectstate:OS?.objectstateCode,
-      user:OS.userid,
+      user:localStorage.getItem('code'),
       activitiyDefinition:OS.activityDefinition,
       orgUnitDef:activeBranch,
     }
@@ -228,7 +229,6 @@ const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
     handleMoreClose()
   }
   const {activeBranch}  = React.useContext(BranchContext)
-  const [branch,setBranch] = React.useState<any>([])
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const {data:userDetail,isLoading:userDetailLoading} = useQuery({
     queryKey:['userDetail'],

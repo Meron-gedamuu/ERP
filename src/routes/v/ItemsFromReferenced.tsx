@@ -118,7 +118,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       user:user?.usercode,
-      consignee:consignee?.OrganizationCode,
+      consignee:consignee?.code,
       code:[code].join(','),
       branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
     }),
@@ -325,9 +325,9 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     onInputChange={(e:any,newValue:any)=>{
                     setConsigneeInputValue(newValue)
                     }}
-                    options={consignees?consignees:[]}
-                    getOptionLabel={(option:any)=>option?.tradeName}
-                    renderInput={(params) => <TextField {...params} label="Consignees"/>}
+                    options={referedDocuments?.consignees?.consignee ? referedDocuments?.consignees?.consignee :[]}
+                    getOptionLabel={(option:any)=>option?.name}
+                    renderInput={(params) => <TextField {...params} label={referedDocuments?.consignees?.gslName}/>}
              />
                     </Grid>
                     <Grid item xs={12} sm={3}>
@@ -416,7 +416,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     (
                         <Stack >
                       {
-                        referedDocuments?.map((document:any)=>(
+                        referedDocuments?.reference_data?.map((document:any)=>(
                            <Stack>
                              <Box
                             key={document?.code}

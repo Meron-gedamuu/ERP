@@ -54,7 +54,7 @@ import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-d
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 import BatchControl from './batchControl';
-import Vpreview from '../../components/V/vPreview';
+import DocumentPreview from '../../components/V/documentPreview';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
@@ -269,6 +269,7 @@ const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf
 const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
 const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+console.log(valueType)
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
 const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
@@ -292,6 +293,7 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     remark:'',
   }
 ])
+console.log(paymentRows)
 const onlyOnePaymentRowLeft = paymentRows?.length === 1
 const handlePaymentRowRemove = (id:string)=>{
 if(onlyOnePaymentRowLeft){
@@ -340,21 +342,12 @@ const [showPreview,setShowPreview] = React.useState(false)
  const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
  const [thirdConsignee,setThirdConsignee] = React.useState<any>(null)
  const [fourthConsignee,setFourthConsignee] = React.useState<any>(null)
- console.log(secondConsignee)
  const [thirdConsigneeInputValue,setThirdConsigneeInputValue] = React.useState<any>(null)
  const [fourthConsigneeInputVlaue,setFourthConsigneeInputValue] = React.useState<any>(null)
  const handleConsigneeChange = (e:any,newValue:any)=>{
     setConsignee(newValue)
  }
- const handleSecondConsigneeChange = (e:any,newValue:any)=>{
-  setSecondConsignee(newValue)
-}
-const handleThirdConsigneeChange = (e:any,newValue:any)=>{
-  setThirdConsignee(newValue)
-}
-const handleFourthConsigneeChange = (e:any,newValue:any)=>{
-  setFourthConsignee(newValue)
-}
+
 const [item,setItem] = React.useState<any>(null)
 const [itemInputValue,setItemInputValue] = React.useState('')
 const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
@@ -378,7 +371,7 @@ const handleDestinationStoreChange = (e:any,newValue:any)=>{
   setDestinationStore(newValue)
 }
 
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any}|any>()
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -522,26 +515,23 @@ const handleAddSerialInformation = (serialInfo:any)=>{
 //   queryFn:()=>getBalanceOnStore(destinationStore?.store,item?.ArticleCode)
 // })
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
-React.useEffect(()=>{
-    setSourceStore(null)
-    setDestinationStore(null)
-    setDocumentNote('')
-    setVoucherExtenssions((prev:any)=>{
-      let emptyExt:any = {}
-      for(let key in prev){
-        emptyExt[key] = ""
-      }
-      return emptyExt
-    })
-    if(mode === 'CREATE'){
-      setConsignee(null)
-    }
-    setItem(null)
-
+// React.useEffect(()=>{
+//     setSourceStore(null)
+//     setDestinationStore(null)
+//     setDocumentNote('')
+//     setVoucherExtenssions((prev:any)=>{
+//       let emptyExt:any = {}
+//       for(let key in prev){
+//         emptyExt[key] = ""
+//       }
+//       return emptyExt
+//     })
+//     if(mode === 'CREATE'){
+//       setConsignee(null)
+//     }
+//     setItem(null)
     
-},[dId])
-
-
+// },[dId])
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -576,7 +566,8 @@ const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
 console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
-const itemsInRow = lineItemRows?.filter((row)=>Boolean(row?.itemCode))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
+const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
+const itemsInRow = lineItemRows?.filter((row)=>(Boolean(row?.itemCode)))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
 const balanceResults = useQueries({
   queries:itemsInRow?.map(item=>(
     {
@@ -592,20 +583,20 @@ const balanceResults = useQueries({
     }
   }
 })
-const costResults = useQueries({
-  queries:itemsInRow?.map(item=>(
-    {
-      queryKey:['cost_of_item',item],
-      queryFn:()=>getCostsOfItem(item.item),
-    }
-  )),
-  combine:(results)=>{
-    return {
-      data: results.map((result) => result.data),
-      pending: results.some((result) => result.isPending),
-    }
-  }
-})
+// const costResults = useQueries({
+//   queries:itemsInRow?.map(item=>(
+//     {
+//       queryKey:['cost_of_item',item],
+//       queryFn:()=>getCostsOfItem(item.item),
+//     }
+//   )),
+//   combine:(results)=>{
+//     return {
+//       data: results.map((result) => result.data),
+//       pending: results.some((result) => result.isPending),
+//     }
+//   }
+// })
 
 const getBalanceOnSourceStore = (itemCode:string,uom?:string) => {
   let stockBalance
@@ -722,30 +713,32 @@ if(name=='Qty'){
  }
 }
 const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
-    setLineItemRows(prevRows=>{
-      const rowsCopy = [...prevRows]
-      const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-      const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-      let updatedRow:any = rowToUpdate
-      if(rowIndexToUpdate !== -1 && rowToUpdate){
-        for (const detail of rowDetails){
-          updatedRow = {...updatedRow,[detail.name]:detail.value}
-        }
-        }
-      rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-      return rowsCopy
-    })
-    // const rowsCopy = [...lineItemRows]
-    // const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-    // const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-    // let updatedRow:any = rowToUpdate
-    // if(rowIndexToUpdate !== -1 && rowToUpdate){
-    //   for (const detail of rowDetails){
-    //     updatedRow = {...updatedRow,[detail.name]:detail.value}
-    //   }
-    //   }
-    // rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-    // setLineItemRows(rowsCopy)
+  // console.log('im called',`from ${from}`,`id is ${rowId}`,rowDetails)
+    // setLineItemRows(prevRows=>{
+    //   const rowsCopy = [...prevRows]
+    //   const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+    //   const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+    //   let updatedRow:any = rowToUpdate
+    //   if(rowIndexToUpdate !== -1 && rowToUpdate){
+    //     for (const detail of rowDetails){
+    //       updatedRow = {...updatedRow,[detail.name]:detail.value}
+    //     }
+    //     }
+    //   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+    //   return rowsCopy
+    // })
+
+    const rowsCopy = [...lineItemRows]
+    const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+    const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+    let updatedRow:any = rowToUpdate
+    if(rowIndexToUpdate !== -1 && rowToUpdate){
+      for (const detail of rowDetails){
+        updatedRow = {...updatedRow,[detail.name]:detail.value}
+      }
+      }
+    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+    setLineItemRows(rowsCopy)
   }
 //  }
 const resetRow = (rowId:string,)=>{
@@ -786,7 +779,7 @@ const resetRow = (rowId:string,)=>{
 // })
 // 
 const itemDetailResults = useQueries({
-  queries:itemsInRow?.map(item=>(
+  queries:itemsInRowWithoutRefered?.map(item=>(
     {
       queryKey:['item_detail',item,],
       queryFn:()=>getItemDetail(encodeURIComponent(item.item as string)),
@@ -810,16 +803,16 @@ React.useEffect(()=>{
   }
   if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0 && typeof itemDetailResults?.data?.at(0) !== 'undefined'){
     const itemData = itemDetailResults.data
-    for(let i=0;i<itemsInRow?.length;i++){
+    for(let i=0;i<itemsInRowWithoutRefered?.length;i++){
       //         {name:'unitAmnt',value:valueType === 'LIFOCost' ? lifoCost: valueType === 'WAC'? wac : 0},
       const price = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue || 0
-      const lifoCost = itemData[i]?.LIFO || 0
+      const lifoCost = itemData[i]?.LIFO?.unitAmt || 0
       const wac = itemData[i]?.WAC?.wac || 0
-      const itemValue = valueType === 'LIFOCost' ? lifoCost : valueType === 'WAC' ? wac : price
+      const itemValue = valueType === 'LIFOCost' ? lifoCost : valueType === 'WAC' ? wac : valueType === 'NotApplicable' ? 0 : price
       const itemTaxValue = Number(itemData[i]?.article_info?.at(0)?.taxAmount)
       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-      const totalAmount = valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
-      const taxAmount = valueType==='NotApplicable'?0:
+      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+      const taxAmount = valueType==='NotApplicable' ? 0 :
       valueIsTaxInclusive?
       (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
       :
@@ -833,17 +826,17 @@ React.useEffect(()=>{
       const defaultUomDescription =enableUomConversion && itemData[i]?.conversion_definition?.at(0)?.description ? itemData[i]?.conversion_definition?.at(0)?.description : defaultItemUomDescription
       if(mode === 'EDIT' || itemsAreFromReference) {
         setRowItemDetail(
-          itemsInRow[i]?.id,
+          itemsInRowWithoutRefered[i]?.id,
           {name:'imageUrl',value:itemImage?itemImage:''},
           {name:'defaultUomCode',value:defaultUomCode},
           {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-          // {name:'uomDesc',value:defaultUomDescription},
-          // {name:'uomCode',value:defaultUomCode},
+          {name:'uomDesc',value:defaultUomDescription},
+          {name:'uomCode',value:defaultUomCode},
           )
           return;
       }
       setRowItemDetail(
-        itemsInRow[i]?.id,
+        itemsInRowWithoutRefered[i]?.id,
         {name:'unitAmnt',value:itemValue},
         {name:'unitPrice',value:calculatedUnitPrice},
         {name:'totalAmount',value:valueType === 'Price' ? totalAmount : 0},
@@ -851,8 +844,8 @@ React.useEffect(()=>{
         {name:'imageUrl',value:itemImage?itemImage:''},
         {name:'defaultUomCode',value:defaultUomCode},
         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-        // {name:'uomDesc',value:defaultUomDescription},
-        // {name:'uomCode',value:defaultUomCode},
+        {name:'uomDesc',value:defaultUomDescription},
+        {name:'uomCode',value:defaultUomCode},
         )
     }
   }
@@ -862,11 +855,11 @@ const getDetailOfItem = (itemCode:string) => {
     return;
   }
   let itemDetails:any[]=[]
-  for(let i=0;i<itemsInRow?.length;i++) {
+  for(let i=0;i<itemsInRowWithoutRefered?.length;i++) {
     if(Array.isArray(itemDetailResults?.data)){
       itemDetails.push({
         ...itemDetailResults?.data[i],
-        item:itemsInRow[i].item,
+        item:itemsInRowWithoutRefered[i].item,
       })
     }
   }
@@ -874,17 +867,26 @@ const getDetailOfItem = (itemCode:string) => {
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 console.log(validationErrors)
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const handleValidationErrors = (...errors:typeof validationErrors)=>{
-  console.log(errors)
   for (const err of errors){
     const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
     if(errorAlreadyExists !== -1) {
       return;
     }
    setValidationErros([...validationErrors,err])
+  }
+}
+const handlePaymentValidationErrors = (...errors:typeof validationErrors)=>{
+  for (const err of errors){
+    const errorAlreadyExists = paymentvalidationErros.findIndex((error)=>error.name === err.name)
+    if(errorAlreadyExists !== -1) {
+      return;
+    }
+   setPaymentValidationErrors([...validationErrors,err])
   }
 }
 const clearDocumentFields = ()=>{
@@ -915,19 +917,22 @@ const clearDocumentFields = ()=>{
         ...acc, [cv?.code]:cv?.defaultValue
       }),{})
     )
-     setConsignee(null)
+    setConsignee(null)
+    setSecondConsignee(null)
+    setThirdConsignee(null)
+    setFourthConsignee(null)
     setShowValidationErrors(false)
 }
 const mutation = useMutation({
   //networkMode:'always',
-  mutationFn:mode==='CREATE'?saveV:updateDocument,
+  mutationFn:mode === 'CREATE' ? saveV : updateDocument,
   onSuccess:()=> {
     clearDocumentFields()
     setNotficationSeverity('success')
     queryClient.invalidateQueries({queryKey:['voucher_info']})
     // refetch()
     if(mode === 'EDIT') {
-      navigate(`/document/${title}/new`)
+      navigate(-1)
     }
   },
   onError:()=>{
@@ -1038,15 +1043,15 @@ const handleVSave = async ()=>{
     const uniqueSet = new Set(lineItemRows?.map((item)=>item?.referencedDocumentCode))
     referencedDocuments = Array.from(uniqueSet)
   }
-  for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-    let vExt = documentSettings?.vouher_extension_by_defn[i]
-    if(vExt?.IsMandatory){
-      if(!voucherExtenssions![`${vExt?.code}`]){
-        setValidationErros([...validationErrors,{name:vExt?.description,errorDescription:`Please Enter ${vExt?.description}`}])
-        return
-      }      
-    }
-  }
+  // for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
+  //   let vExt = documentSettings?.vouher_extension_by_defn[i]
+  //   if(vExt?.IsMandatory){
+  //     if(!voucherExtenssions![`${vExt?.code}`]){
+  //       setValidationErros([...validationErrors,{name:vExt?.description,errorDescription:`Please Enter ${vExt?.description}`}])
+  //       return
+  //     }      
+  //   }
+  // }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   let vData:any = {
@@ -1146,7 +1151,7 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   vData.iscinema = 'False'
   vData.objectType = "CoMP000000129"
  }
- if(validationErrors.length>0){
+ if(validationErrors.length>0 || paymentvalidationErros?.length>0){
   setShowValidationErrors(true)
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
   return
@@ -1172,41 +1177,44 @@ React.useEffect(()=>{
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter a valid item Description'})
-    return;
+    // return;
   }
   if(!invalidItemName && invalidItemErrorIndex !== -1) {
    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
+  
   }
   if((insufficentBalances || insuffcientBatchBalances) && useOnlyAvailableArticle) { 
     handleValidationErrors(
       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
       )
-      return;
+      // return;
   }
   if(insufficentBalanceIndex !== -1 && !insufficentBalances){
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
     setValidationErros(currentEroorStateCopy)
+
   } 
   if(zeroPricedItems && valueType!=='NotApplicable'){
     handleValidationErrors(
       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
       )
-      return
+      // return
   }
   if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
     setValidationErros(currentEroorStateCopy)
+     // not sure tho
   }
   if(invalidUom){
     handleValidationErrors({name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'})
-    return;
+    // return;
   }
   if(!invalidUom && invalidUomErrorIndex !== -1) {
    currentEroorStateCopy.splice(invalidUomErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
   }
-},[lineItemRows])
+},[lineItemRows,itemDetailResults])
 // React.useEffect(()=>{
 //   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
 //  if(zeroPricedItems && valueType!=='NotApplicable'){
@@ -1285,31 +1293,68 @@ React.useEffect(()=>{
  
 },[changesWereMade])
 React.useEffect(()=>{
+  let termError:any = []
   if(terms){
    for (let i=0;i<documentSettings?.voucher_term?.length;i++){
        let term = documentSettings?.voucher_term[i]
        if(term?.isMandatory){
          if(!terms[`${term?.code}`]){
-           handleValidationErrors({
-               name:term?.code as string,
-               errorDescription:`${term?.description} is mandatory`
-           })
-           return
+          termError.push(
+            {
+              name:term?.code as string,
+              errorDescription:`${term?.description} is Mandantory`
+          }
+          )
+           break;
          }
          else {
-           const currentEroorStateCopy = [...validationErrors]
-           const termErrorIndex = validationErrors.findIndex((error)=>error.name === `${term?.code}`)
+          const errorCopy = [...validationErrors]
+           const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${term?.code}`)
            if(termErrorIndex !== -1){
-           currentEroorStateCopy.splice(termErrorIndex,1)
-           setValidationErros(currentEroorStateCopy)
+            errorCopy.splice(termErrorIndex,1)
+            setValidationErros(errorCopy)
            }
        }
          
        }
        
       }
+      if(termError.length>0){
+        setValidationErros(validationErrors.concat(termError))
+      }
   }
- },[terms])
+ },[terms,documentSettings])
+ React.useEffect(()=>{
+  let extenssionError:any = []
+  if(voucherExtenssions){
+   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
+       let extenssion = documentSettings?.vouher_extension_by_defn[i]
+       if(extenssion?.IsMandatory){
+         if(!voucherExtenssions[`${extenssion?.code}`]){
+          extenssionError.push(
+            {
+              name:extenssion?.code as string,
+              errorDescription:`${extenssion?.description} is Mandantory`
+          }
+          )
+           break;
+         }
+         else {
+           const errorCopy = [...validationErrors]
+           const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
+           if(termErrorIndex !== -1){
+            errorCopy.splice(termErrorIndex,1)
+            setValidationErros(errorCopy)
+           }
+       }
+       }
+       
+      }
+  }
+  if(extenssionError.length>0){
+    setValidationErros(validationErrors.concat(extenssionError))
+  }
+ },[voucherExtenssions,documentSettings])
  React.useEffect(()=>{
   if(documentCode && mode === 'EDIT'){
   const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
@@ -1420,10 +1465,10 @@ React.useEffect(()=>{
     setDestinationStore(provIdedDestinationStore)
   }
   if(provIdedSecondConsignee){
-    setSecondConsignee(provIdedSecondConsignee)
+    setSecondConsignee({...provIdedSecondConsignee,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
   }
   if(provIdedThirdConsignee){
-    setThirdConsignee(provIdedThirdConsignee)
+    setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
   }
   setLineItemRows(providedLineItems)
   return;
@@ -1433,8 +1478,15 @@ React.useEffect(()=>{
       ...acc, [cv?.code]:""
     }),{})
   )
-const defaultSourceStore = documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== defaultSourceStore?.store)?.at(0)
+  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
+    setTerms(
+        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
+          ...acc, [cv?.code]:cv?.defaultValue
+        }),{})
+      )
+}
+const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) ? documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) : documentSettings?.source_store?.at(0)
+const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) ? documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) : documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== defaultSourceStore?.store)?.at(0)
 if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
 }
@@ -1442,29 +1494,30 @@ if(defaultDestinationStore && enableDestinationStore && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
 },[documentCode,documentInfo,documentSettings,mode])
-React.useEffect(()=>{
- if(mode==='CREATE') {
-  setDocumentNote('')
-  setVoucherExtenssions((prev:any)=>{
-    let emptyExt:any = {}
-    for(let key in prev){
-      emptyExt[key] = ""
-    }
-    return emptyExt
-  })
-  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
-    setTerms(
-        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.defaultValue
-        }),{})
-      )
-    
-}
-  setConsignee(null)
-  setItem(null)
- }
 
-},[mode])
+// React.useEffect(()=>{
+//  if(mode==='CREATE') {
+//   setDocumentNote('')
+//   // setVoucherExtenssions((prev:any)=>{
+//   //   let emptyExt:any = {}
+//   //   for(let key in prev){
+//   //     emptyExt[key] = ""
+//   //   }
+//   //   return emptyExt
+//   // })
+// //   if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
+// //     setTerms(
+// //         documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
+// //           ...acc, [cv?.code]:cv?.defaultValue
+// //         }),{})
+// //       )
+    
+// // }
+//   setConsignee(null)
+//   setItem(null)
+//  }
+
+// },[mode])
 // React.useEffect(()=>{
 //   const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
 //   if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
@@ -1493,40 +1546,43 @@ React.useEffect(()=>{
 //   }
  
 // },[lifoAndBalance])
-// React.useEffect(()=>{
-//   const amountPaid = paymentRows?.reduce((acc:any,cv:any)=>acc + Number(cv.amount),0) 
-//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
-//   if(amountPaid <= 0 && enablePaymentOption) {
-//     handleValidationErrors({
-//       name:'amountPaidIsZero',
-//       errorDescription:'Amount in payment option can not be zero'
-//     })
-//     return;
-//   }
-//   if(amountPaid > 0) {
-//     const currentEroorStateCopy = [...validationErrors]
-//     const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountPaidIsZero')
-//     if(advanceErrorIndex !== -1){
-//     currentEroorStateCopy.splice(advanceErrorIndex,1)
-//     setValidationErros(currentEroorStateCopy)
-//     }
-//     if(amountIsDifferent && enablePaymentOption){
-//       handleValidationErrors({
-//         name:'amountIsDifferent',
-//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-//       })
-//     }
-//     else {
-//       const currentEroorStateCopy = [...validationErrors]
-//       const advanceErrorIndex = validationErrors.findIndex((error)=>error.name === 'amountIsDifferent')
-//       if(advanceErrorIndex !== -1){
-//       currentEroorStateCopy.splice(advanceErrorIndex,1)
-//       setValidationErros(currentEroorStateCopy)
-//       }
-//     }
-//   }
+React.useEffect(()=>{
+  const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
+  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
+  if(amountPaid <= 0 && enablePaymentOption) {
+    handlePaymentValidationErrors({
+      name:'amountPaidIsZero',
+      errorDescription:'Amount in payment option can not be zero'
+    })
+    return;
+  }
+  if(amountPaid > 0) {
+    const currentEroorStateCopy = [...paymentvalidationErros]
+    const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountPaidIsZero')
+    if(advanceErrorIndex !== -1){
+    currentEroorStateCopy.splice(advanceErrorIndex,1)
+    setPaymentValidationErrors(currentEroorStateCopy)
+     if(!amountIsDifferent){
+      return;
+     }
+    }
+    if(amountIsDifferent && enablePaymentOption){
+      handlePaymentValidationErrors({
+        name:'amountIsDifferent',
+        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+      })
+    }
+    else {
+      const currentEroorStateCopy = [...paymentvalidationErros]
+      const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
+      if(advanceErrorIndex !== -1){
+      currentEroorStateCopy.splice(advanceErrorIndex,1)
+      setPaymentValidationErrors(currentEroorStateCopy)
+      }
+    }
+  }
 
-// },[paymentRows,total])
+},[paymentRows,total])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
@@ -1613,7 +1669,7 @@ return(
             ref={errorBoxRef}
             >
              {
-              validationErrors.length>0&&showValidationErrors&&(
+              (validationErrors.length>0 || paymentvalidationErros?.length>0) && showValidationErrors&&(
                 <>
              <Divider/>
           <Box
@@ -1630,13 +1686,22 @@ return(
           }}
           >
          <Stack spacing={.5}>
-            {
+           <>
+           {
               validationErrors?.map((validationError)=>(
                 <Typography key={validationError.name} variant='body2'>
                 <strong>&bull;</strong>  {validationError.errorDescription}
               </Typography>
               ))
             }
+             {
+              paymentvalidationErros?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+           </>
          </Stack>
          <IconButton
          onClick={()=>{
@@ -2357,23 +2422,27 @@ return(
                     </Typography>
                      </Stack>
                    </Box>
-                    <Tooltip title="Clear">
-                    <IconButton
-                    onClick={()=>{
-                      setItem(null)
-                      setItemInputValue('')
-                      handleClearSerialData(row.id)
-                      resetRow(row.id)
-                      
-                    }}
-                    size='small'
-                    >
-                      <CloseIcon 
-                      color='error'
-                      // sx={{fontSize:'.8rem'}} 
-                      fontSize="small"/>
-                    </IconButton>
-                    </Tooltip>
+                    {
+                      (!itemsAreFromReference || (itemsAreFromReference && onlyOneItemLeft))&&(
+                        <Tooltip title="Clear">
+                        <IconButton
+                        onClick={()=>{
+                          setItem(null)
+                          setItemInputValue('')
+                          handleClearSerialData(row.id)
+                          resetRow(row.id)
+                          
+                        }}
+                        size='small'
+                        >
+                          <CloseIcon 
+                          color='error'
+                          // sx={{fontSize:'.8rem'}} 
+                          fontSize="small"/>
+                        </IconButton>
+                        </Tooltip>
+                      )
+                    }
                   </Box>
                   <Stack 
                    spacing={1}
@@ -2452,7 +2521,7 @@ return(
                   (
                     <Autocomplete
                   sx={{mt:1}}
-                  disabled={lineItemRows?.some((row=> Boolean(row.referencedLineitem)))}
+                  disabled={lineItemRows?.some((row=> Boolean(row.referencedLineitem))) || fixedDirectItemSelection}
                   disableClearable
                   options={documentSettings?removeDuplicates(documentSettings['article']):[]}
                   renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
@@ -2468,6 +2537,7 @@ return(
                     setItem({...newValue,rowId:row.id})
                     setRowItemDetail(
                       row?.id,
+                      
                       {
                         name:'description',
                         value:newValue?.ArticleName,
@@ -2489,14 +2559,14 @@ return(
                         name:'taxId',
                         value:String(newValue?.tax)
                       },
-                      {
-                        name:'uomCode',
-                        value:String(newValue?.uom)
-                      },
-                      {
-                        name:'uomDesc',
-                        value:String(newValue?.Unit)
-                      }
+                      // {
+                      //   name:'uomCode',
+                      //   value:String(newValue?.uom)
+                      // },
+                      // {
+                      //   name:'uomDesc',
+                      //   value:String(newValue?.Unit)
+                      // }
                       )
                   }}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
@@ -2567,7 +2637,7 @@ return(
                   
                   />
                   {
-                    (balanceResults.pending)  && (item?.rowId === row?.id)
+                    (balanceResults.pending)  && (itemsAreFromReference ? true : (item?.rowId === row?.id)) 
                     // false
                     ?
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
@@ -2629,102 +2699,117 @@ return(
                  {
                   enableUomConversion && (
                     <StyledTableCell>
-                    {
-                      
-                      !row.uomDesc
-                      ?
-                      <Autocomplete
-                      loading={uomsLoading}
-                      defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
-                      disableClearable
-                      onChange={(e,newValue:any)=>{
-                        setItem({...newValue,rowId:row.id})
-                        setRowItemDetail(
-                          row?.id,
-                          {
-                            name:'uomCode',
-                            value:newValue?.code,
-                          },
-                          {
-                            name:'uomDesc',
-                            value:newValue?.description,
-                          },
-                          )
-                          
-                      }}
-                    
-                      disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
-                      options={
-                        !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
-                      }
-                      getOptionLabel={(option:any)=>option?.description}
-                      renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
-                      popupIcon={null}
-                      renderOption={(props, option, { inputValue })=>{
-                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                        const descriptionParts = parse(option.description, descriptionMatches);
-                        return (
-                         
-                          <Box component='li' sx={{display:"flex"}} {...props} >
-                             <li style={{flexGrow:1}}>
-                            <div>
-                              {descriptionParts?.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                  }}
-                                >
-                                  {part.text.toLowerCase()}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-                          </Box>
-                         
-                        );
-                      }}
-                      />
-                      :
-                      (
-                        <Stack
-                        spacing={1}
-                        >
-                          <Typography
-                           variant='body2'
-                           sx={{
-                             cursor:'pointer'
-                           }}
-                           onClick={()=>{
-                            setRowItemDetail(
-                              row?.id,
-                              {
-                                name:'uomDesc',
-                                value:'',
-                              },
-                            )
-                           }}
-                           >
-                            {
-                              row.uomDesc
-                            }
-                           </Typography>
+                   
+                        <>
+                        {
+                           !row.uomDesc
+                           ?
+                           <>
                            {
-                            row?.conversionUomCodes?.length > 1 && (
-                              <Typography
-                              variant='caption'
-                              sx={{
-                               color:theme.palette.primary.main
+                            itemDetailResults?.pending ? (
+                              <Skeleton variant='text' width={'100%'} animation="wave"/>
+                            )
+                            :(
+                              <Autocomplete
+                              loading={uomsLoading}
+                              defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                              disableClearable
+                              onChange={(e,newValue:any)=>{
+                                // setItem({...newValue,rowId:row.id})
+                                setRowItemDetail(
+                                  row?.id,
+                                  {
+                                    name:'uomCode',
+                                    value:newValue?.code,
+                                  },
+                                  {
+                                    name:'uomDesc',
+                                    value:newValue?.description,
+                                  },
+                                  )
+                                  
                               }}
-                              >
-                               Other Units of measurment are available for selection
-                              </Typography>
+                            
+                              disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
+                              options={
+                                !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                              }
+                              getOptionLabel={(option:any)=>option?.description}
+                              renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                              popupIcon={null}
+                              renderOption={(props, option, { inputValue })=>{
+                                const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                const descriptionParts = parse(option.description, descriptionMatches);
+                                return (
+                                 
+                                  <Box component='li' sx={{display:"flex"}} {...props} >
+                                     <li style={{flexGrow:1}}>
+                                    <div>
+                                      {descriptionParts?.map((part:any, index:number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text.toLowerCase()}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+                                  </Box>
+                                 
+                                );
+                              }}
+                              />
                             )
                            }
-                        </Stack>
-                      )
-                    }
+                           </>
+                           :
+                           (
+                             <Stack
+                             spacing={1}
+                             >
+                               <Typography
+                                variant='body2'
+                                sx={{
+                                  cursor:'pointer'
+                                }}
+                                onClick={()=>{
+                                 if(itemsAreFromReference){
+                                  return;
+                                 }
+                                 setRowItemDetail(
+                                  row?.id,
+                                  {
+                                    name:'uomDesc',
+                                    value:'',
+                                  },
+                                )
+                                }}
+                                >
+                                 {
+                                   row.uomDesc
+                                 }
+                                </Typography>
+                                {
+                                 row?.conversionUomCodes?.length > 1 && (
+                                   <Typography
+                                   variant='caption'
+                                   sx={{
+                                    color:theme.palette.primary.main
+                                   }}
+                                   >
+                                    Other Units of measurment are available for selection
+                                   </Typography>
+                                 )
+                                }
+                             </Stack>
+                           )
+                        }
+                        </>
+                      
                 
                   </StyledTableCell>
                   )
@@ -2733,7 +2818,7 @@ return(
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell >
                     {
-                     ((itemDetailResults.pending && valueType === 'Price')||(costResults.pending && valueType !== 'Price'))  && (item?.rowId === row?.id) && !itemsAreFromReference  
+                     ((itemDetailResults.pending))  && (item?.rowId === row?.id) && !itemsAreFromReference  
                     
                      ?
                      (
@@ -2872,7 +2957,7 @@ return(
         </Button>
         {
           Array.isArray(documentReferences)&&documentReferences?.length>0&&(
-<Button 
+        <Button 
         disableRipple
         id="addRowMenuOpen"
         aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
@@ -3040,7 +3125,13 @@ return(
                       <TableTextField 
                        fullWidth 
                        value={paymentRow.amount}
-                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'amount',e.target.value)}
+                       onChange={(e)=>{
+                        const value = e.target.value
+                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                        handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
+                      }}
+                       name="amount"
+                       placeholder='Amount'
                        />
                      </StyledTableCell>
                      <StyledTableCell>
@@ -3049,13 +3140,17 @@ return(
                        onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
                        disabled={paymentRow.method === 'LKUP000000508'}
                        fullWidth
-                       placeholder="Reference Number"/>
+                       placeholder="Reference Number"
+                       name="referenceNumber"
+                       />
                      </StyledTableCell>
                      <StyledTableCell>
                       <TableTextField 
                       value={paymentRow.remark} 
                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
-                      placeholder="remark"/>
+                      placeholder="Remark"
+                      name="remark"
+                      />
                      </StyledTableCell>
                      <TableCell>
                      <Stack spacing={.5} direction={'row'} alignItems={'center'}>
@@ -3172,7 +3267,9 @@ return(
           documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
                      
                       return  (
-                        <>
+                        <React.Fragment
+                        key={ve?.code}
+                        >
                           <Stack  spacing={.5}>
                              <Stack
                              direction={'row'}
@@ -3193,8 +3290,8 @@ return(
                                
                               <Box>
                                 {
-                                   ve.ExDataType === 'Date Time'?
-                                   <input
+                                   ve.ExDataType === 'Date Time' && (
+                                    <input
                                    key={ve.description}
                                    id={ve.description}
                                    style={{
@@ -3204,27 +3301,62 @@ return(
                                      border: '1px solid',
                                      borderColor: '#E0E3E7',
                                      fontSize: 16,
-                                     width: 'auto',
+                                    //  width: 'auto',
                                      padding: '10px 12px',
+                                     width:'100%'
                                    }}
                                    
-                                   type='text' name={ve.code}
+                                   type='text' 
+                                   name={ve.code}
                                    onFocus={(e)=>e.target.type="date"}
                                    onBlur={(e)=>e.target.type="text"}
                                    onChange={handleVoucherExtenssionChange} 
-                                   value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
-                                    />:
-                                   <TextField 
-                                   fullWidth
-                                   id={ve.description}
-                                   onChange={handleVoucherExtenssionChange} 
-                                   value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:undefined}
-                                    key={ve.description} name={ve.code}  inputProps={{required:ve.IsMandatory}}/>
-                         
-                                }
+                                   value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:null}
+                                    />
+                                   )
+                                  }
+                                   {
+                                    ve.ExDataType === 'String' && (
+                                      <TextField 
+                                    fullWidth
+                                    id={ve.description}
+                                    onChange={handleVoucherExtenssionChange} 
+                                    value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}
+                                    key={ve.description} 
+                                    name={ve.code}  
+                                    inputProps={{required:ve.IsMandatory}}
+                                    />
+                                    )
+                                   }
+                                  {
+                                    ve.ExDataType === 'Combo' && (
+                                      <TextField
+                                      name={ve?.code}
+                                      fullWidth
+                                      select
+                                      id={ve.description}
+                                      onChange={handleVoucherExtenssionChange} 
+                                      value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}   
+                                      >
+                                       {
+                                        ve?.combo?.map((comboValues:any)=>(
+                                        <MenuItem 
+                                        value={comboValues?.description}
+                                        key={comboValues?.code}
+                                        >
+                                          {
+                                            comboValues?.description
+                                          }
+                                        </MenuItem>
+                                        ))
+                                       }
+                                      </TextField>
+                                    )
+                                  }
+                                
                               </Box>
                               </Stack>            
-                        </>
+                        </React.Fragment>
                                )
                     }
                     )
@@ -3237,11 +3369,24 @@ return(
                     documentSettings?.voucher_term?.map((term:any)=>(
                         <Grid item sm = {12} key={term?.code}>
                     <Stack spacing={.5}>
-                    <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                    <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={1}
+                    >
+                        <Typography variant="body2" sx={{textTransform:'capitalize'}}>
                     {
                         term?.description
                     }
                   </Typography>
+                  {
+                                  term?.isMandatory && (
+                                    <Typography variant="body2" color={'red'}>
+                                    *
+                                </Typography>
+                                  )
+                                 }
+                    </Stack>
                   <TextField
                   multiline
                   rows={2}
@@ -3573,7 +3718,7 @@ return(
          hideBackdrop
          >
            <DrawerHeader/>
-           <Vpreview
+           <DocumentPreview
               handlePreviewClose={()=>{
               setShowPreview(false)
            }}   

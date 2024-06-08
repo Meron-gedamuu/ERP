@@ -388,7 +388,7 @@ const mutation = useMutation({
           article:lt.frameCode,
           unitAmt:Number(lt.unitAmnt),
           quantity:Number(lt.Qty),
-          UOM:'LKUP000006604',
+          UOM:'LKUP000000879',
           totalAmount:Number(lt.Qty)*Number(lt.unitAmnt),
           taxableAmount:Number(lt.Qty)*Number(lt.unitAmnt),
           taxAmount:Number(lt?.unitAmnt)/(1+(15/100))*(15/100),
@@ -1325,7 +1325,7 @@ const mutation = useMutation({
      anchor="right"
      >
        <>
-       <CustomerForm closeForm={()=>setOpenAddCustomer(false)} refetchCustomer={refetchCustomer}/>
+       <CustomerForm closeForm={()=>setOpenAddCustomer(false)}/>
        </>
      </Drawer>
      {
