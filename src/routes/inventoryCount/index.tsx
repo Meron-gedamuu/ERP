@@ -151,7 +151,7 @@ export default function InventoryCount(){
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
     const {data:stores} = useQuery({
-        queryFn:getStores,
+        queryFn:()=>getStores(activeBranch),
         queryKey:['store'],
       })
       const {data:periods} = useQuery({

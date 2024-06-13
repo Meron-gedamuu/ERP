@@ -96,10 +96,11 @@ interface previewProps {
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentName?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'
+  origin:'binCard'|'documentCreation'|'documentBrowser',
+  printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
 }
  const DocumentPreview = (props:previewProps)=>{
-    const {onEdit,handlePreviewClose,consigneeInfo,origin,localData,activities,handleActivityUpdate,providedDocumentName: providedTitle,providedDocumentCode} = props
+    const {onEdit,handlePreviewClose,consigneeInfo,origin,localData,activities,handleActivityUpdate,providedDocumentName: providedTitle,providedDocumentCode,printValues} = props
     const theme = useTheme()
     const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
@@ -393,6 +394,7 @@ interface previewProps {
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
+               printValues={printValues}
                />
               </Box>
               </Paper>
@@ -422,6 +424,7 @@ function PreviewBoddy(
     consigneeInfo,
     isFromPreparation,
     providedDocumentCode,
+    printValues,
   }
   :
   ({
@@ -429,7 +432,9 @@ function PreviewBoddy(
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    providedDocumentCode?:string
+    providedDocumentCode?:string,
+    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
+
   })){
   const theme = useTheme()
   console.log(documentAttachment)
@@ -452,14 +457,7 @@ function PreviewBoddy(
     return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
   }
   const loggedinUserCode = localStorage.getItem('code')
-  const {activeBranch} = React.useContext(BranchContext)
-  const {data:documentSettings,} = useQuery({
-    queryKey:['document_settings',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
-    enabled:Boolean(activeBranch)
-   })
-   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
-  
+  const {activeBranch} = React.useContext(BranchContext) 
   return (
     <Box sx={{
       display:'flex',

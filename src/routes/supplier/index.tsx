@@ -65,7 +65,7 @@ const {data:supplierForDb,isLoading,isRefetching,refetch} = useQuery({
     })
 })
 const access = JSON.parse(localStorage.getItem('access') as string)
-const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Supplier General Tab')
+
 React.useEffect(()=>{
     document.title = `Suppliers | For Loop Inventory`
     },[])
@@ -95,15 +95,12 @@ React.useEffect(()=>{
            </IconButton>
            </Tooltip>
            <Divider orientation='vertical' flexItem/>
-           {
-            hasSupplierGeneralAccess&&(
                 <Tooltip title="New">
            <IconButton onClick={()=>setOPenDrawer(true)}>
                <AddIcon fontSize='large'/>
            </IconButton>
            </Tooltip>
-            )
-           }
+           
            <Divider orientation='vertical' flexItem/>
        </Stack>
             </Grid>

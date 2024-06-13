@@ -22,7 +22,7 @@ export default function SerialBinCardFilter (props:any){
   const {activeBranch} = React.useContext(BranchContext)
   const theme = useTheme()
   const {data:stores} = useQuery({
-    queryFn:getStores,
+    queryFn:()=>getStores(activeBranch),
     queryKey:['store'],
   })
   const {data:items} = useQuery({

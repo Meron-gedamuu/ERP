@@ -1,6 +1,7 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
 type QueryTypes =  {
+    referringVoucherDefn:number;
     relationalStates?:string;
     voucherDefinition:string;
     startDate?:string;
@@ -11,8 +12,8 @@ type QueryTypes =  {
     branch?:string;
 }
 async function getReferencedDocumentList(queryData:QueryTypes){
-const {relationalStates,voucherDefinition,consignee,startDate,endDate,user,code,branch} = queryData
-let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}`
+const {relationalStates,voucherDefinition,consignee,startDate,endDate,user,code,branch,referringVoucherDefn} = queryData
+let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}&referringVoucherDefn=${referringVoucherDefn}`
 if(startDate&&!endDate) url = `${url}&startDate=${startDate}&endDate=${startDate}`
 if(startDate&&endDate) url= `${url}&startDate=${startDate}&endDate=${endDate}`
 if(consignee){

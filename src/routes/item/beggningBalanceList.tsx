@@ -9,6 +9,7 @@ import {Box,Paper} from '@mui/material'
 import { useQuery } from '@tanstack/react-query';
 import getStores from '../../api/Warehouse/store/getStores';  
 import BeggningBalanceForm from './itemBeggningBalanceForm';
+import { BranchContext } from '../../components/context/branchContext';
 interface balanceListProps {
   beggningList:any;
   isLoading:boolean;
@@ -21,6 +22,7 @@ export default function BeggningBalanceList(props:balanceListProps){
   const {beggningList,isLoading,refetch,selectedItem,selectedPeriod,handleBalanceSelection} = props
   const [rowInfo,setRowInfo] = React.useState<any>()
   const [open,setOpen] = React.useState(false)
+  const {activeBranch} = React.useContext(BranchContext)
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,row:any)=>{
     if(row?.beggningBalance === '-'){
       return
@@ -35,7 +37,7 @@ export default function BeggningBalanceList(props:balanceListProps){
     
 }
   const {data:stores} = useQuery({
-    queryFn:getStores,
+    queryFn:()=>getStores(activeBranch),
     queryKey:['store'],
   })
 

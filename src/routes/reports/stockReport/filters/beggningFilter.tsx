@@ -30,7 +30,7 @@ export default function BgFilters(props:any){
         queryKey:['period']
       })
       const {data:stores} = useQuery({
-        queryFn:getStores,
+        queryFn:()=>getStores(activeBranch),
         queryKey:['store'],
       })
     return (

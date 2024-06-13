@@ -469,7 +469,7 @@ function PreviewBoddy(
       gap:4,
       }}>
         {/* <Box sx={{alignSelf:'center',}}>
-        <img width={80} style={{borderRadius:'50%'}} src='/ykLogo.jpg'/>
+        <img width={80} style={{borderRadius:'50%'}} src='/logo_small.png'/>
         </Box> */}
         <Box
          sx={{
@@ -508,11 +508,11 @@ function PreviewBoddy(
             )
            }
         </Stack>
-        {/* <Avatar
+        <Avatar
             
-            src='/ykLogo.jpg'
+            src='/logo_small.png'
             sx={{ width: 56, height: 56 }}
-       /> */}
+       />
         </Stack>
         
        <Divider
@@ -601,7 +601,7 @@ function PreviewBoddy(
                     <>
                      <Typography fontWeight={'bold'}>
                         {
-                          `${documentAttachment?.voucher_data?.main_consignee?.gslName} Information`
+                          `${documentAttachment?.voucher_data?.main_consignee?.gslName}`
                         }
                     </Typography>
                      {
@@ -642,7 +642,7 @@ function PreviewBoddy(
                   )
                 }
                </Box>
-               <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+               <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
                 {
                   documentAttachment?.voucher_data?.first_consignee&&(
                     <>
@@ -652,10 +652,10 @@ function PreviewBoddy(
                         }
                     </Typography>
                      {
-                    documentAttachment?.voucher_data?.first_consignee.consigneeName&&(
+                    documentAttachment?.voucher_data?.first_consignee.name&&(
                       <>
                         <Typography variant="body2" >
-                        {documentAttachment?.voucher_data?.first_consignee.consigneeName}
+                        {documentAttachment?.voucher_data?.first_consignee.name}
                     </Typography>
                       </>
                     )
@@ -980,20 +980,16 @@ size='small'
               ))
             }
            </Stack>
-             <Stack
+             {/* <Stack
              spacing={.5}
              >
              <Typography            >
               Please don't hesitate to contact us if you have any questions about the terms stated above.
             </Typography>
-            <Typography
-             sx={{
-              // ml:1,
-            }}
-            >
+            <Typography>
               Best Regards !
             </Typography>
-             </Stack>
+             </Stack> */}
             
           </Box>
         )

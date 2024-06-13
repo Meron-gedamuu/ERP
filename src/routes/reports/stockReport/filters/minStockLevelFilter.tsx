@@ -12,7 +12,7 @@ export default function MSLFilters(props:any){
  const theme = useTheme()
  const {activeBranch} = useContext(BranchContext)
     const {data:stores} = useQuery({
-      queryFn:getStores,
+      queryFn:()=>getStores(activeBranch),
       queryKey:['store'],
     })
     return (     

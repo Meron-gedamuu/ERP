@@ -94,7 +94,7 @@ const activeBranch = localStorage.getItem('branch') as string
       })
 })
 const {data:stores} = useQuery({
-  queryFn:getStores,
+  queryFn:()=>getStores(activeBranch),
   queryKey:['store'],
 })
 const {data:forLoopUsers} = useQuery({

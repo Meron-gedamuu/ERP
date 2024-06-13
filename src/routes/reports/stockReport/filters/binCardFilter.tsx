@@ -19,7 +19,7 @@ export default function BCFilters (props:any){
   const theme = useTheme()
   const {activeBranch} = React.useContext(BranchContext)
   const {data:stores} = useQuery({
-    queryFn:getStores,
+    queryFn:()=>getStores(activeBranch),
     queryKey:['store'],
   })
   const {data:items} = useQuery({

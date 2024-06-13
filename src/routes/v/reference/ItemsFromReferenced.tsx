@@ -1,32 +1,32 @@
-import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, InputBase, Tooltip } from "@mui/material";
+import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme,  InputBase } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import dayjs from "dayjs";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { FadingBalls } from 'react-cssfx-loading';
 import {useContext, useEffect, useState } from "react";
-import useDate from "../../Utils/hooks/useDate";
-import dateCriteria from "../../Utils/dateCriteria";
+import useDate from "../../../Utils/hooks/useDate";
+import dateCriteria from "../../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import getUsers from "../../api/User/getUsersForLogin";
+import getUsers from "../../../api/User/getUsersForLogin";
 import TuneIcon from '@mui/icons-material/Tune';
-import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import Collapse from '@mui/material/Collapse';
-import getLineItemReferenceHistory from "../../api/document/getLineItemReferenceHistory";
-import Checkbox from '@mui/material/Checkbox';
-import TaxEnums from "../../Utils/taxEnums";
-import { ROW } from "./documentPrepareForm";
+import getReferencedDocumentList from "../../../api/document/getReferencedDocumentList";
+import { ROW } from "../documentPrepareForm";
 import { randomId } from "@mui/x-data-grid-generator";
-import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
-import { BranchContext } from "../../components/context/branchContext";
+import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
+import { BranchContext } from "../../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import getUserDetail from "../../api/User/getUserDetail";
+import getUserDetail from "../../../api/User/getUserDetail";
+import { useParams } from "react-router-dom";
+import { sampleDocuments } from "../../../Utils/sampleDocuments";
+import getItemDetail from "../../../api/Warehouse/item/getItemDetail";
+import Drawer from '@mui/material/Drawer';
+import { DrawerHeader } from "../../root";
+import ReferencedDocumentList from "./referencedDocumentList";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
@@ -38,19 +38,37 @@ interface ItemsFromReferencedProps {
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems,lineitems,qtyRule} = props
     const [selectedItems,setSelectedItems] = useState<any[]>([])
-    const [referencedLineitems,setReferencedLineItems] = useState<{
-        document:string,
-        lineitems:any[]
-    }[]>([])
-    
-    // const handleAllSelection = ()=> {
-    //     if(referencedLineitems.length > 0) {
-    //      const itemsToSelect =  referencedLineitems?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
-    //      const itemsToSelectWithQty = itemsToSelect?.map((lineItem:any)=>({ ...lineItem,Qty:lineItem?.qtyDue}))
-    //     // console.log(itemsToSelectWithQty)
-    //      setSelectedItems(itemsToSelectWithQty)
-    //     }
-    // }
+    const [openDrawer,setOpenDrawer] = useState(false)
+    const handleOpenDrawer = () => setOpenDrawer(true);
+    const handleCloseDrawer = () => setOpenDrawer(false);
+    // this is a temporary soloution for awach demo.
+    const itemDetailResults = useQueries({
+        queries:selectedItems?.map((item:any)=>(
+          {
+            queryKey:['item_detail',item,],
+            queryFn:()=>getItemDetail(encodeURIComponent(item?.article)),
+          }
+        )),
+        combine:(results)=>{
+          return {
+            data: results.map((result) => result.data),
+            pending: results.some((result) => result.isPending),
+          }
+        }
+      })
+    // function to get the lifo amount for awach demo 
+    const getLifoOfItem = (itemCode:string)=>{
+        if(itemDetailResults.pending){
+            return;
+        }
+        if(Array.isArray(itemDetailResults.data) && itemDetailResults.data?.length > 0){
+            const itemDetail = itemDetailResults?.data?.find((detail:any)=>detail?.article_info?.at(0)?.code === itemCode)
+            const lifo = itemDetail?.LIFO?.unitAmt || 0
+            return lifo
+        }
+    }
+    const {title} = useParams()
+    const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
     const theme = useTheme()
     const checkIfItemIsSelected = (lineiItemCode:string)=>{
       const isSelected = selectedItems?.findIndex((item:any)=>item?.code === lineiItemCode)
@@ -83,8 +101,6 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         selectedItemsCopy.splice(index,1,updatedItem)
         setSelectedItems(selectedItemsCopy)
     }
-    const [selectedDocument,setSelectedDocument] = useState('')
-    const [selectedDocumentsHistory,setSelectedDocumentsHistory] = useState<string[]>([])
     const [dateCriterion,setDateCriterion]= useState<string>('daily')
    const {
     fromDate,
@@ -111,7 +127,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
   })
   const {data:referedDocuments,isInitialLoading,refetch,isRefetching} = useQuery({
-    queryKey:['document_list',],
+    queryKey:['document_list',branch],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:refereceDocumet?.referenceObject,
       relationalStates:refereceDocumet?.states,
@@ -120,16 +136,13 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       user:user?.usercode,
       consignee:consignee?.code,
       code:[code].join(','),
-      branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+      branch:(branch?.length > 0) ? branch?.map((b:any)=>b?.code)?.join(',') : userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+      referringVoucherDefn:Number(dId) 
     }),
     // enabled:false
-    
+    refetchOnWindowFocus:false,
   })
-  const {data,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
-    queryKey:['referenced_lineitems',selectedDocument],
-    queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`),
-    enabled:Boolean(selectedDocument)
-  })
+ 
     
     const removeFromSelected = (code:string)=>{
         const itemIndex = selectedItems.findIndex((selected:any)=>selected.code === code)
@@ -137,10 +150,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         currentStateCopy.splice(itemIndex,1)
         setSelectedItems(currentStateCopy)
     }
-    const [hovered,setHovered] = useState({
-        hovered:false,
-        id:'',
-    })
+   
     const {data:forLoopUsers} = useQuery({
         queryKey:['4loop_users'],
         queryFn:getUsers,
@@ -154,17 +164,6 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
    const getReferedQty = (code:string)=>{
     return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
    }
- 
-    useEffect(()=>{
-      if(Array.isArray(data) && data?.length > 0) {
-        const documentCodeArray = data?.map((d:any)=>d?.voucher)
-        const documentCode = Array.from(new Set(documentCodeArray))[0]
-        setReferencedLineItems([...referencedLineitems, {
-            document:documentCode,
-            lineitems:data
-        }])
-      }
-    },[data])
 
     // useEffect(()=>{
     //   let alreadySelectedItemCodes:string[] = []
@@ -208,7 +207,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             Add items from reference documents
         </Typography>
         <IconButton
-        onClick={handleClose}
+        onClick={()=>{
+            setSelectedItems([]);
+            handleClose();
+        }}
         >
             <CloseIcon color="error"/>
         </IconButton>
@@ -414,197 +416,14 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     )
                     :
                     (
-                        <Stack >
-                      {
-                        referedDocuments?.reference_data?.map((document:any)=>(
-                           <Stack>
-                             <Box
-                            key={document?.code}
-                            onMouseEnter={()=>{
-                                setHovered({
-                                    hovered:true,
-                                    id:document?.code
-                                })
-                            }}
-                            onMouseLeave={()=>{
-                                setHovered({
-                                    hovered:false,
-                                    id:''
-                                })
-                            }}
-                            sx={{
-                                display:'flex',
-                                alignItems:'center',
-                                justifyContent:'space-between',
-                                mt:2,
-                                border:'1px solid white',
-                                p:1,
-                                backgroundColor:'#f1f4f9',
-                                color:'#5E6161',
-                                '&:hover':{
-                                    color:'#4382ff'
-                                }
-                            }}
-                            >
-                            <Stack>
-                                <Typography variant="body1">
-                                    {document?.code}
-                                </Typography>
-                                <Box sx={{display:'flex',alignItems:'center',gap:1}}>
-                                <Typography variant="body2">
-                                    Date: {new Date(document?.IssuedDate).toDateString()}
-                                </Typography>
-                                <Typography variant="body2">
-                                    User: {document?.userName}
-                                </Typography>
-                                </Box>
-                            </Stack>
-                              <IconButton
-                               sx={{
-                                visibility:(hovered.hovered&&(hovered.id === document?.code))?'visible':'hidden'
-                            }}
-                            onClick={()=>{
-                                setSelectedDocument(document?.code)
-                                setSelectedDocumentsHistory([...selectedDocumentsHistory,document?.code])
-                            }}
-                              >
-                                <KeyboardArrowDownIcon/>
-                              </IconButton>
-                              
-                            </Box>
-                             {
-                                selectedDocumentsHistory?.includes(document?.code) && (
-                                    <Collapse in={selectedDocumentsHistory?.includes(document?.code)}>
-                                    <Stack
-                                    spacing={1}
-                                    sx={{p:.5,}}
-                                    >
-                                     {
-                                      lineItemsLoading || lineitemsRefetching ? (
-                                        <Typography variant="caption">
-                                            Loading...
-                                        </Typography>
-                                      ):
-                                      (
-                                        <TableContainer>
-                                        <Table size='small'>
-                                            <TableHead>
-                                                <TableRow>
-                                                    <TableCell>
-                                                        Item
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        Qty
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        Remaining Qty
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        Consumed Qty
-                                                    </TableCell>
-                                                    {/* <TableCell>
-                                                        <Tooltip
-                                                        title="Select all"
-                                                        >
-                                                        <Checkbox 
-                                                        size="small"
-                                                        // onClick={handleAllSelection}
-                                                        />
-                                                        </Tooltip>
-                                                    </TableCell> */}
-                                                </TableRow>
-                                            </TableHead>
-                                            <TableBody>
-                                                {
-                                                    referencedLineitems?.find((rl)=>rl.document === document?.code)
-                                                    ?.lineitems
-                                                    ?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
-                                                    ?.map((lineItem:any)=>(
-                                                        <TableRow
-                                                        key={lineItem?.code}
-                                                        >
-                                                        <TableCell 
-                                                        sx={{
-                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
-                                                            
-                                                            }}
-                                                            >
-                                                            {
-                                                                lineItem.name
-                                                            }
-                                                        </TableCell>
-                                                        <TableCell
-                                                         sx={{
-                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
-                                                            
-                                                            }}
-                                                        >
-                                                            {
-                                                                Number(lineItem.quantity)
-                                                            }
-                                                        </TableCell>
-                                                        <TableCell
-                                                         sx={{
-                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
-                                                            
-                                                            }}
-                                                        >
-                                                            {
-                                                                lineItem.qtyDue 
-                                                                }
-                                                        </TableCell>
-                                                        <TableCell
-                                                         sx={{
-                                                            color:checkIfItemIsSelected(lineItem?.code)?theme.palette.primary.main:''
-                                                            
-                                                            }}
-                                                        >
-                                                            {
-                                                                lineItem.qtyConsumed
-                                                            }
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <Checkbox
-                                                             size="small"
-                                                             onClick={(e)=>{
-                                                                if(checkIfItemIsSelected(lineItem?.code)){
-                                                                    removeFromSelected(lineItem?.code)
-                                                                    return;
-                                                                }
-                                                                handleLineitemSelection(
-                                                                    {
-                                                                        ...lineItem,Qty:lineItem?.qtyDue
-                                                                    }
-                                                                )
-                                                            }}
-                                                            checked = {checkIfItemIsSelected(lineItem?.code)}
-                                                             />
-                                                        </TableCell>
-                                                        </TableRow>
-                                                    ))
-                                                }
-                                            </TableBody>
-                                        </Table>
-                                    </TableContainer>
-                                      )
-                                     }
-                                     <IconButton 
-                                     size="small"
-                                     onClick={()=>{
-                                        setSelectedDocument('')
-                                        setSelectedDocumentsHistory(selectedDocumentsHistory?.filter(sd=>sd!==document?.code))
-                                     }}
-                                     sx={{alignSelf:'flex-end'}}>
-                                         <KeyboardArrowUpIcon fontSize="small"/>
-                                     </IconButton>
-                                    </Stack>
-                                 </Collapse>
-                                )
-                             }
-                            </Stack>
-                        ))
-                      }
-                       </Stack>
+                        // to be replaced by child component
+                       <ReferencedDocumentList
+                       documentList = {referedDocuments?.reference_data}
+                       checkIfItemIsSelected = {checkIfItemIsSelected}
+                       removeFromSelected = {removeFromSelected}
+                       handleLineitemSelection = {handleLineitemSelection}
+                       referingDocumentCode = {referingDocumentCode}
+                       />
                     )
                 }
                 </Box>
@@ -646,7 +465,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                             return   {
                                 Qty:selected?.Qty,
                                 description:selected?.name,
-                                unitAmnt:selected?.unitAmt,
+                                unitAmnt:selected?.unitAmt === 0 ? getLifoOfItem(selected?.article) : selected?.unitAmt ,
                                 itemCategory:selected?.category,
                                 itemCode:selected?.article,
                                 uomCode:selected?.uomCode,
@@ -692,11 +511,28 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         mt:.5,
                         }}
                     >
-                    <Typography variant="body2">
+                     <Stack spacing={.5}>
+                     <Typography variant="body2">
                         {
                             `[${selectedItem?.article}] ${selectedItem?.name}`
                         }
                     </Typography>
+                    <Typography 
+                        variant="caption"
+                        sx={{
+                            cursor:'pointer',
+                            color:theme.palette.primary.main
+                        }}
+                        onClick = {()=>{
+                            handleOpenDrawer();
+                            // handleAddSelectedItemDocuments(selectedItem?.voucher)
+                        }}
+                        >
+                        {
+                            selectedItem?.voucher
+                        }
+                    </Typography>
+                     </Stack>
                      <Box
                      sx={{display:'flex',alignItems:'center',gap:2}}
                      >
@@ -815,6 +651,21 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                 </Paper>
             </Grid>
      </Grid>
+     <Drawer
+        open={openDrawer}
+        onClose={handleCloseDrawer}
+        anchor="right"
+      >
+        <DrawerHeader/>
+        <Box>
+          <Typography id="modal-modal-title" variant="h6" component="h2">
+            Text in a modal
+          </Typography>
+          <Typography id="modal-modal-description" sx={{ mt: 2 }}>
+            Duis mollis, est non commodo luctus, nisi erat porttitor ligula.
+          </Typography>
+        </Box>
+      </Drawer>
         </Box>
     )
 }

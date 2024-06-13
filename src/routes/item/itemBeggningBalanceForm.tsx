@@ -1,4 +1,4 @@
-import React,{useEffect, useState} from 'react';
+import React,{useContext, useEffect, useState} from 'react';
 import Button from '@mui/material/Button';
 import { styled } from '@mui/material/styles';
 import Dialog from '@mui/material/Dialog';
@@ -16,6 +16,7 @@ import match from 'autosuggest-highlight/match';
 import getStores from '../../api/Warehouse/store/getStores';
 import CustomAlert from '../../components/common/alert';
 import updateBeggningBalance from '../../api/Warehouse/item/updateBeggningBalance';
+import { BranchContext } from '../../components/context/branchContext';
 const queryClient = new QueryClient()
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
@@ -70,9 +71,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     const {open,handleClose,selectedItem,selectedPeriod,refetch,providedBalance,providedStore,code,providedRemark,isEdit} = props
     const [balance,setBalance] = useState(providedBalance?providedBalance:'')
     const [remark,setRemark] = useState(providedRemark?providedRemark:'')
+    const {activeBranch} = useContext(BranchContext)
     const theme = useTheme()
     const {data:stores} = useQuery({
-      queryFn:getStores,
+      queryFn:()=>getStores(activeBranch),
       queryKey:['store']
     })
     const [store,setStore] = useState<any>(null)
@@ -187,10 +189,10 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
           </DialogContent>
           <DialogActions>
             <Button
-            disabled = {mutation.isLoading}
+            disabled = {mutation.isPending}
              autoFocus onClick={handleStockBalanceSave}>
               {
-                mutation.isLoading?'Saving...':'Save'
+                mutation.isPending?'Saving...':'Save'
               }
             </Button>
           </DialogActions>
@@ -201,7 +203,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
             open = {notificationSnackbarOpen}
             severity={notificationSeverity}
             handleSnackBarClose = {handleNotificationSnackbarClose}
-            errorMessage = {mutation.error as string}
+            errorMessage = {mutation.error?.message as string}
             />
           )
         }

@@ -39,7 +39,7 @@ export default function StoreForm(props:formProps){
     // >(null)
     // const [responsiblePersonInputValue,setResponsiblePersonInputValue] = useState('')
     const {data:stores} = useQuery({
-        queryFn:getStores,
+        queryFn:()=>getStores(),
         queryKey:['store']
       })
       const [parentStore,setParentStore] = useState<any>(null)

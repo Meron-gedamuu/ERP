@@ -34,7 +34,8 @@ import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
-export const drawerWidth = 212;
+import { groupedDocuments } from '../Utils/sampleDocuments';
+export const drawerWidth = 250;
 export const drawerStateContext = React.createContext({open:false})
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -125,6 +126,15 @@ export default function Root() {
     document:false,
     warehouse:false,
   })
+  const [expandChild,setExpandChild] = React.useState<{[key:string]:any}>(
+    groupedDocuments?.reduce((acc:any,cv:any)=>({
+      ...acc,
+      [cv?.module]:false
+    }),{})
+  )
+  const handleChildExpand = (name:string) => {
+    setExpandChild(()=>({...expandChild,[name]:!expandChild[name]}));
+  };
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const openAccontMenu = Boolean(anchorEl);
   const handleAccountMenuClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -219,7 +229,7 @@ React.useEffect(()=>{
                  <MenuIcon fontSize='small' />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 {/* <Avatar src='/awach_small_logo.jpg'/> */}
+                 <Avatar src='/logo_small.png'/>
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?
@@ -432,37 +442,95 @@ React.useEffect(()=>{
         
         </NavLink>
         {
-          nav.path==='*'&&(
+          nav.path === '*' &&(
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
               <Stack spacing={2.5} component={'div'}  >
               {
               nav?.children?.filter((n:any)=>n.hidden===false).map((child:any)=>(
+              <>
                 <NavLink 
                 key={child.name}
-                to={child.path}
+                to={child.path === '*'? {pathname:location?.pathname} : child.path}
                 style={({isActive})=>{
                   return {
                       color:'white',
                       textDecoration:'none',
-                      background:isActive?theme.palette.primary.main:'',
-                      padding:isActive?theme.spacing(.8):0,
+                      // background:isActive?theme.palette.primary.main:'',
+                      // padding:isActive?theme.spacing(.8):0,
                       borderRadius:isActive?'4px':'',
-        
-                      // minWidth:360
+                      background:(isActive&&!(child.path==='*'))?theme.palette.primary.main:'',
+                      padding:(isActive&&!(child.path==='*'))?theme.spacing(.8):0,
                   }
                  }}
                  end={false}
                 >
               <Box
-              sx={{display:'flex',alignItems:'center',gap:1,cursor:'pointer',pl:2}}
+              sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:1,
+                cursor:'pointer',
+                pl:2
+              }}
+              onClick={child.path==="*"?()=>{
+                handleChildExpand(child.name)
+                setOpen(true)
+              }:()=>{return}}
               >
-              {child.icon}
+               <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
+                {child.icon}
               <Typography variant='caption'>
                 {child.description}
               </Typography>
+                </Box>
+                <Box sx={{mr:2,}}>
+          {
+            (child?.children?.length>0) ? expandChild[child.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' /> : null
+          }
+        </Box>
               </Box>
-           
               </NavLink>
+                {
+                  child?.path === '*' && (
+                    <Collapse in={expandChild[child?.name]} timeout="auto" unmountOnExit>
+                    {/* child collapse */}
+                    <Stack spacing={2.5} component={'div'}>
+                     {
+                          child?.children?.filter((n:any)=>n.hidden===false).map((grandChild:any)=>(
+                            <NavLink
+                            key={grandChild.name}
+                            to={grandChild.path === '*'? {pathname:location?.pathname} : grandChild.path}
+                            style={({isActive})=>{
+                              return {
+                                  color:'white',
+                                  textDecoration:'none',
+                                  background:isActive?theme.palette.primary.main:'',
+                                  padding:isActive?theme.spacing(.8):0,
+                                  borderRadius:isActive?'4px':'',
+                              }
+                             }}
+                             end={false}
+                            >
+                               <Box 
+                                sx={{
+                                  display:'flex',
+                                  gap:1.8,
+                                  alignItems:'center',
+                                  pl:4
+                                  }}>
+                                  {grandChild.icon}
+                                <Typography variant='caption'>
+                                  {grandChild.description}
+                                </Typography>
+                                </Box>
+                            </NavLink>
+                          ))
+                        }
+                     </Stack>
+                    </Collapse>
+                  )
+                }
+              </>
               ))
               }
               </Stack>

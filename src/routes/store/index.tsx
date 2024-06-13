@@ -9,6 +9,7 @@ import StoreForm from './storeForm';
 import { useQuery } from '@tanstack/react-query';
 import getStores from '../../api/Warehouse/store/getStores';
 import { DataGrid, GridColDef } from '@mui/x-data-grid';
+import { BranchContext } from '../../components/context/branchContext';
 
 const columns:GridColDef[] = [
   {field:'description',headerName:'Description',width:250},
@@ -18,8 +19,9 @@ const columns:GridColDef[] = [
 ]  
 export default function StoreList(){
     const theme = useTheme()
+    const {activeBranch} = React.useContext(BranchContext)
     const {data:stores,isLoading} = useQuery({
-      queryFn:getStores,
+      queryFn:()=>getStores(),
       queryKey:['store'],
     })
     const [openDrawer,setOpenDrawer] = React.useState(false)

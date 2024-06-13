@@ -200,7 +200,7 @@ export default function CategoryForm(props:formProps){
         value={remark}
         onChange={(e)=>setRemark(e.target.value)}
         label="Remark"/>
-       <FormControlLabel control={<Checkbox checked={isActive}  value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
+       <FormControlLabel control={<Checkbox checked={isActive}   onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
           <Button 
           onClick={handleCategorySave}
           disabled={mutation.isPending}

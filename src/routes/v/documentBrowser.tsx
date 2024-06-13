@@ -131,6 +131,11 @@ const {activeBranch}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen')?true:false)
+const handlePreviewClose = ()=>{
+  setShowDocumentDetail(false)
+  removePrams('detailOpen')
+  removePrams('selectedDocument')
+}
 const {data:userDetail,isLoading:userDetailLoading} = useQuery({
   queryKey:['userDetail'],
   queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
@@ -231,7 +236,7 @@ React.useEffect(()=>{
     handleToDate
   } = useDate(dateCriterion)
   const {data:stores} = useQuery({
-    queryFn:getStores,
+    queryFn:()=>getStores(),
     queryKey:['store'],
   })
   const [sourceStore,setSourceStore] = React.useState<any>(null)
@@ -907,16 +912,12 @@ const [userInputValue,setUserInputValue] = React.useState('')
             <Drawer
             anchor="right"
             open={showDocumentDetail}
-            onClose={()=>setShowDocumentDetail(false)}
+            onClose={handlePreviewClose}
             // hideBackdrop
             >
               <DrawerHeader/>
               <DocumentPreview2
-                 handlePreviewClose={()=>{
-                  setShowDocumentDetail(false)
-                  removePrams('detailOpen')
-                  removePrams('selectedDocument')
-              }}   
+                 handlePreviewClose={handlePreviewClose}   
               // consigneeInfo = {consigneeInfo}
               onEdit={handleDocumentEdit}
               origin={'documentBrowser'}

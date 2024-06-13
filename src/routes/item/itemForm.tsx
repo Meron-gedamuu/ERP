@@ -41,6 +41,11 @@ import Collapse from '@mui/material/Collapse';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import PriceForm from './priceForm';
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasItemValueAccess = access?.find((acc:any)=>acc.description === 'Item Price Tab')
+const hasItemBalanceAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
+const hasItemStockLevelAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
+const hasItemUomConversionAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
 // const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
 // const checkedIcon = <CheckBoxIcon fontSize="small" />;
 interface InventoryInfo {
@@ -104,7 +109,6 @@ export default function ItemForm(props:ItemFormProps){
   const [openConversionForm,setOpenConversionForm] = React.useState(false)
   const [enablePrice,setEnablePrice] = React.useState(false)
   const [openPriceForm,setOpenPriceForm] = React.useState(false)
-
   const [branch,setBranch] = React.useState<any>([])
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const [conversionData,setConversionData] = React.useState<any>([])
@@ -161,7 +165,7 @@ export default function ItemForm(props:ItemFormProps){
     setPriceData(priceData.filter((sc:any)=>sc.id !== id))
   }
   const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
-    queryKey:['item'],
+    queryKey:['item',activeBranch],
     queryFn:()=>getItemInfo(activeBranch),
     enabled:Boolean(activeBranch)
   })
@@ -184,6 +188,7 @@ const {data:priceTypes,isLoading} = useQuery({
 })
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
+console.log(inventoryInfo)
 const handleInventoryInfoRowChange = (rowId:string,name:string,value:string)=>{
   const rowsCopy = [...inventoryInfo]
   const rowIndexToUpdate = inventoryInfo?.findIndex((row)=>row?.id === rowId)
@@ -278,9 +283,10 @@ const handleSerialRowChange = (rowId:string,name:string,value:string)=>{
   }
  }
 const {data:stores} = useQuery({
-  queryFn:getStores,
+  queryFn:()=>getStores(activeBranch),
   queryKey:['store'],
 })
+const [filteredStores,setFilteredStores] = React.useState([])
 const theme = useTheme()
 const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -323,6 +329,14 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setLifeTime('')
     setFactor('')
     setPrice('')
+    setInventoryInfo([])
+    setEnableInventoryInfo(false)
+    setStockLevelRow(([]))
+    setEnableStockLevel(false)
+    setConversionData([])
+    setEnableConversionDef(false)
+    setPriceData([])
+    setEnablePrice(false)
     setSerialDefRows(
       [{
       id:randomId(),
@@ -505,6 +519,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedSerialDefs = ItemDetail?.serial_definition
       const providedTimeFactor = ItemDetail?.life_time?.at(0)
       const providedPriceValues = ItemDetail?.value
+      const providedBeggningBalance = ItemDetail?.beginning_balance
+      const providedBeggningCost = ItemDetail?.beginning_cost?.at(0)
       if(providedCode){
         setItemCode(providedCode)
       }
@@ -574,6 +590,20 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       )))
       setEnableStockLevel(true)
     }
+    if(Array.isArray(providedBeggningBalance) && providedBeggningBalance?.length > 0) {
+      setInventoryInfo(providedBeggningBalance?.map((beggning:any)=>(
+        {
+          id:randomId(),
+          storeCode:beggning?.store,
+          storeName:beggning?.description,
+          balance:beggning?.quantity,
+        }
+      )))
+      setEnableInventoryInfo(true)
+    }
+    if(providedBeggningCost?.value){
+      setBeggningCost(providedBeggningCost?.value)
+    }
     if(Array.isArray(providedSerialDefs) && providedSerialDefs?.length > 0){
      setSerialDefRows(providedSerialDefs?.map((sDef:any)=>{
        return {
@@ -594,6 +624,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
 
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length>0 ){
+      // const filteredStores = stores?.filter((store:any)=>store?.parentId === activeBranch)
       if(mode === 'CREATE' || ItemDetail?.beginning_balance?.length === 0){
         setInventoryInfo(stores?.map((store:any)=>(
           {
@@ -1062,137 +1093,143 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               </Grid>
             </Grid>
              <Divider/>
-             <Box
-             sx={{
-              p:1,
-              display:'flex',
-              flexDirection:'column',
-              gap:1,
-              ml:2
-            }}
-            >
-
-             <Stack
-             direction={'row'}
-             alignItems={'center'}
-             justifyContent={'space-between'}
-             sx={{
-             width:350
-             }}
+             {
+              hasItemValueAccess && (
+                <Box
+                sx={{
+                 p:1,
+                 display:'flex',
+                 flexDirection:'column',
+                 gap:1,
+                 ml:2
+               }}
+               >
+   
+                <Stack
+                direction={'row'}
+                alignItems={'center'}
+                justifyContent={'space-between'}
+                sx={{
+                width:350
+                }}
+                >
+                 <Typography variant='body1'>
+                   Set Price Values for this item
+                 </Typography>
+                 <IconButton
+               aria-label="expand row"
+               // size="small"
+               onClick={() => setEnablePrice(!enablePrice)}
              >
-              <Typography variant='body1'>
-                Set Price Values for this item
-              </Typography>
-              <IconButton
-            aria-label="expand row"
-            // size="small"
-            onClick={() => setEnablePrice(!enablePrice)}
-          >
-            {enablePrice ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-          </IconButton>
-             </Stack>
-             <Collapse in={enablePrice} timeout="auto" unmountOnExit>
-               <Grid
-                  container
-                  spacing={1}
-                  >
+               {enablePrice ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+             </IconButton>
+                </Stack>
+                <Collapse in={enablePrice} timeout="auto" unmountOnExit>
                   <Grid
-                  item
-                  xs={12}
-                  sm={7}
-                  >
-                  <Stack
-                  spacing={1}
-                  >
-                     <TableContainer>
-                    <Table
-                    size='small'
-                    >
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>
-                            #
-                          </TableCell>
-                          <TableCell>
-                            Description
-                          </TableCell>
-                          <TableCell>
-                            Value
-                          </TableCell>
-                          <TableCell>
-                            Is Default
-                          </TableCell>
-                          <TableCell/>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                         {
-                          priceData?.map((data:any,index:number)=>(
-                            <TableRow
-                             onClick = {(e)=>handlePriceRowClick(e,data)}
-                            >
-                              <TableCell>
-                              {
-                                  index+1
-                                }
-                              </TableCell>
-                              <TableCell>
-                                {
-                                  data?.priceType?.description
-                                }
-                              </TableCell>
-                              <TableCell>
-                                {
-                                  data?.value
-                                }
-                              </TableCell>
-                              <TableCell>
-                                {
-                                  data?.isDefault ? (
-                                    <CheckBoxIcon fontSize='small' color='success'/>
-                                  ):
-                                  <CloseIcon fontSize='small' color="error"/>
-                                }
-                              </TableCell>
-                                <TableCell>
-                                <IconButton
-                                size='small'
-                                onClick={()=>{
-                                  handleRemovePriceData(data?.id)
-                                }}
-                                >
-                                  <CloseIcon
-                                  fontSize='small'
-                                  color='error'
-                                  />
-                                </IconButton>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                         }
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                  <Button
-                  size='small'
-                  sx={{
-                    alignSelf:'flex-end'
-                  }}
-                  onClick={()=>{
-                    setOpenPriceForm(true)
-                    setPriceToUpdate(undefined)
-                    setPriceMode('CREATE')
-                  }}
-                  >
-                    Add
-                  </Button>
-                  </Stack>
-                  </Grid>
-                  </Grid>
-             </Collapse>
-            </Box>
+                     container
+                     spacing={1}
+                     >
+                     <Grid
+                     item
+                     xs={12}
+                     sm={7}
+                     >
+                     <Stack
+                     spacing={1}
+                     >
+                        <TableContainer>
+                       <Table
+                       size='small'
+                       >
+                         <TableHead>
+                           <TableRow>
+                             <TableCell>
+                               #
+                             </TableCell>
+                             <TableCell>
+                               Description
+                             </TableCell>
+                             <TableCell>
+                               Value
+                             </TableCell>
+                             <TableCell>
+                               Is Default
+                             </TableCell>
+                             <TableCell/>
+                           </TableRow>
+                         </TableHead>
+                         <TableBody>
+                            {
+                             priceData?.map((data:any,index:number)=>(
+                               <TableRow
+                                onClick = {(e)=>handlePriceRowClick(e,data)}
+                               >
+                                 <TableCell>
+                                 {
+                                     index+1
+                                   }
+                                 </TableCell>
+                                 <TableCell>
+                                   {
+                                     data?.priceType?.description
+                                   }
+                                 </TableCell>
+                                 <TableCell>
+                                   {
+                                     data?.value
+                                   }
+                                 </TableCell>
+                                 <TableCell>
+                                   {
+                                     data?.isDefault ? (
+                                       <CheckBoxIcon fontSize='small' color='success'/>
+                                     ):
+                                     <CloseIcon fontSize='small' color="error"/>
+                                   }
+                                 </TableCell>
+                                   <TableCell>
+                                   <IconButton
+                                   size='small'
+                                   onClick={()=>{
+                                     handleRemovePriceData(data?.id)
+                                   }}
+                                   >
+                                     <CloseIcon
+                                     fontSize='small'
+                                     color='error'
+                                     />
+                                   </IconButton>
+                                 </TableCell>
+                               </TableRow>
+                             ))
+                            }
+                         </TableBody>
+                       </Table>
+                     </TableContainer>
+                     <Button
+                     size='small'
+                     sx={{
+                       alignSelf:'flex-end'
+                     }}
+                     onClick={()=>{
+                       setOpenPriceForm(true)
+                       setPriceToUpdate(undefined)
+                       setPriceMode('CREATE')
+                     }}
+                     >
+                       Add
+                     </Button>
+                     </Stack>
+                     </Grid>
+                     </Grid>
+                </Collapse>
+               </Box>
+              )
+             }
             <Divider/>
-            <Box
+              {
+                hasItemUomConversionAccess && (
+                   <Box
              sx={{
               p:1,
               display:'flex',
@@ -1331,290 +1368,300 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   </Grid>
              </Collapse>
             </Box>
+                )
+              }
             <Divider/>
-            <Box
-            sx={{
-              p:1,
-              display:'flex',
-              flexDirection:'column',
-              gap:1,
-              ml:2
-            }}
-            >
-            
-              <Stack
-             direction={'row'}
-             alignItems={'center'}
-             justifyContent={'space-between'}
-             sx={{
-             width:350
-             }}
-             >
-              <Typography variant='body1'>
-                Add stock beginnings for this item
-              </Typography>
-              <IconButton
-            aria-label="expand row"
-            // size="small"
-            onClick={() => setEnableInventoryInfo(!enableInventoryInfo)}
-          >
-            {enableInventoryInfo ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-          </IconButton>
-             </Stack>
-              <Collapse in={enableInventoryInfo} timeout="auto" unmountOnExit>
-              <Grid
-                  container
-                  spacing={1}
-                  columnSpacing={4}
-                   sx={
-                     {
-                      
-                       background:'white'
-                     }
-                   }
-                   > 
+            {
+              hasItemBalanceAccess && (
+                <Box
+                sx={{
+                  p:1,
+                  display:'flex',
+                  flexDirection:'column',
+                  gap:1,
+                  ml:2
+                }}
+                >
+                
+                  <Stack
+                 direction={'row'}
+                 alignItems={'center'}
+                 justifyContent={'space-between'}
+                 sx={{
+                 width:350
+                 }}
+                 >
+                  <Typography variant='body1'>
+                    Add stock beginnings for this item
+                  </Typography>
+                  <IconButton
+                aria-label="expand row"
+                // size="small"
+                onClick={() => setEnableInventoryInfo(!enableInventoryInfo)}
+              >
+                {enableInventoryInfo ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+              </IconButton>
+                 </Stack>
+                  <Collapse in={enableInventoryInfo} timeout="auto" unmountOnExit>
                   <Grid
-                   item
-                   xs={12}
-                   sm={7}
-                   >
-                      <TableContainer>
-             <Table size="small">
-               <TableHead>
-                 <StyledTableRow>
-                   <StyledTableCell
-                   >
-                     Store 
-                   </StyledTableCell>
-                   <StyledTableCell
-                   >
-                     Beginning Balance
-                   </StyledTableCell>
-                 </StyledTableRow>
-               </TableHead>
-               <TableBody>
-                 {
-                   inventoryInfo?.map((info)=>(
-                   <StyledTableRow key={info?.id}>
-                   <StyledTableCell>
-                   <TableTextField
-                     name={`storeName`}
-                     sx={{
-                       // ml:'41px',
-                       mt:.5,
-                       flexGrow:1
-                     }}
-                     defaultValue={info.storeName}
-                     InputProps={{readOnly:true}}
-                     />
-                   </StyledTableCell>
-                 
-                 
-                   <StyledTableCell align="center">
-                   <TableTextField 
-                       name={`balance`}
-                       onChange={(e)=>{
-                         handleInventoryInfoRowChange(info.id,'balance',e.target.value)
-                       }}
-                       value={info?.balance}
-                       type="number"
-                       inputProps={{
-                         min:0
-                       }} 
-                       
-                        />
-                   </StyledTableCell>
-                 </StyledTableRow>
-                   ))
-                 }
-               </TableBody>
-             </Table>
-                   </TableContainer>
-                   </Grid>   
-                   <Grid
-                  item
-                  xs={12}
-                  sm={5}
-                  >
-                   <Stack
-                   spacing={1}
-                   >
-                         <Stack
-                   spacing={.5}
-                   >
-                      <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Beginning Cost
-                       </Typography>
-                      <TextField
-                      value={beggningCost}
-                      onChange={(e)=>setBeggningCost(e.target.value)}
-                      />
-                   </Stack>
-                  
-                   </Stack>
-                  
-                  </Grid>           
-                  </Grid>
-              </Collapse>
-            </Box>
+                      container
+                      spacing={1}
+                      columnSpacing={4}
+                       sx={
+                         {
+                          
+                           background:'white'
+                         }
+                       }
+                       > 
+                      <Grid
+                       item
+                       xs={12}
+                       sm={7}
+                       >
+                          <TableContainer>
+                 <Table size="small">
+                   <TableHead>
+                     <StyledTableRow>
+                       <StyledTableCell
+                       >
+                         Store 
+                       </StyledTableCell>
+                       <StyledTableCell
+                       >
+                         Beginning Balance
+                       </StyledTableCell>
+                     </StyledTableRow>
+                   </TableHead>
+                   <TableBody>
+                     {
+                       inventoryInfo?.map((info)=>(
+                       <StyledTableRow key={info?.id}>
+                       <StyledTableCell>
+                       <TableTextField
+                         name={`storeName`}
+                         sx={{
+                           // ml:'41px',
+                           mt:.5,
+                           flexGrow:1
+                         }}
+                         defaultValue={info.storeName}
+                         InputProps={{readOnly:true}}
+                         />
+                       </StyledTableCell>
+                     
+                     
+                       <StyledTableCell align="center">
+                       <TableTextField 
+                           name={`balance`}
+                           onChange={(e)=>{
+                             handleInventoryInfoRowChange(info.id,'balance',e.target.value)
+                           }}
+                           value={info?.balance}
+                           type="number"
+                           inputProps={{
+                             min:0
+                           }} 
+                           
+                            />
+                       </StyledTableCell>
+                     </StyledTableRow>
+                       ))
+                     }
+                   </TableBody>
+                 </Table>
+                       </TableContainer>
+                       </Grid>   
+                       <Grid
+                      item
+                      xs={12}
+                      sm={5}
+                      >
+                       <Stack
+                       spacing={1}
+                       >
+                             <Stack
+                       spacing={.5}
+                       >
+                          <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                          Beginning Cost
+                           </Typography>
+                          <TextField
+                          value={beggningCost}
+                          onChange={(e)=>setBeggningCost(e.target.value)}
+                          />
+                       </Stack>
+                      
+                       </Stack>
+                      
+                      </Grid>           
+                      </Grid>
+                  </Collapse>
+                </Box>
+              )
+            }
             <Divider/>
-            <Box
-            sx={{
-              p:1,
-              display:'flex',
-              flexDirection:'column',
-              gap:1,
-              ml:2,
-            }}
-            >
-              <Stack
-             direction={'row'}
-             alignItems={'center'}
-             justifyContent={'space-between'}
-             sx={{
-             width:350
-             }}
-
-             >
-              <Typography variant='body1'>
-                Set Stock levels for this item
-              </Typography>
-              <IconButton
-            aria-label="expand row"
-            // size="small"
-            onClick={() => setEnableStockLevel(!enableStockLevel)}
-          >
-            {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-          </IconButton>
-             </Stack>
-             <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
-             <Grid
-                  container
-                  spacing={1}
-                  columnSpacing={4}
-                   sx={
+             {
+              hasItemStockLevelAccess && (
+                <Box
+                sx={{
+                  p:1,
+                  display:'flex',
+                  flexDirection:'column',
+                  gap:1,
+                  ml:2,
+                }}
+                >
+                  <Stack
+                 direction={'row'}
+                 alignItems={'center'}
+                 justifyContent={'space-between'}
+                 sx={{
+                 width:350
+                 }}
+    
+                 >
+                  <Typography variant='body1'>
+                    Set Stock levels for this item
+                  </Typography>
+                  <IconButton
+                aria-label="expand row"
+                // size="small"
+                onClick={() => setEnableStockLevel(!enableStockLevel)}
+              >
+                {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+              </IconButton>
+                 </Stack>
+                 <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
+                 <Grid
+                      container
+                      spacing={1}
+                      columnSpacing={4}
+                       sx={
+                         {
+                          
+                           background:'white'
+                         }
+                       }
+                       > 
+                      <Grid
+                       item
+                       xs={12}
+                       sm={8}
+                       >
+                  <TableContainer>
+                 <Table size="small">
+                   <TableHead>
+                     <StyledTableRow>
+                       <StyledTableCell
+                       >
+                         Store 
+                       </StyledTableCell>
+                       <StyledTableCell
+                       >
+                         Min Value
+                       </StyledTableCell>
+                       <StyledTableCell
+                       >
+                         Max Value
+                       </StyledTableCell>
+                       <StyledTableCell
+                       >
+                         EOQ
+                       </StyledTableCell>
+                       <StyledTableCell
+                       >
+                         Lead time
+                       </StyledTableCell>
+                     </StyledTableRow>
+                   </TableHead>
+                   <TableBody>
                      {
-                      
-                       background:'white'
+                       stockLevelRow?.map((stockLevel)=>(
+                       <StyledTableRow key={stockLevel?.id}>
+                       <StyledTableCell>
+                       <TableTextField
+                         name={`storeName`}
+                         sx={{
+                           // ml:'41px',
+                           mt:.5,
+                           flexGrow:1
+                         }}
+                         defaultValue={stockLevel.storeName}
+                         InputProps={{readOnly:true}}
+                         />
+                       </StyledTableCell>
+                     
+                     
+                       <StyledTableCell align="center">
+                       <TableTextField 
+                           name={`minValue`}
+                           onChange={(e)=>{
+                             handleStockLevelRowChange(stockLevel.id,'minValue',e.target.value)
+                           }}
+                           value={stockLevel?.minValue}
+                           type="number"
+                           inputProps={{
+                             min:0
+                           }} 
+                           
+                            />
+                       </StyledTableCell>
+                       <StyledTableCell align="center">
+                       <TableTextField 
+                           name={`maxValue`}
+                           onChange={(e)=>{
+                            handleStockLevelRowChange(stockLevel.id,'maxValue',e.target.value)
+                          }}
+                           value={stockLevel?.maxValue}
+                           type="number"
+                           inputProps={{
+                             min:0
+                           }} 
+                           
+                            />
+                       </StyledTableCell>
+                       <StyledTableCell align="center">
+                       <TableTextField 
+                           name={`eoq`}
+                           onChange={(e)=>{
+                            handleStockLevelRowChange(stockLevel.id,'eoq',e.target.value)
+                          }}
+                           value={stockLevel?.eoq}
+                           type="number"
+                           inputProps={{
+                             min:0
+                           }} 
+                           
+                            />
+                       </StyledTableCell>
+                       <StyledTableCell align="center">
+                       <TableTextField 
+                           name={`leadTime`}
+                           onChange={(e)=>{
+                            handleStockLevelRowChange(stockLevel.id,'leadTime',e.target.value)
+                          }}
+                           value={stockLevel?.leadTime}
+                           type="number"
+                           inputProps={{
+                             min:0
+                           }} 
+                           
+                            />
+                       </StyledTableCell>
+                     </StyledTableRow>
+                       ))
                      }
-                   }
-                   > 
-                  <Grid
-                   item
-                   xs={12}
-                   sm={8}
-                   >
-              <TableContainer>
-             <Table size="small">
-               <TableHead>
-                 <StyledTableRow>
-                   <StyledTableCell
-                   >
-                     Store 
-                   </StyledTableCell>
-                   <StyledTableCell
-                   >
-                     Min Value
-                   </StyledTableCell>
-                   <StyledTableCell
-                   >
-                     Max Value
-                   </StyledTableCell>
-                   <StyledTableCell
-                   >
-                     EOQ
-                   </StyledTableCell>
-                   <StyledTableCell
-                   >
-                     Lead time
-                   </StyledTableCell>
-                 </StyledTableRow>
-               </TableHead>
-               <TableBody>
-                 {
-                   stockLevelRow?.map((stockLevel)=>(
-                   <StyledTableRow key={stockLevel?.id}>
-                   <StyledTableCell>
-                   <TableTextField
-                     name={`storeName`}
-                     sx={{
-                       // ml:'41px',
-                       mt:.5,
-                       flexGrow:1
-                     }}
-                     defaultValue={stockLevel.storeName}
-                     InputProps={{readOnly:true}}
-                     />
-                   </StyledTableCell>
-                 
-                 
-                   <StyledTableCell align="center">
-                   <TableTextField 
-                       name={`minValue`}
-                       onChange={(e)=>{
-                         handleStockLevelRowChange(stockLevel.id,'minValue',e.target.value)
-                       }}
-                       value={stockLevel?.minValue}
-                       type="number"
-                       inputProps={{
-                         min:0
-                       }} 
-                       
-                        />
-                   </StyledTableCell>
-                   <StyledTableCell align="center">
-                   <TableTextField 
-                       name={`maxValue`}
-                       onChange={(e)=>{
-                        handleStockLevelRowChange(stockLevel.id,'maxValue',e.target.value)
-                      }}
-                       value={stockLevel?.maxValue}
-                       type="number"
-                       inputProps={{
-                         min:0
-                       }} 
-                       
-                        />
-                   </StyledTableCell>
-                   <StyledTableCell align="center">
-                   <TableTextField 
-                       name={`eoq`}
-                       onChange={(e)=>{
-                        handleStockLevelRowChange(stockLevel.id,'eoq',e.target.value)
-                      }}
-                       value={stockLevel?.eoq}
-                       type="number"
-                       inputProps={{
-                         min:0
-                       }} 
-                       
-                        />
-                   </StyledTableCell>
-                   <StyledTableCell align="center">
-                   <TableTextField 
-                       name={`leadTime`}
-                       onChange={(e)=>{
-                        handleStockLevelRowChange(stockLevel.id,'leadTime',e.target.value)
-                      }}
-                       value={stockLevel?.leadTime}
-                       type="number"
-                       inputProps={{
-                         min:0
-                       }} 
-                       
-                        />
-                   </StyledTableCell>
-                 </StyledTableRow>
-                   ))
-                 }
-               </TableBody>
-             </Table>
-                   </TableContainer>
-                   </Grid>   
-                       
-                  </Grid>
-             </Collapse>
-            </Box>
+                   </TableBody>
+                 </Table>
+                       </TableContainer>
+                       </Grid>   
+                           
+                      </Grid>
+                 </Collapse>
+                </Box>
+              )
+             }
             <Divider/>
             <Box
             sx={{

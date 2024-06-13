@@ -19,7 +19,7 @@ export default function SBFilters(props:any){
     const theme = useTheme()
     const queryData = {component:'CoMP000000060',reference:"1"}
     const {data:stores} = useQuery({
-        queryFn:getStores,
+        queryFn:()=>getStores(activeBranch),
         queryKey:['store'],
       })
     const {activeBranch} = React.useContext(BranchContext)

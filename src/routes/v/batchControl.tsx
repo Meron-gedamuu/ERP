@@ -87,8 +87,8 @@ export default function BatchControl(props:BatchControlProps){
     }
     const [selectedSerial,setSelectedSerial] = useState<any[]>([])
     const {data:serialList} = useQuery({
-      queryKey:['serial_sum'],
-      queryFn:()=>getBalanceBySerialSum('OUD100007844',itemCode),
+      queryKey:['serial_sum',store],
+      queryFn:()=>getBalanceBySerialSum(store as string,itemCode),
       enabled:serialInputMode === 'Selection'
     })
     const handleSerialSelection = (item:any)=>{

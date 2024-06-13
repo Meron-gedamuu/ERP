@@ -49,7 +49,7 @@ import StoreIcon from '@mui/icons-material/Store';
 import { FadingBalls } from 'react-cssfx-loading';
 import BulkItems from './bulkItems';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import ItemsFromReferenced from './ItemsFromReferenced';
+import ItemsFromReferenced from './reference/ItemsFromReferenced';
 import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
@@ -87,7 +87,8 @@ export interface ROW {
   serialData?:any,
   unitPrice?:number,
   defaultUomCode:string,
-  conversionUomCodes:string[]
+  conversionUomCodes:string[],
+  qtyToEdit?:number
 }
 export interface BatchRow {
   id:string;
@@ -279,6 +280,7 @@ const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>
 const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
 const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
+const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -293,7 +295,7 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     remark:'',
   }
 ])
-console.log(paymentRows)
+
 const onlyOnePaymentRowLeft = paymentRows?.length === 1
 const handlePaymentRowRemove = (id:string)=>{
 if(onlyOnePaymentRowLeft){
@@ -598,17 +600,26 @@ const balanceResults = useQueries({
 //   }
 // })
 
-const getBalanceOnSourceStore = (itemCode:string,uom?:string) => {
-  let stockBalance
+const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
+  let stockBalance;
+  let currentQty = 0
   const balances = balanceResults?.data?.map((balance:any)=>balance?.stock_balance)
   const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)
-  stockBalance = itemBalance?.currentBalance
+  if(mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued ){
+    currentQty = qty
+  }
   if(uom){
     if(Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0){
       const converted = itemBalance?.conversion?.find((conv:any)=>conv?.uomCode === uom)
       if(converted){
-        stockBalance = converted?.balance
+        stockBalance = converted?.balance + currentQty
       }
+      else {
+      stockBalance = itemBalance?.currentBalance + currentQty
+      }
+    }
+    else {
+    stockBalance = itemBalance?.currentBalance + currentQty
     }
   }
   return stockBalance
@@ -839,8 +850,8 @@ React.useEffect(()=>{
         itemsInRowWithoutRefered[i]?.id,
         {name:'unitAmnt',value:itemValue},
         {name:'unitPrice',value:calculatedUnitPrice},
-        {name:'totalAmount',value:valueType === 'Price' ? totalAmount : 0},
-        {name:'taxAmount',value:valueType === 'Price' ? taxAmount : 0},
+        {name:'totalAmount',value:totalAmount},
+        {name:'taxAmount',value:taxAmount},
         {name:'imageUrl',value:itemImage?itemImage:''},
         {name:'defaultUomCode',value:defaultUomCode},
         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
@@ -1172,7 +1183,7 @@ React.useEffect(()=>{
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode)))
+  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
@@ -1373,6 +1384,7 @@ React.useEffect(()=>{
     id:randomId(),
     description:ltData?.articleName,
     Qty:`${ltData?.quantity}`,
+    qtyToEdit:ltData?.quantity,
     // unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
     unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.taxId as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
     unitPrice:ltData?.unitAmt,
@@ -1486,7 +1498,7 @@ React.useEffect(()=>{
       )
 }
 const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) ? documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) : documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) ? documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) : documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== defaultSourceStore?.store)?.at(0)
+const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) ? documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) : documentSettings?.destination_store?.find((ds:any)=>ds?.store !== defaultSourceStore?.store)
 if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
 }
@@ -1871,14 +1883,14 @@ return(
                     fullWidth
                     options={
                       documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
+                      index === self.findIndex((t:any) => t.name === obj.name))?.map((secondCon:any)=>({...secondCon,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})):[]
                     }
                     renderInput={(params) => <TextField {...params}/>
                     }
                     value={secondConsignee}
                     // filterOptions = {consigneeFilterOptions}
                     onChange={(e,newValue)=>{
-                      setSecondConsignee({...newValue,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
+                      setSecondConsignee(newValue)
                     }}
                     inputValue={secondConsigneeInputValue}
                     onInputChange={(e:any,newValue:any)=>setSecondConsigneeInptValue(newValue)}
@@ -2645,12 +2657,12 @@ return(
                     (
                       <>
                       {
-                         row?.uomDesc&& (typeof getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode) === 'number') && stockBalanceViewOption !== 'NotApplicable' ? (
+                         row?.uomDesc&& (typeof getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit)) === 'number') && stockBalanceViewOption !== 'NotApplicable' ? (
                          <Stack>
                            <Typography
                           sx={{
                             ml:1,
-                            color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode))&&enableSourceStore)?theme.palette.error.main:''
+                            color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit)))&&enableSourceStore)?theme.palette.error.main:''
                           }}
                           variant="caption"
                       >
@@ -2663,7 +2675,7 @@ return(
                             ? 
                             row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0) 
                             :
-                            `${getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode)}`
+                            `${getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))}`
                           }
                           ${row.uomDesc}
                           `
@@ -3719,6 +3731,7 @@ return(
          >
            <DrawerHeader/>
            <DocumentPreview
+              printValues={printValues}
               handlePreviewClose={()=>{
               setShowPreview(false)
            }}   

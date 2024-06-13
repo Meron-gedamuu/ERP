@@ -134,7 +134,7 @@ export default function ItemList(){
       } = useDate(dateCriterion)
       
     const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
-        queryKey:['items_for_DB',],
+        queryKey:['items_for_DB',activeBranch],
         queryFn:()=>getItemsForDocumentBrowser(
           {
             category:category?.code,

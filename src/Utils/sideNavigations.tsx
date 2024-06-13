@@ -9,7 +9,7 @@ import DashboardIcon from '@mui/icons-material/DashboardOutlined';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
 import ReceiptIcon from '@mui/icons-material/ReceiptOutlined';
 import WarehouseIcon from '@mui/icons-material/WarehouseOutlined';
-import { sampleDocuments } from './sampleDocuments';
+import { groupedDocuments } from './sampleDocuments';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { Tooltip } from '@mui/material';
 import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
@@ -24,6 +24,11 @@ const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Vou
 const hasCountPrevilage = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
 const orderEanbled = userDocuments?.find((d:any)=>d?.voucherDefinition === '102')
+const hasItemGeneralTab = access?.find((acc:any)=>acc.description === 'Item General Tab')
+const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Supplier General Tab')
+const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer General Tab')
+const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
+const hasCategoryAccess = access?.find((acc:any)=>acc.description === 'Item Category')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -40,14 +45,14 @@ const sideNavs = [
         path:'*',
         name:'warehouse',
         dataToPass:null,
-        hidden:false,
+        hidden:!(hasCategoryAccess || hasItemGeneralTab),
         children:[
             {
                 description:"Item",
                 icon:<Tooltip placement='right' title="item"><Inventory2OutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/items',
                 name:'item',
-                hidden:false,
+                hidden:!hasItemGeneralTab,
                 dataToPass:null,
             },
             {
@@ -55,7 +60,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/category',
                 name:'category',
-                hidden:false,
+                hidden:!hasCategoryAccess,
                 dataToPass:null,
             }
             // {
@@ -73,14 +78,14 @@ const sideNavs = [
         path:'*',
         name:'consignee',
         dataToPass:null,
-        hidden:false,
+        hidden:!(hasEmployeeGeneralAccess || hasCustomerGeneralAccess || hasSupplierGeneralAccess),
         children:[
             {
                 description:"Suppliers",
                 icon:<Tooltip placement='right' title="supplier"><CorporateFareOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/suppliers',
                 name:'supplier',
-                hidden:false,
+                hidden:!hasSupplierGeneralAccess,
                 dataToPass:null,
             },
             {
@@ -88,7 +93,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="customer"><GroupsIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/customers',
                 name:'customer',
-                hidden:false,
+                hidden:!hasCustomerGeneralAccess,
                 dataToPass:null,
             },
             {
@@ -96,28 +101,36 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Users"><BadgeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/users',
                 name:'users',
-                hidden:false,
+                hidden:!hasEmployeeGeneralAccess,
                 dataToPass:null,
             },
         ]
     },
     
     {
-        description:"Documents",
+        description:"Document Center",
         icon:<Tooltip placement='right' title="document"><WorkIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'document',
         dataToPass:null,
-        children:sampleDocuments?.map((sv:any)=>(
-            {
-                description:sv.name,
-                // icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
-                name:sv.name,
-                hidden:false,
-                dataToPass:sv.voucherDef,
-                
-            }
+        children:groupedDocuments?.map((module:any)=>(
+          {
+            description:module?.moduleDescription,
+            path:'*',
+            name:module?.module,
+            dataToPass:null,
+            hidden:false,
+            children:module?.documents?.map((sv:any)=>(
+                {
+                    description:sv.name,
+                    // icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
+                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
+                    name:sv.name,
+                    hidden:false,
+                    dataToPass:sv.voucherDef,
+                }
+            ))
+          }
         )
         )
     }, 
