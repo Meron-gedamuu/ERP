@@ -64,6 +64,8 @@ import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesF
 import getCostsOfItem from '../../api/document/getCosts';
 import SupplierForm from '../supplier/supplierForm';
 import EmployeeForm from '../employee/employeeForm';
+import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
+import { VscReferences } from "react-icons/vsc";
 // import getLookups from '../../api/';
 export interface ROW {
   id:string
@@ -338,6 +340,10 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
  }
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
+ const handleGoBack = ()=>{
+  // localStorage.removeItem('referedItems')
+  navigate(-1)
+ }
  const [consignee,setConsignee] = React.useState<any>(null)
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
@@ -349,7 +355,6 @@ const [showPreview,setShowPreview] = React.useState(false)
  const handleConsigneeChange = (e:any,newValue:any)=>{
     setConsignee(newValue)
  }
-
 const [item,setItem] = React.useState<any>(null)
 const [itemInputValue,setItemInputValue] = React.useState('')
 const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
@@ -428,12 +433,6 @@ const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDe
    }
    setOpenBatchControl(true)
 }
-const hanldeOpenSerialSelection = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setSerialSelectionAnchorEl(event.currentTarget);
-};
-const handleCloseSerialSelection = () => {
-  setSerialSelectionAnchorEl(null);
-};
 
 const openSerialSelection = Boolean(serialSelectionAnchorEl);
 const serialSelectionId = openSerialSelection ? 'selection-popover' : undefined;
@@ -482,25 +481,7 @@ const handleBatchRowChange = (lineitemRowId:string,batchRowId:string,name:string
    setBatchRows(rowsCopy)
   }
  }
-// React.useEffect(()=>{
-//   let copy = [...batchRows]
-//   if(serialDefData?.data){
-//     const newInfo =  serialDefData?.map((serialData:any)=>(
-//       {
-//           id:randomId(),
-//           serialDefCode:serialData?.code,
-//           isMandatory:serialData?.isMandantory,
-//           description:serialData?.description,
-//           serialNumber:'',
-//           remark:'',
-//           lineItemRowId:serialDefData?.id
-//       }
-//   ))
-//   const mergedArray = copy.concat(newInfo)
-//   setBatchRows(mergedArray)
-//   return;
-//   }      
-// },[serialDefData])
+
 const handleAddSerialInformation = (serialInfo:any)=>{
   const {lineItemRowId,serialDefData} = serialInfo
   const stateCopy = [...lineItemRows]
@@ -512,28 +493,9 @@ const handleAddSerialInformation = (serialInfo:any)=>{
   }
   setLineItemRows(stateCopy)
 }
-// const {data:lifoAndBalance} = useQuery({
-//   queryKey:['lifoAndBalance',item,destinationStore],
-//   queryFn:()=>getBalanceOnStore(destinationStore?.store,item?.ArticleCode)
-// })
+
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
-// React.useEffect(()=>{
-//     setSourceStore(null)
-//     setDestinationStore(null)
-//     setDocumentNote('')
-//     setVoucherExtenssions((prev:any)=>{
-//       let emptyExt:any = {}
-//       for(let key in prev){
-//         emptyExt[key] = ""
-//       }
-//       return emptyExt
-//     })
-//     if(mode === 'CREATE'){
-//       setConsignee(null)
-//     }
-//     setItem(null)
-    
-// },[dId])
+
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -567,6 +529,7 @@ const initialRowState = [
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
 console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
+const referencedLineItems =  Array.from(new Set(lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem)))) || []  // this are items in the main lineitem table which are refered from other documents
 const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
 const itemsInRow = lineItemRows?.filter((row)=>(Boolean(row?.itemCode)))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
@@ -585,6 +548,25 @@ const balanceResults = useQueries({
     }
   }
 })
+  // get refered line item detals
+  const rferedLineItemDetails = useQueries({
+    queries:referencedLineItems?.map((lineItem:any)=>(
+      {
+        queryKey:['item_detail',lineItem,],
+        queryFn:() => getLineItemReferenceHistory(lineItem?.referencedDocumentCode,`${dId!}`),
+      }
+    )),
+    combine:(results)=>{
+      return {
+        data: results.map((result) => result.data),
+        pending: results.some((result) => result.isPending),
+      }
+    }
+  }) 
+  const getReferedQty = (code:string)=>{
+    return lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
+   }
+  
 // const costResults = useQueries({
 //   queries:itemsInRow?.map(item=>(
 //     {
@@ -631,6 +613,14 @@ const handleLineItemRemove = (id:string)=>{
 if(onlyOneItemLeft){
   return;
 }
+const stringfiedStoredReferedItems = localStorage.getItem('referedItems')
+if(stringfiedStoredReferedItems){
+  const stored = JSON.parse(stringfiedStoredReferedItems)
+  const filtered = stored?.filter((s:any)=>s?.id !== id)
+  if(filtered?.length>0){
+    localStorage.setItem('referedItems',JSON.stringify(filtered))
+  }
+}
 handleClearSerialData(id)
 setLineItemRows(lineItemRows.filter((row:any)=>row.id !== id))
 }
@@ -660,11 +650,15 @@ const handleLineItemAdd = ()=>{
   setItemInputValue('')
 }
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
+  console.log(itemsFromReferenced)
+if(itemsFromReferenced?.length === 0){
+  setLineItemRows(initialRowState)
+  return;
+}
 let items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
   return  {
     ...item,
-    id:randomId(),
     placeHolder:'click to select an item',
     unitPrice: valueIsTaxInclusive ? (Number(item?.unitAmnt)/(1 + item?.unitAmnt/100))||0 : Number(item?.unitAmnt)||0,
     taxableAmount:0,
@@ -802,6 +796,7 @@ const itemDetailResults = useQueries({
       pending: results.some((result) => result.isPending),
     }
   }
+
 })
 
 const {data:uoms,isLoading:uomsLoading} = useQuery({
@@ -933,6 +928,7 @@ const clearDocumentFields = ()=>{
     setThirdConsignee(null)
     setFourthConsignee(null)
     setShowValidationErrors(false)
+    localStorage.removeItem('referedItems')
 }
 const mutation = useMutation({
   //networkMode:'always',
@@ -965,6 +961,7 @@ let shouldBlock = React.useCallback<BlockerFunction>(
   [changesWereMade]
 );
 let blocker = useBlocker(shouldBlock);
+
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setAddRowAnchorEl(event.currentTarget);
@@ -1176,6 +1173,34 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
  mutation.mutate(vData)
 }
 React.useEffect(()=>{
+  localStorage.removeItem('referedItems')
+},[])
+React.useEffect(()=>{
+  if(localStorage.getItem('referedItems')){
+    return;
+  }
+  if(rferedLineItemDetails.pending){
+    return;
+  }
+  if(Array.isArray(rferedLineItemDetails?.data) && rferedLineItemDetails?.data?.length>0){
+    const alreadySelectedItems = rferedLineItemDetails?.data?.at(0)?.map((lt:any)=>({...lt,Qty:getReferedQty(lt?.code),qtyDue:Number(lt?.qtyDue)+Number(getReferedQty(lt?.code))}))
+    const referedLineitemCodes = lineItemRows?.map((lt)=>lt?.referencedLineitem) // refered line item codes in the main lineitem table
+    // filter only refered lineitems 
+    const filteredSelectedItems = alreadySelectedItems?.filter((lt:any)=>referedLineitemCodes?.includes(lt?.code))
+    // match the id of main line items and selected line items in the reference area
+    const idMatchedItems = filteredSelectedItems?.map((filtered:any)=>{
+      const baseLineItem = lineItemRows?.find((lt)=>lt?.referencedLineitem === filtered?.code)
+      return (
+        {
+          ...filtered,
+          id:baseLineItem?.id
+        }
+      )
+    })
+    localStorage.setItem('referedItems',JSON.stringify(idMatchedItems))
+  }
+},[rferedLineItemDetails])
+React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0)
   const invalidUom = lineItemRows?.some((row)=>!Boolean(row.uomCode))
@@ -1278,7 +1303,7 @@ React.useEffect(()=>{
 },[destinationStore])
 React.useEffect(()=>{
   const filledRows = lineItemRows?.filter((row)=>Number(row.unitAmnt) >0 || row?.itemCategory || Number(row.Qty) > 1)
-  const changes = consignee || filledRows?.length>0 || documentNote 
+  const changes = consignee || filledRows?.length>0 || documentNote
   if(changes) {
     setChangesWereMade(true)
     return;
@@ -1292,15 +1317,23 @@ React.useEffect(()=>{
 },[activeBranch])
 React.useEffect(()=>{
   const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
-    e.preventDefault()
-    e.returnValue=''
+   if(changesWereMade){
+    const confirmationMessage = 'Are you sure you want to leave this page?';
+    e.returnValue=confirmationMessage // for older browsers
+    return confirmationMessage // for modern browsers
+    // e.preventDefault()
+   }
+   else {
+    localStorage.removeItem('referedItems')
+   }
   }
-  if(changesWereMade){
+  // if(changesWereMade){
+    
     window.addEventListener('beforeunload',handleBeforeUnload);
     return ()=>{
       window.removeEventListener('beforeunload',handleBeforeUnload);
     }
-  }
+  // }
  
 },[changesWereMade])
 React.useEffect(()=>{
@@ -1369,8 +1402,8 @@ React.useEffect(()=>{
  React.useEffect(()=>{
   if(documentCode && mode === 'EDIT'){
   const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.consignee)
-  const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.consignee)
+  const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
+  const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
@@ -1654,13 +1687,35 @@ return(
           `New ${documentName}`
          }
         </Typography>
-        <IconButton
-        onClick={()=>{
-          navigate(-1)
-        }}
+         <Stack
+         direction={'row'}
+         alignItems={'center'}
+         spacing={1}
+         >
+          {/* {
+            Array.isArray(documentReferences)&&documentReferences?.length && (
+            <Tooltip
+              title="Create from references"
+              >
+            <IconButton
+            size='small'
+            color='primary'
+            onClick={()=>{
+              setOpenReference(true)
+            }}
+            >
+            <VscReferences />
+            </IconButton>
+              </Tooltip>
+              )
+          } */}
+      
+           <IconButton
+        onClick={handleGoBack}
         >
           <CloseIcon/>
         </IconButton>
+         </Stack>
         </Box>
           {
             error?(
@@ -3506,7 +3561,7 @@ return(
                   color:'black'
                 }}
                 variant="text" size="small" 
-                onClick={()=>navigate(-1)}
+                onClick={handleGoBack}
                 >
                   Cancel
                 </Button>
@@ -3628,7 +3683,7 @@ return(
             onClick={()=>{
              setOpenReference(true)
              handleAddRowMenuClose()
-            }}>Add from Referenced</MenuItem>
+            }}>Add from Reference</MenuItem>
           )
         }
        </Menu>
@@ -3681,6 +3736,7 @@ return(
               }}
               onClick={()=>{
                 if(blocker.state === 'blocked'){
+                  localStorage.removeItem('referedItems')
                   blocker.proceed();
                 }
               }}

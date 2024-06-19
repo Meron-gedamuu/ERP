@@ -27,17 +27,21 @@ import getItemDetail from "../../../api/Warehouse/item/getItemDetail";
 import Drawer from '@mui/material/Drawer';
 import { DrawerHeader } from "../../root";
 import ReferencedDocumentList from "./referencedDocumentList";
+import ReadMoreIcon from '@mui/icons-material/ReadMore';
+import getLineItemReferenceHistory from "../../../api/document/getLineItemReferenceHistory";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
     referingDocumentCode:number,
     handleAddItems:(referedDocumentDef:string,data:any[])=>void,
-    lineitems:ROW[],
+    lineitems?:ROW[],
     qtyRule:string;
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references,referingDocumentCode,handleAddItems,lineitems,qtyRule} = props
-    const [selectedItems,setSelectedItems] = useState<any[]>([])
+    const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,lineitems,} = props
+    const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage?.getItem('referedItems')!) : [])
+    console.log(selectedItems)
+    const [selectedDocumentCodes,setSelectedDocumentCodes] = useState<string[]>([])
     const [openDrawer,setOpenDrawer] = useState(false)
     const handleOpenDrawer = () => setOpenDrawer(true);
     const handleCloseDrawer = () => setOpenDrawer(false);
@@ -56,6 +60,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
           }
         }
       })
+
+   
     // function to get the lifo amount for awach demo 
     const getLifoOfItem = (itemCode:string)=>{
         if(itemDetailResults.pending){
@@ -76,6 +82,12 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     }
     const handleLineitemSelection = (item:any)=>{
         setSelectedItems([...selectedItems,item])
+    }
+    const onAllSelection = (lineitems:any)=>{
+      setSelectedItems(selectedItems?.concat(lineitems))
+    }
+    const onAllRemove = (lineitems:any[])=>{
+      setSelectedItems(lineitems)
     }
     const decrement = (lineItemCode:string)=> {
         const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
@@ -119,7 +131,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const {activeBranch}  = useContext(BranchContext)
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
- const [branchSelectionOff,setBranchSelectionOff] = useState(true)
+  const [branchSelectionOff,setBranchSelectionOff] = useState(true)
   const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
   const {data:userDetail,isLoading:userDetailLoading} = useQuery({
@@ -139,11 +151,20 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       branch:(branch?.length > 0) ? branch?.map((b:any)=>b?.code)?.join(',') : userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
       referringVoucherDefn:Number(dId) 
     }),
-    // enabled:false
     refetchOnWindowFocus:false,
   })
  
-    
+  const {data:selectedDocumentsDetail,isLoading:selectedDocumentsDetailLoading} = useQuery({
+    queryKey:['selected_document_list',selectedDocumentCodes],
+    queryFn:() => getReferencedDocumentList({
+      voucherDefinition:refereceDocumet?.referenceObject,
+      code:selectedDocumentCodes.join(','),
+      referringVoucherDefn:Number(dId),
+      relationalStates:refereceDocumet?.states,
+      branch:userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+    }),
+    refetchOnWindowFocus:false,
+  })
     const removeFromSelected = (code:string)=>{
         const itemIndex = selectedItems.findIndex((selected:any)=>selected.code === code)
         let currentStateCopy = [...selectedItems]
@@ -161,24 +182,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             gslType:6
           })
       })
-   const getReferedQty = (code:string)=>{
-    return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
-   }
-
-    // useEffect(()=>{
-    //   let alreadySelectedItemCodes:string[] = []
-    //   let alreadyReferedItems:any[] = []
-    //   if(Array.isArray(referencedLineitems) && referencedLineitems?.length > 0){
-    //     const alreadySelectedItems = lineitems?.filter((lineitem)=>lineitem.referencedLineitem)
-    //     if(alreadySelectedItems.length > 0){
-    //       alreadySelectedItemCodes = alreadySelectedItems?.map((alreadySelected)=>alreadySelected.referencedLineitem as string)
-    //     }
-    //     // filter items that are already in the main line item table and that are not in selected lists 
-    //     alreadyReferedItems = referencedLineitems?.filter((referenced:any)=>alreadySelectedItemCodes?.includes(referenced?.code ))?.filter((referenced:any)=>!checkIfItemIsSelected(referenced?.code))
-    //     setSelectedItems(selectedItems?.concat(alreadyReferedItems?.map((selected:any)=>({...selected,Qty:getReferedQty(selected?.code)}))))
-    //   }
-    // },[lineitems,referencedLineitems])
-
+  
     useEffect(()=>{
         if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
           setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
@@ -221,7 +225,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
          <Box
          sx={{
             p:1,
-            backgroundColor:'#EBEDEF'
+            backgroundColor:'#EBEDEF',
          }}
          >
            
@@ -396,6 +400,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     </Grid>
                  </Grid>
          </Box>
+       
      <Grid container sx={{position:'relative',minHeight:'90vh'}}>  
             <Grid 
             item xs={12} sm={7} sx={{backgroundColor:'#f9f9fb',}}>
@@ -415,15 +420,35 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     </Box>
                     )
                     :
-                    (
-                        // to be replaced by child component
-                       <ReferencedDocumentList
-                       documentList = {referedDocuments?.reference_data}
-                       checkIfItemIsSelected = {checkIfItemIsSelected}
-                       removeFromSelected = {removeFromSelected}
-                       handleLineitemSelection = {handleLineitemSelection}
-                       referingDocumentCode = {referingDocumentCode}
-                       />
+                    ( 
+                     <>
+                     {
+                      Array.isArray(referedDocuments?.reference_data) && referedDocuments?.reference_data?.length>0 ? (
+                        <ReferencedDocumentList
+                        documentList = {referedDocuments?.reference_data}
+                        checkIfItemIsSelected = {checkIfItemIsSelected}
+                        removeFromSelected = {removeFromSelected}
+                        handleLineitemSelection = {handleLineitemSelection}
+                        referingDocumentCode = {referingDocumentCode}
+                        onAllSelection={onAllSelection}
+                        selectedItems={selectedItems}
+                        onAllRemove={onAllRemove}
+                        />
+                     
+                      ):
+                      (
+                        <Typography
+                        textAlign={'center'}
+                        sx={{
+                          mt:'28%'
+                        }}
+                        variant="body2"
+                        >
+                          No documents are available for the selected criteria
+                        </Typography>
+                      )
+                     }
+                     </>
                     )
                 }
                 </Box>
@@ -452,10 +477,15 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     Selected Items : {selectedItems.length}
                 </Typography>
                 <Typography>
-                    Total Quantity : {selectedItems?.reduce((acc:any,cv:any)=>acc+cv?.Qty,0)}
+                    Total Quantity : {selectedItems?.reduce((acc:any,cv:any)=>acc+Number(cv?.Qty),0)}
                 </Typography>
-                <Button
-                    disabled = {selectedItems.length === 0}
+                   <Stack
+                   spacing={1}
+                   direction={'row'}
+                   alignItems={'center'}
+                   >
+                      <Button
+                    // disabled = {selectedItems.length === 0}
                     size="small"
                     onClick={()=>{
                     handleAddItems(
@@ -463,6 +493,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         selectedItems?.map((selected:any)=>{
                             // const unitAmnt = (Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3)
                             return   {
+                                id:selected?.id,
                                 Qty:selected?.Qty,
                                 description:selected?.name,
                                 unitAmnt:selected?.unitAmt === 0 ? getLifoOfItem(selected?.article) : selected?.unitAmt ,
@@ -490,17 +521,42 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         }
                     )
                     )
+                    localStorage.setItem('referedItems',JSON.stringify(selectedItems))
                     handleClose();
                     }}
                  >
                         Add Items
                 </Button>
+                <IconButton
+                disabled = {selectedItems.length === 0}
+                onClick={()=>{
+                  const uniqueDocuments = Array.from(new Set(selectedItems?.map((selectedItem:any)=>selectedItem?.voucher)))
+                  setSelectedDocumentCodes(uniqueDocuments)
+                  handleOpenDrawer();
+                }}
+                >
+                  <ReadMoreIcon color="success"/>
+                </IconButton>
+                   </Stack>
                 </Box>
                 <Divider/>
                 {
                  selectedItems.length > 0 ?
                  (
-                    selectedItems?.map((selectedItem:any)=>(
+                   <>
+                   {
+                    false ? (
+                       <Box
+                       sx={{
+                        alignSelf:'center',
+                        mt:1,
+                       }}
+                       >
+                        <FadingBalls color="black"/>
+                       </Box>
+                    ):
+                    (
+                      selectedItems?.map((selectedItem:any)=>(
                         <Box
                         key={selectedItem?.code}
                         sx={{
@@ -524,6 +580,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                             color:theme.palette.primary.main
                         }}
                         onClick = {()=>{
+                            setSelectedDocumentCodes([selectedItem?.voucher])
                             handleOpenDrawer();
                             // handleAddSelectedItemDocuments(selectedItem?.voucher)
                         }}
@@ -567,7 +624,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     />
                     </Box>
                     <IconButton 
-                    disabled = {selectedItem?.Qty === selectedItem?.qtyDue || qtyRule === 'Fixed'}
+                    disabled = {Number(selectedItem?.Qty) === Number(selectedItem?.qtyDue) || qtyRule === 'Fixed'}
                     size="small"
                     onClick={()=>increment(selectedItem?.code)}
                     >
@@ -584,6 +641,9 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                    
                     </Box>
                     ))
+                    )
+                   }
+                   </>
                  )
                  :
                  (
@@ -592,62 +652,6 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     </Typography>
                  )
                 }
-              {/* <Stack
-              direction={'row'}
-              alignItems={'center'}
-              spacing={1}
-              sx={{
-                alignSelf:'flex-end',
-                position:'absolute',
-                right:2,
-                bottom:1,
-            }}
-              >
-                  <Button
-                    disabled = {selectedItems.length === 0}
-                    size="small"
-                    onClick={()=>{
-                    handleAddItems(
-                        refereceDocumet?.referenceObject,
-                        selectedItems?.map((selected:any)=>({
-                            Qty:selected?.Qty,
-                            description:selected?.name,
-                            unitAmnt:(Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3),
-                            itemCategory:selected?.category,
-                            itemCode:selected?.article,
-                            uomCode:selected?.uomCode,
-                            uomDesc:selected?.uom,
-                            referencedLineitem:selected?.code,
-                            referencedDocumentCode:selected?.voucher,
-                            taxId:`${selected?.tax}`,
-                            imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
-                            serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
-                                        selected?.serial_definition?.map((s:any)=>(
-                                            {
-                                                id:randomId(),
-                                                serialDefCode:s?.serialDefinition,
-                                                isMandatory: s?.isMandantory,
-                                                description: s?.description,
-                                                serialNumber: s?.number,
-                                                remark:s?.remark||''
-                                            }
-                                        )) :
-                                        null
-                        }))
-                    )
-                    handleClose();
-                    }}
-                 >
-                        Add Items
-                </Button>
-                <Button 
-                color="inherit"
-                size="small"
-                onClick={handleClose}
-                >
-                    Cancel
-                </Button>
-              </Stack> */}
                 </Paper>
             </Grid>
      </Grid>
@@ -657,14 +661,53 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         anchor="right"
       >
         <DrawerHeader/>
-        <Box>
-          <Typography id="modal-modal-title" variant="h6" component="h2">
-            Text in a modal
-          </Typography>
-          <Typography id="modal-modal-description" sx={{ mt: 2 }}>
-            Duis mollis, est non commodo luctus, nisi erat porttitor ligula.
-          </Typography>
-        </Box>
+        <Stack
+    spacing={1}
+    sx={{
+        p:1,
+        width:450
+    }}
+    >
+    <Stack
+    direction={'row'}
+    alignItems={'center'}
+    justifyContent={'space-between'}
+    >
+      <Typography>
+        Selected Documents
+        </Typography>  
+        <IconButton
+        onClick={handleCloseDrawer}
+        >
+            <CloseIcon/>
+        </IconButton>
+    </Stack>
+    <Divider/>
+    {
+          selectedDocumentsDetailLoading ? (
+            <Box
+            sx={{
+              alignSelf:'center'
+            }}
+            >
+              <FadingBalls color="black"/>
+            </Box>
+          )
+          :
+          (
+            <ReferencedDocumentList
+            documentList = {selectedDocumentsDetail?.reference_data}
+            checkIfItemIsSelected = {checkIfItemIsSelected}
+            removeFromSelected = {removeFromSelected}
+            handleLineitemSelection = {handleLineitemSelection}
+            referingDocumentCode = {referingDocumentCode}
+            onAllSelection={onAllSelection}
+            selectedItems={selectedItems}
+            onAllRemove={onAllRemove}
+            />
+          )
+        }
+    </Stack>
       </Drawer>
         </Box>
     )

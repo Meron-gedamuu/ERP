@@ -1,13 +1,16 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
-async function getStockBalanceReport(queryData:{store:string,date:string,article?:string,category?:string}){
-const {store,date,article,category} = queryData
+async function getStockBalanceReport(queryData:{store:string,date:string,article?:string,category?:string,includeValue:boolean}){
+const {store,date,article,category,includeValue} = queryData
 let url = `${BASE_URL}article/stockbalance/?store=${store}&date=${date}&gslType=1`
 if(article){
     url = `${url}&article=${article}`
 }
 if(category){
     url = `${url}&category=${category}`
+}
+if(includeValue){
+    url = `${url}&wac=true`
 }
 try {
     const {data} = await axios.get(

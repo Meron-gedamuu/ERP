@@ -9,12 +9,14 @@ import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
 import getCategories from '../../../../api/Warehouse/category/getCategories';
 import { BranchContext } from '../../../../components/context/branchContext';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
 export default function SBFilters(props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
     item,itemInputValue,handleItemValueChange,handleItemInputValueChange,
     category,categoryInputValue,handleCategoryValueChange,handlecategoryInputValueChange,
-    date,handleDateChange
+    date,handleDateChange,includeWac,handleIncludeWacChange
   } = props
     const theme = useTheme()
     const queryData = {component:'CoMP000000060',reference:"1"}
@@ -36,7 +38,12 @@ export default function SBFilters(props:any){
       stringify: (option:any) => option.ArticleName + option.ArticleCode
     });
     return (
-        <Grid container spacing={4} sx={{mb:1,pt:2}}>
+        <Grid 
+          container 
+          columnSpacing={4}
+          rowSpacing={1} 
+          sx={{mb:1,pt:2}}
+          >
         <Grid  item xs={12} sm={3}>
         <Autocomplete
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
@@ -73,6 +80,7 @@ export default function SBFilters(props:any){
                           }}
                           />
         </Grid>
+
         <Grid  item xs={12} sm={3}>
         <Autocomplete
                           options={categories?categories:[]}
@@ -109,6 +117,7 @@ export default function SBFilters(props:any){
                           }}
                           />
         </Grid>
+
         <Grid item xs={12} sm={3}>
         <Autocomplete
                   options={
@@ -170,9 +179,13 @@ export default function SBFilters(props:any){
                   }}
                 /> 
         </Grid>
-       
+      
         <Grid item xs={12} sm={3}>
         <DatePicker  value={date} onChange={handleDateChange} sx={{ml:1}}/>
+        </Grid>
+
+        <Grid  item xs={12} sm={3}>
+        <FormControlLabel control={<Switch checked = {includeWac} onChange={handleIncludeWacChange} inputProps={{'aria-label':'include_wac'}} />} label="Include Wac ?" />
         </Grid>
        </Grid>
        

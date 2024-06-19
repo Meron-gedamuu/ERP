@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import SBFilters from "../filters/stockBalanceFilter"
 import SBGrid from "../grids/stockBalanceGrid"
 import Box from '@mui/material/Box'
@@ -10,9 +10,14 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import IconButton from '@mui/material/IconButton';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from "dayjs"
+import StockCostingGrid from "../grids/stockCostingGrid"
 const date = dayjs()
 export default function StockBalanceReport(){
     const [filterDate,setFilterDate] = useState(date)
+    const [includeWac,setIncludeWac] = useState(false)
+    const handleIncludeWacChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      setIncludeWac(event.target.checked);
+    };
     const [store,setStore] = useState<{
         code:string;
         description:string;
@@ -62,20 +67,30 @@ export default function StockBalanceReport(){
         store:store?.code as string,
         article:article?.articleCde as string,
         date:dayjs(filterDate).format('YYYY-MM-DD'),
-        category:category?.code
+        category:category?.code,
     }
-    const {data:stockBalances,refetch,isRefetching,isInitialLoading} = useQuery({
-        queryKey:['stock_balance',queryData],
-        queryFn:()=>getStockBalanceReport(queryData),
+    const {data:stockBalances,refetch,isRefetching,isLoading} = useQuery({
+        queryKey:['stock_balance'],
+        queryFn:()=>getStockBalanceReport({...queryData,includeValue:false}),
         enabled:false
    })
+   const {data:stockWithCosting,refetch:refetchStockCosting,isRefetching:stockCostingRefetching,isLoading:stockCostingLoading} = useQuery({
+    queryKey:['stock_balance'],
+    queryFn:()=>getStockBalanceReport({...queryData,includeValue:true}),
+    enabled:false
+})
+   useEffect(()=>{
+    if(store && includeWac){
+      refetchStockCosting();
+    }
+   },[includeWac])
   return (
        <>
         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
             <IconButton
              onClick={()=>{
-              console.log('called')
-              refetch()
+              // console.log('called')
+              includeWac ? refetchStockCosting() : refetch()
              }}
             >
             <VisibilityIcon fontSize='large'/>
@@ -103,10 +118,20 @@ export default function StockBalanceReport(){
         handlecategoryInputValueChange = {handlecategoryInputValueChange}
         date={filterDate}
         handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
+        includeWac= {includeWac}
+        handleIncludeWacChange = {handleIncludeWacChange}
        />
        <Divider/>
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <SBGrid loading={isRefetching || isInitialLoading} data = {stockBalances}/>
+         {
+          includeWac ? (
+            <StockCostingGrid loading={stockCostingRefetching||stockCostingLoading } data = {stockWithCosting}/>
+          )
+          :
+          (
+            <SBGrid loading={isRefetching||isLoading } data = {stockBalances}/>
+          )
+         }
         </Box>
        </>
     )

@@ -153,6 +153,16 @@ interface previewProps {
     };
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
+   const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+   const loggedinUserCode = localStorage.getItem('code')
+   const {activeBranch} = React.useContext(BranchContext)
+   const {data:documentSettings,isLoading:settingsLoading} = useQuery({
+     queryKey:['document_settings',dId,activeBranch],
+     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
+     enabled:Boolean(activeBranch)
+    })
+    const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
+ 
     return(
       <Box
       sx={{
@@ -163,7 +173,7 @@ interface previewProps {
       }}
       >
         {
-          (origin !== 'documentCreation') && (companyInfoLoading || isLoading) ?
+          (origin !== 'documentCreation') && (companyInfoLoading || isLoading || settingsLoading) ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -230,7 +240,7 @@ interface previewProps {
      
         PaperProps={{
           sx:{
-            width:140,
+            // width:140,
             mt:1,
           }
         }}
@@ -388,12 +398,15 @@ interface previewProps {
                 )
               }
               <PreviewBoddy
-              //  consigneeInfo={consigneeInfo}
                companyInfo={companyInfo} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
+               printValues={printValues}
                />
+               <>
+               
+               </>
               </Box>
               </Paper>
             </Box>
@@ -419,20 +432,21 @@ function PreviewBoddy(
   {
     documentAttachment,
     companyInfo,
-    // consigneeInfo,
+    printValues,
     isFromPreparation,
     providedDocumentCode,
   }
   :
   ({
-    // consigneeInfo:any,
+    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
     providedDocumentCode?:string
   })){
   const theme = useTheme()
-  console.log(documentAttachment)
+  const Zamount =       documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
+  const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
   const location = useLocation()
   const navigate = useNavigate();
   const {title,documentCode} = useParams()
@@ -450,16 +464,7 @@ function PreviewBoddy(
   const getIsManualStates = ()=>{
     const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.activity_history?.map((history:any)=>history?.activitiyDefinition)))
     return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
-  }
-  const loggedinUserCode = localStorage.getItem('code')
-  const {activeBranch} = React.useContext(BranchContext)
-  const {data:documentSettings,} = useQuery({
-    queryKey:['document_settings',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
-    enabled:Boolean(activeBranch)
-   })
-   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
-  
+  }  
   return (
     <Box sx={{
       display:'flex',
@@ -468,9 +473,6 @@ function PreviewBoddy(
       mt:2,
       gap:4,
       }}>
-        {/* <Box sx={{alignSelf:'center',}}>
-        <img width={80} style={{borderRadius:'50%'}} src='/logo_small.png'/>
-        </Box> */}
         <Box
          sx={{
           flexGrow:1,
@@ -900,6 +902,9 @@ size='small'
 </Table>
 </TableContainer>
 <Box sx={{alignSelf:'flex-end',mt:1,}}>
+  <Stack
+  spacing={2}
+  >
 <Table size='small'>
   <TableBody>
    {
@@ -948,6 +953,31 @@ size='small'
    }
   </TableBody>
 </Table>
+   {
+    (Zamount && DepositAmount) && (
+      <Stack
+      direction={'row'}
+      alignItems={'center'}
+      spacing={1}
+      sx={{
+        backgroundColor:'#CEEAF9',
+        p:.5
+      }}
+      >
+        <Typography variant='body2'>
+           {
+            `GT - Z =  ${(documentAttachment?.voucher_data?.grandTotal - Number(Zamount)).toFixed(3)}`
+           }
+        </Typography>
+        <Typography variant='body2'>
+           {
+            `GT - Deposit =  ${(documentAttachment?.voucher_data?.grandTotal - Number(DepositAmount)).toFixed(3)}`
+           }
+        </Typography>
+      </Stack>
+    )
+   }
+  </Stack>
 </Box>
   </Stack>
      {

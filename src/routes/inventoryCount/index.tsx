@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, FormControlLabel, IconButton, Popover, Snackbar, Stack, Switch, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Drawer, FormControlLabel, IconButton, Popover, Snackbar, Stack, Switch, Tooltip, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -38,6 +38,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
 import { styled } from '@mui/material/styles';
+import { DrawerHeader } from "../root";
+import SalesExtenssion from "./salesExtInfn";
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<any, any>;
@@ -63,6 +65,9 @@ export default function InventoryCount(){
     const [period,setPeriod] = useState<any>(null)
     const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
     const [openModal,setOPenModal] = useState(true)
+    const [openSalesExt,setOpenSalesExt] = useState(false)
+    const handleOpenSalesExt = ()=>setOpenSalesExt(true)
+    const handleCloseSalesExt = ()=>setOpenSalesExt(false)
     const handleClickOpen = () => {
         setOPenModal(true);
       };
@@ -150,9 +155,9 @@ export default function InventoryCount(){
     const queryClient = useQueryClient()
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
-    const {data:stores} = useQuery({
+    const {data:stores,isLoading:storesLoading} = useQuery({
         queryFn:()=>getStores(activeBranch),
-        queryKey:['store'],
+        queryKey:['store',activeBranch],
       })
       const {data:periods} = useQuery({
         queryFn:getPeriodByType,
@@ -209,7 +214,7 @@ export default function InventoryCount(){
             setNotficationSeverity('success')
             setRowSelectionModel([])
             queryClient.invalidateQueries({queryKey:['balanceInfo'],type:'all'})
-            refetch();
+            handleCloseSalesExt();
         },
         onError:()=>{
             setNotficationSeverity('error')
@@ -234,7 +239,7 @@ export default function InventoryCount(){
          setRemoveNotificationSnackbarOpen(true)
         }
     })
-    const handleCommit = ()=>{
+    const handleCommit = (priceType?:string,extenssion?:any[])=>{
         let payload:any = {
             orgUnitDef:activeBranch,
             period:period?.code,
@@ -244,6 +249,10 @@ export default function InventoryCount(){
         }
         if(!salesMode){
             payload.article = rowSelectionModel
+        }
+        if(salesMode && (priceType&&extenssion)){
+            payload.type = priceType
+            payload.voucher_extension = extenssion
         }
         if(commitPending){
             return;
@@ -265,12 +274,14 @@ export default function InventoryCount(){
     }
     useEffect(()=>{
     if(Array.isArray(stores) && stores.length > 0){
-    const firstStore = stores?.filter((store:any)=>store?.parentId === activeBranch)[0]
+    const firstStore = stores[0]
     if(firstStore){
         setStore(firstStore)
+        return;
     }
     }
-    },[activeBranch])
+    setStore(null)
+    },[stores])
     useEffect(()=>{
      if(store && period){
         refetch();
@@ -361,6 +372,7 @@ export default function InventoryCount(){
        <Autocomplete
             options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
+            loading = {storesLoading}
             onChange={(_,newValue:any)=>setStore(newValue)}
             inputValue={storeInputValue}
             onInputChange={(_,newValue:string)=>setStoreInputValue(newValue)}
@@ -474,7 +486,7 @@ export default function InventoryCount(){
                             userHasCommitPrevilage &&
                            ( <Button
                         disabled={commitPending}
-                        onClick={handleCommit}
+                        onClick={()=>handleCommit()}
                         size="small"
                         sx={{display:'flex',alignItems:'center',gap:1}}>
                             <Typography variant="body2">
@@ -508,7 +520,8 @@ export default function InventoryCount(){
                         <Button
                         size="small"
                         disabled={commitPending}
-                        onClick={handleCommit}
+                        // onClick={handleCommit}
+                        onClick={handleOpenSalesExt}
                         sx={{display:'flex',alignItems:'center',gap:.5}}
                         >
                             <Typography variant="body2">
@@ -615,6 +628,23 @@ export default function InventoryCount(){
         </Box>
         )
        }
+      {
+        openSalesExt && (
+            <Drawer
+            anchor="right"
+            open={openSalesExt}
+            onClose={handleCloseSalesExt}
+            >
+             <DrawerHeader/>
+             <SalesExtenssion 
+                handleClose={handleCloseSalesExt}
+                priceTypes = {store ? store?.specializationType : []}
+                onSave={handleCommit}
+                savePending={commitPending}
+                />
+            </Drawer>
+        )
+      }
        </>
     )
 }

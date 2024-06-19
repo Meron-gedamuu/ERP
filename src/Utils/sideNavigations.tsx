@@ -145,28 +145,28 @@ const sideNavs = [
     {
         description:"Reports",
         icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
+        path:'/reports',
         name:'report',
         dataToPass:null,
         hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
-        children:[
-            {
-                description:"Stock Reports",
-                icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/stockReports?type=stockBalance',
-                name:'stockReport',
-                hidden:!Boolean(hasStockReportAccess),
-                dataToPass:null,
-            },
-            {
-                description:"Document Reports",
-                icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/documentReports',
-                name:'documentReport',
-                hidden:!Boolean(hasDocumentReportAccess),
-                dataToPass:null,
-            },
-        ],
+        // children:[
+        //     {
+        //         description:"Stock Reports",
+        //         icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+        //         path:'/stockReports?type=stockBalance',
+        //         name:'stockReport',
+        //         hidden:!Boolean(hasStockReportAccess),
+        //         dataToPass:null,
+        //     },
+        //     {
+        //         description:"Document Reports",
+        //         icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+        //         path:'/documentReports',
+        //         name:'documentReport',
+        //         hidden:!Boolean(hasDocumentReportAccess),
+        //         dataToPass:null,
+        //     },
+        // ],
     },
     {
         description:"Inventory Count",

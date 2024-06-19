@@ -1,18 +1,23 @@
-import { Box, IconButton, Checkbox, Stack, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Collapse } from "@mui/material";
+import { Box, IconButton, Checkbox, Stack, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Collapse, Tooltip } from "@mui/material";
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import getLineItemReferenceHistory from "../../../api/document/getLineItemReferenceHistory";
+import isSubset from "../../../Utils/isSubset";
+import { randomId } from "@mui/x-data-grid-generator";
 interface Props {
     documentList:any,
     checkIfItemIsSelected:(lineiItemCode: string) => boolean
     removeFromSelected:(code: string) => void
-    handleLineitemSelection:(item: any) => void,
-    referingDocumentCode:number
+    handleLineitemSelection:(item: any) => void
+    referingDocumentCode:number,
+    onAllSelection:(lineitems:any)=>void
+    onAllRemove:(lineitems:any)=>void
+    selectedItems:any[],
 }
 export default function ReferencedDocumentList(props:Props){
-    const {documentList,checkIfItemIsSelected,removeFromSelected,handleLineitemSelection,referingDocumentCode} = props
+    const {documentList,checkIfItemIsSelected,removeFromSelected,handleLineitemSelection,referingDocumentCode,onAllSelection,selectedItems,onAllRemove} = props
     const theme = useTheme();
     const [hovered,setHovered] = useState({
         hovered:false,
@@ -37,8 +42,37 @@ export default function ReferencedDocumentList(props:Props){
         queryKey:['referenced_lineitems',selectedDocument],
         queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`),
         enabled:Boolean(selectedDocument),
-        
+        refetchOnWindowFocus:false
       })
+    const handleAllSelection = (documentCode:string)=>{
+        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+        const selectedLineItemCodes = selectedItems?.map((selected:any)=>selected?.code)
+         // filter items if they are already selected
+         const filteredLineItems = lineItems?.filter((selected:any)=>!selectedLineItemCodes?.includes(selected?.code))
+        if(filteredLineItems){
+            onAllSelection(filteredLineItems?.map((lineItem:any)=>({...lineItem,Qty:lineItem?.qtyDue,id:randomId()})))
+        }
+    }
+    // function to check if all lineitems under a document are selected
+    const checkIfAllIsSelected = (documentCode:string)=>{
+        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+        if(lineItems){
+            const lineItemCodes = lineItems?.map((selected:any)=>selected?.code)
+            const selectedLineItemCodes = selectedItems?.map((selected:any)=>selected?.code)
+            return isSubset(lineItemCodes,selectedLineItemCodes)
+        }
+        return false
+    }
+    const handleRemoveAll = (documentCode:string)=>{
+        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+        const lineItemCodes = lineItems?.map((selected:any)=>selected?.code)
+        // filter items if they are already selected
+        const filteredLineItems = selectedItems?.filter((selected:any)=>!lineItemCodes?.includes(selected?.code))
+       if(filteredLineItems){
+           onAllRemove(filteredLineItems)
+       }
+
+    }
       useEffect(()=>{
         if(Array.isArray(data) && data?.length > 0) {
           const documentCodeArray = data?.map((d:any)=>d?.voucher)
@@ -58,7 +92,9 @@ export default function ReferencedDocumentList(props:Props){
     <Stack >
     {
       documentList?.map((document:any)=>(
-         <Stack>
+         <Stack
+         key={document?.code}
+         >
            <Box
           key={document?.code}
           onMouseEnter={()=>{
@@ -143,16 +179,23 @@ export default function ReferencedDocumentList(props:Props){
                                   <TableCell>
                                       Consumed Qty
                                   </TableCell>
-                                  {/* <TableCell>
+                                  <TableCell>
                                       <Tooltip
                                       title="Select all"
                                       >
                                       <Checkbox 
                                       size="small"
-                                      // onClick={handleAllSelection}
+                                      onClick={()=>{
+                                        if(checkIfAllIsSelected(document?.code)){
+                                            handleRemoveAll(document?.code)
+                                            return;
+                                        }
+                                        handleAllSelection(document?.code)
+                                      }}
+                                      checked={checkIfAllIsSelected(document?.code)}
                                       />
                                       </Tooltip>
-                                  </TableCell> */}
+                                  </TableCell>
                               </TableRow>
                           </TableHead>
                           <TableBody>
@@ -214,7 +257,7 @@ export default function ReferencedDocumentList(props:Props){
                                               }
                                               handleLineitemSelection(
                                                   {
-                                                      ...lineItem,Qty:lineItem?.qtyDue
+                                                      ...lineItem,Qty:lineItem?.qtyDue,id:randomId()
                                                   }
                                               )
                                           }}
