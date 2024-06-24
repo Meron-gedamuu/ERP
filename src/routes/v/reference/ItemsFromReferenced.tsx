@@ -142,7 +142,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     queryKey:['document_list',branch],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:refereceDocumet?.referenceObject,
-      relationalStates:refereceDocumet?.states,
+      relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       user:user?.usercode,
@@ -473,7 +473,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     p:1,
                 }}
                 >
-                <Typography variant="h6">
+                <Typography variant="h6" fontWeight={"light"}>
                     Selected Items : {selectedItems.length}
                 </Typography>
                 <Typography>
@@ -665,7 +665,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     spacing={1}
     sx={{
         p:1,
-        width:450
+        width:600
     }}
     >
     <Stack

@@ -13,9 +13,9 @@ interface documentListProps {
 export default function DocumentList(props:documentListProps){
     const {checked,handleToggle} = props
     return(
-        <List sx={{ width: '100%',bgcolor: 'background.paper',height:'63vh'}}>
+        <List sx={{ width: '100%',bgcolor: 'background.paper',height:'100vh'}}>
         {
-        sampleDocuments?.map((value,index) => {
+        sampleDocuments?.map((value:any,index:number) => {
           const labelId = `checkbox-list-label-${value.voucherDef}`;
   
           return (

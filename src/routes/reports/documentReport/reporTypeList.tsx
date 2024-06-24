@@ -14,7 +14,7 @@ interface reportTypesProps {
 export default function ReportTypes(props:reportTypesProps){
     const {selectedIndex,handleListItemClick} = props
     return (
-      <Box sx={{height:'63vh'}}>
+      <Box sx={{height:'100vh'}}>
              <List aria-label="main mailbox folders">
             {
                 documentReportTypes.map((reportType)=>(

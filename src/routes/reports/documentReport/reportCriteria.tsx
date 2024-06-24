@@ -85,7 +85,7 @@ const activeBranch = localStorage.getItem('branch') as string
   })
   const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
     queryKey:['item',activeBranch],
-    queryFn:()=>getItemInfo({organizationUnit:activeBranch}),
+    queryFn:()=>getItemInfo(activeBranch),
   })
   const {data:suppliersForDB} = useQuery({
     queryKey:['suppliersForDb'],
@@ -102,7 +102,7 @@ const {data:forLoopUsers} = useQuery({
   queryFn:getUsers,
 })
 return (
-    <Stack gap={2} sx={{height:'63vh',overflowY:'auto',p:1}}>
+    <Stack gap={2} sx={{height:'100vh',overflowY:'auto',p:1}}>
             <Autocomplete
                   multiple
                   options={

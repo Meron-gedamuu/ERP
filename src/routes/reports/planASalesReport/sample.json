@@ -1,0 +1,19 @@
+[
+    {
+        "id":1,
+        "sales_report":{
+                "totalSales":3000,
+                "totalZ":3000,
+                "totalSalesDeposit":2900,
+                "zVsGtDiference":100,
+                "depositGtDifference":100,
+                "zVsDeposit":100,
+                "paidAmount":50,
+                "remaining":50
+    },
+        "consignee_info":{
+             "consignee": "EMP-00016-OU",
+              "consigneeName": "Trsit "
+        }
+    }
+]

@@ -18,6 +18,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
+import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -142,31 +143,49 @@ const sideNavs = [
         children:[],
         hidden:!orderEanbled
     },
+    
     {
         description:"Reports",
+        icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'report',
+        dataToPass:null,
+        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        children:[
+            {
+                description:"Stock Reports",
+                icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/stockReports?type=stockBalance',
+                name:'stockReport',
+                hidden:!Boolean(hasStockReportAccess),
+                dataToPass:null,
+            },
+            {
+                description:"Document Reports",
+                icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/documentReports',
+                name:'documentReport',
+                hidden:!Boolean(hasDocumentReportAccess),
+                dataToPass:null,
+            },
+            {
+                description:"Sales Report",
+                icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/salesReport',
+                name:'salesReport',
+                hidden:!Boolean(hasDocumentReportAccess),
+                dataToPass:null,
+            },
+        ],
+    },
+    {
+        description:"Reports_2",
         icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/reports',
         name:'report',
         dataToPass:null,
-        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
-        // children:[
-        //     {
-        //         description:"Stock Reports",
-        //         icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-        //         path:'/stockReports?type=stockBalance',
-        //         name:'stockReport',
-        //         hidden:!Boolean(hasStockReportAccess),
-        //         dataToPass:null,
-        //     },
-        //     {
-        //         description:"Document Reports",
-        //         icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-        //         path:'/documentReports',
-        //         name:'documentReport',
-        //         hidden:!Boolean(hasDocumentReportAccess),
-        //         dataToPass:null,
-        //     },
-        // ],
+        // hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        hidden:true,
     },
     {
         description:"Inventory Count",

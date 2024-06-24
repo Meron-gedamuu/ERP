@@ -14,7 +14,6 @@ interface ExtProps  {
 }
 export default function SalesExtenssion(props:ExtProps){
     const {handleClose,priceTypes,onSave,savePending} = props
-    console.log(priceTypes)
     const [priceType,setPriceType] = useState<any>(null)
     const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
     const {activeBranch} = useContext(BranchContext)
@@ -28,10 +27,11 @@ export default function SalesExtenssion(props:ExtProps){
        const [salesExtenssions,setSalesExtenssions] = useState<{[key:string]:any|null}|any>(null)
        const handleSalesExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
          const value = e.target.value;
+         const sanitizedValue = value.replace(/[^0-9.]/g, '');  // accept only numbers
          const name = e.target.name;
          setSalesExtenssions({
            ...salesExtenssions,
-           [name]:value
+           [name]:sanitizedValue
          })
        }
        const createExtenssionObject = (extenssionDescriptonData:any)=>{
@@ -165,14 +165,13 @@ export default function SalesExtenssion(props:ExtProps){
                                           }
                                            {
                                             ve.ExDataType === 'String' && (
-                                              <TextField 
+                                          <TextField 
                                             fullWidth
                                             id={ve.description}
                                             onChange={handleSalesExtenssionChange} 
                                             value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}
                                             key={ve.description} 
                                             name={ve.code}  
-                                            inputProps={{required:ve.IsMandatory}}
                                             required={ve?.IsMandatory}
                                             />
                                             )

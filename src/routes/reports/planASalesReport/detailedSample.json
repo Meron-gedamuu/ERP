@@ -1,0 +1,19 @@
+[
+    {
+        "id":0,
+        "sales_report":{
+                "salesAmount":3000,
+                "zAmount":3000,
+                "depositAmount":2900,
+                "zVsGtDiference":100,
+                "depositVsGtDifference":100,
+                "outstandingDepositedAmount":50,
+                "outstandingBalance":50,
+                "date": "2024-06-03"
+    },
+        "consignee_info":{
+             "consignee": "EMP-00016-OU",
+              "consigneeName": "Trsit "
+        }
+    }
+]

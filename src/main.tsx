@@ -32,6 +32,9 @@ import OrderForm from './routes/orders/orderForm';
 import { CssBaseline } from '@mui/material';
 import CategoryList from './routes/item/categoryLIst';
 import ReportCenter from './routes/reports';
+import SummerizedSalesReport from './routes/reports/planASalesReport/summerizedSalesReport';
+import DetailedSalesReport from './routes/reports/planASalesReport/detailedSalesReport';
+import SalesReport from './routes/reports/planASalesReport';
 const queryClient = new QueryClient()
 // queryClient.setQueryDefaults([],{
 //   //networkMode:'always',
@@ -66,6 +69,26 @@ const router = createBrowserRouter(
         {
           path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>
+        },
+        {
+          path:'documentReports',
+          element:<AuthLayout><DocumentReports/></AuthLayout>
+        },
+       
+        {
+          path:'salesReport',
+          element:<AuthLayout><SalesReport/></AuthLayout>,
+          children:[
+            {
+              // path:'summerizedSalesReport',
+              index:true,
+              element:<AuthLayout><SummerizedSalesReport/></AuthLayout>
+            },
+            {
+              path:'detailedSalesReport',
+              element:<AuthLayout><DetailedSalesReport/></AuthLayout>
+            },
+          ]
         },
         {
           path:'reports',

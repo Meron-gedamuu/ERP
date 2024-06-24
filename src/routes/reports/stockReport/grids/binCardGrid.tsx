@@ -204,7 +204,7 @@ import { useSearchParams } from 'react-router-dom';
                          {new Date(modifiedData?.IssuedDate).toLocaleDateString()}
                        </TableCell>
                        <TableCell>
-                        {modifiedData?.unitAmt}
+                        {modifiedData?.cost}
                        </TableCell>
                       
                        <TableCell>
