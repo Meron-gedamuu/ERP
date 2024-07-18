@@ -66,6 +66,7 @@ import SupplierForm from '../supplier/supplierForm';
 import EmployeeForm from '../employee/employeeForm';
 import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
 import { VscReferences } from "react-icons/vsc";
+import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
 // import getLookups from '../../api/';
 export interface ROW {
   id:string
@@ -218,6 +219,7 @@ export interface PaymentRow  {
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
+  const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
@@ -262,17 +264,18 @@ const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>
 const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
 const mandatorySourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
 const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
-const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
-const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+// const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+// const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 // const valueIsTaxInclusive = true;
 const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
+console.log(mandatoryDestinationStore)
 const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
-const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
+// const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-console.log(valueType)
+// console.log(valueType)
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
 const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
@@ -286,7 +289,8 @@ const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.con
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
-  queryFn:()=>getLookups('Payment Methods','CoMP000000188')
+  queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
+  enabled:enablePaymentOption
 })
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
   {
@@ -373,6 +377,7 @@ const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore(newValue)
 }
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
+console.log(!destinationStore)
 const [destinationStoreInputValue,setDestinationStoreInputValue] = React.useState('')
 const handleDestinationStoreChange = (e:any,newValue:any)=>{
   setDestinationStore(newValue)
@@ -527,7 +532,6 @@ const initialRowState = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
-console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const referencedLineItems =  Array.from(new Set(lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem)))) || []  // this are items in the main lineitem table which are refered from other documents
 const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
@@ -538,7 +542,6 @@ const balanceResults = useQueries({
     {
       queryKey:['balanceInSourceStore',item,sourceStore],
       queryFn:()=>getBalanceOnStore(enableSourceStore ? sourceStore?.store : destinationStore?.store , item.item),
-      
     }
   )),
   combine:(results)=>{
@@ -798,10 +801,22 @@ const itemDetailResults = useQueries({
   }
 
 })
-
+// get details for mulitiple items
+ 
+const {data:multipleItemDetails} = useQuery({
+  queryKey:['multiple_item_details',sourceStore,itemsInRowWithoutRefered],
+  queryFn:()=>getItemDetailForDocument({
+    itemCodes:itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
+    documentDef:dId,
+    sourceStore:sourceStore ? sourceStore?.store : undefined
+  }),
+  enabled:Array.isArray(itemsInRowWithoutRefered) && itemsInRowWithoutRefered?.length>0 && Boolean(dId)
+})
+console.log(multipleItemDetails)
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
-  queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
+  queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+  enabled:enableUomConversion
 })
 React.useEffect(()=>{
   if(itemDetailResults?.pending){
@@ -874,7 +889,6 @@ const getDetailOfItem = (itemCode:string) => {
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-console.log(validationErrors)
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const handleValidationErrors = (...errors:typeof validationErrors)=>{
@@ -1152,6 +1166,9 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
  )
+ if(period){
+  vData.period = period
+ }
  if(otherConsignee?.length > 0){
   vData.otherConsignee = otherConsignee
  }
@@ -1176,7 +1193,12 @@ React.useEffect(()=>{
   localStorage.removeItem('referedItems')
 },[])
 React.useEffect(()=>{
-  if(localStorage.getItem('referedItems')){
+  const itemsInLocalStorage = localStorage.getItem('referedItems')
+  let itemsInLocalStorageParsed
+  if(itemsInLocalStorage){
+    itemsInLocalStorageParsed = JSON.parse(itemsInLocalStorage)
+  }
+  if(Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0){
     return;
   }
   if(rferedLineItemDetails.pending){
@@ -1199,7 +1221,7 @@ React.useEffect(()=>{
     })
     localStorage.setItem('referedItems',JSON.stringify(idMatchedItems))
   }
-},[rferedLineItemDetails])
+},[rferedLineItemDetails,lineItemRows])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0)
@@ -1286,7 +1308,7 @@ React.useEffect(()=>{
   }
 },[sourceStore])
 React.useEffect(()=>{
-  if(!destinationStore && mandatoryDestinationStore && enableDestinationStore){
+  if((!destinationStore) && mandatoryDestinationStore && enableDestinationStore){
     handleValidationErrors({
       name:'destinationStore',
       errorDescription:'Destination Store is mandatory'
@@ -1300,7 +1322,7 @@ React.useEffect(()=>{
     setValidationErros(currentEroorStateCopy)
     }
   }
-},[destinationStore])
+},[destinationStore,documentSettings])
 React.useEffect(()=>{
   const filledRows = lineItemRows?.filter((row)=>Number(row.unitAmnt) >0 || row?.itemCategory || Number(row.Qty) > 1)
   const changes = consignee || filledRows?.length>0 || documentNote
@@ -1409,6 +1431,10 @@ React.useEffect(()=>{
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
+  const providedPeriod = documentInfo?.period
+  if(providedPeriod){
+    setPeriod(providedPeriod)
+  }
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
@@ -1530,14 +1556,15 @@ React.useEffect(()=>{
         }),{})
       )
 }
-const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) ? documentSettings?.source_store?.find((ss:any)=>ss?.isDefault) : documentSettings?.source_store?.at(0)
-const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) ? documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) : documentSettings?.destination_store?.find((ds:any)=>ds?.store !== defaultSourceStore?.store)
+const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
+const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) 
 if(defaultSourceStore && enableSourceStore && dId!==121){
   setSourceStore(defaultSourceStore)
 }
 if(defaultDestinationStore && enableDestinationStore && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
+
 },[documentCode,documentInfo,documentSettings,mode])
 
 // React.useEffect(()=>{
@@ -1947,6 +1974,7 @@ return(
                     onChange={(e,newValue)=>{
                       setSecondConsignee(newValue)
                     }}
+                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
                     inputValue={secondConsigneeInputValue}
                     onInputChange={(e:any,newValue:any)=>setSecondConsigneeInptValue(newValue)}
                     getOptionLabel={(option:any)=> `${option?.name}`}
@@ -2061,6 +2089,7 @@ return(
                     onChange={(e,newValue)=>{
                       setThirdConsignee({...newValue,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
                     }}
+                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
                     inputValue={thirdConsigneeInputValue}
                     onInputChange={(e:any,newValue:any)=>setThirdConsigneeInputValue(newValue)}
                     getOptionLabel={(option:any)=> `${option?.name}`}

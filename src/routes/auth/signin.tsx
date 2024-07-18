@@ -101,8 +101,8 @@ const handleNotificationSnackbarClose = ()=>{
           sm={4}
           md={7}
           sx={{
-            // backgroundImage: 'url(/img.png)',
-            backgroundImage: 'url(/logo.png)',
+            backgroundImage: 'url(/img.png)',
+            // backgroundImage: 'url(/logo.png)',
             backgroundRepeat: 'no-repeat',
             backgroundColor: (t) =>
               t.palette.mode === 'light' ? t.palette.grey[50] : t.palette.grey[900],

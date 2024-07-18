@@ -24,7 +24,7 @@ import DocumentReports from './routes/reports/documentReport';
 import Customers from './routes/customer'
 import PeriodList from './routes/period';
 import InventoryCount from './routes/inventoryCount';
-import BranchProvider from './components/context/branchContext';
+import GlobalProvider from './components/context/branchContext';
 import ItemForm from './routes/item/itemForm';
 import './index.css'
 import Orders from './routes/orders';
@@ -35,11 +35,11 @@ import ReportCenter from './routes/reports';
 import SummerizedSalesReport from './routes/reports/planASalesReport/summerizedSalesReport';
 import DetailedSalesReport from './routes/reports/planASalesReport/detailedSalesReport';
 import SalesReport from './routes/reports/planASalesReport';
+import '@fontsource/poppins';
 const queryClient = new QueryClient()
-// queryClient.setQueryDefaults([],{
-//   //networkMode:'always',
-//   refetchOnWindowFocus:false
-// })
+queryClient.setQueryDefaults([],{
+  refetchOnWindowFocus:false
+})
 // queryClient.setMutationDefaults(['add_supplier'],{
 //   //networkMode:'always'
 // })
@@ -164,9 +164,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
    <LocalizationProvider dateAdapter={AdapterDayjs}>
     <ThemeProvider theme={theme}>
     <CssBaseline/>
-    <BranchProvider>
+    <GlobalProvider>
     <RouterProvider router={router} />
-    </BranchProvider>
+    </GlobalProvider>
     </ThemeProvider>
     
    </LocalizationProvider>

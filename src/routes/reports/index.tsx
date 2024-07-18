@@ -1,4 +1,5 @@
-import { Grid, Typography } from "@mui/material";
+import { Grid, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import Stack from "@mui/material/Stack";
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -10,7 +11,27 @@ import ListItemText from '@mui/material/ListItemText';
 import FolderIcon from '@mui/icons-material/FolderOutlined'
 import { styled} from '@mui/material/styles';
 import { useState } from "react";
-const FireNav = styled(List)<{ component?: React.ElementType }>({
+import { NavLink } from "react-router-dom";
+import reportTypes from "./reportTypeLists";
+const StyledTableCell = styled(TableCell)(({ theme }) => ({
+  [`&.${tableCellClasses.head}`]: {
+    backgroundColor:'#EAEDED',
+    color: theme.palette.common.black,
+    textTransform:'uppercase'
+  },
+  [`&.${tableCellClasses.body}`]: {
+    fontSize: 14,
+  },
+}));
+
+const StyledTableRow = styled(TableRow)(({ theme }) => ({
+  // hide last border
+  '&:last-child td, &:last-child th': {
+    border: 0,
+  },
+}));
+
+const ReportNav = styled(List)<{ component?: React.ElementType }>({
     '& .MuiListItemButton-root': {
       paddingLeft: 24,
       paddingRight: 24,
@@ -31,19 +52,27 @@ export default function ReportCenter(){
     return (
         <Stack
         spacing={1}
+        sx={{
+          px:1
+        }}
         >
         <Typography
         variant="h5"
         textAlign={'center'}
         sx={{
-            mt:2
+            mt:2,
+            // position: 'fixed',
+            // top: 60,
+            // width: '100%',
+            // zIndex: 1000,
+            // padding: '10px 4px',
         }}
         >
             Reports Center
         </Typography>
         <Grid
         container
-        spacing={1}
+        columnSpacing={2}
         >
         <Grid
         item
@@ -51,13 +80,15 @@ export default function ReportCenter(){
         sm={3}
         >
         <Card
-       
+       sx={{
+        overflowY:'auto'
+       }}
         >
         <CardContent>
         <Typography variant="body2">
         REPORT CATEGORY
         </Typography>
-        <FireNav 
+        <ReportNav 
         component={'nav'}>
           {
             groupedDocuments?.map((m:any)=>(
@@ -82,10 +113,77 @@ export default function ReportCenter(){
 
             ))
           }
-          </FireNav>
+          </ReportNav>
         </CardContent>
         </Card>
 
+        </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={9}
+        >
+          <Card>
+            <CardContent>
+                <TableContainer 
+                sx={{
+                  maxHeight:450
+                }}
+                >
+                  <Table
+                  stickyHeader
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <StyledTableCell>
+                          Report Name
+                        </StyledTableCell>
+                        <StyledTableCell>
+                          Type 
+                        </StyledTableCell>
+                        <StyledTableCell>
+                          Created By
+                        </StyledTableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                     {
+                      reportTypes?.map((reportType)=>(
+                        <StyledTableRow>
+                        <TableCell>
+                          <NavLink
+                          to={reportType.reportPath}
+                          style={({isTransitioning})=>{
+                            return {
+                              color:'#0087FE',
+                              textDecoration:'none',
+                              viewTransitionName: isTransitioning ? "slide" : "",
+                            }
+                          }}
+                          >
+                          {
+                            reportType.name
+                          }
+                          </NavLink>
+                        </TableCell>
+                        <TableCell>
+                          {
+                            reportType?.type
+                          }
+                        </TableCell>
+                        <TableCell>
+                          {
+                            reportType?.createdBy
+                          }
+                        </TableCell>
+                      </StyledTableRow>
+                      ))
+                     }
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+            </CardContent>
+          </Card>
         </Grid>
         </Grid>
         </Stack>

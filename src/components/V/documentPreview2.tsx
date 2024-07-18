@@ -96,10 +96,19 @@ interface previewProps {
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentName?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'
+  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'
 }
  const DocumentPreview2 = (props:previewProps)=>{
-    const {onEdit,handlePreviewClose,origin,localData,activities,handleActivityUpdate,providedDocumentName: providedTitle,providedDocumentCode} = props
+    const {
+      onEdit,
+      handlePreviewClose,
+      origin,
+      localData,
+      activities,
+      handleActivityUpdate,
+      providedDocumentName: providedTitle,
+      providedDocumentCode
+    } = props
     const theme = useTheme()
     const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
@@ -108,15 +117,11 @@ interface previewProps {
     const {title:documentTitle} = useParams()   
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const {data:documentAttachmentInfo,isLoading,refetch} = useQuery({
-      queryKey:['attachment',query,documentCode],
+      queryKey:['document_info'],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
-    const {data:companyInfo,isLoading:companyInfoLoading} = useQuery({
-      queryKey:['companyInfo'],
-      queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
-    })
-  
+
     const componentRef = React.useRef(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current,
@@ -155,14 +160,13 @@ interface previewProps {
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
    const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
    const loggedinUserCode = localStorage.getItem('code')
-   const {activeBranch} = React.useContext(BranchContext)
+   const {activeBranch,companyDetail} = React.useContext(BranchContext)
    const {data:documentSettings,isLoading:settingsLoading} = useQuery({
      queryKey:['document_settings',dId,activeBranch],
      queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
      enabled:Boolean(activeBranch)
     })
     const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
- 
     return(
       <Box
       sx={{
@@ -173,7 +177,7 @@ interface previewProps {
       }}
       >
         {
-          (origin !== 'documentCreation') && (companyInfoLoading || isLoading || settingsLoading) ?
+          (origin !== 'documentCreation') && (isLoading) ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -398,7 +402,7 @@ interface previewProps {
                 )
               }
               <PreviewBoddy
-               companyInfo={companyInfo} 
+               companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
@@ -458,13 +462,15 @@ function PreviewBoddy(
       navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
   };
   const {data:documetnSates} = useQuery({
-    queryKey:['documetn_states',dId],
+    queryKey:['document_states',dId],
     queryFn:()=>getDocumentStates(String(dId))
    })
   const getIsManualStates = ()=>{
     const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.activity_history?.map((history:any)=>history?.activitiyDefinition)))
     return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
   }  
+  const query = useReactRouterQuery()
+  const binCardItem = query?.get('binCardItem')
   return (
     <Box sx={{
       display:'flex',
@@ -491,30 +497,29 @@ function PreviewBoddy(
         >
         <Stack>
         <Typography fontWeight={'bold'}>
-            {companyInfo?.at(0)?.name}
+            {companyInfo?.name}
             
             </Typography>
             <Typography variant='body2'>
-            {companyInfo?.at(0)?.TIN}
+            {companyInfo?.TIN}
             
             </Typography>
             <Typography variant='body2'>
-            { companyInfo?.at(0)?.cityAddress || 'Addis Abbaba Ethiopia'}
+            { companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}
             
             </Typography>
            {
-            companyInfo?.at(0)?.PhoneNumber && (
+            companyInfo?.PhoneNumber && (
               <Typography variant='body2'>
-              Tel:{companyInfo?.at(0)?.PhoneNumber}
+              Tel:{companyInfo?.PhoneNumber}
               </Typography>
             )
            }
         </Stack>
-        <Avatar
-            
+        {/* <Avatar
             src='/logo_small.png'
-            sx={{ width: 56, height: 56 }}
-       />
+            sx={{ width: 56, height: 56,}}
+       /> */}
         </Stack>
         
        <Divider
@@ -834,7 +839,9 @@ size='small'
     {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
       <StyledTableRow
         key={lt?.lineItemCode}
-        
+        sx={{
+          backgroundColor:binCardItem === lt?.articleCode ? 'yellow' : ''
+        }}
       >
         <StyledTableCell component="th" scope="row">
           {index+1}
@@ -1010,7 +1017,7 @@ size='small'
               ))
             }
            </Stack>
-             {/* <Stack
+             <Stack
              spacing={.5}
              >
              <Typography            >
@@ -1019,7 +1026,7 @@ size='small'
             <Typography>
               Best Regards !
             </Typography>
-             </Stack> */}
+             </Stack>
             
           </Box>
         )

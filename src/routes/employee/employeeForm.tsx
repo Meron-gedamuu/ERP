@@ -21,6 +21,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import updateUser from '../../api/User/updateUser';
 import { DrawerHeader } from '../root';
 import { FadingBalls } from 'react-cssfx-loading';
+import { BranchContext } from '../../components/context/branchContext';
 type formProps = {
     closeForm:()=>void,
     documentId?:string,
@@ -54,7 +55,7 @@ const {data:userInfo,isLoading:userInfoLoading} = useQuery({
   queryFn:getUserInfo,
   queryKey:['userInfo']
 })
-const activeBranch = localStorage.getItem('branch') as string
+const {activeBranch} = React.useContext(BranchContext)
 const {data:userForDb} = useQuery({
   queryFn:()=>getUsersForDb(activeBranch),
   queryKey:['userForDb',activeBranch]

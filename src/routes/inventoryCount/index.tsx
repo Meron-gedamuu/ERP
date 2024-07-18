@@ -109,16 +109,16 @@ export default function InventoryCount(){
             editable:true,
             width:150,
             // flex:1,
-            valueGetter:(params)=>{
-                return params.row.count?.at(0)?.quantity
+            valueGetter:(_,row)=>{
+                return row.count?.at(0)?.quantity
             },
         },
         {
             field: 'diffrence',
             headerName: salesMode ? 'Sales' : 'Difference',
             width:150,
-            valueGetter:(params)=>{
-                return  salesMode ? Math.abs(Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)) : Number(params.row.count?.at(0)?.quantity) - Number(params.row.balance)
+            valueGetter:(_,row)=>{
+                return  salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
             },
             // flex:1,
         },
@@ -135,8 +135,8 @@ export default function InventoryCount(){
             headerName: 'Status',
             editable:false,
             width:150,
-            valueGetter:(params)=>{
-                return params.row.batch === 'CLOSED' ? params.row.batch : Boolean(params.row.remark) ? 'OPEN' : '-'
+            valueGetter:(_,row)=>{
+                return row.batch === 'CLOSED' ? row.batch : Boolean(row.remark) ? 'OPEN' : '-'
             },
             // flex:0.5
         },

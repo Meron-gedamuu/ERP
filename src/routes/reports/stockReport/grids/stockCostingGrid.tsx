@@ -6,24 +6,24 @@ const columnsWithWac: GridColDef[] = [
   {field:'pref',headerName:'Item Category',width:150},
   { field: 'balance', headerName: 'Balance', width: 150 },
   { field: 'wac', headerName: 'Wac', width: 150,
-    valueFormatter:({value})=>{
+    valueFormatter:(value)=>{
       return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
     }
   },
   { field: 'totalAmount', headerName: 'Total Amount', width: 150,
-    valueGetter:((params)=>{
-      const wac = Number(params.row?.wac)
-      const balance = Number(params.row.balance)
+    valueGetter:((_,row)=>{
+      const wac = Number(row?.wac)
+      const balance = Number(row.balance)
       const total = wac * balance
       return total === -0 ? 0 : total
     }),
-    valueFormatter:({value})=>{
+    valueFormatter:(value)=>{
       return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
     }
   },
   { field: 'conversion', headerName: 'Conversion', flex: 1 ,
-    valueGetter:((params)=>{
-      const conversionData = params.row.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining>0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`)
+    valueGetter:((_,row)=>{
+      const conversionData = row.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining>0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`)
       return conversionData?.join(',')
     })
    },

@@ -21,7 +21,6 @@ export default function BgFilters(props:any){
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
     const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-    // const activeBranch = localStorage.getItem('branch') as string
     const periodFilterOptions = createFilterOptions({
         stringify: (option:any) => `${new Date(option.start).toLocaleDateString()}` + `${new Date(option.end).toLocaleDateString()}`
       });

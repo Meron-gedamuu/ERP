@@ -14,6 +14,7 @@ import getItemInfo from '../../../api/Warehouse/item/getItemInfo'
 import getConsigneesForDocumentBrowser from '../../../api/consignees/getConsigneesForDocumentBrowser'
 import getStores from '../../../api/Warehouse/store/getStores'
 import getUsers from '../../../api/User/getUsersForLogin'
+import { BranchContext } from '../../../components/context/branchContext'
 const voidStates = [
   {
     id:'True',
@@ -73,7 +74,7 @@ const theme = useTheme()
 const supplierFilterOptions = createFilterOptions({
   stringify: (option:any) => option.name + option.OrganizationCode
 });
-const activeBranch = localStorage.getItem('branch') as string
+const {activeBranch} = React.useContext(BranchContext) 
   const {data:items} = useQuery({
     queryFn:()=>getItems({branch:activeBranch}),
     queryKey:['allItems',activeBranch],

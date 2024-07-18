@@ -143,24 +143,26 @@ if(period){
             id="periodDescription"
             name="period"
             label="Description"
-            size="medium"
+            size="small"
             value={description}
             onChange={(e)=>setDescription(e.target.value)}
             />
             <DatePicker 
             slotProps={{
                 textField:{
-                    size:'medium'
+                    size:'small'
                 }
             }}
             value={startDate} onChange={(newValue)=>setStartDate(newValue)} label="Start Date"/>
             <DatePicker
               slotProps={{
                 textField:{
-                    size:'medium'
+                    size:'small'
                 }
             }}
-            value={endDate} onChange={(newValue)=>setEndDate(newValue)} label="End Date"/>
+            value={endDate} onChange={(newValue)=>setEndDate(newValue)} label="End Date"
+          
+            />
         </Box>
          {
           period&&(

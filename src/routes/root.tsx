@@ -107,15 +107,17 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 );
 
 export default function Root() {
+  const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail} = useContext(BranchContext)
   const {data:companyInfo,isLoading} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
+    enabled:!Boolean(companyDetail)
   })
   const {data:userDetail,isLoading:userDetailLoading} = useQuery({
     queryKey:['userDetail'],
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
+    enabled:!Boolean(userDetailContext)
   })
-  const {setActiveBranch} = useContext(BranchContext)
   const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
   const theme = useTheme();
@@ -164,29 +166,41 @@ export default function Root() {
   mutationKey:['logout'],
   mutationFn:logout
  })
-  React.useEffect(()=>{
-    if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-      setBranch(userDetail?.at(0)?.organizationunitdefinition[0])
-      if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
-        setBranchSelectionOff(false)
-      }
-    }
-  },[userDetail])
-  React.useEffect(()=>{
-    localStorage.removeItem('branch')
-    if(branch?.code){
-      setActiveBranch(branch?.code)
-      localStorage.setItem('branch',branch?.code)
-      return
-    }
-    setActiveBranch(userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-    localStorage.setItem('branch',userDetail?.at(0)?.organizationunitdefinition?.at(0)?.code)
-  },[branch,userDetail])
+
 const navigate = useNavigate()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 React.useEffect(()=>{
-  console.log('root rendered')
-},[])
+  if(Array.isArray(userDetailContext?.organizationunitdefinition) && userDetailContext?.organizationunitdefinition?.length>0){
+    setBranch(userDetailContext?.organizationunitdefinition[0])
+    if(userDetailContext?.organizationunitdefinition?.length>1){
+      setBranchSelectionOff(false)
+    }
+  }
+  if(setActiveBranch){
+    setActiveBranch(userDetailContext?.organizationunitdefinition?.at(0)?.code)
+  }
+},[userDetailContext])
+React.useEffect(()=>{
+  if(Array.isArray(userDetail) && userDetail?.length > 0){
+    if(setUserDetail){
+      setUserDetail(userDetail?.at(0))
+    }
+   }
+},[userDetail])
+React.useEffect(()=>{
+  if(branch?.code){
+    if(setActiveBranch){
+    setActiveBranch(branch?.code)
+    }
+  }
+},[branch])
+React.useEffect(()=>{
+  if(Array.isArray(companyInfo) && companyInfo?.length > 0) {
+    if(setCompanyDetail){
+      setCompanyDetail(companyInfo?.at(0))
+    }
+  }
+},[companyInfo])
   return (
   <>
     {
@@ -229,13 +243,13 @@ React.useEffect(()=>{
                  <MenuIcon fontSize='small' />
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
-                 <Avatar src='/logo_small.png'/>
+                 {/* <Avatar src='/logo_small.png'/> */}
                  <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?
                   <Skeleton animation="wave" width={120}/>
                   :
-                  companyInfo?.at(0)?.name
+                  companyDetail?.name
                  }
                </Typography>
                  
@@ -355,7 +369,7 @@ React.useEffect(()=>{
               </MenuItem>
               </Menu>
              </Toolbar>
-        </AppBar>
+            </AppBar>
             )
           }
       
@@ -447,7 +461,9 @@ React.useEffect(()=>{
               <Stack spacing={2.5} component={'div'}  >
               {
               nav?.children?.filter((n:any)=>n.hidden===false).map((child:any)=>(
-              <>
+              <React.Fragment
+              key={child.name}
+              >
                 <NavLink 
                 key={child.name}
                 to={child.path === '*'? {pathname:location?.pathname} : child.path}
@@ -530,7 +546,7 @@ React.useEffect(()=>{
                     </Collapse>
                   )
                 }
-              </>
+              </React.Fragment>
               ))
               }
               </Stack>

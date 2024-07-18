@@ -86,6 +86,7 @@ export default function ItemList(){
       const handleStateChange = (event: SelectChangeEvent) => {
         setState(event.target.value as string);
       };
+      const [openUom,setOpenUom] = useState(false)
       const [searchParams, setSearchParams] = useSearchParams();
       const params = new URLSearchParams(searchParams.toString());
       const addSearchParam = (name:string,value:string) => {
@@ -115,9 +116,10 @@ export default function ItemList(){
           queryKey:['category',categoryQueryData],
           queryFn:()=>getCategories(categoryQueryData),
         })
-    const {data:uoms} = useQuery({
-        queryKey:['category'],
+    const {data:uoms,isLoading:uomsLoading} = useQuery({
+        queryKey:['uom'],
         queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+        enabled:openUom
         })
       const [uom,setUom] = React.useState<any>(null)
       const [uomInputValue,setUomInputValue] = React.useState('')  
@@ -503,6 +505,14 @@ document.title = `Items | For Loop Inventory`
                 >
                        <Autocomplete
                           value={uom}
+                          loading={uomsLoading}
+                          open={openUom}
+                          onOpen={() => {
+                            setOpenUom(true);
+                          }}
+                          onClose={() => {
+                            setOpenUom(false);
+                          }}
                           onChange={(event: any, newValue: any) => {
                             setUom(newValue);
                           }}
@@ -517,7 +527,6 @@ document.title = `Items | For Loop Inventory`
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                             const descriptionParts = parse(option.description, descriptionMatches);
                             return (
-                             
                               <Box component='li' sx={{display:"flex"}} {...props} >
                                  <li style={{flexGrow:1}}>
                                 <div>

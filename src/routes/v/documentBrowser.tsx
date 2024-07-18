@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridRowSelectionModel, GridColDef, GridValueFormatterParams, GridRowClassNameParams } from '@mui/x-data-grid';
+import { DataGrid, GridRowSelectionModel, GridColDef} from '@mui/x-data-grid';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
@@ -22,22 +22,17 @@ import getStores from '../../api/Warehouse/store/getStores';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
-import DocumentPreview from '../../components/V/documentPreview';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
-import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getUserDetail from '../../api/User/getUserDetail';
-import FilterAltOutlinedIcon from '@mui/icons-material/FilterAltOutlined';
-import Slide from '@mui/material/Slide';
-import { TransitionProps } from '@mui/material/transitions';
 import { DrawerHeader,} from '../root';
 import CloseIcon from '@mui/icons-material/Close';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
-import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
 import DocumentPreview2 from '../../components/V/documentPreview2';
+import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumentDef';
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
@@ -54,10 +49,14 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 const columns: GridColDef[] = [
   { field: 'voucherCode', headerName: 'Code', width: 150 },
   { field: 'IssuedDate', headerName: 'Date', width: 150,
-    valueGetter:((params)=>{
-      const date = new Date(params.row.IssuedDate);
-      return `${date.toUTCString()}`
-    })
+    valueGetter:((_,row)=>{
+      const date = new Date(row?.IssuedDate);
+      // return `${date.toLocaleDateString()}`
+      return date
+    }),
+    valueFormatter:(value)=>{
+      return dayjs(value).format('ddd DD MMM YYYY HH:mm:ss')
+    }
     },
   {field:'userName',headerName:'User',width:150},
   {field:'consigneeName',headerName:'Consignee',width:150},
@@ -66,14 +65,7 @@ const columns: GridColDef[] = [
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
 ];
-
-
 export default function DocumentBrowser() {
-  const [consigneeInfo,setConsigneeInfo] = React.useState({
-    name:'',
-    tin:'',
-    phone:''
-  })
   const query = useReactRouterQuery()
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -199,7 +191,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     setNotificationSnackbarOpen(false)
   }
   const supplierFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.name + option.OrganizationCode
+    stringify: (option:any) => option.name + option.code
   });
   const [dateCriterion,setDateCriterion]=React.useState<string>(query.get('dateCriteria')!)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -246,6 +238,7 @@ React.useEffect(()=>{
 }
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
 const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
+const [openConsignees,setOpenConsignees] = React.useState(false)
 const handleDestinationStoreChange = (event: any, newValue: any) => {
   setDestinationStore(newValue)
 }
@@ -253,11 +246,10 @@ const {data:forLoopUsers} = useQuery({
   queryKey:['4loop_users'],
   queryFn:getUsers,
 })
-const {data:consignees} = useQuery({
-  queryKey:['consignees',dId],
-  queryFn:()=>getConsigneesForDocumentBrowser({
-      gslType:dId===118?6:7,
-    })
+const {data:consignees,isLoading:consigneesLoading} = useQuery({
+  queryKey:['get_consignees',dId],
+  queryFn:()=>getConsigneeOfDocumentDef(dId),
+  enabled:openConsignees
 })
 const [user,setUser] = React.useState<any>(null)
 const [userInputValue,setUserInputValue] = React.useState('')
@@ -315,7 +307,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
    })
    const {data:documetnSates} = useQuery({
-    queryKey:['documetn_states',dId],
+    queryKey:['document_states',dId],
     queryFn:()=>getDocumentStates(String(dId))
    })
    const [state, setState] = React.useState('');
@@ -323,7 +315,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setState(event.target.value as string);
     }
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,sourceStore,destinationStore,state,branch,fromDate,toDate],
+      queryKey:['document_list',dId,query,fromDate,toDate],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId),
         code,
@@ -431,7 +423,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         }}
         PaperProps={{
           sx:{
-            width:140,
+            // width:140,
             p:.5,
             mt:.5 
           }
@@ -502,11 +494,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
             
           }}
           onRowDoubleClick={(params)=>{
-            setConsigneeInfo({
-              name:params.row.consigneeName,
-              tin:params.row.consigneeTIN,
-              phone:params.row.consigneeTelephone,
-            })
             setIsVoid(params.row.IsVoid)
             setIsissued(params.row.IsIssued)
             setShowDocumentDetail(true)
@@ -668,23 +655,24 @@ const [userInputValue,setUserInputValue] = React.useState('')
         </Grid>
         <Grid item xs={12} sm={6}>
         <Autocomplete
-                  options={consignees?consignees:[]}
-                  renderInput={(params) => <TextField {...params}
-                  label={`Consignee`} 
-                   />}
+                  loading={consigneesLoading}
+                  open={openConsignees}
+                  onOpen={()=>setOpenConsignees(true)}
+                  onClose={()=>setOpenConsignees(false)}
+                  options={consignees?.consignee ? consignees?.consignee :[]}
+                  getOptionLabel={(option:any)=>option?.name}
+                  renderInput={(params) => <TextField {...params} label={consignees?.gslName}/>}
                   value={consignee}
                   inputValue={consigneeInputValue}
                   onInputChange={handleConsigneeInputChange}
                   filterOptions = {supplierFilterOptions}
                   onChange={handleConsigneeChange}
-                  getOptionLabel={(option:any)=> `${option?.tradeName}`}
                   renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
-                    const codeParts = parse(option.OrganizationCode, codeMatches);
+                    const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                    const nameParts = parse(option?.name, nameMatches);
+                    const codeMatches = match(option?.code, inputValue, { insideWords: true });
+                    const codeParts = parse(option?.code, codeMatches);
                     return (
-                     
                       <Box component='li' sx={{display:"flex"}} {...props} >
                          <li style={{flexGrow:1}}>
                         <div>
@@ -917,8 +905,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             >
               <DrawerHeader/>
               <DocumentPreview2
-                 handlePreviewClose={handlePreviewClose}   
-              // consigneeInfo = {consigneeInfo}
+              handlePreviewClose={handlePreviewClose}   
               onEdit={handleDocumentEdit}
               origin={'documentBrowser'}
               activities={activityPrevilages}

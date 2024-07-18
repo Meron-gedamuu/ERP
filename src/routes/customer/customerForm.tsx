@@ -56,7 +56,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const consigneeType = 6
-  // const branch = localStorage.getItem('branch') as string
   const {data:customerInfo,isLoading:customerInfoLoading,refetch} = useQuery(({
     queryKey:['customer_info',consigneeType],
     queryFn:()=>getConsigneeInfo(consigneeType)

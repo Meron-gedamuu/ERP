@@ -6,8 +6,8 @@ const columns: GridColDef[] = [
   {field:'pref',headerName:'Item Category',width:150},
   { field: 'balance', headerName: 'Balance', width: 150 },
   { field: 'conversion', headerName: 'Conversion', flex: 1 ,
-    valueGetter:((params)=>{
-      const conversionData = params.row.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining>0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`)
+    valueGetter:((_,row)=>{
+      const conversionData = row.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining>0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`)
       return conversionData?.join(',')
     })
    },

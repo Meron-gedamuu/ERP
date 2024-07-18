@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Divider, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, Button, CircularProgress, Divider, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close'
 import { Fragment, useContext, useEffect, useState } from "react";
 import { BranchContext } from "../../components/context/branchContext";
@@ -17,7 +17,7 @@ export default function SalesExtenssion(props:ExtProps){
     const [priceType,setPriceType] = useState<any>(null)
     const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
     const {activeBranch} = useContext(BranchContext)
-    const [remark,setRemark] = useState('')
+    const [wthholdingAmount,setWithholdingAmount] = useState('')
     const loggedinUserCode = localStorage.getItem('code')
     const {data:documentSettings,isLoading:documentSettingsLoading} = useQuery({
         queryKey:['sales_settings',activeBranch],
@@ -232,12 +232,12 @@ export default function SalesExtenssion(props:ExtProps){
                            spacing={.5}
                            >
                             <Typography variant="body2">
-                                Remark
+                            Withholding
                             </Typography>
                             <TextField
-                            name="remark"
-                            value={remark}
-                            onChange = {(e)=>setRemark(e.target.value)}
+                            name="wthholdingAmount"
+                            value={wthholdingAmount}
+                            onChange = {(e)=>setWithholdingAmount(e.target.value)}
                             />
                            </Stack>
                         </Box>
@@ -246,12 +246,21 @@ export default function SalesExtenssion(props:ExtProps){
                 <Button
                 fullWidth
                 sx={{
-                   justifySelf:'flex-end'
+                   justifySelf:'flex-end',
+                   display:'flex',
+                   alignItems:'center',
+                   gap:1,
                 }}
                 onClick={handleSubmit}
-                disabled = {savePending}
                 >
-                    Save
+                   <Typography>
+                   {
+                      savePending ? 'Saving...' : 'Save'
+                    }
+                   </Typography>
+                   {
+                    savePending &&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                  }
                 </Button>
                </>
             )

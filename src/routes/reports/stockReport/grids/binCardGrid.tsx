@@ -16,6 +16,7 @@ import DocumentPreview from '../../../../components/V/documentPreview';
 import getDocuments from '../../../../api/document/getDocuments';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
+import DocumentPreview2 from '../../../../components/V/documentPreview2';
 
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -25,7 +26,8 @@ import { useSearchParams } from 'react-router-dom';
   const [selectedRow,setSelectedRow] = React.useState<{
     documentName:string,
     documentCode:string,
-    documentDef:string|number
+    documentDef:string|number,
+    binCardItem?:string
   }>()
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,documentInfo:typeof selectedRow)=>{
     if(e.detail===1){
@@ -37,7 +39,9 @@ import { useSearchParams } from 'react-router-dom';
     setPreviewOpen(true)
     addSearchParam('detailOpen',`${true}`)
     addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
-
+    if(documentInfo?.binCardItem){
+      addSearchParam('binCardItem',documentInfo?.binCardItem)
+    }
 }
 
   const { row,documentData,store} = props;
@@ -99,13 +103,14 @@ import { useSearchParams } from 'react-router-dom';
           hideBackdrop
           >
             <DrawerHeader/>
-            <DocumentPreview
+            <DocumentPreview2
                handlePreviewClose={()=>{
                 handlePreviewClose();
                 removePrams('detailOpen')
                 removePrams('selectedDocument')
+                removePrams('binCardItem')
             }}   
-            consigneeInfo = {consigneeInfo}
+            
             providedDocumentName={selectedRow?.documentName}
             providedDocumentCode={selectedRow?.documentDef as string}
             origin='binCard'
@@ -184,7 +189,17 @@ import { useSearchParams } from 'react-router-dom';
                         return (
                           <TableRow 
                           key={modifiedData.code}
-                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.code as string,documentDef:modifiedData?.VoucherDefCode as string|number})}
+                          onClick={
+                            (e)=>handleRowClick(
+                              e,
+                              {
+                                documentName:modifiedData?.VoucherDefName as string,
+                                documentCode:modifiedData?.code as string,
+                                documentDef:modifiedData?.VoucherDefCode as string|number,
+                                binCardItem:modifiedData?.article
+                              }
+                            )
+                          }
                           >
                           <TableCell>
                           {modifiedData?.code}

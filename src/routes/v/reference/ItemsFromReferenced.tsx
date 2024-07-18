@@ -16,7 +16,6 @@ import TuneIcon from '@mui/icons-material/Tune';
 import getReferencedDocumentList from "../../../api/document/getReferencedDocumentList";
 import { ROW } from "../documentPrepareForm";
 import { randomId } from "@mui/x-data-grid-generator";
-import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
 import { BranchContext } from "../../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
@@ -128,16 +127,12 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const [userInputValue,setUserInputValue] = useState('')
   const [consignee,setConsignee] = useState<any>(null)
   const [consigneeInputValue,setConsigneeInputValue] = useState('')
-  const {activeBranch}  = useContext(BranchContext)
+  const {activeBranch,userDetail}  = useContext(BranchContext)
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
   const [branchSelectionOff,setBranchSelectionOff] = useState(true)
   const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
-  const {data:userDetail,isLoading:userDetailLoading} = useQuery({
-    queryKey:['userDetail'],
-    queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
-  })
   const {data:referedDocuments,isInitialLoading,refetch,isRefetching} = useQuery({
     queryKey:['document_list',branch],
     queryFn:() => getReferencedDocumentList({
@@ -148,7 +143,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       user:user?.usercode,
       consignee:consignee?.code,
       code:[code].join(','),
-      branch:(branch?.length > 0) ? branch?.map((b:any)=>b?.code)?.join(',') : userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+      branch:(branch?.length > 0) ? branch?.map((b:any)=>b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
       referringVoucherDefn:Number(dId) 
     }),
     refetchOnWindowFocus:false,
@@ -160,8 +155,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       voucherDefinition:refereceDocumet?.referenceObject,
       code:selectedDocumentCodes.join(','),
       referringVoucherDefn:Number(dId),
-      relationalStates:refereceDocumet?.states,
-      branch:userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+      relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
+      branch:userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
     }),
     refetchOnWindowFocus:false,
   })
@@ -176,17 +171,11 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         queryKey:['4loop_users'],
         queryFn:getUsers,
       })
-      const {data:consignees} = useQuery({
-        queryKey:['consignees'],
-        queryFn:()=>getConsigneesForDocumentBrowser({
-            gslType:6
-          })
-      })
-  
+   
     useEffect(()=>{
-        if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-          setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
-          if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+        if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
+          setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+          if(userDetail?.organizationunitdefinition?.length>1){
             setBranchSelectionOff(false)
           }
         }
@@ -353,7 +342,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         onInputChange={(event, newInputValue) => {
                             setBranchInputValue(newInputValue);
                             }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
           getOptionLabel={(option:any)=>option?.branchdesc}
           renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
           renderOption={(props, option, { inputValue })=>{
