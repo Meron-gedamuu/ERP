@@ -44,36 +44,18 @@ export default function SerialBinCardReport(){
             date:dayjs(filterDate).format('YYYY-MM-DD'),
             serialDef:serialDefinition?.code
         }
-          const {data:serialBinCardData,isRefetching,refetch} = useQuery({
+          const {data:serialBinCardData,isFetching,refetch} = useQuery({
             queryKey:['bin_card',queryData],
             queryFn:()=>getSerialBinCardReport(queryData),
             enabled:false,
-            // onSuccess(data) {
-            //   setOpen(true)
-            // },
           })
-    // console.log(category)
     return (
-       <>
-              <Stack direction={'row'} spacing={1} sx={{mt:1}}>
-            <IconButton
-             onClick={()=>{
-              if(!((store&&article)||(store&&serialDefinition))){
-                return 
-              }
-              refetch()
-             }}
-            >
-            <VisibilityIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <FileDownloadIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <PrintIcon fontSize='large'/>
-            </IconButton>
-        </Stack>
-        <Divider/>
+       <Stack
+       spacing={1}
+       sx={{
+        p:1,
+       }}
+       >
        <SerialBinCardFilter
        storeValue={store}
        storeInputValue={storeInputValue}
@@ -89,10 +71,12 @@ export default function SerialBinCardReport(){
        handlserialDefinitionInputValueChange = {handlserialDefinitionInputValueChange}
        date={filterDate}
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
+       setStore = {setStore}
+       refetch = {refetch}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <SerialBinCardGrid data={serialBinCardData} loading={isRefetching} />
+        <SerialBinCardGrid data={serialBinCardData} loading={isFetching} />
         </Box>
-       </>
+       </Stack>
     )
 }

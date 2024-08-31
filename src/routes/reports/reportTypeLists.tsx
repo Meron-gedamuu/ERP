@@ -1,3 +1,33 @@
+import { ReactNode } from "react"
+import StockBalanceReport from "./stockReport/reports/stockBalanceReport"
+import ReferenceReport from "./generalReports/referenceReport"
+import BinCardReport from "./stockReport/reports/binCardReport"
+import SerialBinCardReport from "./stockReport/reports/serialBinCardReport"
+import MinStockLevelReport from "./stockReport/reports/stockLevelReport"
+import BeggningBalanceReport from "./stockReport/reports/beggningBalanceReport"
+import ExpiredItemsReport from "./stockReport/reports/expairedItemsReport"
+import NewDocumentReport from "./documentReport/documentReportPage"
+import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
+import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
+function groupReport(inputData:any){
+    let outputArr:any = []
+    inputData?.forEach((data:any)=>{
+    const reportExists = outputArr?.findIndex((output:any)=>output?.type === data?.type);
+    const existingReport = outputArr?.find((output:any)=>output?.type === data?.type);
+    if(reportExists !== -1){
+      existingReport['reports']?.push(data)
+      outputArr?.splice(reportExists,1,existingReport)
+    }
+    else {
+      outputArr.push({
+        type:data?.type,
+        reportDescription:data?.name,
+        reports:[data]
+      })
+    }
+    })
+    return outputArr
+    }
 interface ReportTypeList {
     id:number,
     name:string,
@@ -5,77 +35,121 @@ interface ReportTypeList {
     module?:string,
     createdBy:string,
     reportPath:string,
+    reportUi:()=>ReactNode
 }
-const reportTypes:ReportTypeList[] = [
+export const reportTypes:ReportTypeList[] = [
     {
         id:1,
         name:'Summerized by Item',
         type:'Document Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/summerizedByItem',
+        reportUi:()=><NewDocumentReport/>
     },
     {
         id:2,
         name:'Summerized by Consignee',
         type:'Document Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/summerizedByConsignee',
+        reportUi:()=><NewDocumentReport/>
     },
     {
         id:3,
         name:'Categorized and Summerized by Item',
         type:'Document Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/categorizedAndSummerizedByItem',
+        reportUi:()=><NewDocumentReport/>
     },
     {
         id:4,
         name:'Categorized by Item and summerized by Consignee',
         type:'Document Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/categorizedAndSummerizedByConsignee',
+        reportUi:()=><NewDocumentReport/>
     },
     {
         id:5,
         name:'Categorized by Consignee and summerized by Item',
         type:'Document Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/categorizedByConsigneeAndSummerizedByItem',
+        reportUi:()=><NewDocumentReport/>
     },
     {
         id:6,
         name:'Stock Balance Report',
         type:'Stock Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/stockBalance',
+        reportUi:()=><StockBalanceReport/>
     },
     {
         id:7,
         name:'Bin Card Report',
         type:'Stock Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/binCard',
+        reportUi:()=><BinCardReport/>
     },
     {
         id:8,
         name:'Serial Bin Card Report',
         type:'Stock Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/serialBinCard',
+        reportUi:()=><SerialBinCardReport/>
+    },
+    {
+        id:8,
+        name:'Expired Items Report',
+        type:'Stock Report',
+        createdBy:'System Generated',
+        reportPath:'/expiredItems',
+        reportUi:()=><ExpiredItemsReport/>
     },
     {
         id:9,
         name:'Min Stock Level Report',
         type:'Stock Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/minStockLevel',
+        reportUi:()=><MinStockLevelReport/>
     },
     {
         id:10,
         name:'Beggning Report',
         type:'Stock Report',
         createdBy:'System Generated',
-        reportPath:'/hello'
+        reportPath:'/beggning',
+        reportUi:()=><BeggningBalanceReport/>
+    },
+    {
+        id:12,
+        name:'Summerized Sales Report',
+        type:'Genearl Sales Report',
+        createdBy:'System Generated',
+        reportPath:'/summerizedSalesReport',
+        reportUi:()=><SummerizedSalesReport/>
+    },
+    {
+        id:13,
+        name:'Detailed Sales Report',
+        type:'Genearl Sales Report',
+        createdBy:'System Generated',
+        reportPath:'/detailedSalesReport',
+        reportUi:()=><DetailedSalesReport/>
+    },
+    {
+        id:11,
+        name:'Reference Report',
+        type:'General Report',
+        createdBy:'System Generated',
+        reportPath:'/reference',
+        reportUi:()=><ReferenceReport/>
     }
 ]
+export const groupedReport = groupReport(reportTypes)
 export default reportTypes

@@ -7,14 +7,13 @@ import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import {Box,CircularProgress,IconButton} from '@mui/material'
+import {Box,CircularProgress,Drawer,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import { useQuery } from '@tanstack/react-query';
-import PreviewDialog from '../../../../components/common/previewDialog';
-import DocumentPreview from '../../../../components/V/documentPreview';
-import getDocuments from '../../../../api/document/getDocuments';
-
+import { DrawerHeader } from '../../../root';
+import DocumentPreview2 from '../../../../components/V/documentPreview2';
+import { useSearchParams } from 'react-router-dom';
+import { FadingBalls } from 'react-cssfx-loading';
   function Row(props:any) {
   const [previewOpen,setPreviewOpen] = React.useState(false)
   const handlePreviewClose = () => {
@@ -32,6 +31,11 @@ import getDocuments from '../../../../api/document/getDocuments';
     }
     setSelectedRow(documentInfo)
     setPreviewOpen(true)
+    addSearchParam('detailOpen',`${true}`)
+    addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
+    // if(documentInfo?.binCardItem){
+    //   addSearchParam('binCardItem',documentInfo?.binCardItem)
+    // }
 }
 
   const { row,documentData,} = props;
@@ -39,36 +43,43 @@ import getDocuments from '../../../../api/document/getDocuments';
   const handleOpen = (item:string)=>{
     setOpen(item)
   }
-  const [consigneeInfo,setConsigneeInfo] = React.useState<any>()
-  const {data:selectedDocument} = useQuery({
-    queryKey:['documentForAttachment',selectedRow],
-    queryFn:()=>getDocuments({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
-    enabled:!!selectedRow
-    
-  })
+ 
   // let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
   let previousBalance = 0
   let creditedAmnts:any = []
   let debitedAmnts:any = []
   let balance = previousBalance||0
- React.useEffect(()=>{
-  if(selectedDocument){
-    setConsigneeInfo({
-      name:selectedDocument[0].consigneeName,
-      tin:selectedDocument[0].consigneeTIN,
-      phone:selectedDocument[0].consigneeTelephone,
-    })
-  }
- },[selectedDocument])
- 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name:string,value:string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name:string,) => {
+    params.delete(name);
+    setSearchParams(params); 
+  }; 
     return (
       <React.Fragment>
-        <PreviewDialog
-        previewOpen={previewOpen}
-        handlePreviewClose={handlePreviewClose}
-        >
-          <DocumentPreview handlePreviewClose={handlePreviewClose} title={selectedRow?.documentName as string}  voucherCode={selectedRow?.documentCode as string} consigneeInfo = {consigneeInfo}/>
-        </PreviewDialog>
+         <Drawer
+          anchor="right"
+          open={previewOpen}
+          onClose={handlePreviewClose}
+          >
+            <DrawerHeader/>
+            <DocumentPreview2
+               handlePreviewClose={()=>{
+                handlePreviewClose();
+                removePrams('detailOpen')
+                removePrams('selectedDocument')
+                removePrams('binCardItem')
+            }}   
+            
+            providedDocumentName={selectedRow?.documentName}
+            providedDocumentCode={selectedRow?.documentDef as string}
+            origin='binCard'
+            />
+          </Drawer>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
           <TableCell>
             <IconButton
@@ -142,7 +153,7 @@ import getDocuments from '../../../../api/document/getDocuments';
                         return (
                           <TableRow 
                           key={modifiedData.code}
-                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.code as string,documentDef:modifiedData?.VoucherDefCode as string|number})}
+                          onClick={(e)=>handleRowClick(e,{documentName:modifiedData?.VoucherDefName as string,documentCode:modifiedData?.voucherCode as string,documentDef:modifiedData?.voucherDefinition as string|number})}
                           >
                           <TableCell>
                           {modifiedData?.voucherCode}
@@ -221,9 +232,8 @@ export default function SerialBinCardGrid({data,loading}:{data:any,loading:boole
      {
       loading?
       (
-< Box sx={{alignSelf:'center',mt:4,display:'flex',flexDirection:'column',alignItems:'center'}}>
-              <CircularProgress/>
-              <span style={{marginTop:'4px'}}>Loading Report...</span>
+          < Box sx={{alignSelf:'center',mt:4,display:'flex',flexDirection:'column',alignItems:'center'}}>
+              <FadingBalls color='black'/>
             </Box>
       ):
       (

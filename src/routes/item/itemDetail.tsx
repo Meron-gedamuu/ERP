@@ -147,7 +147,7 @@ const removeImage = (index:number) => {
         >
         <Typography variant="h6">
             {
-              ItemDetail?.article_info?.at(0)?.name
+              ItemDetail?.article_info?.name
             }
         </Typography> 
         <Typography>
@@ -165,7 +165,7 @@ const removeImage = (index:number) => {
          <IconButton
          size="small"
          onClick={()=>{
-          navigate(`/items/editItem/${ItemDetail?.article_info?.at(0)?.code}`)
+          navigate(`/items/editItem/${ItemDetail?.article_info?.code}`)
          }}
          >
             <EditOutlinedIcon

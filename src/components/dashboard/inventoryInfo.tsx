@@ -2,13 +2,20 @@ import { Box, Divider, Stack, useTheme } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Skeleton from '@mui/material/Skeleton';
-import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import ArrowCircleUpOutlinedIcon from '@mui/icons-material/ArrowCircleUpOutlined';
 import ArrowCircleDownOutlinedIcon from '@mui/icons-material/ArrowCircleDownOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
-export default function InventoryInfo(props:any){
-const {data,loading} = props
+import { NavLink } from "react-router-dom";
+interface InventoryInfoProps {
+  inventorySummaryData:any,
+  totalInventoryData:any,
+  summaryLoading:boolean,
+  totalLoading:boolean,
+  activeStore:string,
+}
+export default function InventoryInfo(props:InventoryInfoProps){
+const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activeStore} = props
     return(
         <>   
        <Grid 
@@ -18,27 +25,29 @@ const {data,loading} = props
         <Grid 
           item 
           xs={12} 
-          md={8}
+          md={8.5}
           >
               <InventoryMovmentCard
-              loading={loading}
-              totalIn={data?.total_in?.quantity||0}
-              totalOut={data?.total_out?.quantity||0}
-              stockInHand={ data?.total_quantity||0}
-              totalWorth={data?.totl_price||0}
+              summaryLoading={summaryLoading}
+              totalLoading={totalLoading}
+              totalIn={inventorySummaryData?.total_in?.quantity||0}
+              totalOut={inventorySummaryData?.total_out?.quantity||0}
+              stockInHand={ totalInventoryData?.total_quantity||0}
+              totalWorth={totalInventoryData?.totl_price||0}
               />
             </Grid>   
                 <Grid
                  item 
                  xs={12} 
-                 md={4}
+                 md={3.5}
                  >
               <ItemDetailCard
-              loading={loading}
-              activeItems={data?.active_items||0}
-              inActiveItems={data?.not_active_items||0}
-              minStockItems={data?.article_in_min||0}
-              categories={data?.active_catagories||0}
+              loading={summaryLoading}
+              activeItems={inventorySummaryData?.active_items||0}
+              inActiveItems={inventorySummaryData?.not_active_items||0}
+              minStockItems={inventorySummaryData?.article_in_min||0}
+              categories={inventorySummaryData?.active_catagories||0}
+              activeStore={activeStore}
               />
             </Grid>
               </Grid>
@@ -52,10 +61,11 @@ interface CardProps {
   activeItems:number
   inActiveItems:number
   categories:number
-  minStockItems:number
+  minStockItems:number,
+  activeStore:string
 }
 function ItemDetailCard(props:CardProps){
-  const {activeItems,inActiveItems,categories,minStockItems,loading} = props
+  const {activeItems,activeStore,categories,minStockItems,loading} = props
   return (
       <Box
     sx={{
@@ -76,7 +86,18 @@ function ItemDetailCard(props:CardProps){
       </Typography>
     </Box>
    <Box sx={{border:'1px solid #EFEFEF',p:1}}>
-    <Box
+     <NavLink
+     to={`/stockReports?type=minStockLevel&store=${activeStore}`}
+     style={({})=>
+     (
+      {
+        textDecoration:'none',
+        color:'inherit'
+       }
+     )
+    }
+     >
+     <Box
     sx={{
       display:'flex',
       alignItems:'center',
@@ -92,6 +113,7 @@ function ItemDetailCard(props:CardProps){
           }
         </Typography>
     </Box>
+     </NavLink>
     <Box
     sx={{
       display:'flex',
@@ -134,11 +156,12 @@ interface InventoryMovementProps {
   totalIn:number
   totalOut:number
   stockInHand:number
-  loading:boolean,
+  summaryLoading:boolean,
+  totalLoading:boolean,
   totalWorth:number,
 }
 function InventoryMovmentCard(props:InventoryMovementProps){
-  const {totalIn,totalOut,stockInHand,totalWorth,loading} = props
+  const {totalIn,totalOut,stockInHand,totalWorth,summaryLoading,totalLoading} = props
   return (
       <Box
     sx={{
@@ -180,9 +203,9 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       spacing={1}
       sx={{p:2,}}
       >
-      <Typography variant="h5" textAlign={'center'} sx={{color:'#3CACF9'}}>
+      <Typography variant="h6" textAlign={'center'} sx={{color:'#3CACF9'}}>
         {
-        loading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalIn)
+        summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalIn)
         }
       </Typography>
       <Box
@@ -217,9 +240,9 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       spacing={1}
       sx={{p:2,}}
       >
-      <Typography variant="h5" textAlign={'center'} sx={{color:'#FA8B7E'}}>
+      <Typography variant="h6" textAlign={'center'} sx={{color:'#FA8B7E'}}>
         {
-          loading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalOut)
+          summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalOut)
         }
       </Typography>
       <Box
@@ -254,9 +277,9 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       spacing={1}
       sx={{p:2,}}
       >
-      <Typography variant="h5" textAlign={'center'} sx={{color:'#C39BD3'}}>
+      <Typography variant="h6" textAlign={'center'} sx={{color:'#C39BD3'}}>
         {
-          loading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(stockInHand)
+          totalLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(stockInHand)
         }
       </Typography>
       <Box
@@ -291,9 +314,9 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       spacing={1}
       sx={{p:2,}}
       >
-      <Typography variant="h5" textAlign={'center'} sx={{color:'#58D68D'}}>
+      <Typography variant="h6" textAlign={'center'} sx={{color:'#58D68D'}}>
         {
-          loading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalWorth)
+          totalLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalWorth)
         }
       </Typography>
       <Box

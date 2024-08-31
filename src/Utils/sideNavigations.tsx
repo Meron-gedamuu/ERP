@@ -124,7 +124,6 @@ const sideNavs = [
             children:module?.documents?.map((sv:any)=>(
                 {
                     description:sv.name,
-                    // icon:<Tooltip placement='right' title={sv.name}><ReceiptIcon fontSize='small' color='inherit'/></Tooltip>,
                     path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
                     name:sv.name,
                     hidden:false,
@@ -168,26 +167,26 @@ const sideNavs = [
                 hidden:!Boolean(hasDocumentReportAccess),
                 dataToPass:null,
             },
-            {
-                description:"Sales Report",
-                icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/salesReport',
-                name:'salesReport',
-                hidden:!Boolean(hasDocumentReportAccess),
-                // hidden:true,
-                dataToPass:null,
-            },
+            // {
+            //     description:"Sales Report",
+            //     icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
+            //     path:'/salesReport',
+            //     name:'salesReport',
+            //     hidden:!Boolean(hasDocumentReportAccess),
+                
+            //     dataToPass:null,
+            // },
         ],
     },
-    {
-        description:"Reports_2",
-        icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-        path:'/reports',
-        name:'report2',
-        dataToPass:null,
-        // hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
-        hidden:true,
-    },
+    // {
+    //     description:"Reports_2",
+    //     icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'/reports',
+    //     name:'report2',
+    //     dataToPass:null,
+    //     hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+    //     // hidden:true,
+    // },
     {
         description:"Inventory Count",
         icon:<Tooltip placement='right' title="Inventory Count"><ViewListOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,

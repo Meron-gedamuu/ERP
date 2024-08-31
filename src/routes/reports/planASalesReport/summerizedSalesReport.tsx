@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Grid, TextField, Tooltip } from '@mui/material'
+import { Autocomplete, Box, Button, Grid, Stack, TextField, Tooltip } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import getConsigneeOfDocumentDef from '../../../api/document/getConsigneeOfADocumentDef'
 import { useState } from 'react'
@@ -109,13 +109,18 @@ export default function SummerizedSalesReport(){
       }),
     })
     return (
-        <>
+        <Stack
+        spacing={1}
+        sx={{
+          p:1,
+        }}
+        >
             <Grid
             container
             spacing={2}
-            // rowSpacing={2}
             sx={{
-                p:1
+                p:1,
+                background:'white'
             }}
             alignItems={'center'}
             >
@@ -168,7 +173,7 @@ export default function SummerizedSalesReport(){
                 </Button>
             </Grid>
             </Grid>
-            <div style={{ height: 400, width: '100%' }}>
+            <div style={{ height: 400, width: '100%',background:'white'}}>
           <DataGrid
              loading={isLoading}
              columns={columns}
@@ -192,6 +197,6 @@ export default function SummerizedSalesReport(){
               }}
             />
           </div>
-        </>
+        </Stack>
     )
 }

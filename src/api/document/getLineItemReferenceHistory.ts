@@ -1,9 +1,13 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function getLineItemReferenceHistory(selectedDocument:string,referringDocumentDefn:string){
+async function getLineItemReferenceHistory(selectedDocument:string,referringDocumentDefn:string,edit?:boolean){
+let url = `${BASE_URL}voucher/linItemReferrenceSummary/?selectedVoucher=${selectedDocument}&referringVoucherDefn=${referringDocumentDefn}`
+if(edit){
+    url = `${url}&edit=${edit}`
+}
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/linItemReferrenceSummary/?selectedVoucher=${selectedDocument}&referringVoucherDefn=${referringDocumentDefn}`
+        url
     )
     return data
 } catch (error:any) {

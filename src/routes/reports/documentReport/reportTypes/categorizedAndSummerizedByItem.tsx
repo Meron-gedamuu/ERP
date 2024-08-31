@@ -8,7 +8,6 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
-import { Typography } from '@mui/material'
 import ProcessData from '../../../../Utils/processReportData';
 import { StyledTableCell,NotBoldRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
@@ -19,7 +18,7 @@ export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
       <ReportTitle title='Categorized And Summerized By Item'/>
      <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
        {
-        Array.isArray(data)&&(data?.length>0)?
+        Array.isArray(data) && (data?.length>0)?
         (
           <>
             <TableContainer>

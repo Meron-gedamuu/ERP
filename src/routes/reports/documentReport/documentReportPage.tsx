@@ -1,0 +1,235 @@
+import * as React from 'react'
+import Box from '@mui/material/Box'
+import { Button, CircularProgress, Divider, Drawer, Grid, SelectChangeEvent, Stack, Typography } from '@mui/material'
+import IconButton from '@mui/material/IconButton';
+import { styled } from '@mui/material/styles';
+import { Paper } from '@mui/material';
+import { useReactToPrint } from 'react-to-print';
+import PrintIcon from '@mui/icons-material/Print';
+import CloseIcon from '@mui/icons-material/Close';
+import Slide from '@mui/material/Slide';
+import { TransitionProps } from '@mui/material/transitions';
+import Dialog from '@mui/material/Dialog';
+import ReportHeader from './reportHeader';
+import DocumentList from './documentList';
+import ReportTypes from './reporTypeList';
+import documentReportTypes from '../../../Utils/documentReportTypes';
+import getDocumentReports from '../../../api/report/document report/getDocumentReports';
+import { useQuery } from '@tanstack/react-query';
+import Criteria from './reportCriteria';
+import useDate from '../../../Utils/hooks/useDate';
+import dayjs from 'dayjs';
+import DocumentReportFilter from './reportFilter';
+import { useParams } from 'react-router-dom';
+import { FadingBalls } from 'react-cssfx-loading';
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+
+const Item = styled(Paper)(({ theme }) => ({
+  backgroundColor: theme.palette.mode === 'dark' ? '#1A2027' : '#fff',
+  ...theme.typography.body2,
+  padding: theme.spacing(1),
+  marginTop:theme.spacing(1),
+  textAlign: 'center',
+  color: theme.palette.text.secondary,
+}));
+export default function NewDocumentReport(){
+  const {reportType} = useParams()
+  const selectedReportType = documentReportTypes?.find((report)=>report.key === reportType)
+  // report criteria props
+  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+const {
+    fromDate,
+    toDate,
+    handleFromDate,
+    handleToDate
+  } = useDate(dateCriterion)
+  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+    setDateCriterion(e.target.value)
+  }
+  const [item,setItem] = React.useState<any>([])
+  const [itemInputValue,setItemInputValue] = React.useState('')
+  const handleItemChange = (e:any,newValue:any)=>{
+    setItem(newValue)
+  }
+  const handleItemInputValueChange = (e:any,newValue:any)=>{
+    setItemInputValue(newValue)
+  }
+  const [itemState, setItemState] = React.useState<string[]>([]);
+  const handleStateChange = (event: SelectChangeEvent) => {
+    const {
+      target: { value },
+    } = event;
+    setItemState(
+      // On autofill we get a stringified value.
+      typeof value === 'string' ? value.split(',') : value,
+    );
+  };
+  const [category,setCategory] = React.useState<any>(null)
+  const [categoryInputValue,setCategoryInputValue] = React.useState('')
+  const handleCategoryChange = (e:any,newValue:any)=>{
+    setCategory(newValue)
+  }
+  const handleCategoryInputValueChange = (e:any,newValue:any)=>{
+    setCategoryInputValue(newValue)
+  }
+const [supplier,setsupplier] = React.useState<any>([])
+const [supplierInputValue,setsupplierInputValue] = React.useState('')
+const [branch,setBranch] = React.useState<any>([])
+const [branchInputValue,setBranchInputValue] = React.useState('')
+const [documentDef,setDocumentDef] = React.useState<any>([])
+const [documentDefInputValue,setDocumentDefInputValue] = React.useState('')
+const handleDocumentDefChange = (e:any,newvalue:any)=>{
+    setDocumentDef(newvalue)
+}
+const handleDocumentDefInputChange = (e:any,newvalue:any)=>{
+    setDocumentDefInputValue(newvalue)
+}
+const handleBranchChange = (e:any,newvalue:any)=>{
+    setBranch(newvalue)
+}
+const handleBranchInputChange = (e:any,newvalue:any)=>{
+    setBranchInputValue(newvalue)
+}
+const handlesupplierChange = (e:any,newValue:any)=>{
+  setsupplier(newValue)
+}
+const handlesupplierInputChange = (e:any,newValue:any)=>{
+  
+  setsupplierInputValue(newValue)
+}
+const [user,setUser] = React.useState<any>([])
+const [userInputValue,setUserInputValue] = React.useState('')
+const handleUserChange = (e:any,newValue:any)=>{
+  setUser(newValue)
+}
+const handleUserInputChange = (e:any,newValue:any)=>{
+  setUserInputValue(newValue)
+}
+const [sourceStore,setSourceStore] = React.useState<any>([])
+const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
+const handleSourceStoreChange = (event: any, newValue: any) => {
+ setSourceStore(newValue)
+}
+const handleSourceStoreInputChange = (event: any, newValue: any) => {
+  setStoreInputValue(newValue)
+ }
+const [destinationStore,setDestinationStore] = React.useState<any>([])
+const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
+const handleDestinationStoreChange = (event: any, newValue: any) => {
+setDestinationStore(newValue)
+}
+const handleDestinationStoreInputChange = (event: any, newValue: any) => {
+  setDestinatinStoreInputValue(newValue)
+  }
+  const [voidState, setVoidState] = React.useState('False');
+  const handleVoidStateChange = (event: SelectChangeEvent) => {
+    setVoidState(event.target.value as string);
+  };
+  // to open criteria in a drawer
+  const {data:reportData,isFetching,refetch} = useQuery({
+    queryKey:['documentReport',],
+    queryFn:()=>getDocumentReports({
+     voucherDefinition:documentDef?.map((def:any)=>def?.voucherDef)?.join(','),
+     path:selectedReportType?.apiPath as string,
+     user:user?.map((user:any)=>`'${user?.code}'`)?.join(','),
+     item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
+     consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`),
+     voidState:voidState,
+     startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+     endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+     category:category?.code,
+     itemState:itemState.length>0?`'${itemState?.join(',')}'`:'',
+     sourceStore:sourceStore?.map((source:any)=>`'${source?.code}'`)?.join(','),
+     destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(',')
+    }),
+    enabled:false,
+  })
+
+return (
+    <Stack
+    spacing={1}
+    sx={{
+        p:1,
+    }}
+    >
+          <DocumentReportFilter
+            dateCriterion={dateCriterion}
+            fromDate={fromDate}
+            handleFromDate={handleFromDate}
+            toDate = {toDate}
+            handleToDate={handleToDate}
+            handleDateCriterialChange = {handleDateCriterialChange}
+            item={item}
+            handleItemChange={handleItemChange}
+            itemInputValue={itemInputValue}
+            handleItemInputValueChange={handleItemInputValueChange}
+            state={itemState}
+            handleStateChange={handleStateChange}
+            category={category}
+            categoryInputValue = {categoryInputValue}
+            handleCategoryChange = {handleCategoryChange}
+            handleCategoryInputValueChange = {handleCategoryInputValueChange}
+            supplier={supplier}
+            handlesupplierChange = {handlesupplierChange}
+            handlesupplierInputChange = {handlesupplierInputChange}
+            supplierInputValue={supplierInputValue}
+            user={user}
+            handleUserChange={handleUserChange}
+            userInputValue={userInputValue}
+            handleUserInputChange={handleUserInputChange}
+            sourceStore={sourceStore}
+            destinationStore={destinationStore}
+            sourceStoreInputValue= {sourceStoreInputValue}
+            destinationStoreInputValue = {destinationStoreInputValue}
+            handleSourceStoreChange = {handleSourceStoreChange}
+            handleDestinationStoreChange = {handleDestinationStoreChange}
+            handleSourceStoreInputChange = {handleSourceStoreInputChange}
+            handleDestinationStoreInputChange = {handleDestinationStoreInputChange}
+            voidState = {voidState}
+            handleVoidStateChange = {handleVoidStateChange}
+            documentDef={documentDef}
+            documentDefInputValue={documentDefInputValue}
+            handleDocumentDefChange = {handleDocumentDefChange}
+            handleDocumentDefInputChange = {handleDocumentDefInputChange}
+            branch={branch}
+            branchInputValue={branchInputValue}
+            setBranch={setBranch}
+            handleBranchChange={handleBranchChange}
+            handleBranchInputChange={handleBranchInputChange}
+            fetch = {refetch}
+            />
+        {
+            isFetching ? (
+                <Box
+                sx={{
+                    display:'flex',
+                    flexDirection:'colum',
+                    justifyContent:'center'
+                }}
+                >
+                <FadingBalls color='black'/>
+                </Box>
+            ):
+            (
+                <Box
+                sx={{
+                  p:1,
+                  background:'white'
+                }}
+                >
+                {
+                    selectedReportType?.reportComponent(reportData)
+                }
+                </Box>
+            )
+        }
+    </Stack>
+    )
+}

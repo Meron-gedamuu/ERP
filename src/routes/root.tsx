@@ -35,7 +35,7 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments } from '../Utils/sampleDocuments';
-export const drawerWidth = 250;
+export const drawerWidth = 210;
 export const drawerStateContext = React.createContext({open:false})
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -211,14 +211,12 @@ React.useEffect(()=>{
           open={openDrawer}
           hideBackdrop
           onClose={()=>{
-            // setShowToolbar(true)
             setOPenDrawer(false)
           }}
          
           >
           <PasswordChangeForm closeForm={()=>{
             setOPenDrawer(false)
-            // setShowToolbar(true)
           }}/>
           </DefaultDrawer>
          )
@@ -231,8 +229,8 @@ React.useEffect(()=>{
               <AppBar sx={{background:'#f7f7fe',}} position="fixed" open={open}>
               <Toolbar
               variant='dense'
-              sx={{justifyContent:'space-between'}}>
-              
+              sx={{justifyContent:'space-between',}}
+              >
               <Box sx={{display:'flex',alignItems:'center'}}>
               <IconButton
                  aria-label="open drawer"
@@ -298,16 +296,11 @@ React.useEffect(()=>{
               );
             }}
           />
-                 </Box>
-               
+              </Box>
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-             
                  <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                
-              
                <IconButton
                 onClick={handleAccountMenuClick}
-
                >
                  <Avatar sx={{bgcolor:theme.palette.primary.main}}>
                  {userDetail?.at(0)?.firstName[0].toUpperCase()}
@@ -416,15 +409,15 @@ React.useEffect(()=>{
       sideNavs?.filter((s)=>!s?.hidden)?.map((nav)=>(
         <React.Fragment key={nav.name}>
         <NavLink 
-       
-         to={{pathname:nav.path==='*'?location.pathname:nav.path}}
+         to={nav.path==='*'? `${location.pathname}${location?.search?location.search:''}` : nav.path }
          style={({isActive})=>{
           return {
               color:'white',
-              textDecoration:'none',
+              textDecoration:'none',  
               background:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'',
               padding:(isActive&&!(nav.path==='*'))?theme.spacing(.8):0,
               borderRadius:(isActive&&!(nav.path==='*'))?'2px':'',
+             
           }
          }}
          end={false}
@@ -443,7 +436,17 @@ React.useEffect(()=>{
         >
         <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
         {nav.icon}
-        <Typography variant='caption'>{nav.description}</Typography>
+        <Typography 
+        variant='caption'
+        sx={{
+          whiteSpace:'nowrap',
+          overflow:'hidden',
+          textOverflow:'elipsis',
+          width:'100%'
+        }}
+        >
+          {nav.description}
+          </Typography>
         </Box>
         {
         <Box sx={{mr:2,}}>
@@ -466,16 +469,18 @@ React.useEffect(()=>{
               >
                 <NavLink 
                 key={child.name}
-                to={child.path === '*'? {pathname:location?.pathname} : child.path}
+                to={child.path==='*'? `${location.pathname}${location?.search?location.search:''}` : child.path }
                 style={({isActive})=>{
                   return {
                       color:'white',
                       textDecoration:'none',
-                      // background:isActive?theme.palette.primary.main:'',
-                      // padding:isActive?theme.spacing(.8):0,
                       borderRadius:isActive?'4px':'',
                       background:(isActive&&!(child.path==='*'))?theme.palette.primary.main:'',
                       padding:(isActive&&!(child.path==='*'))?theme.spacing(.8):0,
+                      whiteSpace:'nowrap',
+                      overflow:'hidden',
+                      textOverflow:'elipsis',
+                      width:'100%'
                   }
                  }}
                  end={false}
@@ -515,7 +520,8 @@ React.useEffect(()=>{
                           child?.children?.filter((n:any)=>n.hidden===false).map((grandChild:any)=>(
                             <NavLink
                             key={grandChild.name}
-                            to={grandChild.path === '*'? {pathname:location?.pathname} : grandChild.path}
+                            // to={grandChild.path === '*'? {pathname:location?.pathname} : grandChild.path}
+                            to={grandChild.path==='*'? `${location.pathname}${location?.search?location.search:''}` : grandChild.path }
                             style={({isActive})=>{
                               return {
                                   color:'white',

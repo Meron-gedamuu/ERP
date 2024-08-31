@@ -13,7 +13,7 @@ import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery,useMutation,QueryClient, useQueryClient} from '@tanstack/react-query';
 import getDocuments from '../../api/document/getDocuments';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import Menu from '@mui/material/Menu';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import updateVoucherState from '../../api/document/upateDocumentState';
@@ -33,6 +33,8 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
 import DocumentPreview2 from '../../components/V/documentPreview2';
 import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumentDef';
+import utc from 'dayjs/plugin/utc'
+dayjs.extend(utc)
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'blue',
@@ -51,12 +53,11 @@ const columns: GridColDef[] = [
   { field: 'IssuedDate', headerName: 'Date', width: 150,
     valueGetter:((_,row)=>{
       const date = new Date(row?.IssuedDate);
-      // return `${date.toLocaleDateString()}`
       return date
     }),
     valueFormatter:(value)=>{
-      return dayjs(value).format('ddd DD MMM YYYY HH:mm:ss')
-    }
+      return dayjs.utc(value).format('ddd DD MMM YYYY HH:mm:ss')
+    }  
     },
   {field:'userName',headerName:'User',width:150},
   {field:'consigneeName',headerName:'Consignee',width:150},
@@ -69,20 +70,21 @@ export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    //networkMode:'always',
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')
       setRowSelectionModel([])
       queryClient.invalidateQueries({
-        queryKey:['document_list',dId,sourceStore,destinationStore,state,branch,fromDate,toDate],
-        refetchType:'all'
+        // queryKey:['document_list',dId,query,fromDate,toDate],
+        predicate:(query)=>(
+          query.queryKey[0] === 'document_list'
+        )
       })
       queryClient.invalidateQueries({
-        queryKey:['attachment'],
-        refetchType:'all'
+        predicate:(query)=>(
+          query.queryKey[0] === 'document_info'
+        )
       })
-      refetch()
     },
     onError:()=>{
       setNotficationSeverity('error')
@@ -119,7 +121,7 @@ export default function DocumentBrowser() {
   const handleContextMenuClose = () => {
     setContextMenu(null);
   };
-const {activeBranch}  = React.useContext(BranchContext)
+const {activeBranch,userDetail}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen')?true:false)
@@ -128,10 +130,7 @@ const handlePreviewClose = ()=>{
   removePrams('detailOpen')
   removePrams('selectedDocument')
 }
-const {data:userDetail,isLoading:userDetailLoading} = useQuery({
-  queryKey:['userDetail'],
-  queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
-})
+
 const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
 const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:boolean)=>{
   if(!isEditable){
@@ -171,7 +170,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       //   return;
       // }
       // navigate(`/document/${title}/${selectedRow}/edit`)
-      handleDocumentEdit(title!,selectedRow!,(selectedDocument?.refering?.every((ref:any)=>ref?.isvoid)))
+      handleDocumentEdit(title!,selectedRow!,(Array.isArray((selectedDocument?.refering) && selectedDocument?.refering?.length>0) ? selectedDocument?.refering?.every((ref:any)=>ref?.isvoid):true))
       return;
     }
     mutation.mutate(updateData)
@@ -193,7 +192,8 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const supplierFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.code
   });
-  const [dateCriterion,setDateCriterion]=React.useState<string>(query.get('dateCriteria')!)
+  const selectedDateCriteria = query.get('dateCriteria')
+  const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -214,9 +214,9 @@ const handleConsigneeInputChange = (e:any,newValue:any)=>{
 }
 
 React.useEffect(()=>{
-  if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-    setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
-    if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+  if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
+    setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+    if(userDetail?.organizationunitdefinition?.length>1){
       setBranchSelectionOff(false)
     }
   }
@@ -228,8 +228,8 @@ React.useEffect(()=>{
     handleToDate
   } = useDate(dateCriterion)
   const {data:stores} = useQuery({
-    queryFn:()=>getStores(),
-    queryKey:['store'],
+    queryKey:['store',activeBranch],
+    queryFn:()=>getStores(activeBranch),
   })
   const [sourceStore,setSourceStore] = React.useState<any>(null)
   const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
@@ -315,27 +315,39 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setState(event.target.value as string);
     }
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,query,fromDate,toDate],
+      queryKey:['document_list',dId,query,branch],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId),
         code,
         user:user?.usercode,
-        issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-        issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+        issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
+        issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
         ObjectStateDescription:state,
         consignee:consignee?.OrganizationCode,
-        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        branch:branch?.length> 0 ?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
       }),
-      
+      enabled:dateCriterion !=='showAll' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : false
     })
-   
   React.useEffect(()=>{
     setConsignee(null)
   },[dId])
+  React.useEffect(()=>{
+    if(fromDate === null){
+      removePrams('fromDate')
+      return;
+    }
+    addSearchParam('fromDate',dayjs(fromDate).format('YYYY-MM-DD'))
+  },[fromDate])
+  React.useEffect(()=>{
+    if(toDate === null){
+      removePrams('toDate')
+      return;
+    }
+    addSearchParam('toDate',dayjs(toDate).format('YYYY-MM-DD'))
+  },[toDate])
   const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
-  
   return (
     <>
      <Box sx={{display:"flex",flexDirection:'column',gap:1}}>  
@@ -630,7 +642,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     slotProps={{textField:{size:'small',fullWidth:true}}}
                     label={dateCriterion==='atdo'?'Date':"From"}
                     value={fromDate}
-                    onChange={newValue=>handleFromDate(newValue)}
+                    onChange={(newValue)=>{
+                      handleFromDate(newValue)
+                      addSearchParam('fromDate',dayjs(newValue).format('YYYY-MM-DD'))
+                    }}
                     disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                     />
                     <DatePicker
@@ -638,7 +653,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     slotProps={{textField:{size:'small',fullWidth:true}}}
                     label="To"
                     value={toDate}
-                    onChange={newValue=>handleToDate(newValue)}
+                    onChange={(newValue)=>{
+                      handleToDate(newValue)
+                      addSearchParam('toDate',dayjs(newValue).format('YYYY-MM-DD'))
+                    }}
                     disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                     />
                   </Stack>
@@ -661,7 +679,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   onClose={()=>setOpenConsignees(false)}
                   options={consignees?.consignee ? consignees?.consignee :[]}
                   getOptionLabel={(option:any)=>option?.name}
-                  renderInput={(params) => <TextField {...params} label={consignees?.gslName}/>}
+                  renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'}/>}
                   value={consignee}
                   inputValue={consigneeInputValue}
                   onInputChange={handleConsigneeInputChange}
@@ -801,7 +819,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
           onInputChange={(event, newInputValue) => {
               setBranchInputValue(newInputValue);
             }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
           getOptionLabel={(option:any)=>option?.branchdesc}
           renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
           renderOption={(props, option, { inputValue })=>{

@@ -5,16 +5,13 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Drawer, FormControlLabel, IconButton, Popover, Snackbar, Stack, Switch, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Drawer, Snackbar, Stack, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
 import getPeriodByType from "../../api/common/getPeriodByType";
-import dayjs from "dayjs";
-import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
+import dayjs, { Dayjs } from "dayjs";
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import FullscreenIcon from '@mui/icons-material/Fullscreen';
-import FullscreenExitIcon from '@mui/icons-material/FullscreenExit';
 import PeriodForm from "../period/periodForm";
 import { PaperComponent } from "../v/documentPrepareForm";
 import { DataGrid,GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar,} from '@mui/x-data-grid';
@@ -22,7 +19,6 @@ import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
 import axios from 'axios'
 import BASE_URL from "../../api/apiConfig";
-import FullScreenDialog from "../../components/common/fullScreenDialog";
 import { BranchContext } from "../../components/context/branchContext";
 import CommitIcon from '@mui/icons-material/Commit';
 import commitCount from "../../api/count/commitCount";
@@ -40,6 +36,11 @@ import { TransitionProps } from '@mui/material/transitions';
 import { styled } from '@mui/material/styles';
 import { DrawerHeader } from "../root";
 import SalesExtenssion from "./salesExtInfn";
+import { DatePicker } from "@mui/x-date-pickers";
+import utc from 'dayjs/plugin/utc'
+import getConfiguration from "../../api/common/getConfigurationSetting";
+import { Navigate, useNavigate } from "react-router-dom";
+dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<any, any>;
@@ -64,16 +65,17 @@ export default function InventoryCount(){
     const [store,setStore] = useState<any>(null)
     const [period,setPeriod] = useState<any>(null)
     const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+    const navigate = useNavigate();
+    const [openPeriod,setOpenPeriod] = useState(false)
     const [openModal,setOPenModal] = useState(true)
     const [openSalesExt,setOpenSalesExt] = useState(false)
     const handleOpenSalesExt = ()=>setOpenSalesExt(true)
     const handleCloseSalesExt = ()=>setOpenSalesExt(false)
-    const handleClickOpen = () => {
-        setOPenModal(true);
-      };
-    
+    const defaultDate = dayjs()
+    const [date,setDate] = useState<Dayjs|null>(defaultDate)
       const handleClose = () => {
         setOPenModal(false);
+        
       };
     const userAllowedCountActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
     const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
@@ -159,20 +161,27 @@ export default function InventoryCount(){
         queryFn:()=>getStores(activeBranch),
         queryKey:['store',activeBranch],
       })
-      const {data:periods} = useQuery({
+      const {data:periods,isLoading:periodLoading} = useQuery({
         queryFn:getPeriodByType,
-        queryKey:['period']
+        queryKey:['period'],
+        enabled:openPeriod
       })
+      const {data:configuration} = useQuery({
+        queryKey:['configuration_settings'],
+        queryFn:()=>getConfiguration({reference:'106',attribute:'With holding Type'}),
+        enabled:Boolean(activeBranch)
+       })
+       const withHoldingType:'NotApplicable'|'Payable'|'Receivable' = configuration?.at(0)?.currentValue
     const {data:balanceInfo,refetch,isRefetching,isFetching} = useQuery({
         queryKey:['balanceInfo',salesMode],
-        queryFn:()=>getBalanceInfo(period?.code,store?.code,salesMode as boolean),
+        queryFn:()=>getBalanceInfo(dayjs.utc(date).format('YYYY-MM-DD'),store?.code,salesMode as boolean),
         enabled:false
     })
+
     const [snackbar, setSnackbar] = useState<Pick<
     AlertProps,
     'children' | 'severity'
   > | null>(null);
-
   const handleCloseSnackbar = () => setSnackbar(null);
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
@@ -186,17 +195,17 @@ export default function InventoryCount(){
                 }
             }
         }
-        const data = {...newRow,store:store?.code,period:period?.code,count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
+        const data = {...newRow,store:store?.code,period:dayjs.utc(date).format('YYYY-MM-DD'),count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
         await axios.put(`${BASE_URL}article/inventorycount`,data);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
           queryClient.invalidateQueries({queryKey:['balanceInfo']})
           return data;  
         },
-        [period,store,salesMode],
+        [date,store,salesMode],
       );
       const handleProcessRowUpdateError = useCallback((error: any) => {
         setSnackbar({ children: error.response.data.message, severity: 'error' });
-      }, [period,store]);
+      }, [date,store]);
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
   const [notificationSeverity,setNotficationSeverity] = useState<'error'|'success'|undefined>()
   const handleNotificationSnackbarClose = ()=>{
@@ -239,10 +248,11 @@ export default function InventoryCount(){
          setRemoveNotificationSnackbarOpen(true)
         }
     })
-    const handleCommit = (priceType?:string,extenssion?:any[])=>{
+    const handleCommit = (priceType?:string,extenssion?:any[],withholdingAmount?:number)=>{
         let payload:any = {
             orgUnitDef:activeBranch,
-            period:period?.code,
+            // period:period?.code,
+            period:dayjs.utc(date).format('YYYY-MM-DD'),
             store:store?.code,
             userId:localStorage.getItem('code'),
             count:!salesMode
@@ -250,9 +260,13 @@ export default function InventoryCount(){
         if(!salesMode){
             payload.article = rowSelectionModel
         }
-        if(salesMode && (priceType&&extenssion)){
+        if(salesMode && (priceType && extenssion)){
             payload.type = priceType
             payload.voucher_extension = extenssion
+        }
+        if(salesMode && typeof withholdingAmount === 'number' && withHoldingType !== 'NotApplicable'){
+            payload.witholding = withholdingAmount
+            payload.withHoldingType = withHoldingType
         }
         if(commitPending){
             return;
@@ -263,7 +277,8 @@ export default function InventoryCount(){
         const removePayload = {
             article:rowSelectionModel,
             orgUnitDef:activeBranch,
-            period:period?.code,
+            // period:period?.code,
+            period:dayjs.utc(date).format('YYYY-MM-DD'),
             store:store?.code,
             userId:localStorage.getItem('code')
         }
@@ -282,11 +297,11 @@ export default function InventoryCount(){
     }
     setStore(null)
     },[stores])
-    useEffect(()=>{
-     if(store && period){
-        refetch();
-     }
-    },[store,period])
+    // useEffect(()=>{
+    //  if(store && date){
+    //     refetch();
+    //  }
+    // },[store,date])
     return (
        <>
        {
@@ -296,7 +311,10 @@ export default function InventoryCount(){
             open={openModal}
             TransitionComponent={Transition}
             keepMounted
-            onClose={handleClose}
+            onClose={()=>{
+                setOPenModal(false)
+                navigate(-1)
+            }}
             aria-describedby="count-dialog"
           >
             <DialogTitle>{"Select Your Action"}</DialogTitle>
@@ -366,9 +384,13 @@ export default function InventoryCount(){
              </Typography>
             </Box>
         <Divider sx={{mb:1}}/>
-        <Grid container spacing={2}>
-        <Grid item xs={12} sm={4}>
-       <Box sx={{mt:.5}}>
+        <Grid 
+            container 
+            spacing={2}
+            alignItems={'center'}
+            >
+        <Grid item xs={12} sm={3}>
+       <Box>
        <Autocomplete
             options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
@@ -382,7 +404,6 @@ export default function InventoryCount(){
             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
             const descriptionParts = parse(option.description, descriptionMatches);
             return (
-                
                 <Box component='li' sx={{display:"flex"}} {...props} >
                     <li style={{flexGrow:1}}>
                 <div>
@@ -400,18 +421,23 @@ export default function InventoryCount(){
                 </div>
                 </li>
                 </Box>
-                
             );
             }}
             />
        </Box>
         </Grid>
-        <Grid item xs={12} sm={4}>
-         <Box sx={{display:'flex',alignItems:'center',gap:1,}}>
+        <Grid item xs={12} sm={3}>
             <Autocomplete
                 sx={{width:'100%'}}
                 value={period}
-                onChange = {(e,newValue:any)=>setPeriod(newValue)}
+                open={openPeriod}
+                loading={periodLoading}
+                onClose={()=>setOpenPeriod(false)}
+                onOpen={()=>setOpenPeriod(true)}
+                onChange = {(e,newValue:any)=>{
+                    setPeriod(newValue)
+                    setDate(dayjs.utc(newValue?.end))
+                }}
                 // filterOptions={periodFilterOptions}
                 inputValue = {periodInputValue}
                 onInputChange={(e,newValue:string)=>setPeriodInputValue(newValue)}
@@ -429,9 +455,7 @@ export default function InventoryCount(){
                     const endParts = parse(option.end, endMatches);
                     const nameMatches = match(option.periodName, inputValue, { insideWords: true });
                     const nameParts = parse(option.periodName, nameMatches);
-
                     return (
-                    
                         <Box component='li' sx={{display:"flex"}} {...props} >
                          <li style={{flexGrow:1}}>
                         <div>
@@ -448,25 +472,20 @@ export default function InventoryCount(){
                         ))}
                         </div>
                     </li>
-                      
                     </Box>
-                        
-                    
-                    
+          
                     );
                 }}
                 />
-            <Tooltip title="Add New Period">
-                <IconButton
-                onClick={()=>setOpenPeriodModal(true)}
-                >
-            <AddCircleOutlinedIcon fontSize="large" color="primary"/>
-            </IconButton>
-            </Tooltip>
-         </Box>
         </Grid>
-        <Grid item xs={12} sm={4}>
-            <Stack spacing={2} direction={'row'} sx={{mt:1}}>
+        <Grid item xs={12} sm={3}>
+           <DatePicker
+           value={date}
+           onChange={(value)=>setDate(value)}
+           />
+        </Grid>
+        <Grid item xs={12} sm={3}>
+            <Stack spacing={2} direction={'row'}>
                 <Button
                 size="small"
                 onClick={()=>refetch()}
@@ -561,7 +580,7 @@ export default function InventoryCount(){
         disableRowSelectionOnClick   
         rowSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
         checkboxSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-       rows={balanceInfo && store && period
+       rows={balanceInfo && store && date
         ?
         balanceInfo
         :
@@ -636,12 +655,7 @@ export default function InventoryCount(){
             onClose={handleCloseSalesExt}
             >
              <DrawerHeader/>
-             <SalesExtenssion 
-                handleClose={handleCloseSalesExt}
-                priceTypes = {store ? store?.specializationType : []}
-                onSave={handleCommit}
-                savePending={commitPending}
-                />
+          
             </Drawer>
         )
       }

@@ -1,6 +1,5 @@
 import { Box, IconButton, Checkbox, Stack, Typography, useTheme, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, Collapse, Tooltip } from "@mui/material";
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import getLineItemReferenceHistory from "../../../api/document/getLineItemReferenceHistory";
@@ -15,47 +14,66 @@ interface Props {
     onAllSelection:(lineitems:any)=>void
     onAllRemove:(lineitems:any)=>void
     selectedItems:any[],
+    resetLineItems?:boolean
+    isEdit:boolean,
+    getReferedQty?:(code: string) => any
+    enableAttachment:boolean
+    handleAttachmentOpen?:(documentCode:string,documentDef:string)=>void
 }
 export default function ReferencedDocumentList(props:Props){
-    const {documentList,checkIfItemIsSelected,removeFromSelected,handleLineitemSelection,referingDocumentCode,onAllSelection,selectedItems,onAllRemove} = props
+    const {
+        documentList,
+        checkIfItemIsSelected,
+        removeFromSelected,
+        handleLineitemSelection,
+        referingDocumentCode,
+        onAllSelection,
+        selectedItems,
+        onAllRemove,
+        resetLineItems,
+        isEdit,
+        getReferedQty,
+        enableAttachment,
+        handleAttachmentOpen
+        } = props
     const theme = useTheme();
     const [hovered,setHovered] = useState({
         hovered:false,
         id:'',
     })
-    const [referencedLineitems,setReferencedLineItems] = useState<{
+    const [lineitemsForReferene,setLineItemsForReference] = useState<{
         document:string,
         lineitems:any[]
     }[]>([])
     const [selectedDocument,setSelectedDocument] = useState('')
     const removeFromRefredLineItems = (documentCode:string)=>{
-        const stateCopy = [...referencedLineitems]
-        const indexToRemove = referencedLineitems?.findIndex(rlt=>rlt?.document === documentCode)
+        const stateCopy = [...lineitemsForReferene]
+        const indexToRemove = lineitemsForReferene?.findIndex(rlt=>rlt?.document === documentCode)
         if(indexToRemove !== -1) {
             stateCopy.splice(indexToRemove,1)
-            setReferencedLineItems(stateCopy)
+            setLineItemsForReference(stateCopy)
         }
     }
     // to open/close collapses
     const [selectedDocumentsHistory,setSelectedDocumentsHistory] = useState<string[]>([])
-    const {data,isInitialLoading:lineItemsLoading,isRefetching:lineitemsRefetching} = useQuery({
+    const {data,isFetching} = useQuery({
         queryKey:['referenced_lineitems',selectedDocument],
-        queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`),
+        queryFn:() => getLineItemReferenceHistory(selectedDocument,`${referingDocumentCode}`,isEdit),
         enabled:Boolean(selectedDocument),
         refetchOnWindowFocus:false
       })
-    const handleAllSelection = (documentCode:string)=>{
-        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+    const handleAllSelection = (documentCode:string,documentDef:string)=>{
+        const lineItems = lineitemsForReferene?.find((rlt)=>rlt?.document === documentCode)?.lineitems
         const selectedLineItemCodes = selectedItems?.map((selected:any)=>selected?.code)
          // filter items if they are already selected
          const filteredLineItems = lineItems?.filter((selected:any)=>!selectedLineItemCodes?.includes(selected?.code))
         if(filteredLineItems){
-            onAllSelection(filteredLineItems?.map((lineItem:any)=>({...lineItem,Qty:lineItem?.qtyDue,id:randomId()})))
+            onAllSelection(filteredLineItems?.map((lineItem:any)=>({...lineItem,documentDef,Qty:lineItem?.qtyDue,id:randomId()})))
         }
     }
     // function to check if all lineitems under a document are selected
     const checkIfAllIsSelected = (documentCode:string)=>{
-        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+        const lineItems = lineitemsForReferene?.find((rlt)=>rlt?.document === documentCode)?.lineitems
         if(lineItems){
             const lineItemCodes = lineItems?.map((selected:any)=>selected?.code)
             const selectedLineItemCodes = selectedItems?.map((selected:any)=>selected?.code)
@@ -64,7 +82,7 @@ export default function ReferencedDocumentList(props:Props){
         return false
     }
     const handleRemoveAll = (documentCode:string)=>{
-        const lineItems = referencedLineitems?.find((rlt)=>rlt?.document === documentCode)?.lineitems
+        const lineItems = lineitemsForReferene?.find((rlt)=>rlt?.document === documentCode)?.lineitems
         const lineItemCodes = lineItems?.map((selected:any)=>selected?.code)
         // filter items if they are already selected
         const filteredLineItems = selectedItems?.filter((selected:any)=>!lineItemCodes?.includes(selected?.code))
@@ -77,18 +95,27 @@ export default function ReferencedDocumentList(props:Props){
         if(Array.isArray(data) && data?.length > 0) {
           const documentCodeArray = data?.map((d:any)=>d?.voucher)
           const documentCode = Array.from(new Set(documentCodeArray))[0]
-          // check if a document is already in the list
-          const existingIndex = referencedLineitems?.findIndex((rlt)=>rlt.document === documentCode)
-          if(existingIndex !== -1){
-              return;
+          const stateCopy = [...lineitemsForReferene]
+          // check if there is lineitem data by that document code already
+          const existingIndex  = stateCopy.findIndex((copy)=>copy?.document === documentCode)
+          if(existingIndex !== -1) {
+            stateCopy.splice(existingIndex,1,{document:documentCode,lineitems:data})
+            setLineItemsForReference(stateCopy)
+            return;
           }
-          setReferencedLineItems([...referencedLineitems, {
+          setLineItemsForReference([...lineitemsForReferene, {
               document:documentCode,
               lineitems:data
           }])
         }
       },[data])
+useEffect(()=>{
+    if(resetLineItems){
+        setLineItemsForReference([])
+    }
+},[resetLineItems])
    return (
+   <>
     <Stack >
     {
       documentList?.map((document:any)=>(
@@ -124,9 +151,30 @@ export default function ReferencedDocumentList(props:Props){
           }}
           >
           <Stack>
-              <Typography variant="body1">
-                  {document?.code}
-              </Typography>
+              {
+                enableAttachment ? (
+                    <Typography 
+                    variant="body1"
+                    sx={{
+                      cursor:'pointer',
+                      textDecoration:'underline'
+                    }}
+                    onClick = {(e)=>{
+                        if(handleAttachmentOpen){
+                            handleAttachmentOpen(document?.code,document?.voucherDefinition)
+                        }
+                    }}
+                    >
+                        {document?.code}
+                    </Typography>
+                ):
+                (
+                    <Typography 
+                    variant="body1">
+                        {document?.code}
+                    </Typography>
+                )
+              }
               <Box sx={{display:'flex',alignItems:'center',gap:1}}>
               <Typography variant="body2">
                   Date: {new Date(document?.IssuedDate).toDateString()}
@@ -141,6 +189,12 @@ export default function ReferencedDocumentList(props:Props){
               visibility:(hovered.hovered&&(hovered.id === document?.code))?'visible':'hidden'
           }}
           onClick={()=>{
+               if(selectedDocument === document?.code){
+                setSelectedDocument('')
+                setSelectedDocumentsHistory(selectedDocumentsHistory?.filter(sd=>sd!==document?.code))
+                removeFromRefredLineItems(document?.code)
+                return;
+               }
               setSelectedDocument(document?.code)
               setSelectedDocumentsHistory([...selectedDocumentsHistory,document?.code])
           }}
@@ -157,7 +211,7 @@ export default function ReferencedDocumentList(props:Props){
                   sx={{p:.5,}}
                   >
                    {
-                    lineItemsLoading || lineitemsRefetching ? (
+                    isFetching ? (
                       <Typography variant="caption">
                           Loading...
                       </Typography>
@@ -190,7 +244,7 @@ export default function ReferencedDocumentList(props:Props){
                                             handleRemoveAll(document?.code)
                                             return;
                                         }
-                                        handleAllSelection(document?.code)
+                                        handleAllSelection(document?.code,document?.voucherDefinition)
                                       }}
                                       checked={checkIfAllIsSelected(document?.code)}
                                       />
@@ -200,9 +254,9 @@ export default function ReferencedDocumentList(props:Props){
                           </TableHead>
                           <TableBody>
                               {
-                                  referencedLineitems?.find((rl)=>rl.document === document?.code)
+                                  lineitemsForReferene?.find((rl)=>rl.document === document?.code)
                                   ?.lineitems
-                                  ?.filter((referedItem:any)=> referedItem?.qtyDue > 0)
+                                  ?.filter((referedItem:any)=> referedItem?.qtyDue > 0 || isEdit)
                                   ?.map((lineItem:any)=>(
                                       <TableRow
                                       key={lineItem?.code}
@@ -257,7 +311,7 @@ export default function ReferencedDocumentList(props:Props){
                                               }
                                               handleLineitemSelection(
                                                   {
-                                                      ...lineItem,Qty:lineItem?.qtyDue,id:randomId()
+                                                      ...lineItem,Qty: (getReferedQty && getReferedQty(lineItem?.code)) ? getReferedQty(lineItem?.code) : lineItem?.qtyDue,id:randomId(),qtyDue:(getReferedQty && getReferedQty(lineItem?.code)) ? Number(lineItem?.qtyDue)+Number(getReferedQty(lineItem?.code)) : lineItem?.qtyDue,documentDef:document?.voucherDefinition
                                                   }
                                               )
                                           }}
@@ -272,7 +326,7 @@ export default function ReferencedDocumentList(props:Props){
                   </TableContainer>
                     )
                    }
-                   <IconButton 
+                   {/* <IconButton 
                    size="small"
                    onClick={()=>{
                       setSelectedDocument('')
@@ -281,7 +335,7 @@ export default function ReferencedDocumentList(props:Props){
                    }}
                    sx={{alignSelf:'flex-end'}}>
                        <KeyboardArrowUpIcon fontSize="small"/>
-                   </IconButton>
+                   </IconButton> */}
                   </Stack>
                </Collapse>
               )
@@ -290,5 +344,7 @@ export default function ReferencedDocumentList(props:Props){
       ))
     }
      </Stack>
+    
+   </>
    )
 }

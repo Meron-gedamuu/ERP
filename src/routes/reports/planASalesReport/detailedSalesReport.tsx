@@ -190,7 +190,7 @@ const columns: GridColDef[] = [
                             }
                         </TableCell>
                         <TableCell>
-                          Beggnning
+                          Ending
                         </TableCell>
                         <TableCell/>
                         <TableCell/>
@@ -382,7 +382,7 @@ export default function DetailedSalesReport(){
         queryKey:['detailed-sales-report',consignee],
         queryFn:()=>detailedSalesReport({
           startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-          endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+          endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
           consignee:consignee?.code 
         }),
         refetchOnWindowFocus:false

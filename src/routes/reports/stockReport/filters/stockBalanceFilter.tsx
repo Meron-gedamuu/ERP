@@ -19,12 +19,12 @@ export default function SBFilters(props:any){
     date,handleDateChange,includeWac,handleIncludeWacChange
   } = props
     const theme = useTheme()
+    const {activeBranch} = React.useContext(BranchContext)
     const queryData = {component:'CoMP000000060',reference:"1"}
     const {data:stores} = useQuery({
         queryFn:()=>getStores(activeBranch),
         queryKey:['store'],
       })
-    const {activeBranch} = React.useContext(BranchContext)
       const {data:items} = useQuery({
         queryKey:['allItems',activeBranch],
         queryFn:()=>getItems({branch:activeBranch}),

@@ -25,7 +25,6 @@ const columns: GridColDef[] = [
   ];
 export default function MSLGrid(props:any){
     const {data,loading} = props
-    console.log(data)
     return (
       <DataGrid
         loading={loading}

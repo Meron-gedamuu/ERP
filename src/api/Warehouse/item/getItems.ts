@@ -1,6 +1,6 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
-async function getItems({branch}:{branch:string}){
+async function getItems({branch}:{branch?:string}){
 try {
     const {data} = await axios.get(
         `${BASE_URL}article/?gslType=1&branch=${branch}`

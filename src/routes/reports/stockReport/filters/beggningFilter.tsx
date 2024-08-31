@@ -1,10 +1,10 @@
-import {Box,Autocomplete,TextField,useMediaQuery, useTheme,Tooltip, createFilterOptions} from '@mui/material'
+import {Box,Autocomplete,TextField,useMediaQuery, useTheme,Tooltip, createFilterOptions, Grid, Button} from '@mui/material'
 import getPeriodByType from '../../../../api/common/getPeriodByType'
 import { useQuery } from '@tanstack/react-query'
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import getStores from '../../../../api/Warehouse/store/getStores';
-import { useContext } from 'react';
+import { useContext, useEffect } from 'react';
 import { BranchContext } from '../../../../components/context/branchContext';
 
 export default function BgFilters(props:any){
@@ -17,6 +17,8 @@ export default function BgFilters(props:any){
         handleStoreChange ,
         storeInputValue,
         handleStoreInputValueChange ,
+        setStore,
+        refetch
     } = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
@@ -29,15 +31,34 @@ export default function BgFilters(props:any){
         queryKey:['period']
       })
       const {data:stores} = useQuery({
+        queryKey:['store',activeBranch],
         queryFn:()=>getStores(activeBranch),
-        queryKey:['store'],
       })
+      useEffect(()=>{
+        if(Array.isArray(stores) && stores?.length>0){
+          const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+          if(defaultStore){
+          setStore(defaultStore)
+          }
+        }
+      },[stores])
+  
     return (
-    
-        <Box sx={{display:'flex',flexDirection:smallScreen?'column':'row',gap:2,mt:1}}>
-            
-        <Box>
-        <Autocomplete
+          <Grid
+          container
+          spacing={1}
+          sx={{
+            p:1,
+            background:'white'
+          }}
+          alignItems={'center'}
+          >
+            <Grid
+            item
+            xs={12}
+            sm={3}
+            >
+                 <Autocomplete
                         
                         sx={{width:250}}
                         value={period}
@@ -102,9 +123,13 @@ export default function BgFilters(props:any){
                           );
                         }}
                         />
-        </Box>
-                <Box>
-                <Autocomplete
+            </Grid>
+          <Grid
+          item
+          xs={12}
+          sm={3}
+          >
+           <Autocomplete
                           sx={{width:250}}
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={store}
@@ -139,7 +164,19 @@ export default function BgFilters(props:any){
                             );
                           }}
                           />
-                </Box>
-        </Box>
+          </Grid>
+          <Grid
+          item
+          xs={12}
+          sm={3}
+          >
+            <Button
+            size='small'
+            onClick={()=>refetch()}
+            >
+              Run Report
+            </Button>
+          </Grid>
+          </Grid>
     )
 } 

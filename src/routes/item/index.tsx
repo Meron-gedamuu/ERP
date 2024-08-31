@@ -658,7 +658,7 @@ document.title = `Items | For Loop Inventory`
         anchor="right"
         open={showItemDetail}
         onClose={()=>setShowItemDetail(false)}
-        hideBackdrop
+    
         >
         <DrawerHeader/>
         <ItemDetail

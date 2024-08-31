@@ -43,7 +43,7 @@ const modifiedData = constructData(data,'articleCode')
         </Typography>
       </Box>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-      <TableContainer sx={{border:'1px solid black',p:1}} component={Paper}>
+      <TableContainer sx={{p:1}}>
         <Table style={{border:'none'}}  size='small' aria-label="simple table">
         <TableHead>
             <TableRow>

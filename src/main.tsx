@@ -36,6 +36,8 @@ import SummerizedSalesReport from './routes/reports/planASalesReport/summerizedS
 import DetailedSalesReport from './routes/reports/planASalesReport/detailedSalesReport';
 import SalesReport from './routes/reports/planASalesReport';
 import '@fontsource/poppins';
+import Pdftest from './routes/test/pdfTest';
+import ReportPage from './routes/reports/reportPage';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -57,6 +59,10 @@ const router = createBrowserRouter(
         {
           path:'document/:title/view',
           element:<AuthLayout><DocumentBrowser/></AuthLayout>
+        },
+        {
+          path:'pdfTest',
+          element:<AuthLayout><Pdftest/></AuthLayout>
         },
         {
           path:'document/:title/new',
@@ -93,6 +99,10 @@ const router = createBrowserRouter(
         {
           path:'reports',
           element:<AuthLayout><ReportCenter/></AuthLayout>
+        },
+        {
+          path:'reports/:reportType',
+          element:<AuthLayout><ReportPage/></AuthLayout>
         },
         {
           path:'users',

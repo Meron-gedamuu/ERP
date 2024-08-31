@@ -10,9 +10,11 @@ type QueryTypes =  {
     user?:string;
     code?:string;
     branch?:string;
+    edit?:boolean
+    voucherCode?:string
 }
 async function getReferencedDocumentList(queryData:QueryTypes){
-const {relationalStates,voucherDefinition,consignee,startDate,endDate,user,code,branch,referringVoucherDefn} = queryData
+const {relationalStates,voucherDefinition,consignee,startDate,endDate,user,code,branch,referringVoucherDefn,edit,voucherCode} = queryData
 let url = `${BASE_URL}voucher/headerReferenceView?voucherDefinition=${voucherDefinition}&referringVoucherDefn=${referringVoucherDefn}`
 if(startDate&&!endDate) url = `${url}&startDate=${startDate}&endDate=${startDate}`
 if(startDate&&endDate) url= `${url}&startDate=${startDate}&endDate=${endDate}`
@@ -30,6 +32,12 @@ if(code){
 }
 if(branch){
     url=`${url}&branch=${branch}`
+}
+if(edit){
+    url=`${url}&edit=${edit}`
+}
+if(voucherCode) {
+    url=`${url}&voucherCode=${voucherCode}`
 }
 try {
     const {data} = await axios.get(

@@ -7,7 +7,13 @@ type Args = {
 }
 async function detailedSalesReport(args:Args){
     const {startDate,endDate,consignee} = args
-    let url = `${BASE_URL}voucher/report/salesByConsigneeDetail?startDate=${startDate||''}&endDate=${endDate}`
+    let url = `${BASE_URL}voucher/report/salesByConsigneeDetail?`
+    if(startDate && !endDate) {
+        url = `${url}startDate=${startDate}&endDate=${startDate}`
+    }
+    if(startDate && endDate){
+        url = `${url}startDate=${startDate}&endDate=${endDate}`
+    }
     if(consignee) {
         url = `${url}&consignee=${consignee}`
     }

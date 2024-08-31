@@ -31,26 +31,12 @@ export default function BeggningBalanceReport(){
       enabled:false
     })
     return (
-       <>
-        <Stack direction={'row'} spacing={1} sx={{mt:1}}>
-            <IconButton
-             onClick={()=>{
-              if(!(period)){
-                return 
-              }
-              refetch()
-             }}
-            >
-            <VisibilityIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <FileDownloadIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <PrintIcon fontSize='large'/>
-            </IconButton>
-        </Stack>
-        <Divider/>
+       <Stack
+       spacing={1}
+       sx={{
+        p:1,
+       }}
+       >
        <BgFilters
        period={period}
        handlePeriodChange = {handlePeriodChange}
@@ -60,10 +46,12 @@ export default function BeggningBalanceReport(){
        handleStoreChange = {handleStoreChange}
        storeInputValue = {storeInputValue}
        handleStoreInputValueChange = {handleStoreInputValueChange}
+       setStore={setStore}
+       refetch = {refetch}
        />
-        <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
+        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white'}}>
         <BgGrid beggningData={data} loading={isRefetching}/>
         </Box>
-       </>
+       </Stack>
     )
 }

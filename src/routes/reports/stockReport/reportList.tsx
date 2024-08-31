@@ -9,6 +9,7 @@ import BinCardReport from './reports/binCardReport';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import { useNavigate } from 'react-router-dom';
 import SerialBinCardReport from './reports/serialBinCardReport';
+import ExpiredItemsReport from './reports/expairedItemsReport';
 // import BinCardSummrayReport from './reports/binCardSummrayReport';
 const reports = [
     {
@@ -23,6 +24,10 @@ const reports = [
        label:'Serial BinCard',
        key:'serialBinCard'
     },
+    {
+      label:'Expired Items',
+      key:'expiredItems'
+   },
     {
        label:'Min Stock Level Report',
        key:'minStockLevel'
@@ -39,6 +44,7 @@ const renderReports = (reportType:string)=>{
     else if (reportType==='beggning') return <BeggningBalanceReport/>
     else if(reportType === 'minStockLevel') return <MinStockLevelReport/>
     else if(reportType === 'serialBinCard') return <SerialBinCardReport/>
+    else if(reportType === 'expiredItems') return <ExpiredItemsReport/>
  }
 function ReportList(){
   const access = JSON.parse(localStorage.getItem('access') as string)
@@ -52,7 +58,12 @@ function ReportList(){
     setSelectedReport(type);
     navigate(`/stockReports?type=${type}`)
   };
-
+React.useEffect(()=>{
+  const type = query.get('type')
+  if(type){
+    setSelectedReport(type)
+  }
+},[query])
     return (
         <>
         {

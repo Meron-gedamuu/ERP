@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, InputBase, List, ListItem, ListItemButton} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -67,6 +67,10 @@ import EmployeeForm from '../employee/employeeForm';
 import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
 import { VscReferences } from "react-icons/vsc";
 import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
+import utc from 'dayjs/plugin/utc'
+import { useDebounce } from 'use-debounce';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
   id:string
@@ -77,7 +81,7 @@ export interface ROW {
   unitAmnt:string
   placeHolder?:string,
   itemCategory?:string,
-  itemCode?:string,
+  itemCode:string,
   uomCode?:string,
   uomDesc?:string,
   taxId?:string,
@@ -91,7 +95,8 @@ export interface ROW {
   unitPrice?:number,
   defaultUomCode:string,
   conversionUomCodes:string[],
-  qtyToEdit?:number
+  qtyToEdit?:number,
+  referringLineitemCode?:string,
 }
 export interface BatchRow {
   id:string;
@@ -140,23 +145,25 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
 }));
 function calculateAmounts(lineItems:ROW[]){
   // filter rows with items selected
- const rowWithItems = lineItems?.filter((row)=> row.itemCategory) 
+ const rowWithItems = lineItems?.filter((row)=> row?.itemCode) 
   const subTotal = rowWithItems?.reduce((acc:any,cv:any)=>{
     return acc + Number(cv?.totalAmount)
      },0)
-     const taxAmnt = lineItems?.filter((row)=>row.itemCategory)?.reduce((acc:any,cv:any)=>{
+     const taxAmnt = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:any,cv:any)=>{
       return acc + Number(cv?.taxAmount)
       
       },0)
-    const totalQuantity = lineItems?.filter((row)=>row.itemCategory)?.reduce((acc:any,cv:any)=>{
+    const totalQuantity = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:any,cv:any)=>{
       return acc + Number(cv?.Qty) 
         },0)
   const total = subTotal + taxAmnt
+  const withHoldAmnt = (2/100) * total
   return {
     subTotal,
     taxAmnt,
     total,
     totalQuantity,
+    withHoldAmnt
   }
 }
 export const StyledTableRow = styled(TableRow)(({ theme }) => ({
@@ -248,7 +255,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
 
-  const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isRefetching:documentSettingRefetching} = useQuery({
+  const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isFetching:documentSettingFetching} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
     enabled:Boolean(activeBranch)
@@ -269,7 +276,6 @@ const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.a
 const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 // const valueIsTaxInclusive = true;
 const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-console.log(mandatoryDestinationStore)
 const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
@@ -377,13 +383,14 @@ const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore(newValue)
 }
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
-console.log(!destinationStore)
 const [destinationStoreInputValue,setDestinationStoreInputValue] = React.useState('')
 const handleDestinationStoreChange = (e:any,newValue:any)=>{
   setDestinationStore(newValue)
 }
 
 const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
+
+const [debouncedExtValue] = useDebounce(voucherExtenssions, 2000);
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -532,63 +539,28 @@ const initialRowState = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
+console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const referencedLineItems =  Array.from(new Set(lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem)))) || []  // this are items in the main lineitem table which are refered from other documents
+const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && mode==='EDIT')) || []  // this are items in the main lineitem table which are refered from other documents
+const referencedDocumentCodes = Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
 const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
-const itemsInRow = lineItemRows?.filter((row)=>(Boolean(row?.itemCode)))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
-const balanceResults = useQueries({
-  queries:itemsInRow?.map(item=>(
-    {
-      queryKey:['balanceInSourceStore',item,sourceStore],
-      queryFn:()=>getBalanceOnStore(enableSourceStore ? sourceStore?.store : destinationStore?.store , item.item),
-    }
-  )),
-  combine:(results)=>{
-    return {
-      data: results.map((result) => result.data),
-      pending: results.some((result) => result.isPending),
-    }
-  }
-})
-  // get refered line item detals
-  const rferedLineItemDetails = useQueries({
-    queries:referencedLineItems?.map((lineItem:any)=>(
-      {
-        queryKey:['item_detail',lineItem,],
-        queryFn:() => getLineItemReferenceHistory(lineItem?.referencedDocumentCode,`${dId!}`),
-      }
-    )),
-    combine:(results)=>{
-      return {
-        data: results.map((result) => result.data),
-        pending: results.some((result) => result.isPending),
-      }
-    }
-  }) 
-  const getReferedQty = (code:string)=>{
+  const {data:rferedLineItemDetails} = useQuery({
+    queryKey:['lineitem_history',referencedDocumentCodes],
+    queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`,mode==='EDIT'),
+    enabled:Boolean(referencedDocumentCodes)
+  })
+   const getReferedQty = (code:string)=>{
     return lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
    }
   
-// const costResults = useQueries({
-//   queries:itemsInRow?.map(item=>(
-//     {
-//       queryKey:['cost_of_item',item],
-//       queryFn:()=>getCostsOfItem(item.item),
-//     }
-//   )),
-//   combine:(results)=>{
-//     return {
-//       data: results.map((result) => result.data),
-//       pending: results.some((result) => result.isPending),
-//     }
-//   }
-// })
-
 const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
+  if(!(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0)){
+    return;
+  }
   let stockBalance;
   let currentQty = 0
-  const balances = balanceResults?.data?.map((balance:any)=>balance?.stock_balance)
+  const balances = multipleItemDetails?.map((itemDetail:any)=>itemDetail?.stock_balance)
   const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)
   if(mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued ){
     currentQty = qty
@@ -616,6 +588,7 @@ const handleLineItemRemove = (id:string)=>{
 if(onlyOneItemLeft){
   return;
 }
+setItem(null);
 const stringfiedStoredReferedItems = localStorage.getItem('referedItems')
 if(stringfiedStoredReferedItems){
   const stored = JSON.parse(stringfiedStoredReferedItems)
@@ -628,6 +601,8 @@ handleClearSerialData(id)
 setLineItemRows(lineItemRows.filter((row:any)=>row.id !== id))
 }
 const handleLineItemAdd = ()=>{
+  setItem(null)
+  setItemInputValue('')
   setLineItemRows([...lineItemRows,{
     id:randomId(),
     description:'',
@@ -649,11 +624,8 @@ const handleLineItemAdd = ()=>{
     defaultUomCode:'',
     conversionUomCodes:[]
   }])
-  setItem(null)
-  setItemInputValue('')
 }
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
-  console.log(itemsFromReferenced)
 if(itemsFromReferenced?.length === 0){
   setLineItemRows(initialRowState)
   return;
@@ -672,6 +644,7 @@ let items = itemsFromReferenced?.map((item:any)=>{
     taxValue,
   }
 })
+console.log(items)
 setLineItemRows(items)
 setReferedDocumentDef(referedDocumentDef)
 }
@@ -684,7 +657,7 @@ const [showUomSelection,setShowUomSelection] = React.useState({
   status:true,
 });
 const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-const {subTotal,taxAmnt,total,totalQuantity} = calculateAmounts(lineItemRows);
+const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows);
 // console.log(total)
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
@@ -721,21 +694,6 @@ if(name=='Qty'){
  }
 }
 const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
-  // console.log('im called',`from ${from}`,`id is ${rowId}`,rowDetails)
-    // setLineItemRows(prevRows=>{
-    //   const rowsCopy = [...prevRows]
-    //   const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-    //   const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-    //   let updatedRow:any = rowToUpdate
-    //   if(rowIndexToUpdate !== -1 && rowToUpdate){
-    //     for (const detail of rowDetails){
-    //       updatedRow = {...updatedRow,[detail.name]:detail.value}
-    //     }
-    //     }
-    //   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-    //   return rowsCopy
-    // })
-
     const rowsCopy = [...lineItemRows]
     const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
     const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
@@ -780,57 +738,46 @@ const resetRow = (rowId:string,)=>{
    setLineItemRows(rowsCopy)
   }
  }
-//  const {data:itemDetail,isLoading:itemDetailLoading,isRefetching:itemDetailRefetching} = useQuery({
-//   queryKey:['item_detail',item],
-//   queryFn:()=>getItemDetail(item?.ArticleCode as string),
-//   enabled:Boolean(item) 
-// })
-// 
-const itemDetailResults = useQueries({
-  queries:itemsInRowWithoutRefered?.map(item=>(
-    {
-      queryKey:['item_detail',item,],
-      queryFn:()=>getItemDetail(encodeURIComponent(item.item as string)),
-    }
-  )),
-  combine:(results)=>{
-    return {
-      data: results.map((result) => result.data),
-      pending: results.some((result) => result.isPending),
-    }
-  }
-
-})
 // get details for mulitiple items
  
-const {data:multipleItemDetails} = useQuery({
-  queryKey:['multiple_item_details',sourceStore,itemsInRowWithoutRefered],
+const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery({
+  queryKey:['multiple_item_details',sourceStore,itemsInRowWithoutRefered,item],
   queryFn:()=>getItemDetailForDocument({
-    itemCodes:itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
+    itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
     documentDef:dId,
-    sourceStore:sourceStore ? sourceStore?.store : undefined
+    store:(sourceStore && stockBalanceViewOption !== 'NotApplicable') ? sourceStore?.store : (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  enabled:Array.isArray(itemsInRowWithoutRefered) && itemsInRowWithoutRefered?.length>0 && Boolean(dId)
+  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (Boolean(location?.state?.items) ? itemsInRowWithoutRefered?.length > 0  : Boolean(item) ? true :false)
 })
-console.log(multipleItemDetails)
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
   enabled:enableUomConversion
 })
+const [witholdinganchorEl, setWitholdingAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+
+const handleWithholdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setWitholdingAnchorEl(event.currentTarget);
+};
+
+const handleWitholdingClose = () => {
+  setWitholdingAnchorEl(null);
+};
+
+const withholdingOpen = Boolean(witholdinganchorEl);
+const withholdingPopoverId = withholdingOpen ? 'withholding-popover' : undefined;
+const withholdingValues = [2,10]
+const [selectedWithHoldingPercentage,setSelectedWithHoldingPercentage] = React.useState(2)
 React.useEffect(()=>{
-  if(itemDetailResults?.pending){
-    return;
-  }
-  if(Array.isArray(itemDetailResults?.data)&&itemDetailResults.data?.length>0 && typeof itemDetailResults?.data?.at(0) !== 'undefined'){
-    const itemData = itemDetailResults.data
-    for(let i=0;i<itemsInRowWithoutRefered?.length;i++){
-      //         {name:'unitAmnt',value:valueType === 'LIFOCost' ? lifoCost: valueType === 'WAC'? wac : 0},
-      const price = itemData[i]?.value?.find((p:any)=>p.isDefault)?.priceValue || 0
-      const lifoCost = itemData[i]?.LIFO?.unitAmt || 0
-      const wac = itemData[i]?.WAC?.wac || 0
-      const itemValue = valueType === 'LIFOCost' ? lifoCost : valueType === 'WAC' ? wac : valueType === 'NotApplicable' ? 0 : price
-      const itemTaxValue = Number(itemData[i]?.article_info?.at(0)?.taxAmount)
+  if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
+    // check if the detail is for one item. if it is update only that items info in lineitem array
+    console.log('is this running')
+    if(multipleItemDetails?.length === 1) {
+      const code = multipleItemDetails?.at(0)?.article_info?.code
+      const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
+      const itemDetail = multipleItemDetails?.at(0)
+      const itemValue = itemDetail?.article_info?.value || 0
+      const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
       const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
       const taxAmount = valueType==='NotApplicable' ? 0 :
@@ -838,57 +785,101 @@ React.useEffect(()=>{
       (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
       :
       (itemTaxValue/100)*(Number(itemValue))
-      const itemImage = itemData[i]?.attachment?.at(0)?.url
-      const defaultItemUomCode = itemData[i]?.article_info?.at(0)?.uom||''
-      const defaultItemUomDescription = itemData[i]?.article_info?.at(0)?.description
-      const conversionUomCodes1  = itemData[i]?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+      const itemImage = itemDetail?.attachment?.at(0)?.url
+      const defaultItemUomCode = itemDetail?.article_info?.uom||''
+      const defaultItemUomDescription = itemDetail?.article_info?.description
+      const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
-      const defaultUomDescription =enableUomConversion && itemData[i]?.conversion_definition?.at(0)?.description ? itemData[i]?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+      const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
       if(mode === 'EDIT' || itemsAreFromReference) {
-        setRowItemDetail(
-          itemsInRowWithoutRefered[i]?.id,
-          {name:'imageUrl',value:itemImage?itemImage:''},
-          {name:'defaultUomCode',value:defaultUomCode},
-          {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-          {name:'uomDesc',value:defaultUomDescription},
-          {name:'uomCode',value:defaultUomCode},
-          )
+            setRowItemDetail(
+              lineitemId,
+              {name:'imageUrl',value:itemImage?itemImage:''},
+              {name:'defaultUomCode',value:defaultUomCode},
+              {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+              {name:'uomDesc',value:defaultUomDescription},
+              {name:'uomCode',value:defaultUomCode},
+              )
+              return;
+          }
+          setRowItemDetail(
+            lineitemId,
+            {name:'unitAmnt',value:itemValue},
+            {name:'unitPrice',value:calculatedUnitPrice},
+            {name:'totalAmount',value:totalAmount},
+            {name:'taxAmount',value:taxAmount},
+            {name:'imageUrl',value:itemImage?itemImage:''},
+            {name:'defaultUomCode',value:defaultUomCode},
+            {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+            {name:'uomDesc',value:defaultUomDescription},
+            {name:'uomCode',value:defaultUomCode},
+            )
           return;
-      }
-      setRowItemDetail(
-        itemsInRowWithoutRefered[i]?.id,
-        {name:'unitAmnt',value:itemValue},
-        {name:'unitPrice',value:calculatedUnitPrice},
-        {name:'totalAmount',value:totalAmount},
-        {name:'taxAmount',value:taxAmount},
-        {name:'imageUrl',value:itemImage?itemImage:''},
-        {name:'defaultUomCode',value:defaultUomCode},
-        {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-        {name:'uomDesc',value:defaultUomDescription},
-        {name:'uomCode',value:defaultUomCode},
-        )
     }
+    // construt one big array and set it to lineitem rows 
+    let lineItemDetail:any = []
+    itemsInRowWithoutRefered?.forEach((i)=>{
+      const {item:itemCode,id} = i
+      const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === id)
+      const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)
+      if(!existingLineItemDetail || !itemDetail) {
+        return;
+    }
+        const itemValue = itemDetail?.article_info?.value || 0
+        const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
+        const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
+        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+        const taxAmount = valueType==='NotApplicable' ? 0 :
+        valueIsTaxInclusive?
+        (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+        :
+        (itemTaxValue/100)*(Number(itemValue))
+        const itemImage = itemDetail?.attachment?.at(0)?.url
+        const defaultItemUomCode = itemDetail?.article_info?.uom||''
+        const defaultItemUomDescription = itemDetail?.article_info?.description
+        const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
+        const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+        const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+        if(mode === 'EDIT' || itemsAreFromReference) {
+          lineItemDetail.push({
+            ...existingLineItemDetail,
+            imageUrl:itemImage?itemImage:'',
+            defaultUomCode:defaultUomCode,
+            conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
+            uomDesc:defaultUomDescription,
+            uomCode:defaultUomCode,
+            })
+          return 
+        }
+        lineItemDetail.push({
+          ...existingLineItemDetail,
+          unitAmnt:itemValue,
+          unitPrice:calculatedUnitPrice,
+          totalAmount:totalAmount,
+          taxAmount:taxAmount,
+          imageUrl:itemImage?itemImage:'',
+          defaultUomCode:defaultUomCode,
+          conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
+          uomDesc:defaultUomDescription,
+          uomCode:defaultUomCode
+        })
+    })
+    setLineItemRows(lineItemDetail as ROW[])
   }
-},[itemDetailResults])
+},[multipleItemDetails])
 const getDetailOfItem = (itemCode:string) => {
-  if(itemDetailResults?.pending){
+  if(multipleItemDetailsLoading){
     return;
   }
-  let itemDetails:any[]=[]
-  for(let i=0;i<itemsInRowWithoutRefered?.length;i++) {
-    if(Array.isArray(itemDetailResults?.data)){
-      itemDetails.push({
-        ...itemDetailResults?.data[i],
-        item:itemsInRowWithoutRefered[i].item,
-      })
-    }
-  }
-  const itemDetail = itemDetails?.find((detail:any)=>detail?.item === itemCode)  
+  const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)  
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
+const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
+const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const handleValidationErrors = (...errors:typeof validationErrors)=>{
@@ -910,6 +901,7 @@ const handlePaymentValidationErrors = (...errors:typeof validationErrors)=>{
   }
 }
 const clearDocumentFields = ()=>{
+  console.log('clearing...')
      setLineItemRows(initialRowState)
      setPaymentRows([
       {
@@ -922,8 +914,6 @@ const clearDocumentFields = ()=>{
      ])
      setBatchRows([])
      setValidationErros([])
-    //  setSourceStore(null)
-    //  setDestinationStore(null)
      setDocumentNote('')
      setVoucherExtenssions((prev:any)=>{
        let emptyExt:any = {}
@@ -942,7 +932,6 @@ const clearDocumentFields = ()=>{
     setThirdConsignee(null)
     setFourthConsignee(null)
     setShowValidationErrors(false)
-    localStorage.removeItem('referedItems')
 }
 const mutation = useMutation({
   //networkMode:'always',
@@ -950,8 +939,11 @@ const mutation = useMutation({
   onSuccess:()=> {
     clearDocumentFields()
     setNotficationSeverity('success')
-    queryClient.invalidateQueries({queryKey:['voucher_info']})
-    // refetch()
+    queryClient.invalidateQueries({
+      predicate:(query)=>
+        query.queryKey[0] === 'document_list'
+    })
+    localStorage.removeItem('referedItems')
     if(mode === 'EDIT') {
       navigate(-1)
     }
@@ -1035,6 +1027,7 @@ const createTermsObject = (termsDescriptionData:any)=>{
 }
 
 const handleVSave = async ()=>{
+  setItem(null)
   let referencedDocuments:any[] = []
   let otherConsignee:any[] = []
   if(secondConsignee){
@@ -1065,15 +1058,7 @@ const handleVSave = async ()=>{
     const uniqueSet = new Set(lineItemRows?.map((item)=>item?.referencedDocumentCode))
     referencedDocuments = Array.from(uniqueSet)
   }
-  // for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-  //   let vExt = documentSettings?.vouher_extension_by_defn[i]
-  //   if(vExt?.IsMandatory){
-  //     if(!voucherExtenssions![`${vExt?.code}`]){
-  //       setValidationErros([...validationErrors,{name:vExt?.description,errorDescription:`Please Enter ${vExt?.description}`}])
-  //       return
-  //     }      
-  //   }
-  // }
+ 
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   let vData:any = {
@@ -1109,6 +1094,7 @@ const handleVSave = async ()=>{
         taxAmount:row?.taxAmount||0,
         calculatedCost:0,
         tax:row.taxId,
+        referringLineitemCode:row?.referringLineitemCode ? row?.referringLineitemCode : null,
         serial_data:row?.serialData ?
         row.serialData?.map((s:any)=>(
           {
@@ -1176,7 +1162,7 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   vData.iscinema = 'False'
   vData.objectType = "CoMP000000129"
  }
- if(validationErrors.length>0 || paymentvalidationErros?.length>0){
+ if(validationErrors.length > 0 || paymentvalidationErros?.length > 0 || extenssionValidationErros?.length > 0 || termValidationErros?.length){
   setShowValidationErrors(true)
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
   return
@@ -1198,19 +1184,19 @@ React.useEffect(()=>{
   if(itemsInLocalStorage){
     itemsInLocalStorageParsed = JSON.parse(itemsInLocalStorage)
   }
-  if(Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0){
+  if(Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0 && lineItemRows?.map((lt)=>lt?.referencedLineitem)?.length<1){
     return;
   }
-  if(rferedLineItemDetails.pending){
-    return;
-  }
-  if(Array.isArray(rferedLineItemDetails?.data) && rferedLineItemDetails?.data?.length>0){
-    const alreadySelectedItems = rferedLineItemDetails?.data?.at(0)?.map((lt:any)=>({...lt,Qty:getReferedQty(lt?.code),qtyDue:Number(lt?.qtyDue)+Number(getReferedQty(lt?.code))}))
+
+  if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length>0){
+    const referedLineItems = rferedLineItemDetails  // extract the data field only
     const referedLineitemCodes = lineItemRows?.map((lt)=>lt?.referencedLineitem) // refered line item codes in the main lineitem table
-    // filter only refered lineitems 
-    const filteredSelectedItems = alreadySelectedItems?.filter((lt:any)=>referedLineitemCodes?.includes(lt?.code))
+    // filter line items that exists only on the main line item array
+    const filteredReferedItems = referedLineItems?.filter((lt:any)=>referedLineitemCodes?.includes(lt?.code))
+    // reset the quanitity value 
+    const referedAndSelectedLIneitems = filteredReferedItems?.map((lt:any)=>({...lt,Qty:getReferedQty(lt?.code),qtyDue:Number(lt?.qtyDue)+Number(getReferedQty(lt?.code))}))
     // match the id of main line items and selected line items in the reference area
-    const idMatchedItems = filteredSelectedItems?.map((filtered:any)=>{
+    const idMatchedItems = referedAndSelectedLIneitems?.map((filtered:any)=>{
       const baseLineItem = lineItemRows?.find((lt)=>lt?.referencedLineitem === filtered?.code)
       return (
         {
@@ -1224,9 +1210,11 @@ React.useEffect(()=>{
 },[rferedLineItemDetails,lineItemRows])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
-  const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0)
+  const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
+  const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) === 0)
   const invalidUom = lineItemRows?.some((row)=>!Boolean(row.uomCode))
   const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
+  const zeroQtyItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroQtyItems')
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
@@ -1257,10 +1245,19 @@ React.useEffect(()=>{
     handleValidationErrors(
       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
       )
-      // return
   }
   if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
+    setValidationErros(currentEroorStateCopy)
+     // not sure tho
+  }
+  if(zeroQtyItems){
+    handleValidationErrors(
+      {name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'},
+      )
+  }
+  if(zeroQtyItemIndex !== -1 && !zeroQtyItems){
+    currentEroorStateCopy.splice(zeroQtyItemIndex,1)
     setValidationErros(currentEroorStateCopy)
      // not sure tho
   }
@@ -1272,7 +1269,7 @@ React.useEffect(()=>{
    currentEroorStateCopy.splice(invalidUomErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
   }
-},[lineItemRows,itemDetailResults])
+},[lineItemRows,documentSettings])
 // React.useEffect(()=>{
 //   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
 //  if(zeroPricedItems && valueType!=='NotApplicable'){
@@ -1292,7 +1289,6 @@ React.useEffect(()=>{
 
 React.useEffect(()=>{
   if(!sourceStore && mandatorySourceStore && enableSourceStore) {
-    
     handleValidationErrors({
       name:'sourceStore',
       errorDescription:'Source Store is mandatory'
@@ -1361,34 +1357,27 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   let termError:any = []
   if(terms){
-   for (let i=0;i<documentSettings?.voucher_term?.length;i++){
-       let term = documentSettings?.voucher_term[i]
-       if(term?.isMandatory){
-         if(!terms[`${term?.code}`]){
-          termError.push(
-            {
-              name:term?.code as string,
-              errorDescription:`${term?.description} is Mandantory`
-          }
-          )
-           break;
-         }
-         else {
-          const errorCopy = [...validationErrors]
-           const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${term?.code}`)
-           if(termErrorIndex !== -1){
-            errorCopy.splice(termErrorIndex,1)
-            setValidationErros(errorCopy)
+    for (let i=0;i<documentSettings?.voucher_term?.length;i++){
+        let term = documentSettings?.voucher_term[i]
+        if(term?.isMandatory){
+          if(!terms[`${term?.code}`]){
+           termError.push(
+             {
+               name:term?.code as string,
+               errorDescription:`${term?.description} is Mandantory`
            }
+           )
+          }
+           const errorCopy = [...termValidationErros]
+            const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${term?.code}`)
+            if(termErrorIndex !== -1){
+             errorCopy.splice(termErrorIndex,1)
+             setTermValidationErrors(errorCopy)
+            }
+        }
        }
-         
-       }
-       
-      }
-      if(termError.length>0){
-        setValidationErros(validationErrors.concat(termError))
-      }
-  }
+   }
+ setTermValidationErrors(termError)
  },[terms,documentSettings])
  React.useEffect(()=>{
   let extenssionError:any = []
@@ -1403,23 +1392,17 @@ React.useEffect(()=>{
               errorDescription:`${extenssion?.description} is Mandantory`
           }
           )
-           break;
          }
-         else {
-           const errorCopy = [...validationErrors]
-           const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
-           if(termErrorIndex !== -1){
-            errorCopy.splice(termErrorIndex,1)
-            setValidationErros(errorCopy)
+           const errorCopy = [...extenssionValidationErros]
+           const extErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
+           if(extErrorIndex !== -1){
+            errorCopy.splice(extErrorIndex,1)
+            setExtenssionValidationErrors(errorCopy)
            }
        }
-       }
-       
       }
   }
-  if(extenssionError.length>0){
-    setValidationErros(validationErrors.concat(extenssionError))
-  }
+ setExtenssionValidationErrors(extenssionError)
  },[voucherExtenssions,documentSettings])
  React.useEffect(()=>{
   if(documentCode && mode === 'EDIT'){
@@ -1429,7 +1412,7 @@ React.useEffect(()=>{
   const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
-  const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+  const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedPeriod = documentInfo?.period
   if(providedPeriod){
@@ -1438,52 +1421,54 @@ React.useEffect(()=>{
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
-  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>(
-    {
-    id:randomId(),
-    description:ltData?.articleName,
-    Qty:`${ltData?.quantity}`,
-    qtyToEdit:ltData?.quantity,
-    // unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
-    unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.taxId as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
-    unitPrice:ltData?.unitAmt,
-    placeHolder:'click to select an item',
-    itemCategory:ltData?.category,
-    itemCode:ltData?.articleCode,
-    uomCode:ltData?.UOM,
-    uomDesc:ltData?.unit,
-    taxableAmount:ltData?.taxableAmount,
-    taxAmount:ltData?.taxAmount,
-    totalAmount:ltData?.totalAmount,
-    taxValue:TaxEnums[ltData?.taxId as 1||2||3||4],
-    taxId:`${ltData?.taxId}`,
-    balanceOnSourceStore:0,
-    imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
-    serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
-        {
-          id:randomId(),
-          serialDefCode:s?.serialDefinition,
-          isMandatory: s?.isMandantory,
-          description: s?.description,
-          serialNumber: s?.number,
-          remark:s?.remark||'',
-          productionDate:s?.prodDate,
-          expairyDate:s?.expiryDate,
+  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>{
+    const defaultUomCode =  ltData?.conversion ? ltData?.conversion.defaultUom:ltData?.UOM
+    const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM):[]
+    const conversionUomCodes = conversionUomCodes1?.length>0 ? [...conversionUomCodes1,defaultUomCode] : []
+    return (
+      {
+        id:randomId(),
+        description:ltData?.articleName,
+        Qty:`${ltData?.quantity}`,
+        qtyToEdit:ltData?.quantity,
+        // unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
+        unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
+        unitPrice:ltData?.unitAmt,
+        placeHolder:'click to select an item',
+        itemCategory:ltData?.category,
+        itemCode:ltData?.articleCode,
+        uomCode:ltData?.UOM,
+        uomDesc:ltData?.unit,
+        taxableAmount:ltData?.taxableAmount,
+        taxAmount:ltData?.taxAmount,
+        totalAmount:ltData?.totalAmount,
+        taxValue:TaxEnums[ltData?.tax as 1||2||3||4],
+        taxId:`${ltData?.tax}`,
+        balanceOnSourceStore:0,
+        imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
+        serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
+            {
+              id:randomId(),
+              serialDefCode:s?.serialDefinition,
+              isMandatory: s?.isMandantory,
+              description: s?.description,
+              serialNumber: s?.number,
+              remark:s?.remark||'',
+              productionDate:s?.prodDate,
+              expairyDate:s?.expiryDate,
+            }
+          ))
+          :null,
+        referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
+        referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+        referringLineitemCode:ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
+        defaultUomCode,
+        conversionUomCodes,
         }
-      ))
-      :null,
-    referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
-    referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
-    // defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.UOM,
-    // conversionUomCodes:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM) :[]
-    defaultUomCode:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.at(0)?.defaultUom:ltData?.fromUOM,
-    conversionUomCodes:Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM) :[]
+    )
+  })
 
-    // const defaultUomCode = conversionUomCodes[0]
-    // const defaultUomDescription =itemData[i]?.conversion_definition?.at(0)?.fromUOM
 
-    }
-  ))
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
     setBatchRows(
       providedLineItems?.map((lineitem:any)=>(
@@ -1685,7 +1670,7 @@ return(
       }}
       >
        {
-        documentSettingsLoading || documentInfoLoading ? (
+        documentSettingFetching || documentInfoLoading ? (
           <Box
           sx={{
             alignSelf:'center',
@@ -1696,8 +1681,7 @@ return(
           </Box>
         ):
         (
-      
-              <>
+          <>
           <Box
         sx={{
           display:'flex',
@@ -1719,24 +1703,6 @@ return(
          alignItems={'center'}
          spacing={1}
          >
-          {/* {
-            Array.isArray(documentReferences)&&documentReferences?.length && (
-            <Tooltip
-              title="Create from references"
-              >
-            <IconButton
-            size='small'
-            color='primary'
-            onClick={()=>{
-              setOpenReference(true)
-            }}
-            >
-            <VscReferences />
-            </IconButton>
-              </Tooltip>
-              )
-          } */}
-      
            <IconButton
         onClick={handleGoBack}
         >
@@ -1745,7 +1711,7 @@ return(
          </Stack>
         </Box>
           {
-            error?(
+            Boolean(error)?(
            <>
            <Divider/>
              <Box
@@ -1763,7 +1729,7 @@ return(
             ref={errorBoxRef}
             >
              {
-              (validationErrors.length>0 || paymentvalidationErros?.length>0) && showValidationErrors&&(
+              Boolean(validationErrors.length>0 || paymentvalidationErros?.length>0 || extenssionValidationErros?.length || termValidationErros?.length) && showValidationErrors && (
                 <>
              <Divider/>
           <Box
@@ -1775,7 +1741,7 @@ return(
             borderRadius:'8px',
             m:1,
             display:'flex',
-            alignItems:'center',
+            alignItems:'flex-start',
             justifyContent:'space-between'
           }}
           >
@@ -1790,6 +1756,20 @@ return(
             }
              {
               paymentvalidationErros?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+             {
+              extenssionValidationErros?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+             {
+              termValidationErros?.map((validationError)=>(
                 <Typography key={validationError.name} variant='body2'>
                 <strong>&bull;</strong>  {validationError.errorDescription}
               </Typography>
@@ -2480,7 +2460,7 @@ return(
                 <StyledTableCell>
                   <>
                   {
-                  row.itemCode?
+                  row?.itemCode?
                   (
                    <>
                    {
@@ -2560,7 +2540,6 @@ return(
                       <>
                     <Tooltip
                      title="Manage Batch"
-                     
                      >
                       <IconButton
                       aria-describedby={serialSelectionId}
@@ -2617,11 +2596,11 @@ return(
                   (
                     <Autocomplete
                   sx={{mt:1}}
-                  disabled={lineItemRows?.some((row=> Boolean(row.referencedLineitem))) || fixedDirectItemSelection}
+                  disabled={lineItemRows?.some((row=> Boolean(row?.referencedLineitem))) || fixedDirectItemSelection}
                   disableClearable
                   options={documentSettings?removeDuplicates(documentSettings['article']):[]}
                   renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
-                  value={item?.rowId === row.id ? item : null}
+                  value={item?.rowId === row?.id ? item : null}
                   inputValue={itemInputValue}
                   onInputChange={(event, newInputValue) => {
                     setItemInputValue(newInputValue);
@@ -2631,6 +2610,35 @@ return(
                   popupIcon={null}
                   onChange={(e,newValue:any)=>{
                     setItem({...newValue,rowId:row.id})
+                    // if uomConversion is enabled don't set uom detail to lineitems
+                    if(enableUomConversion){
+                      setRowItemDetail(
+                        row?.id,
+                        
+                        {
+                          name:'description',
+                          value:newValue?.ArticleName,
+                        },
+                        {
+                          name:'itemCode',
+                          value:newValue?.ArticleCode,
+                        },
+                        {
+                          name:'itemCategory',
+                          value:newValue?.preferenceDesc,
+                        },
+                      
+                        {
+                          name:'taxValue',
+                          value:newValue?.TaxValue,
+                        },
+                        {
+                          name:'taxId',
+                          value:String(newValue?.tax)
+                        },
+                        )
+                    return;
+                    }
                     setRowItemDetail(
                       row?.id,
                       
@@ -2655,14 +2663,14 @@ return(
                         name:'taxId',
                         value:String(newValue?.tax)
                       },
-                      // {
-                      //   name:'uomCode',
-                      //   value:String(newValue?.uom)
-                      // },
-                      // {
-                      //   name:'uomDesc',
-                      //   value:String(newValue?.Unit)
-                      // }
+                      {
+                        name:'uomCode',
+                        value:String(newValue?.uom)
+                      },
+                      {
+                        name:'uomDesc',
+                        value:String(newValue?.Unit)
+                      }
                       )
                   }}
                   getOptionLabel={(option:any)=> `${option.ArticleName}`}
@@ -2733,7 +2741,7 @@ return(
                   
                   />
                   {
-                    (balanceResults.pending)  && (itemsAreFromReference ? true : (item?.rowId === row?.id)) 
+                    (multipleItemDetailsLoading && stockBalanceViewOption!=='NotApplicable' && sourceStore)  && (itemsAreFromReference ? true : (item?.rowId === row?.id)) 
                     // false
                     ?
                     <Skeleton variant='text' width={'100%'} animation="wave"/>
@@ -2798,70 +2806,72 @@ return(
                    
                         <>
                         {
-                           !row.uomDesc
+                           !row?.uomDesc
                            ?
-                           <>
-                           {
-                            itemDetailResults?.pending ? (
-                              <Skeleton variant='text' width={'100%'} animation="wave"/>
-                            )
-                            :(
-                              <Autocomplete
-                              loading={uomsLoading}
-                              defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
-                              disableClearable
-                              onChange={(e,newValue:any)=>{
-                                // setItem({...newValue,rowId:row.id})
-                                setRowItemDetail(
-                                  row?.id,
-                                  {
-                                    name:'uomCode',
-                                    value:newValue?.code,
-                                  },
-                                  {
-                                    name:'uomDesc',
-                                    value:newValue?.description,
-                                  },
-                                  )
-                                  
-                              }}
-                            
-                              disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
-                              options={
-                                !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
-                              }
-                              getOptionLabel={(option:any)=>option?.description}
-                              renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
-                              popupIcon={null}
-                              renderOption={(props, option, { inputValue })=>{
-                                const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                const descriptionParts = parse(option.description, descriptionMatches);
-                                return (
-                                 
-                                  <Box component='li' sx={{display:"flex"}} {...props} >
-                                     <li style={{flexGrow:1}}>
-                                    <div>
-                                      {descriptionParts?.map((part:any, index:number) => (
-                                        <span
-                                          key={index}
-                                          style={{
-                                            fontWeight: part.highlight ? 700 : 400,
-                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                          }}
-                                        >
-                                          {part.text.toLowerCase()}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </li>
-                                  </Box>
-                                 
-                                );
-                              }}
-                              />
-                            )
-                           }
-                           </>
+                          (
+                            <>
+                            {
+                              (multipleItemDetailsLoading && enableUomConversion) ? (
+                                <Skeleton variant='text' width={'100%'} animation="wave"/>
+                              ):
+                              (
+                                <Autocomplete
+                                loading={uomsLoading}
+                                defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                disableClearable
+                                onChange={(e,newValue:any)=>{
+                                  // setItem({...newValue,rowId:row.id})
+                                  setRowItemDetail(
+                                    row?.id,
+                                    {
+                                      name:'uomCode',
+                                      value:newValue?.code,
+                                    },
+                                    {
+                                      name:'uomDesc',
+                                      value:newValue?.description,
+                                    },
+                                    )
+                                    
+                                }}
+                              
+                                disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
+                                options={
+                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                }
+                                getOptionLabel={(option:any)=>option?.description}
+                                renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                                popupIcon={null}
+                                renderOption={(props, option, { inputValue })=>{
+                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                  const descriptionParts = parse(option.description, descriptionMatches);
+                                  return (
+                                   
+                                    <Box component='li' sx={{display:"flex"}} {...props} >
+                                       <li style={{flexGrow:1}}>
+                                      <div>
+                                        {descriptionParts?.map((part:any, index:number) => (
+                                          <span
+                                            key={index}
+                                            style={{
+                                              fontWeight: part.highlight ? 700 : 400,
+                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                            }}
+                                          >
+                                            {part.text.toLowerCase()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </li>
+                                    </Box>
+                                   
+                                  );
+                                }}
+                                />
+                              )
+                            }
+                            </>
+                          )
                            :
                            (
                              <Stack
@@ -2897,7 +2907,7 @@ return(
                                     color:theme.palette.primary.main
                                    }}
                                    >
-                                    Other Units of measurment are available for selection
+                                    Other Units of measurments are available for selection
                                    </Typography>
                                  )
                                 }
@@ -2914,7 +2924,7 @@ return(
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell >
                     {
-                     ((itemDetailResults.pending))  && (item?.rowId === row?.id) && !itemsAreFromReference  
+                     ((multipleItemDetailsLoading))  && (item?.rowId === row?.id || itemsInRowWithoutRefered?.length === 1) && !itemsAreFromReference  
                     
                      ?
                      (
@@ -2992,7 +3002,7 @@ return(
                     >
                     {
                       new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                      .format(valueIsTaxInclusive ? row?.totalAmount! : row?.totalAmount! + row?.taxAmount!)
+                      .format(row?.totalAmount! + row?.taxAmount!)
                     }
                     </Typography>
                   </TableCell>
@@ -3124,6 +3134,95 @@ return(
             }
           </Typography>
           </Box>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
+          >
+          <Typography variant="body2">
+            {
+             `Withholding [2%]` 
+            }
+          </Typography>
+          {/* <Paper
+      component="form"
+      sx={{ display: 'flex', alignItems: 'center',p:.2}}
+    >
+      <InputBase
+        sx={{ ml: 1, flex: 1 }}
+        placeholder="Witholding Amount"
+        inputProps={{ 'aria-label': 'withholding amount',}}
+        disabled
+      />
+     
+      <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+       <Stack
+       direction={'row'}
+       alignItems={'center'}
+       >
+        <Typography variant='body2'>
+            {
+              `${selectedWithHoldingPercentage}%`
+            }
+        </Typography>
+        <IconButton 
+            size='small' 
+            sx={{ p:.5}} 
+            aria-label="choose witholding percentage" 
+            aria-describedby={withholdingPopoverId} 
+            onClick={handleWithholdingClick}
+            >
+        <KeyboardArrowDownIcon fontSize='small'/>
+      </IconButton>
+      <Popover
+        id={withholdingPopoverId}
+        open={withholdingOpen}
+        anchorEl={witholdinganchorEl}
+        onClose={handleWitholdingClose}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'left',
+        }}
+      >
+        <List>
+          {
+            withholdingValues?.map((value)=>(
+              <ListItem disablePadding key={value}>
+                <ListItemButton
+                selected={value === selectedWithHoldingPercentage}
+                sx={{
+                   '&.Mui-selected':{
+                    color:'white',
+                    background:theme.palette.primary.main,
+                    '&:hover':{
+                      color:'white',
+                      background:theme.palette.primary.main
+                     }
+                   },
+                  
+                }}
+                onClick={()=>setSelectedWithHoldingPercentage(value)}
+                >
+                {
+                  `${value}%`
+                }
+                </ListItemButton>
+              </ListItem>
+            ))
+          }
+        </List>
+      </Popover>
+       </Stack>
+    </Paper> */}
+          <Typography fontWeight={'bold'}>
+            {
+              // new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(taxAmnt)
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
+            }
+          </Typography>
+          </Box>
           <Divider/>
           <Box
           sx={{
@@ -3138,6 +3237,23 @@ return(
           <Typography fontWeight={'bold'}>
             {
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total)
+            }
+          </Typography>
+          </Box>
+          <Divider/>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
+          >
+          <Typography fontWeight={'bold'}>
+            {`Net Payment (ETB)`}
+          </Typography>
+          <Typography fontWeight={'bold'}>
+            {
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total - withHoldAmnt)
             }
           </Typography>
           </Box>
@@ -3311,11 +3427,6 @@ return(
                    Add
                  </Typography>
                  </Button>
-                 {/* <Typography
-                 sx={{pr:1,}}
-                 >
-                   Remaining : 8000
-                 </Typography> */}
                   </Stack>
                
                  <Divider/>
@@ -3324,6 +3435,87 @@ return(
                  </Box>
             )
            }
+             {
+          Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 && (
+        <Box
+          sx={{
+            p:1,
+            width:navDrawerOpened?'100%':'90%'
+          }}
+        >
+          <Box
+        sx={{
+          p:1,
+          backgroundColor:'#F8F9F9',
+          borderTopRightRadius:'8px',
+          borderTopLeftRadius:'8px'
+        }}
+        >
+          <Typography fontWeight={'bold'} variant="subtitle1">
+            Terms and Conditions
+          </Typography>
+        </Box>
+          <Box
+          sx={{
+            p:1,
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+          }}
+          >
+          <Grid container>
+          <Grid item xs={12} sm={7}>
+             <Box
+             sx={{
+              display:'flex',
+              flexDirection:'column',
+              gap:2.5,
+             }}
+             >
+                    <>
+                {
+                    documentSettings?.voucher_term?.map((term:any)=>(
+                        <Grid item sm = {12} key={term?.code}>
+                    <Stack spacing={.5}>
+                    <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={1}
+                    >
+                        <Typography variant="body2" sx={{textTransform:'capitalize'}}>
+                    {
+                        term?.description
+                    }
+                  </Typography>
+                  {
+                                  term?.isMandatory && (
+                                    <Typography variant="body2" color={'red'}>
+                                    *
+                                </Typography>
+                                  )
+                                 }
+                    </Stack>
+                  <TextField
+                  multiline
+                  rows={2}
+                  value={terms?terms[term?.code]:''}
+                  onChange={handleTermsChange}
+                  name={term?.code}
+                  />
+                    </Stack>
+                </Grid>
+                    ))
+                }
+                </>
+             </Box>
+          </Grid>
+          <Grid item xs={12} sm={5}>
+          </Grid>
+          </Grid>
+          </Box>
+          </Box> 
+              )
+            }  
         <Box
         sx={{
           p:1,
@@ -3397,15 +3589,13 @@ return(
                                      border: '1px solid',
                                      borderColor: '#E0E3E7',
                                      fontSize: 16,
-                                    //  width: 'auto',
                                      padding: '10px 12px',
                                      width:'100%'
                                    }}
-                                   
-                                   type='text' 
+                                   type='date' 
                                    name={ve.code}
-                                   onFocus={(e)=>e.target.type="date"}
-                                   onBlur={(e)=>e.target.type="text"}
+                                  //  onFocus={(e)=>e.target.type="date"}
+                                  //  onBlur={(e)=>e.target.type="text"}
                                    onChange={handleVoucherExtenssionChange} 
                                    value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:null}
                                     />
@@ -3458,45 +3648,7 @@ return(
                     )
                    } 
         
-        {
-             Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0&&(
-                <>
-                {
-                    documentSettings?.voucher_term?.map((term:any)=>(
-                        <Grid item sm = {12} key={term?.code}>
-                    <Stack spacing={.5}>
-                    <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    spacing={1}
-                    >
-                        <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                    {
-                        term?.description
-                    }
-                  </Typography>
-                  {
-                                  term?.isMandatory && (
-                                    <Typography variant="body2" color={'red'}>
-                                    *
-                                </Typography>
-                                  )
-                                 }
-                    </Stack>
-                  <TextField
-                  multiline
-                  rows={2}
-                  value={terms?terms[term?.code]:''}
-                  onChange={handleTermsChange}
-                  name={term?.code}
-                  />
-                    </Stack>
-                </Grid>
-                    ))
-                }
-                </>
-             )
-            }
+            
           <Stack spacing={.5}>
          <Typography variant="body2">
               Document Note
@@ -3516,8 +3668,7 @@ return(
           </Grid>
           </Grid>
           </Box>
-          </Box>   
-          
+          </Box> 
         </Box>
               </>
             )
@@ -3655,12 +3806,14 @@ return(
            minHeight:'90vh',
          }}>
           <ItemsFromReferenced 
-            lineitems={lineItemRows} 
             handleAddItems={handleAddItemsFromReference} 
             referingDocumentCode = {dId!} 
             handleClose={()=>setOpenReference(false)} 
             references={documentReferences}
             qtyRule = {referredQtyRule}
+            isEdit = {mode==='EDIT'}
+            lineitems = {mode==='EDIT' ? lineItemRows : undefined}
+            documentInEdit={documentCode}
             />
          </Box>
         </Drawer>
@@ -3712,6 +3865,7 @@ return(
             onClick={()=>{
              setOpenReference(true)
              handleAddRowMenuClose()
+             setItem(null)
             }}>Add from Reference</MenuItem>
           )
         }

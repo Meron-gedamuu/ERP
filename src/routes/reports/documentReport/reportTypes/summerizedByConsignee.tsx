@@ -1,15 +1,12 @@
 import * as React from 'react';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
 // import data from '../../../../Utils/data.json'
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
-import { Typography } from '@mui/material'
 import { StyledTableCell,NotBoldRow,StyledTableRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
 import NoDataFound from '../noReportData';
@@ -22,7 +19,9 @@ export default function SummerizedByConsignee({data}:{data:any}){
         Array.isArray(data)&&(data?.length>0) ?
         (
           <TableContainer >
-     <Table >
+     <Table 
+      size='small'
+     >
        <TableHead>
          <TableRow>
            <StyledTableCell >Consignee Code</StyledTableCell>

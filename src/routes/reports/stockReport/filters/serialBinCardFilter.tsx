@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {Grid,Autocomplete,TextField,Box,Stack,Select,createFilterOptions,InputLabel,SelectChangeEvent,Typography,FormControl,MenuItem} from '@mui/material'
+import {Grid,Autocomplete,TextField,Box,Stack,Select,createFilterOptions,InputLabel,SelectChangeEvent,Typography,FormControl,MenuItem, Button} from '@mui/material'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { useQuery } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
@@ -7,7 +7,6 @@ import match from 'autosuggest-highlight/match';
 import { useTheme } from '@mui/material';
 import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
-import getCategories from '../../../../api/Warehouse/category/getCategories';
 import getItemDetail from '../../../../api/Warehouse/item/getItemDetail';
 import { serialDefValues } from '../../../../Utils/itemConstants';
 import { BranchContext } from '../../../../components/context/branchContext';
@@ -17,13 +16,13 @@ export default function SerialBinCardFilter (props:any){
     item,itemInputValue,handleItemValueChange,handleItemInputValueChange,
     serialDefinition,serialDefinitionInputValue,handleserialDefinitionChange,
     handlserialDefinitionInputValueChange,
-    date,handleDateChange
+    date,handleDateChange,setStore,refetch,
   } = props
   const {activeBranch} = React.useContext(BranchContext)
   const theme = useTheme()
   const {data:stores} = useQuery({
+    queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
-    queryKey:['store'],
   })
   const {data:items} = useQuery({
     queryFn:()=>getItems({branch:activeBranch}),
@@ -56,9 +55,54 @@ const itemSerialDetail = getItemSerialDetail()
       const articleFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
-  
+React.useEffect(()=>{
+  if(Array.isArray(stores) && stores?.length>0){
+    const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+    if(defaultStore){
+    setStore(defaultStore)
+    }
+  }
+},[stores])
     return (
-        <Grid container spacing={2} sx={{mt:1}}>
+        <Grid container spacing={2} sx={{
+          background:'white',py:.5
+        }}>
+        <Grid item xs={12} sm={3}>
+        <Autocomplete
+                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                          value={storeValue}
+                          onChange={handleStoreValueChange}
+                          inputValue={storeInputValue}
+                          onInputChange={handleStoreInputValueChange}
+                          renderInput={(params) => <TextField {...params} label="Store" />}
+                          getOptionLabel={(option:any)=>option?.description}
+                          renderOption={(props, option, { inputValue })=>{
+                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                            const descriptionParts = parse(option.description, descriptionMatches);
+                            return (
+                             
+                              <Box component='li' sx={{display:"flex"}} {...props} >
+                                 <li style={{flexGrow:1}}>
+                                <div>
+                                  {descriptionParts?.map((part:any, index:number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                              </Box>
+                             
+                            );
+                          }}
+                          />
+        </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete
                   options={
@@ -158,42 +202,6 @@ const itemSerialDetail = getItemSerialDetail()
                           />
         </Grid> 
         <Grid item xs={12} sm={3}>
-        <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
-                          value={storeValue}
-                          onChange={handleStoreValueChange}
-                          inputValue={storeInputValue}
-                          onInputChange={handleStoreInputValueChange}
-                          renderInput={(params) => <TextField {...params} label="Store" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-        </Grid>
-        <Grid item xs={12} sm={3}>
         
       <Stack gap={1}>
       <DatePicker disableFuture value={date} onChange={handleDateChange} label={"Date"}/>
@@ -201,7 +209,18 @@ const itemSerialDetail = getItemSerialDetail()
 
         
         </Grid>
-
+        <Grid
+        item 
+        xs={12}
+        sm={3}
+        >
+          <Button
+          size="small"
+          onClick={()=>refetch()}
+          >
+            Run Report
+          </Button>
+        </Grid>
        </Grid>
        
     )

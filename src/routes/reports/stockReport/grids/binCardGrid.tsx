@@ -7,22 +7,25 @@ import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import {Box,CircularProgress,Drawer,IconButton} from '@mui/material'
+import {Box,Drawer,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import { useQuery } from '@tanstack/react-query';
-import PreviewDialog from '../../../../components/common/previewDialog';
-import DocumentPreview from '../../../../components/V/documentPreview';
-import getDocuments from '../../../../api/document/getDocuments';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
 import DocumentPreview2 from '../../../../components/V/documentPreview2';
+import { FadingBalls } from 'react-cssfx-loading';
+import Fab from '@mui/material/Fab';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
 
   function Row(props:any) {
+  const { row,documentData,store,expanded,totalInfo} = props;
   const [previewOpen,setPreviewOpen] = React.useState(false)
+  const hasReachedBottom = useScrollEnd(100)
   const handlePreviewClose = () => {
     setPreviewOpen(false);
   };
+
   const [selectedRow,setSelectedRow] = React.useState<{
     documentName:string,
     documentCode:string,
@@ -35,7 +38,6 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
         return
     }
     setSelectedRow(documentInfo)
-    console.log(documentInfo)
     setPreviewOpen(true)
     addSearchParam('detailOpen',`${true}`)
     addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
@@ -43,19 +45,11 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
       addSearchParam('binCardItem',documentInfo?.binCardItem)
     }
 }
-
-  const { row,documentData,store} = props;
-  const [open,setOpen] = React.useState('')
+  const [open,setOpen] = React.useState(expanded)
   const handleOpen = (item:string)=>{
     setOpen(item)
   }
-  const [consigneeInfo,setConsigneeInfo] = React.useState<any>()
-  const {data:selectedDocument} = useQuery({
-    queryKey:['documentForAttachment',selectedRow],
-    queryFn:()=>getDocuments({voucherDefnition:String(selectedRow?.documentDef) ,code:selectedRow?.documentCode as string}),
-    enabled:!!selectedRow
-    
-  })
+ 
   let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
   let creditedAmnts:any = []
   let debitedAmnts:any = []
@@ -70,37 +64,17 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
     params.delete(name);
     setSearchParams(params); 
   };
-
- React.useEffect(()=>{
-  if(selectedDocument){
-    setConsigneeInfo({
-      name:selectedDocument[0].consigneeName,
-      tin:selectedDocument[0].consigneeTIN,
-      phone:selectedDocument[0].consigneeTelephone,
-    })
+  const handleArrowUpClick = ()=>{
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
- },[selectedDocument])
- 
     return (
       <React.Fragment>
-        {/* <PreviewDialog
-        previewOpen={previewOpen}
-        handlePreviewClose={handlePreviewClose}
-        >
-          <Vpreview 
-            handlePreviewClose={handlePreviewClose} 
-            title={selectedRow?.documentName as string}  
-            voucherCode={selectedRow?.documentCode as string} 
-            consigneeInfo = {consigneeInfo}
-            />
-        </PreviewDialog> */}
          {
           
           <Drawer
           anchor="right"
           open={previewOpen}
           onClose={handlePreviewClose}
-          hideBackdrop
           >
             <DrawerHeader/>
             <DocumentPreview2
@@ -132,12 +106,14 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
           </TableCell>
           <TableCell>{row.name}</TableCell>
           <TableCell>{row.uom}</TableCell>
-          {/* <TableCell>{balance}</TableCell> */}
+          <TableCell>{totalInfo?.debit_quantity}</TableCell>
+          <TableCell>{totalInfo?.credit_quantity}</TableCell>
+          <TableCell>{totalInfo?.balance}</TableCell>
         </TableRow>
         <TableRow>
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
             <Collapse in={open===row?.code} timeout="auto" unmountOnExit>
-              <Box sx={{ margin: 1 }}>
+              <Box sx={{ margin: 1,display:'flex',flexDirection:'column'}}>
                     
                 <Table size="small" aria-label="purchases">
                   <TableHead>
@@ -262,6 +238,24 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
                     </TableRow>
                   </TableBody>
                 </Table>
+                {
+            hasReachedBottom && (
+              <Box
+              sx={{
+                alignSelf:'flex-end'
+              }}
+              >
+                <Fab 
+              color="primary" 
+              aria-label="add" 
+              size="small"
+              onClick={handleArrowUpClick}
+              >
+            <ArrowUpwardIcon />
+          </Fab>
+              </Box>
+            )
+          }
               </Box>
             </Collapse>
           </TableCell>
@@ -269,15 +263,16 @@ import DocumentPreview2 from '../../../../components/V/documentPreview2';
       </React.Fragment>
     );
   }
-export default function BCGrid({data,loading,selectedStore}:{data:any,loading:boolean,selectedStore:string}){
+export default function BCGrid({data,loading,selectedStore,defaultExpanded}:{data:any,loading:boolean,selectedStore:string,defaultExpanded:string}){
     return (
      <>
      {
       loading?
       (
 < Box sx={{alignSelf:'center',mt:4,display:'flex',flexDirection:'column',alignItems:'center'}}>
-              <CircularProgress/>
-              <span style={{marginTop:'4px'}}>Loading Report...</span>
+              {/* <CircularProgress/>
+              <span style={{marginTop:'4px'}}>Loading Report...</span> */}
+              <FadingBalls color='black'/>
             </Box>
       ):
       (
@@ -289,7 +284,9 @@ export default function BCGrid({data,loading,selectedStore}:{data:any,loading:bo
                    <TableCell>Code</TableCell>
                    <TableCell>Name</TableCell>
                    <TableCell >UOM</TableCell>
-                   {/* <TableCell >Balance</TableCell> */}
+                   <TableCell >Debit Qty</TableCell>
+                   <TableCell >Credit Qty</TableCell>
+                   <TableCell >Balance</TableCell>
                  </TableRow>
    
                </TableHead>
@@ -303,7 +300,10 @@ export default function BCGrid({data,loading,selectedStore}:{data:any,loading:bo
                        // handleOpen={handleOpen}
                        store={selectedStore}
                        documentData={reportData}
-                       row={reportData?.article}/>
+                       row={reportData?.article}
+                       expanded={defaultExpanded}
+                       totalInfo={reportData?.total_quantity}
+                       />
                        </>
                      )) 
                    }

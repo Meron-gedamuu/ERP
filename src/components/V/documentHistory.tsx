@@ -10,13 +10,15 @@ import TimelineContent from '@mui/lab/TimelineContent';
 import TimelineDot from '@mui/lab/TimelineDot';
 import TimelineOppositeContent from '@mui/lab/TimelineOppositeContent';
 import TaskIcon from '@mui/icons-material/Task';
+import dayjs from "dayjs";
+import utc from 'dayjs/plugin/utc'
+dayjs.extend(utc)
 interface HistoryProps {
   close:()=>void,
   data:any,
-  documentName:string,
 }
 export default function DocumentHistory(props:HistoryProps){
-    const {close,data,documentName} = props
+    const {close,data} = props
     return (
       <Box
       sx={{
@@ -57,7 +59,7 @@ export default function DocumentHistory(props:HistoryProps){
         >
          
             {
-               `${new Date(history?.startTimStamp).toDateString()} ${new Date(history?.startTimStamp).toLocaleTimeString()}`
+               dayjs.utc(history?.startTimStamp).format('ddd DD MMM YYYY HH:mm:ss')
             }
           
         </TimelineOppositeContent>

@@ -18,7 +18,6 @@ export default function PriceForm(props:PriceProps){
 const {closeForm,handleSave,priceData,mode,dataToUpdate} = props;
 const {smallScreen} = useSmallScreen();
 const [priceType,setPriceType] = useState<any|null>(null)
-console.log(priceType)
 const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
 const [isDefault,setIsDefault] = useState(false)
@@ -36,6 +35,7 @@ const handleSubmit = ()=> {
       priority:1,
       priceType,
     }
+    console.log(payload)
     handleSave(payload);
 }
 useEffect(()=>{
@@ -47,7 +47,6 @@ useEffect(()=>{
             setPriceValue(dataToUpdate?.value)
         }
         if(typeof dataToUpdate?.isDefault === 'boolean'){
-            console.log(dataToUpdate?.isDefault)
             setIsDefault(dataToUpdate?.isDefault)
         }
     }

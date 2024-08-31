@@ -15,7 +15,6 @@ import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import { useReactToPrint } from 'react-to-print';
-import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
@@ -30,9 +29,10 @@ import {useLocation } from 'react-router-dom';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import getDocumentStates from '../../api/document/getDocumentStateList';
-import InitializeDocument from '../../api/document/initializeDocument';
 import { BranchContext } from '../context/branchContext';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import getConfiguration from '../../api/common/getConfigurationSetting';
+import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -73,6 +73,17 @@ const PrintFooter = styled.div`
     // text-align: center;
   }
 `; 
+const styles = StyleSheet.create({
+  page: {
+    flexDirection: 'row',
+    backgroundColor: '#E4E4E4'
+  },
+  section: {
+    margin: 10,
+    padding: 10,
+    flexGrow: 1
+  }
+});
 // Function to remove duplicates activities
 function removeDuplicates(activityHistory:any[]) {
   let uniqueCodes:any = {};
@@ -96,7 +107,7 @@ interface previewProps {
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentName?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'
+  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'
 }
  const DocumentPreview2 = (props:previewProps)=>{
     const {
@@ -106,7 +117,6 @@ interface previewProps {
       localData,
       activities,
       handleActivityUpdate,
-      providedDocumentName: providedTitle,
       providedDocumentCode
     } = props
     const theme = useTheme()
@@ -116,8 +126,8 @@ interface previewProps {
     const documentCode = query.get('selectedDocument')!
     const {title:documentTitle} = useParams()   
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
-    const {data:documentAttachmentInfo,isLoading,refetch} = useQuery({
-      queryKey:['document_info'],
+    const {data:documentAttachmentInfo,isFetching} = useQuery({
+      queryKey:['document_info',documentCode,origin],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
@@ -128,25 +138,6 @@ interface previewProps {
       copyStyles:true,
       documentTitle:`${documentCode}`,
       removeAfterPrint:true,
-      // print: async (printIframe)=>{
-      //   const document = printIframe.contentDocument;
-      //   if(document){
-      //     const html = document.getElementById('attachment_preview')
-      //     const options = {
-      //       margin: 0,
-      //       filename: `${documentCode}`,
-      //       jsPDF: { unit: "mm", format: "a5", orientation: "portrait" },
-      //       footer: {
-      //         height: "28mm", // Specify the height of the footer
-      //         contents: {
-      //             default: '<div style="text-align: center;">powered by 4loop</div>', // Customize the content of the footer. {page} and {pages} are placeholders for current page number and total pages respectively.
-      //         }
-      //     }
-      //     };
-      //     const exporter = new Html2Pdf(html, options);
-      //     await exporter.getPdf(options);
-      //   }
-      // }
     })
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -159,14 +150,13 @@ interface previewProps {
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
    const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
-   const loggedinUserCode = localStorage.getItem('code')
    const {activeBranch,companyDetail} = React.useContext(BranchContext)
-   const {data:documentSettings,isLoading:settingsLoading} = useQuery({
-     queryKey:['document_settings',dId,activeBranch],
-     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
+   const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
+     queryKey:['configuration_settings',dId],
+     queryFn:()=>getConfiguration({reference:String(dId),attribute:'Print Values'}),
      enabled:Boolean(activeBranch)
     })
-    const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
+    const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.at(0)?.currentValue
     return(
       <Box
       sx={{
@@ -177,7 +167,7 @@ interface previewProps {
       }}
       >
         {
-          (origin !== 'documentCreation') && (isLoading) ?
+          (origin !== 'documentCreation') && (isFetching || configurationFetching) ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -263,7 +253,6 @@ interface previewProps {
               }
               if(handleActivityUpdate){
                 handleActivityUpdate(os,documentCode)
-                refetch();
               }
             }}
             sx={{
@@ -401,16 +390,13 @@ interface previewProps {
                   </Box>
                 )
               }
-              <PreviewBoddy
+               <PreviewBoddy
                companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
                printValues={printValues}
                />
-               <>
-               
-               </>
               </Box>
               </Paper>
             </Box>
@@ -424,8 +410,7 @@ interface previewProps {
         >
         <DrawerHeader/>
        <DocumentHistory
-       documentName={providedTitle? providedTitle : documentTitle!.replace(/-/g, ' ')}
-       data={documentAttachmentInfo?.activity_data?.activity_history}
+       data={documentAttachmentInfo?.activity_data}
        close={()=>setOpenDocumentHistory(false)}
        />
         </Drawer>
@@ -453,7 +438,7 @@ function PreviewBoddy(
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
   const location = useLocation()
   const navigate = useNavigate();
-  const {title,documentCode} = useParams()
+  const {title} = useParams()
   const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const updateQueryParameter = (key:string, value:string,documentDef:number) => {
     
@@ -466,11 +451,12 @@ function PreviewBoddy(
     queryFn:()=>getDocumentStates(String(dId))
    })
   const getIsManualStates = ()=>{
-    const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.activity_history?.map((history:any)=>history?.activitiyDefinition)))
+    const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.map((history:any)=>history?.activitiyDefinition)))
     return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
   }  
   const query = useReactRouterQuery()
   const binCardItem = query?.get('binCardItem')
+  const documentCode = query.get('selectedDocument')!
   return (
     <Box sx={{
       display:'flex',
@@ -545,7 +531,7 @@ function PreviewBoddy(
             >
             <Stack spacing={.5}>
          <Typography >
-             <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
+             <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentCode}`}
            </Typography>
            <Typography>
            <span style={{fontWeight:'bold'}}>Date </span>
@@ -828,6 +814,11 @@ size='small'
           <StyledTableCell align='center'>Unit Amount</StyledTableCell>
         )
       }
+         {
+        !(printValues === 'None') && (
+          <StyledTableCell align='center'>Tax Amount</StyledTableCell>
+        )
+      }
       {
         !(printValues === 'None') && (
           <StyledTableCell align='center'>Total Amount</StyledTableCell>
@@ -893,10 +884,18 @@ size='small'
             </StyledTableCell>
           )
          }
+          {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>{
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
+            }
+            </StyledTableCell>
+          )
+         }
          {
           !(printValues === 'None') && (
             <StyledTableCell align='center'>{
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.quantity*lt?.unitAmt)
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount)
             }
             </StyledTableCell>
           )
@@ -1055,7 +1054,7 @@ size='small'
           spacing={2}
            >
           {
-            removeDuplicates(documentAttachment?.activity_data?.activity_history?.filter((ah:any)=>ah.isPrint))?.map((history:any)=>(
+            removeDuplicates(documentAttachment?.activity_data?.filter((ah:any)=>ah.isPrint))?.map((history:any)=>(
              <Grid
              item 
              xs={12}
@@ -1111,7 +1110,8 @@ size='small'
                sx={{
                 borderBottom:'1px solid black',
                 width:'100%',
-                alignSelf:'flex-end'
+                // alignSelf:'flex-end'
+                mt:.8
                }}
                /> 
              </Box>

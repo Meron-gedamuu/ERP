@@ -1,8 +1,7 @@
 import Box from '@mui/material/Box'
 import * as React from 'react'
-import useDate from '../../../Utils/hooks/useDate'
 import FormControl from '@mui/material/FormControl'
-import { Autocomplete, Chip, InputLabel, MenuItem, Select, SelectChangeEvent, Stack, TextField, createFilterOptions, useTheme } from '@mui/material'
+import { Autocomplete, Chip, InputLabel, MenuItem, Select, Stack, TextField, createFilterOptions, useTheme } from '@mui/material'
 import dateCriteria from '../../../Utils/dateCriteria'
 import { DatePicker } from '@mui/x-date-pickers'
 import getItems from '../../../api/Warehouse/item/getItems'
@@ -95,8 +94,8 @@ const {activeBranch} = React.useContext(BranchContext)
       })
 })
 const {data:stores} = useQuery({
+  queryKey:['store',activeBranch],
   queryFn:()=>getStores(activeBranch),
-  queryKey:['store'],
 })
 const {data:forLoopUsers} = useQuery({
   queryKey:['4loop_users'],
@@ -164,7 +163,7 @@ return (
                     );
                   }}
                 /> 
-                  <FormControl fullWidth>
+   <FormControl fullWidth>
         <InputLabel id="item-state">Item State</InputLabel>
         <Select
           labelId="item-state"
@@ -202,7 +201,6 @@ return (
         </Select>
       </FormControl>
                 <Autocomplete
-                    
                           options={categories?categories:[]}
                           value={category}
                           onChange={handleCategoryChange}

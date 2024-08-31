@@ -5,7 +5,6 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
 // import data from '../../../../Utils/data.json'
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
@@ -29,7 +28,9 @@ export default function SummerizedByItem({data}:{data:any}){
         (
           <>
            <TableContainer  sx={{mt:1}}>
-     <Table>
+     <Table
+     size='small'
+     >
        <TableHead>
          <TableRow>
            <StyledTableCell >Item Code</StyledTableCell>
@@ -63,9 +64,10 @@ export default function SummerizedByItem({data}:{data:any}){
      <Box>
     <TotalWrapper>
     <TableContainer sx={{mt:1}}>
-        <Table size='small' sx={{border:'1px solid black'}}>
+        <Table
+        size='small'
+        >
           <TableHead>
-  
           </TableHead>
           <TableBody>
            <TableRow>

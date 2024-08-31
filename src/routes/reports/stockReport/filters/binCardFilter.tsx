@@ -9,6 +9,7 @@ import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
 import getCategories from '../../../../api/Warehouse/category/getCategories';
 import { BranchContext } from '../../../../components/context/branchContext';
+import useReactRouterQuery from '../../../../Utils/hooks/useQuery';
 export default function BCFilters (props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -17,6 +18,9 @@ export default function BCFilters (props:any){
     date,handleDateChange
   } = props
   const theme = useTheme()
+  const query = useReactRouterQuery()
+  const selectedStore  = query.get('store')
+  const selectedItem = query.get('itemCode')
   const {activeBranch} = React.useContext(BranchContext)
   const {data:stores} = useQuery({
     queryFn:()=>getStores(activeBranch),
@@ -32,13 +36,26 @@ export default function BCFilters (props:any){
     queryFn:()=>getCategories(queryData),
   })
 
-    const [dateCriteria,setDateCriteria] = React.useState('atdo')
-    const handleDateCriterialChange = (e:SelectChangeEvent)=>{
-        setDateCriteria(e.target.value)
-      }
       const articleFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
+  React.useEffect(()=>{
+    if(Array.isArray(stores) && stores.length > 0 && Boolean(selectedStore)){
+      const selectedStoreDetail = stores?.find((store:any)=>store?.code === selectedStore)
+      if(selectedStoreDetail){
+        handleStoreValueChange(selectedStoreDetail)
+      }
+    }
+  },[stores,query])
+  React.useEffect(()=>{
+    if(Array.isArray(items) && items.length > 0 && Boolean(selectedStore)){
+      const selectedItemDetail = items?.find((item:any)=>item?.ArticleCode === selectedItem)
+      console.log(selectedItemDetail)
+      if(selectedItemDetail){
+        handleItemValueChange(selectedItemDetail)
+      }
+    }
+  },[items,query])
     return (
        
        

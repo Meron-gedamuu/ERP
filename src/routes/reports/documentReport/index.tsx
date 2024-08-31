@@ -4,12 +4,10 @@ import { Button, CircularProgress, Divider, Drawer, Grid, SelectChangeEvent, Typ
 import IconButton from '@mui/material/IconButton';
 import { styled } from '@mui/material/styles';
 import { Paper } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useReactToPrint } from 'react-to-print';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import Slide from '@mui/material/Slide';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { TransitionProps } from '@mui/material/transitions';
 import Dialog from '@mui/material/Dialog';
 import ReportHeader from './reportHeader';
@@ -40,8 +38,6 @@ const Item = styled(Paper)(({ theme }) => ({
 }));
 export default function DocumentReports(){
 const access = JSON.parse(localStorage.getItem('access') as string)
-// const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
-
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
   const [open, setOpen] = React.useState(false);
   const printRef = React.useRef(null)
@@ -282,14 +278,6 @@ return (
             >
               <PrintIcon />
             </IconButton>
-            {/* <IconButton
-              edge="start"
-              color="inherit"
-              onClick={()=>setOpenDrawer(true)}
-              aria-label="close"
-            >
-              <FileDownloadIcon />
-            </IconButton> */}
         </Box>
           {
             isLoading||isRefetching ?

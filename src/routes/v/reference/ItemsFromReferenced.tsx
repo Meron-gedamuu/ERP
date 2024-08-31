@@ -5,7 +5,7 @@ import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOut
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import dayjs from "dayjs";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import {useQuery} from "@tanstack/react-query";
 import { FadingBalls } from 'react-cssfx-loading';
 import {useContext, useEffect, useState } from "react";
 import useDate from "../../../Utils/hooks/useDate";
@@ -19,15 +19,14 @@ import { randomId } from "@mui/x-data-grid-generator";
 import { BranchContext } from "../../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import getUserDetail from "../../../api/User/getUserDetail";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../../Utils/sampleDocuments";
-import getItemDetail from "../../../api/Warehouse/item/getItemDetail";
 import Drawer from '@mui/material/Drawer';
 import { DrawerHeader } from "../../root";
 import ReferencedDocumentList from "./referencedDocumentList";
 import ReadMoreIcon from '@mui/icons-material/ReadMore';
-import getLineItemReferenceHistory from "../../../api/document/getLineItemReferenceHistory";
+import LaunchIcon from '@mui/icons-material/Launch';
+import DocumentPreview2 from "../../../components/V/documentPreview2";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
@@ -35,43 +34,19 @@ interface ItemsFromReferencedProps {
     handleAddItems:(referedDocumentDef:string,data:any[])=>void,
     lineitems?:ROW[],
     qtyRule:string;
+    isEdit:boolean,
+    documentInEdit?:string,
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,lineitems,} = props
+    const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,isEdit,lineitems,documentInEdit} = props
     const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage?.getItem('referedItems')!) : [])
-    console.log(selectedItems)
     const [selectedDocumentCodes,setSelectedDocumentCodes] = useState<string[]>([])
     const [openDrawer,setOpenDrawer] = useState(false)
     const handleOpenDrawer = () => setOpenDrawer(true);
     const handleCloseDrawer = () => setOpenDrawer(false);
-    // this is a temporary soloution for awach demo.
-    const itemDetailResults = useQueries({
-        queries:selectedItems?.map((item:any)=>(
-          {
-            queryKey:['item_detail',item,],
-            queryFn:()=>getItemDetail(encodeURIComponent(item?.article)),
-          }
-        )),
-        combine:(results)=>{
-          return {
-            data: results.map((result) => result.data),
-            pending: results.some((result) => result.isPending),
-          }
-        }
-      })
-
-   
-    // function to get the lifo amount for awach demo 
-    const getLifoOfItem = (itemCode:string)=>{
-        if(itemDetailResults.pending){
-            return;
-        }
-        if(Array.isArray(itemDetailResults.data) && itemDetailResults.data?.length > 0){
-            const itemDetail = itemDetailResults?.data?.find((detail:any)=>detail?.article_info?.at(0)?.code === itemCode)
-            const lifo = itemDetail?.LIFO?.unitAmt || 0
-            return lifo
-        }
-    }
+    const getReferedQty = (code:string)=>{
+      return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
+     }
     const {title} = useParams()
     const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
     const theme = useTheme()
@@ -122,6 +97,37 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
   }
+  const [previewOpen,setPreviewOpen] = useState(false)
+  const handlePreviewClose = () => {
+    setPreviewOpen(false);
+  };
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const [selectedDocumentDetail,setSelectedDocumentDetail] = useState<{
+      documentCode:string,
+      documentDef:string
+  }>({
+      documentCode:'',
+      documentDef:'',
+  })
+  const addSearchParam = (name:string,value:string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name:string,) => {
+    params.delete(name);
+    setSearchParams(params); 
+  };
+  const handleAttachmentOpen = (documentCode:string,documentDef:string)=>{
+      setSelectedDocumentDetail({
+          documentCode,
+          documentDef,
+      })
+      setPreviewOpen(true)
+      addSearchParam('detailOpen',`${true}`)
+      addSearchParam('selectedDocument',`${documentCode}`)
+  }
+
   const [code,setCode] = useState('')
   const [user,setUser] = useState<any>(null)
   const [userInputValue,setUserInputValue] = useState('')
@@ -133,32 +139,37 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const [branchSelectionOff,setBranchSelectionOff] = useState(true)
   const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
-  const {data:referedDocuments,isInitialLoading,refetch,isRefetching} = useQuery({
+  const [resetLineItems,setResetLineItems] = useState(false); // to reset lineitems to empty array when add items is clicked 
+  const {data:referedDocuments,refetch,isFetching} = useQuery({
     queryKey:['document_list',branch],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:refereceDocumet?.referenceObject,
       relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
-      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'? dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       user:user?.usercode,
       consignee:consignee?.code,
       code:[code].join(','),
-      branch:(branch?.length > 0) ? branch?.map((b:any)=>b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
-      referringVoucherDefn:Number(dId) 
+      branch:branch?.map((b:any)=>b?.code)?.join(',') ,
+      referringVoucherDefn:Number(dId) ,
+      edit:isEdit,
+      voucherCode:documentInEdit
     }),
+    enabled:Boolean(branch),
     refetchOnWindowFocus:false,
   })
- 
-  const {data:selectedDocumentsDetail,isLoading:selectedDocumentsDetailLoading} = useQuery({
+  const {data:selectedDocumentsDetail,isFetching:selectedDocumentsDetailLoading} = useQuery({
     queryKey:['selected_document_list',selectedDocumentCodes],
     queryFn:() => getReferencedDocumentList({
       voucherDefinition:refereceDocumet?.referenceObject,
       code:selectedDocumentCodes.join(','),
       referringVoucherDefn:Number(dId),
       relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
-      branch:userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+      edit:isEdit,
+      voucherCode:documentInEdit
     }),
     refetchOnWindowFocus:false,
+    enabled:openDrawer,
   })
     const removeFromSelected = (code:string)=>{
         const itemIndex = selectedItems.findIndex((selected:any)=>selected.code === code)
@@ -203,6 +214,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         onClick={()=>{
             setSelectedItems([]);
             handleClose();
+            removePrams('detailOpen')
+            removePrams('selectedDocument')
         }}
         >
             <CloseIcon color="error"/>
@@ -402,7 +415,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                 }}
                 > 
                 {
-                    (isRefetching || isInitialLoading) ?
+                    (isFetching) ?
                     (
                     <Box sx={{alignSelf:'center'}}>
                     <FadingBalls color="black"/>
@@ -422,8 +435,12 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         onAllSelection={onAllSelection}
                         selectedItems={selectedItems}
                         onAllRemove={onAllRemove}
+                        resetLineItems={resetLineItems}
+                        isEdit={isEdit}
+                        getReferedQty={isEdit ? getReferedQty : undefined}
+                        enableAttachment
+                        handleAttachmentOpen={handleAttachmentOpen}
                         />
-                     
                       ):
                       (
                         <Typography
@@ -485,7 +502,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                                 id:selected?.id,
                                 Qty:selected?.Qty,
                                 description:selected?.name,
-                                unitAmnt:selected?.unitAmt === 0 ? getLifoOfItem(selected?.article) : selected?.unitAmt ,
+                                unitAmnt:selected?.unitAmt,
                                 itemCategory:selected?.category,
                                 itemCode:selected?.article,
                                 uomCode:selected?.uomCode,
@@ -512,6 +529,9 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     )
                     localStorage.setItem('referedItems',JSON.stringify(selectedItems))
                     handleClose();
+                    setResetLineItems(true)
+                    removePrams('detailOpen')
+                    removePrams('selectedDocument')
                     }}
                  >
                         Add Items
@@ -562,7 +582,12 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                             `[${selectedItem?.article}] ${selectedItem?.name}`
                         }
                     </Typography>
-                    <Typography 
+                     <Stack
+                     direction={'row'}
+                     alignItems={'center'}
+                     spacing={2}
+                     >
+                     <Typography 
                         variant="caption"
                         sx={{
                             cursor:'pointer',
@@ -578,11 +603,18 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                             selectedItem?.voucher
                         }
                     </Typography>
+                     <IconButton
+                     size="small"
+                     onClick={()=>handleAttachmentOpen(selectedItem?.voucher,selectedItem?.documentDef)}
+                     >
+                       <LaunchIcon fontSize="small" color="primary"/>
+                     </IconButton>
+                     </Stack>
                      </Stack>
                      <Box
                      sx={{display:'flex',alignItems:'center',gap:2}}
                      >
-                         <Box
+                    <Box
                     sx={{
                     display:'flex',
                     alignItems:'center',
@@ -608,7 +640,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         max:selectedItem?.qtyDue
                     }}
                     value={ selectedItem?.Qty}
-                    onChange={(e)=>handleQtyChange(selectedItem?.code,e.target.value === '0' ? '1' : e.target.value)}
+                    onChange={(e)=>handleQtyChange(selectedItem?.code,Math.abs(Number(e.target.value)) === 0 ? '1' : e.target.value)}
                     readOnly = {qtyRule === 'Fixed'}
                     />
                     </Box>
@@ -693,11 +725,32 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             onAllSelection={onAllSelection}
             selectedItems={selectedItems}
             onAllRemove={onAllRemove}
+            resetLineItems={resetLineItems}
+            isEdit={isEdit}
+            getReferedQty={isEdit ? getReferedQty : undefined}
+            enableAttachment = {false}
             />
           )
         }
     </Stack>
       </Drawer>
+      <Drawer
+          anchor="right"
+          open={previewOpen}
+          onClose={handlePreviewClose}
+          >
+            <DrawerHeader/>
+            <DocumentPreview2
+               handlePreviewClose={()=>{
+                handlePreviewClose();
+                removePrams('detailOpen')
+                removePrams('selectedDocument')
+            }}   
+            
+            providedDocumentCode={selectedDocumentDetail?.documentDef as string}
+            origin='reference'
+            />
+          </Drawer>
         </Box>
     )
 }

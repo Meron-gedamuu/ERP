@@ -6,19 +6,23 @@ import InitializeDocument from "../../api/document/initializeDocument";
 import { FadingBalls } from "react-cssfx-loading";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
+import { DatePicker } from "@mui/x-date-pickers";
+import { Dayjs } from "dayjs";
 interface ExtProps  {
     handleClose:()=>void,
     priceTypes : any[],
-    onSave:(priceType?:string,extenssion?:any[])=>void
-    savePending:boolean
+    onSave:(priceType?:string,extenssion?:any[],withholdingAmount?:number)=>void
+    savePending:boolean,
+    withholdingType:'NotApplicable'|'Payable'|'Receivable'
 }
 export default function SalesExtenssion(props:ExtProps){
-    const {handleClose,priceTypes,onSave,savePending} = props
+    const {handleClose,priceTypes,onSave,savePending,withholdingType} = props
     const [priceType,setPriceType] = useState<any>(null)
     const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
     const {activeBranch} = useContext(BranchContext)
-    const [wthholdingAmount,setWithholdingAmount] = useState('')
+    const [wthholdingAmount,setWithholdingAmount] = useState('0')
     const loggedinUserCode = localStorage.getItem('code')
+    const [remainingDepositDate,setRemainingDepositDate] = useState<Dayjs | null>(null)
     const {data:documentSettings,isLoading:documentSettingsLoading} = useQuery({
         queryKey:['sales_settings',activeBranch],
         queryFn:()=>InitializeDocument({voucherDef:'106',loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
@@ -44,6 +48,7 @@ export default function SalesExtenssion(props:ExtProps){
           extenssionValues.push({
             voucherExtension:extD,
             number:salesExtenssions[extD],
+            
           })
         }
         return extenssionValues
@@ -52,10 +57,12 @@ export default function SalesExtenssion(props:ExtProps){
         const extenssionDescription = salesExtenssions? Object?.keys(salesExtenssions!):null
         const type = priceType?.storeSpecialization as string
         const extenssion = extenssionDescription?createExtenssionObject(extenssionDescription):undefined
-        if(savePending && !type && !extenssion) {
+        const remainingExtCode = documentSettings?.find((ext:any)=>ext?.vouher_extension_by_defn?.description === 'Remaining Deposit')?.code
+        const extValuesWithDate = extenssion?.map((ext:any)=>({...ext,remark:ext?.voucherExtension === remainingExtCode ? 'dateValue':''}))
+        if(savePending && !type && !extValuesWithDate) {
             return;
         }
-        onSave(type,extenssion)
+        onSave(type,extValuesWithDate,Number(wthholdingAmount))
     }
     useEffect(()=>{
     if(Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.length>0){
@@ -66,6 +73,12 @@ export default function SalesExtenssion(props:ExtProps){
           )
     }
 },[documentSettings])
+useEffect(()=>{
+  const defaultPriceType = priceTypes?.find((type:any)=>type?.isDefault)
+  if(defaultPriceType){
+    setPriceType(defaultPriceType)
+  }
+},[priceTypes])
     return (
         <Stack
         sx={{
@@ -110,7 +123,7 @@ export default function SalesExtenssion(props:ExtProps){
                         sx={{
                             display:'flex',
                             flexDirection:'column',
-                            gap:1,
+                            gap:2,
                         }}
                         component={'form'}
                         name="sales_ext"
@@ -123,88 +136,131 @@ export default function SalesExtenssion(props:ExtProps){
                                 <Fragment
                                 key={ve?.code}
                                 >
-                                  <Stack  spacing={.5}>
-                                     <Stack
-                                     direction={'row'}
-                                     alignItems={'center'}
-                                     spacing={1}
-                                     >
-                                         <Typography variant="body2">
-                                          {ve.description}
-                                        </Typography>
-                                        
-                                     </Stack>
+                                 {
+                                  ve?.description === 'Remaining Deposit' ? (
+                                    <Stack
+                                    direction={'row'}
+                                    alignItems={'center'}
+                                    spacing={1}
+                                    >
+                                    <Stack
+                                    spacing={.5}
+                                    >
+                                    <Typography
+                                    variant="body2"
+                                    >
+                                      {
+                                        ve?.description
+                                      }
+                                    </Typography>
+                                    <TextField 
+                                      fullWidth
+                                      id={ve.description}
+                                      onChange={handleSalesExtenssionChange} 
+                                      value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}
+                                      key={ve.description} 
+                                      name={ve.code}  
+                                      required={ve?.IsMandatory}
+                                      />
+                                    </Stack>
+                                      <Stack
+                                      spacing={.5}
+                                      >
+                                      <Typography variant="body2">
+                                        Date
+                                      </Typography>
+                                      <DatePicker
+                                       value={remainingDepositDate}
+                                       onChange={(newValue)=>setRemainingDepositDate(newValue)}
+                                      />
+                                      </Stack>
+                                    </Stack>
+                                  ):
+                                  (
+                                    <Stack  spacing={.5}>
+                                    <Stack
+                                    direction={'row'}
+                                    alignItems={'center'}
+                                    spacing={1}
+                                    >
+                                        <Typography variant="body2">
+                                         {ve.description}
+                                       </Typography>
                                        
-                                      <Box>
-                                        {
-                                           ve.ExDataType === 'Date Time' && (
-                                            <input
-                                            required={ve?.IsMandatory}
-                                           key={ve.description}
+                                    </Stack>
+                                      
+                                     <Box>
+                                       {
+                                          ve.ExDataType === 'Date Time' && (
+                                           <input
+                                           required={ve?.IsMandatory}
+                                          key={ve.description}
+                                          id={ve.description}
+                                          style={{
+                                            borderRadius: 4,
+                                            position: 'relative',
+                                            backgroundColor: '#F3F6F9',
+                                            border: '1px solid',
+                                            borderColor: '#E0E3E7',
+                                            fontSize: 16,
+                                           //  width: 'auto',
+                                            padding: '10px 12px',
+                                            width:'100%'
+                                          }}
+                                          
+                                          type='text' 
+                                          name={ve.code}
+                                          onFocus={(e)=>e.target.type="date"}
+                                          onBlur={(e)=>e.target.type="text"}
+                                          onChange={handleSalesExtenssionChange} 
+                                          value={salesExtenssions?salesExtenssions[`${ve.code}`]:null}
+                                           />
+                                          )
+                                         }
+                                          {
+                                           ve.ExDataType === 'String' && (
+                                         <TextField 
+                                           fullWidth
                                            id={ve.description}
-                                           style={{
-                                             borderRadius: 4,
-                                             position: 'relative',
-                                             backgroundColor: '#F3F6F9',
-                                             border: '1px solid',
-                                             borderColor: '#E0E3E7',
-                                             fontSize: 16,
-                                            //  width: 'auto',
-                                             padding: '10px 12px',
-                                             width:'100%'
-                                           }}
-                                           
-                                           type='text' 
-                                           name={ve.code}
-                                           onFocus={(e)=>e.target.type="date"}
-                                           onBlur={(e)=>e.target.type="text"}
                                            onChange={handleSalesExtenssionChange} 
-                                           value={salesExtenssions?salesExtenssions[`${ve.code}`]:null}
-                                            />
+                                           value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}
+                                           key={ve.description} 
+                                           name={ve.code}  
+                                           required={ve?.IsMandatory}
+                                           />
                                            )
                                           }
-                                           {
-                                            ve.ExDataType === 'String' && (
-                                          <TextField 
-                                            fullWidth
-                                            id={ve.description}
-                                            onChange={handleSalesExtenssionChange} 
-                                            value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}
-                                            key={ve.description} 
-                                            name={ve.code}  
-                                            required={ve?.IsMandatory}
-                                            />
-                                            )
-                                           }
-                                          {
-                                            ve.ExDataType === 'Combo' && (
-                                              <TextField
-                                              name={ve?.code}
-                                              fullWidth
-                                              required={ve?.IsMandatory}
-                                              select
-                                              id={ve.description}
-                                              onChange={handleSalesExtenssionChange} 
-                                              value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}   
-                                              >
-                                               {
-                                                ve?.combo?.map((comboValues:any)=>(
-                                                <MenuItem 
-                                                value={comboValues?.description}
-                                                key={comboValues?.code}
-                                                >
-                                                  {
-                                                    comboValues?.description
-                                                  }
-                                                </MenuItem>
-                                                ))
-                                               }
-                                              </TextField>
-                                            )
-                                          }
-                                       
-                                      </Box>
-                                      </Stack>            
+                                         {
+                                           ve.ExDataType === 'Combo' && (
+                                             <TextField
+                                             name={ve?.code}
+                                             fullWidth
+                                             required={ve?.IsMandatory}
+                                             select
+                                             id={ve.description}
+                                             onChange={handleSalesExtenssionChange} 
+                                             value={salesExtenssions?salesExtenssions[`${ve.code}`]:''}   
+                                             >
+                                              {
+                                               ve?.combo?.map((comboValues:any)=>(
+                                               <MenuItem 
+                                               value={comboValues?.description}
+                                               key={comboValues?.code}
+                                               >
+                                                 {
+                                                   comboValues?.description
+                                                 }
+                                               </MenuItem>
+                                               ))
+                                              }
+                                             </TextField>
+                                           )
+                                         }
+                                      
+                                     </Box>
+                                     </Stack>     
+                                  )
+                                 }       
                                 </Fragment>
                                        )
                             }
@@ -220,7 +276,6 @@ export default function SalesExtenssion(props:ExtProps){
                                         
                                         value={priceType}
                                         onChange = {(e,newValue:any)=>setPriceType(newValue)}
-                                        // filterOptions={periodFilterOptions}
                                         inputValue = {priceTypeInputValue}
                                         onInputChange={(e,newValue:string)=>setPriceTypeInputValue(newValue)}
                                         options={priceTypes}
@@ -228,18 +283,26 @@ export default function SalesExtenssion(props:ExtProps){
                                         renderInput={(params) => <TextField required {...params}  />}
                                         />
                            </Stack>
-                           <Stack
-                           spacing={.5}
-                           >
-                            <Typography variant="body2">
-                            Withholding
-                            </Typography>
-                            <TextField
-                            name="wthholdingAmount"
-                            value={wthholdingAmount}
-                            onChange = {(e)=>setWithholdingAmount(e.target.value)}
-                            />
-                           </Stack>
+                           {
+                            withholdingType !== 'NotApplicable' && (
+                              <Stack
+                              spacing={.5}
+                              >
+                               <Typography variant="body2">
+                               Withholding
+                               </Typography>
+                               <TextField
+                               name="wthholdingAmount"
+                               value={wthholdingAmount}
+                               onChange={(e)=>{
+                                 const value = e.target.value
+                                 const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                 setWithholdingAmount(sanitizedValue)
+                                }}
+                               />
+                              </Stack>
+                            )
+                           }
                         </Box>
                    
                 </Stack>

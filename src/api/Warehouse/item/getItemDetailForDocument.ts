@@ -2,11 +2,11 @@ import axios from 'axios'
 import BASE_URL from '../../apiConfig'
 interface Input {
     itemCodes:string,
-    sourceStore?:string,
+    store?:string,
     documentDef:string,
 }
 async function getItemDetailForDocument(args:Input){
-const {itemCodes,sourceStore,documentDef} = args
+const {itemCodes,store: sourceStore,documentDef} = args
 let url = `${BASE_URL}voucher/article/detail?article=${itemCodes}&voucherDefinition=${documentDef}`
 if(sourceStore) {
     url = `${url}&store=${sourceStore}`

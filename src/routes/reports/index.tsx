@@ -1,36 +1,21 @@
-import { Grid, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import { Box, Divider, Grid, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import Stack from "@mui/material/Stack";
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
-import { groupedDocuments } from "../../Utils/sampleDocuments";
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import FolderIcon from '@mui/icons-material/FolderOutlined'
 import { styled} from '@mui/material/styles';
-import { useState } from "react";
-import { NavLink } from "react-router-dom";
-import reportTypes from "./reportTypeLists";
-const StyledTableCell = styled(TableCell)(({ theme }) => ({
-  [`&.${tableCellClasses.head}`]: {
-    backgroundColor:'#EAEDED',
-    color: theme.palette.common.black,
-    textTransform:'uppercase'
-  },
-  [`&.${tableCellClasses.body}`]: {
-    fontSize: 14,
-  },
-}));
-
-const StyledTableRow = styled(TableRow)(({ theme }) => ({
-  // hide last border
-  '&:last-child td, &:last-child th': {
-    border: 0,
-  },
-}));
-
+import { useEffect, useRef, } from "react";
+import { NavLink, useSearchParams } from "react-router-dom";
+import { groupedReport } from "./reportTypeLists";
+import useReactRouterQuery from "../../Utils/hooks/useQuery";
+import Fab from '@mui/material/Fab';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import useScrollEnd from "../../Utils/hooks/useScrollEnd";
 const ReportNav = styled(List)<{ component?: React.ElementType }>({
     '& .MuiListItemButton-root': {
       paddingLeft: 24,
@@ -48,7 +33,29 @@ const ReportNav = styled(List)<{ component?: React.ElementType }>({
     },
   });
 export default function ReportCenter(){
-    const [selected,setSelected] = useState('')
+    const [searchParams, setSearchParams] = useSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
+    const query = useReactRouterQuery();
+    const selected = query.get('reportGroup')
+    const addSearchParam = (name:string,value:string) => {
+      params.set(name, value);
+      setSearchParams(params);
+    };
+    const handleArrowUpClick = ()=>{
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    const reportRefs = useRef<(HTMLDivElement | null)[]>([])
+    const hasReachedBottom = useScrollEnd(100)
+    useEffect(()=>{
+      reportRefs.current.forEach((reportRef, index) => {
+        if (reportRef) {
+          if(reportRef.id === selected){
+            reportRef?.scrollIntoView({behavior:'smooth'})
+            return;
+          }
+        }
+      });
+    },[reportRefs,selected])
     return (
         <Stack
         spacing={1}
@@ -61,11 +68,6 @@ export default function ReportCenter(){
         textAlign={'center'}
         sx={{
             mt:2,
-            // position: 'fixed',
-            // top: 60,
-            // width: '100%',
-            // zIndex: 1000,
-            // padding: '10px 4px',
         }}
         >
             Reports Center
@@ -91,23 +93,22 @@ export default function ReportCenter(){
         <ReportNav 
         component={'nav'}>
           {
-            groupedDocuments?.map((m:any)=>(
+            groupedReport?.map((reportType:any)=>(
                 <ListItemButton
-                key={m.moduleDescription}
-                sx={{ py:1,}}
-                selected={m.moduleDescription === selected}
+                key={reportType.type}
+                selected={reportType.type === selected}
                 onClick={()=>{
-                    setSelected(m.moduleDescription)
+                    addSearchParam('reportGroup',reportType?.type)
                 }}
               >
                 <ListItemIcon sx={{ color: 'inherit' }}>
                   <FolderIcon 
-                  color={m.moduleDescription === selected ? 'primary' : 'inherit'}
+                  color={reportType.type === selected ? 'primary' : 'inherit'}
                   />
                 </ListItemIcon>
                 <ListItemText
-                  primary={m.moduleDescription}
-                  primaryTypographyProps={{ fontSize: 14, fontWeight: m.moduleDescription === selected ? 'medium' : ''}}
+                  primary={reportType.type}
+                  primaryTypographyProps={{ fontSize: 12, fontWeight: reportType.type === selected ? 'medium' : ''}}
                 />
               </ListItemButton>
 
@@ -125,67 +126,185 @@ export default function ReportCenter(){
         >
           <Card>
             <CardContent>
-                <TableContainer 
-                sx={{
-                  maxHeight:450
-                }}
+                <Stack
+                spacing={1}
                 >
-                  <Table
-                  stickyHeader
+                  <Grid
+                container
+                spacing={1}
+                justifyContent={'space-between'}
+                >
+                  <Grid
+                  item
+                  xs={12}
+                  sm={4}
+                  sx={{
+                    textTransform:'uppercase'
+                  }}
                   >
-                    <TableHead>
-                      <TableRow>
-                        <StyledTableCell>
-                          Report Name
-                        </StyledTableCell>
-                        <StyledTableCell>
-                          Type 
-                        </StyledTableCell>
-                        <StyledTableCell>
-                          Created By
-                        </StyledTableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                     {
-                      reportTypes?.map((reportType)=>(
-                        <StyledTableRow>
-                        <TableCell>
-                          <NavLink
-                          to={reportType.reportPath}
+                    <Typography
+                    variant="caption"
+                    >
+                      Report Name
+                    </Typography>
+                  </Grid>
+                  <Grid
+                  item
+                  xs={12}
+                  sm={4}
+                  >
+                    <Typography
+                    variant="caption"
+                    sx={{
+                      textTransform:'uppercase'
+                    }}
+                    >
+                      Type
+                    </Typography>
+                  </Grid>
+                  <Grid
+                  item
+                  xs={12}
+                  sm={4}
+                  >
+                    <Typography
+                    variant="caption"
+                    sx={{
+                      textTransform:'uppercase'
+                    }}
+                    >
+                      Created By
+                    </Typography>
+                  </Grid>
+                </Grid>
+                <Divider/>
+                {
+                  groupedReport?.map((report:any,index:number)=>(
+                    <Stack
+                    spacing={1}
+                    key={index}
+                    >
+                      <Stack
+                      sx={{
+                        display:'flex',
+                        flexDirection:'row',
+                        alignItems:'center',
+                        gap:2,
+                        background:'#f3f2f1',
+                        p:1,
+                        borderBottom:'1px solid #dedbdb'
+                      }}
+                      ref={(el) => (reportRefs.current[index] = el)}
+                      id={report?.type}  
+                      >
+                       <Typography
+                       fontWeight={'bold'}
+                       variant="body2"
+                       >
+                         {
+                          report?.type
+                         }
+                       </Typography>
+                       <Box
+                       sx={{
+                        px:.5,
+                        background:'gray',
+                        borderRadius:'4px',
+                        color:'white',
+                        fontSize:12,
+                       }}
+                       >
+                        {
+                          report?.reports?.length
+                        }
+                       </Box>
+                      </Stack>
+                      {
+                        report?.reports?.map((rep:any)=>(
+                          <Grid
+                          container
+                          spacing={1}
+                          columnSpacing={2}
+                          alignItems={'center'}
+                          justifyContent={'space-between'}
+                          sx={{
+                            borderBottom:'1px solid #dedbdb',
+                            py:.5,
+                          }}
+                          >
+                         <Grid
+                          item
+                          xs={12}
+                          sm={4}
+                            >
+                            <NavLink
+                          to={`/reports${rep.reportPath}`}
                           style={({isTransitioning})=>{
                             return {
                               color:'#0087FE',
                               textDecoration:'none',
                               viewTransitionName: isTransitioning ? "slide" : "",
+                              fontSize:14,
                             }
                           }}
                           >
                           {
-                            reportType.name
+                            rep.name
                           }
                           </NavLink>
-                        </TableCell>
-                        <TableCell>
-                          {
-                            reportType?.type
-                          }
-                        </TableCell>
-                        <TableCell>
-                          {
-                            reportType?.createdBy
-                          }
-                        </TableCell>
-                      </StyledTableRow>
-                      ))
-                     }
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                          </Grid>
+                           <Grid
+                          item
+                          xs={12}
+                          sm={4}
+                          >
+                          <Typography
+                          variant="body2"
+                          >
+                            {rep?.name}
+                          </Typography>
+                          </Grid>
+                          <Grid
+                          item
+                          xs={12}
+                          sm={4}
+                          >
+                          <Typography
+                          variant="body2"
+                          >
+                            {rep?.createdBy}
+                          </Typography>
+                          </Grid>
+                          </Grid>
+                        ))
+                      }
+                    </Stack>
+                  ))
+                }
+                 {
+            hasReachedBottom && (
+              <Box
+              sx={{
+                alignSelf:'flex-end'
+              }}
+              >
+                <Fab 
+              color="primary" 
+              aria-label="add" 
+              size="small"
+              onClick={handleArrowUpClick}
+              >
+            <ArrowUpwardIcon />
+          </Fab>
+              </Box>
+            )
+          }
+                </Stack>
             </CardContent>
           </Card>
         </Grid>
         </Grid>
+         
         </Stack>
     )
 }

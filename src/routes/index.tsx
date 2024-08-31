@@ -25,6 +25,7 @@ import getOrderSummary from '../api/dashBoard/orders/orderSummary';
 import AmountsInformation from '../components/dashboard/amountsInformation';
 import CloseIcon from '@mui/icons-material/Close'
 import TuneIcon from '@mui/icons-material/Tune'
+import getTotalInventoryInfo from '../api/dashBoard/totalInventoryInfo';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
@@ -41,10 +42,10 @@ export default function Index(){
         setStoreInputValue(newInputValue);
     }
   const {data:stores} = useQuery({
+    queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
-    queryKey:['store'],
   })
-  const {data:inventorySummaryData,refetch,isLoading,isRefetching:inventorySummaryRefetching} = useQuery({
+  const {data:inventorySummaryData,refetch,isFetching:inventorySummaryFetching} = useQuery({
     queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
@@ -52,8 +53,18 @@ export default function Index(){
       store?.code,
       activeBranch
     ),
+    enabled:Boolean(store) && Boolean(activeBranch)
   })
-
+  const {data:totalInventoryInfo,refetch:refetchTotalInvontryInfo,isFetching:totalInventoryInfofetching} = useQuery({
+    queryKey:['get_total_inventory_info',store,activeBranch],
+    queryFn:()=>getTotalInventoryInfo(
+      dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+      dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      store?.code,
+      activeBranch
+    ),
+    enabled:Boolean(store) && Boolean(activeBranch)
+  })
   const {data:salesbyChildCat,refetch:refetchSalesByCategory,isRefetching,isInitialLoading} = useQuery({
     queryKey:['salesByChildCategory',store,activeBranch],
     queryFn:()=>salesByChildCategory(
@@ -63,6 +74,7 @@ export default function Index(){
       store?.code,
       activeBranch
       ),
+      enabled:Boolean(store) && Boolean(activeBranch),
       refetchOnWindowFocus:false
   })
   const {data:todayLowBalance,isLoading:lowBalanceLoading} = useQuery({
@@ -78,21 +90,20 @@ export default function Index(){
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
-  React.useEffect(()=>{
-  const activeBranchStore = stores?.filter((s:any)=>s.parentId === activeBranch)
-  if(activeBranchStore?.length>0){
-    setStore(activeBranchStore?.at(0))
-    return
-  }
-  setStore(null)
-  },[stores,activeBranch])
+  useEffect(()=>{
+    if(Array.isArray(stores) && stores?.length>0){
+      const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+      if(defaultStore){
+      setStore(defaultStore)
+      }
+    }
+  },[stores])
   useEffect(()=>{
     document.title = 'Dashboard | For Loop Inventory'
   },[])
     return(
         <Box sx={{display:'flex',gap:1,flexDirection:'column',marginTop:'0px',p:1}}>
           <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
-            
            <Typography fontWeight={'bold'} variant='h5'>
             Dashboard
             </Typography>   
@@ -106,11 +117,16 @@ export default function Index(){
               hasDashboardAccess&&(
                 <>
                  <Box>
-            
-             <InventoryInfo  data={inventorySummaryData} loading={isLoading || inventorySummaryRefetching} />
+             <InventoryInfo  
+             inventorySummaryData={inventorySummaryData} 
+             totalInventoryData={totalInventoryInfo}
+             summaryLoading={inventorySummaryFetching} 
+             totalLoading={totalInventoryInfofetching}
+             activeStore={store?.code}
+             />
 
             <Grid container spacing={2}>
-              {/* <Grid
+              <Grid
               item
               sm={12}
               >
@@ -118,8 +134,8 @@ export default function Index(){
              loading={loading}
              orderSummary={orderSummary}
              />
-              </Grid> */}
-              {/* <Grid 
+              </Grid>
+              <Grid 
                 item 
                 md={6} 
                 sm={12}
@@ -128,8 +144,8 @@ export default function Index(){
               loading={loading}
               data = {orderSummary}
               />
-            </Grid> */}
-            {/* <Grid 
+            </Grid>
+            <Grid 
             item 
             xs={12} 
             md={6}
@@ -138,7 +154,7 @@ export default function Index(){
              loading={loading}
              paymentInfo={orderSummary?.paymentmethod_info}
              />
-            </Grid> */}
+            </Grid>
               <Grid item xs={12} sm={6}>
               <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
               </Grid>
@@ -151,7 +167,7 @@ export default function Index(){
           <Grid item xs={12} sm={6}>
           <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
           </Grid>
-          {/* <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={4}>
             <TotalPriceVsCost profitData={
              {
               branch:activeBranch,
@@ -159,7 +175,7 @@ export default function Index(){
               endDate:toDate,
              }
              }/>
-          </Grid> */}
+          </Grid>
             </Grid>
            </Box>
 
@@ -237,7 +253,6 @@ export default function Index(){
 
                   />  
                   
-                  
                   <DatePicker
                   disableFuture
                   value={toDate}
@@ -255,6 +270,7 @@ export default function Index(){
                     refetch()
                     refetchSalesByCategory()
                     orderSummaryRefetch()
+                    refetchTotalInvontryInfo()
                     setOpenFilter(false)
                   }}
                   sx={{

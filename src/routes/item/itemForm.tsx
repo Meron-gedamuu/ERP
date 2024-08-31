@@ -53,6 +53,7 @@ interface InventoryInfo {
   storeCode:string;
   storeName:string;
   balance:string;
+  period?:string
 }
 interface StockLeveRow {
   id:string;
@@ -113,7 +114,6 @@ export default function ItemForm(props:ItemFormProps){
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const [conversionData,setConversionData] = React.useState<any>([])
   const [priceData,setPriceData] = React.useState<any>([])
-  console.log(priceData)
   const [priceMode,setPriceMode] = React.useState<'EDIT'|'CREATE'>('CREATE')
   const [conversionMode,setConversionMode] = React.useState<'CREATE'|'EDIT'>('CREATE')
   const [conversionToUpdate,setConversionToUpdate] = React.useState();
@@ -151,6 +151,7 @@ export default function ItemForm(props:ItemFormProps){
   }
   const updatePriceData = (data:any)=>{
     const {id} = data
+    console.log(id)
     const indexToUpdate = priceData?.findIndex((data:any)=>data?.id === id)
     const priceStateCopy = [...priceData]
     if(indexToUpdate !== -1) {
@@ -164,12 +165,12 @@ export default function ItemForm(props:ItemFormProps){
   const handleRemovePriceData = (id:string)=>{
     setPriceData(priceData.filter((sc:any)=>sc.id !== id))
   }
-  const {data:itemInfo,isLoading:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
+  const {data:itemInfo,isFetching:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item',activeBranch],
     queryFn:()=>getItemInfo(activeBranch),
     enabled:Boolean(activeBranch)
   })
-  const {data:uoms,isLoading: uomLoading} = useQuery({
+  const {data:uoms,isFetching: uomLoading} = useQuery({
     queryKey:['units'],
     queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
 })
@@ -177,7 +178,7 @@ const {data:priceTypes,isLoading} = useQuery({
   queryKey:['pirce_types'],
   queryFn:()=>getLookups('Price Description','CoMP000000003')
 })
-  const {data:branches,isLoading:branchesLoading} = useQuery({
+  const {data:branches,isFetching:branchesLoading} = useQuery({
     queryKey:['branches'],
     queryFn:()=>getOrganizationDef('LKUP000000491')
   })
@@ -188,7 +189,6 @@ const {data:priceTypes,isLoading} = useQuery({
 })
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
-console.log(inventoryInfo)
 const handleInventoryInfoRowChange = (rowId:string,name:string,value:string)=>{
   const rowsCopy = [...inventoryInfo]
   const rowIndexToUpdate = inventoryInfo?.findIndex((row)=>row?.id === rowId)
@@ -220,7 +220,6 @@ const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
   isMandatory:'false',
 }]
 )
-console.log(serialDefRows)
 const [serialDefinitionValue,setSerialDefinitionValue] = React.useState<any>(null)
 const [serialDefinitionInputValue,setSerialDefinitionInputValue] = React.useState('')
 const onlyOneItemLeft = serialDefRows?.length === 1
@@ -483,7 +482,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         beginningValue?.map((beg)=>({
           store:beg.storeCode,
           quantity:Number(beg.balance),
-          period:new Date().toISOString(),
+          period:beg?.period ? beg?.period : new Date().toISOString(),
           value:beggningCost,
         }))
       ))
@@ -504,7 +503,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
  
   React.useEffect(()=>{
     if(ItemDetail && mode === 'EDIT'){
-      const itemBasicInfo = ItemDetail?.article_info?.at(0)
+      const itemBasicInfo = ItemDetail?.article_info
       const providedCode = itemBasicInfo?.code
       const providedName = itemBasicInfo?.name
       const providedUom = uoms?.find((uom:any)=>uom?.code === itemBasicInfo?.uom)
@@ -520,7 +519,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedTimeFactor = ItemDetail?.life_time?.at(0)
       const providedPriceValues = ItemDetail?.value
       const providedBeggningBalance = ItemDetail?.beginning_balance
-      const providedBeggningCost = ItemDetail?.beginning_cost?.at(0)
+      const providedBeggningCost = ItemDetail?.beginning_cost
       if(providedCode){
         setItemCode(providedCode)
       }
@@ -549,7 +548,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         const priceData = providedPriceValues?.map((price:any)=>{
           const priceType = priceTypes?.find((type:any)=>type?.code === price?.description)
           return {
-            id:price?.id,
+            id:price?.id ? price?.id : randomId(),
             value:price?.priceValue,
             isDefault:price?.isDefault,
             currency:price?.currency,
@@ -597,6 +596,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           storeCode:beggning?.store,
           storeName:beggning?.description,
           balance:beggning?.quantity,
+          period:beggning?.period
         }
       )))
       setEnableInventoryInfo(true)

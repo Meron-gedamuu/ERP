@@ -1,68 +1,143 @@
-import { useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import dayjs from 'dayjs'
-import MSLFilters from "../filters/minStockLevelFilter"
 import MSLGrid from "../grids/minStockLevelGrid"
 import Box from '@mui/material/Box'
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import PrintIcon from '@mui/icons-material/Print';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import IconButton from '@mui/material/IconButton';
-import {Stack,Divider} from '@mui/material'
+import {Stack, Autocomplete, useTheme, TextField, Grid, Button} from '@mui/material'
 import getMinStockLevelReport from "../../../../api/report/stock report/getMinStockLevelReport"
 import { useQuery } from "@tanstack/react-query"
+import useReactRouterQuery from "../../../../Utils/hooks/useQuery"
+import { BranchContext } from "../../../../components/context/branchContext"
+import getStores from "../../../../api/Warehouse/store/getStores"
+import parse from 'autosuggest-highlight/parse';
+import match from 'autosuggest-highlight/match';
+import { DatePicker } from "@mui/x-date-pickers"
 const date = dayjs()
 export default function MinStockLevelReport(){
     const [filterDate,setFilterDate] = useState(date)
-    const [store,setStore] = useState<{
-        code:string;
-        description:string;
-      }|null>()
+    const query = useReactRouterQuery();
+    const selectedStore = query.get('store')
+    const [store,setStore] = useState<any>(null)
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
-        setStore({
-          description:newValue?.description,
-          code:newValue?.code
-        });
+       setStore(newValue)
     }
         const handleStoreInputValueChange = (event:any, newInputValue:any) => {
             setStoreInputValue(newInputValue);
         }
-    const queryData = {store:store?.code as string,date:dayjs(filterDate).format('YYYY-MM-DD'),}
-    const {data:minStockLevel,refetch,isRefetching} = useQuery({
-        queryKey:['min-stockLEvel',queryData],
-        queryFn:()=>getMinStockLevelReport(queryData),
-        enabled:false
+    const {data:minStockLevel,refetch,isFetching} = useQuery({
+        queryKey:['min-stockLEvel',store,date],
+        queryFn:()=>getMinStockLevelReport(
+          {store:store?.code as string,date:dayjs(filterDate).format('YYYY-MM-DD'),}
+        ),
+        // enabled:false
     })
+    const theme = useTheme()
+    const {activeBranch} = useContext(BranchContext)
+       const {data:stores} = useQuery({
+         queryKey:['store',activeBranch],
+         queryFn:()=>getStores(activeBranch),
+       })
+    useEffect(()=>{
+      const acitveStore = stores?.find((s:any)=>s?.code === selectedStore)
+      if(acitveStore){
+        setStore(acitveStore)
+      }
+    },[stores,selectedStore])
+    useEffect(()=>{
+      if(Array.isArray(stores) && stores?.length>0){
+        const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+        if(defaultStore){
+        setStore(defaultStore)
+        }
+      }
+    },[stores])
     return (
-       <>
-         <Stack direction={'row'} spacing={1} sx={{mt:1}}>
-            <IconButton
-             onClick={()=>refetch()}
-            >
-            <VisibilityIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <FileDownloadIcon fontSize='large'/>
-            </IconButton>
-            <IconButton>
-            <PrintIcon fontSize='large'/>
-            </IconButton>
-        </Stack>
-      <Divider/>
-       <MSLFilters
-               storeValue={store}
-               storeInputValue={storeInputValue}
-               handleStoreValueChange = {handleStoreChange}
-               handleStoreInputValueChange = {handleStoreInputValueChange}
-               date={filterDate}
-               handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
-       />
-        <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
+       <Stack
+       sx={{
+        p:1,
+       }}
+       spacing={1}
+       >
+      <Grid
+      container
+      spacing={2}
+      alignItems={'center'}
+      sx={{
+        background:'white',
+        py:1
+      }}
+      >
+        <Grid
+        item
+        xs={12}
+        sm={3}
+        >
+           <Autocomplete
+            sx={{width:250}}
+            options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+            value={store}
+            onChange={handleStoreChange}
+            inputValue={storeInputValue}
+            onInputChange={handleStoreInputValueChange}
+            renderInput={(params) => <TextField {...params} label="Store" />}
+            getOptionLabel={(option:any)=>option?.description}
+            renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.description, descriptionMatches);
+              return (
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toUpperCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+          />
+        </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={3}
+        >
+           <DatePicker 
+            disableFuture 
+            label="Date" 
+            value={date} 
+            onChange={(newValue:any)=>setFilterDate(newValue)} sx={{ml:1}}
+            />
+        </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={3}
+        >
+          <Button
+          size="small"
+          onClick={()=>refetch()}
+          >
+            Run Report
+          </Button>
+        </Grid>
+      </Grid>
+        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white'}}>
         <MSLGrid
         data = {minStockLevel}
-        loading={isRefetching}
+        loading={isFetching}
         />
         </Box>
-       </>
+       </Stack>
     )
 }
