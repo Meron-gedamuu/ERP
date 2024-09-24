@@ -38,6 +38,9 @@ import SalesReport from './routes/reports/planASalesReport';
 import '@fontsource/poppins';
 import Pdftest from './routes/test/pdfTest';
 import ReportPage from './routes/reports/reportPage';
+import SettingIndex from './routes/settings';
+import SettingsRoot from './routes/settings/settingsRoot';
+import AccountSettings from './routes/accountSettings';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -157,6 +160,10 @@ const router = createBrowserRouter(
           path:'editOrder/:orderCode',
           element:<AuthLayout><OrderForm mode='EDIT'/></AuthLayout>
         },
+        {
+          path:'accountSettings',
+          element:<AuthLayout><AccountSettings/></AuthLayout>
+        },
       ]
   
     },
@@ -164,7 +171,16 @@ const router = createBrowserRouter(
       path:'auth/signin',
       element:<Signin/>
     },
-  
+    {
+      path:'settings',
+      element:<AuthLayout><SettingsRoot/></AuthLayout>,
+      children:[
+        {
+          index:true,
+          element:<SettingIndex/>
+        }
+      ]
+    }
 
   ]
 )

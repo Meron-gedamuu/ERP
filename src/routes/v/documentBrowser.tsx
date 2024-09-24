@@ -317,7 +317,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
       queryKey:['document_list',dId,query,branch],
       queryFn:() => getDocuments({
-        voucherDefnition:String(dId),
+        voucherDefnition:String(dId), 
         code,
         user:user?.usercode,
         issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
@@ -433,12 +433,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
         MenuListProps={{
           'aria-labelledby': 'bulk-button',
         }}
-        PaperProps={{
+        slotProps={{
+         paper:{
           sx:{
-            // width:140,
             p:.5,
             mt:.5 
           }
+         }
         }}
       >
         {
@@ -571,18 +572,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
          open={openAdvancedFilter}
          >
          <Box
-         sx={{
-          position: 'absolute' as 'absolute',
-          left: 100,
-          width: '85%',
-          bgcolor: 'background.paper',
-          p: 2,
-          pl:3,
-          pr:8,
-          display:'flex',
-          flexDirection:'column',
-          gap:1,
-         }}
+        sx={{
+        position: 'absolute' as 'absolute',
+        left: 100,
+        width: '85%',
+        bgcolor: 'background.paper',
+        p: 2,
+        pl:3,
+        pr:8,
+        display:'flex',
+        flexDirection:'column',
+        gap:1,
+        }}
          >
          <Box
           sx={{
@@ -928,6 +929,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               origin={'documentBrowser'}
               activities={activityPrevilages}
               handleActivityUpdate={handleObjectstateClick}
+              activityUpdatePending = {mutation.isPending}
               />
             </Drawer>
          }

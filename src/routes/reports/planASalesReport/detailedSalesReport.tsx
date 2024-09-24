@@ -18,6 +18,7 @@ import { FadingBalls } from 'react-cssfx-loading'
 import * as XLSX from 'xlsx';
 import { DrawerHeader } from '../../root';
 import DocumentPreview2 from '../../../components/V/documentPreview2';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
    fontWeight:'bold',
@@ -63,8 +64,11 @@ const columns: GridColDef[] = [
   },
     {field:'sales',headerName:'Sales',width:100,},
     {field:'z',headerName:'Z',width:100,},
+    {field:'withHolding',headerName:'Withholding',width:100,},
+    {field:'netPayment',headerName:'Net Payment',width:100,},
     { field: 'totalSalesDeposit', headerName: 'Deposit', width: 100,},
     { field: 'paidAmount', headerName: 'Paid Amount', width: 100,},
+    { field: 'paymentDate', headerName: 'Payment Date', width: 100,},
     { field: 'zVsGtDiference', headerName: 'Z Vs Total', width: 150,},
     { field: 'depositGtDifference', headerName: 'Deposit Vs Total', width: 150,},
     {field:'depositZDifference',headerName:'Depost Vs Z',width:200,},
@@ -113,7 +117,8 @@ const columns: GridColDef[] = [
                  <Stack
                  direction={'row'}
                  alignItems={'center'}
-                 justifyContent={'space-between'}
+                //  justifyContent={'space-between'}
+                spacing={4}
                  >
                    <Typography variant="h6" gutterBottom component="div">
                   History
@@ -123,20 +128,11 @@ const columns: GridColDef[] = [
                 onClick={()=>{
                   exportTableToExcel('salesHistory',`${row?.consigneeName}.xlsx`)
                 }}
+                endIcon={<FileDownloadIcon/>}
                 >
                   Export
                 </Button>
                  </Stack>
-              
-                  {/* <DataGrid
-             columns={columns}
-             rows={
-              row?.sales_report?.map((sales:any,index:number)=>({...sales,id:index})) || []
-             }
-             disableRowSelectionOnClick
-             density='compact'
-            hideFooter
-            /> */}
             <TableContainer>
               <Table
               size='small'
@@ -147,7 +143,7 @@ const columns: GridColDef[] = [
                   <TableRow>
                     <StyledTableCell
                     align='center'
-                    colSpan={5}
+                    colSpan={8}
                     >
                       Sales Details
                     </StyledTableCell>
@@ -199,9 +195,12 @@ const columns: GridColDef[] = [
                         <TableCell/>
                         <TableCell/>
                         <TableCell/>
+                        <TableCell/>
+                        <TableCell/>
+                        <TableCell/>
                         <TableCell>
                           {
-                            formatNumber(row?.beginning?.remainingZ)
+                            `${formatNumber(row?.beginning?.remainingGt)}`
                           }
                         </TableCell>
                       </TableRow>
@@ -229,12 +228,27 @@ const columns: GridColDef[] = [
                           </TableCell>
                           <TableCell>
                             {
+                              formatNumber(report?.withHolding || 0)
+                            }
+                          </TableCell>
+                          <TableCell>
+                            {
+                              formatNumber((Number(report?.sales) - Number(report?.withHolding)) || 0)
+                            }
+                          </TableCell>
+                          <TableCell>
+                            {
                               formatNumber(report?.Deposit || 0)
                             }
                           </TableCell>
                           <TableCell>
                             {
                               formatNumber(report?.paidAmount || 0)
+                            }
+                          </TableCell>
+                          <TableCell>
+                            {
+                              report?.remaningDepositDate ? report?.remaningDepositDate : '-'
                             }
                           </TableCell>
                           <TableCell>
@@ -265,7 +279,7 @@ const columns: GridColDef[] = [
                       </TableRow>
                     ))  
                   }
-                  <TableRow>
+                  {/* <TableRow>
                     <StyledTableCell>
                       Sum
                     </StyledTableCell>
@@ -281,6 +295,16 @@ const columns: GridColDef[] = [
                     </StyledTableCell>
                     <StyledTableCell>
                       {
+                        sumAmounts( row?.sales_report,'withHolding')
+                      }
+                    </StyledTableCell>
+                    <StyledTableCell>
+                      {
+                        row?.sales_report?.reduce((acc:number,cv:any)=>acc + cv?.sales,0) - row?.sales_report?.reduce((acc:number,cv:any)=>acc + cv?.withHolding,0)
+                      }
+                    </StyledTableCell>
+                    <StyledTableCell>
+                      {
                         sumAmounts( row?.sales_report,'Deposit')
                       }
                     </StyledTableCell>
@@ -289,6 +313,7 @@ const columns: GridColDef[] = [
                         sumAmounts( row?.sales_report,'paidAmount')
                       }
                     </StyledTableCell>
+                    <StyledTableCell/>
                     <StyledTableCell>
                       {
                         sumAmounts( row?.sales_report,'zVsGtDiference')
@@ -311,10 +336,11 @@ const columns: GridColDef[] = [
                     </StyledTableCell>
                     <StyledTableCell>
                       {
-                         formatNumber(row?.sales_report?.at(-1)?.totalRemainingGt || 0)
+                         formatNumber(((row?.sales_report?.at(-1)?.totalRemainingGt || 0) + row?.beginning?.remainingGt))
+                        //  formatNumber(row?.beginning?.remainingZ)
                       }
                     </StyledTableCell>
-                  </TableRow>
+                  </TableRow> */}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -330,10 +356,9 @@ export default function DetailedSalesReport(){
     const [consignee,setConsignee] = useState<any>(null)
     const [consigneeInputValue,setConsigneeInputValue] = useState('')
     const query = useReactRouterQuery()
-    const selectedateCriteria = query.get('dateCriteria')!
+    const selectedDate = query.get('date')
+    console.log(selectedDate)
     const selectedConsignee = query.get('consignee')
-    const selectedFromDate = query.get('fromDate')
-    const selectedToDate = query.get('toDate')
     const [dateCriterion,setDateCriterion] = useState<string>('daily')
     const [searchParams, setSearchParams] = useSearchParams();
     const [previewOpen,setPreviewOpen] = useState(false)
@@ -387,17 +412,8 @@ export default function DetailedSalesReport(){
         }),
         refetchOnWindowFocus:false
       })
+   
     useEffect(()=>{
-        if(selectedFromDate){
-            handleFromDate(dayjs(selectedFromDate))
-        }
-        if(selectedToDate){
-            handleToDate(dayjs(selectedToDate))
-        }
-      
-    },[selectedFromDate,selectedToDate])
-    useEffect(()=>{
-        console.log(selectedConsignee)
         if(selectedConsignee){
             const consigneeDetail = consignees?.consignee?.find((cons:any)=>cons?.code === selectedConsignee)
             if(consigneeDetail){
@@ -405,16 +421,30 @@ export default function DetailedSalesReport(){
             }
         }
     },[selectedConsignee,consignees])
+    useEffect(()=>{
+      if(selectedDate && !Boolean(query.get('dateCriteria'))){
+        setDateCriterion('atdo')
+        console.log(dayjs(selectedDate))
+        if(!fromDate){
+          handleFromDate(dayjs(selectedDate))
+        }
+      }
+    },[selectedDate,fromDate])
     return (
         <Stack
         spacing={1}
+        sx={{
+          width:'99.3%'
+        }}
         >
             <Grid
             container
             spacing={1}
             rowSpacing={2}
             sx={{
-                p:1
+                p:1,
+                background:'white',
+
             }}
             >
             <Grid
@@ -521,7 +551,12 @@ export default function DetailedSalesReport(){
               )
               :
               (
-                <TableContainer>
+                <TableContainer
+                sx={{
+                  background:'white',
+                  width:'100%'
+                }}
+                >
                 <Table
                 size='small'
                 stickyHeader
@@ -557,7 +592,7 @@ export default function DetailedSalesReport(){
           anchor="right"
           open={previewOpen}
           onClose={handlePreviewClose}
-          hideBackdrop
+          // hideBackdrop
           >
             <DrawerHeader/>
             <DocumentPreview2

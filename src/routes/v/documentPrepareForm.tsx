@@ -143,17 +143,21 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   },
  
 }));
-function calculateAmounts(lineItems:ROW[]){
+function calculateAmounts(lineItems:ROW[],discountedAmount:number){
   // filter rows with items selected
  const rowWithItems = lineItems?.filter((row)=> row?.itemCode) 
-  const subTotal = rowWithItems?.reduce((acc:any,cv:any)=>{
+  const subTotal = rowWithItems?.reduce((acc:number,cv:any)=>{
     return acc + Number(cv?.totalAmount)
      },0)
-     const taxAmnt = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:any,cv:any)=>{
+     const taxAmnt = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
       return acc + Number(cv?.taxAmount)
       
       },0)
-    const totalQuantity = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:any,cv:any)=>{
+      const unitPriceSum = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
+        return acc + Number(cv?.unitPrice)
+        },0)
+    const taxAmnt1 = unitPriceSum - discountedAmount
+    const totalQuantity = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
       return acc + Number(cv?.Qty) 
         },0)
   const total = subTotal + taxAmnt
@@ -255,13 +259,13 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
 
-  const {data:documentSettings,isLoading:documentSettingsLoading,error,refetch,isFetching:documentSettingFetching} = useQuery({
+  const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
     enabled:Boolean(activeBranch)
    })
  const {data:documentReferences} = useQuery({
-  queryKey:['document_references'],
+  queryKey:['document_references',dId],
   queryFn:()=>getDocumentReference(String(dId)),
  })
 
@@ -274,14 +278,13 @@ const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.a
 // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-// const valueIsTaxInclusive = true;
+// const valueIsTaxInclusive =  true
 const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
 const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
 const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
 // const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-// console.log(valueType)
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
 const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
 const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
@@ -289,9 +292,11 @@ const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>con
 const enableUomConversion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
 const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
 const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
+const fixedDirectItemSelection2 = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
 const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
+const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -411,12 +416,14 @@ const [openBatchControl,setOpenBatchControl] = React.useState(false)
 const [lineItemRowId,setLineItemRowId] = React.useState('')
 const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
 const [itemNameForBatch,setItemNameForBatch] = React.useState('')
+const [itemLifeSpanForBatch,setItemLifeSpanForBatch] = React.useState<any>()
 const [serialSelectionAnchorEl, setSerialSelectionAnchorEl] = React.useState<HTMLButtonElement | null>(null);
 const [batchRows,setBatchRows] = React.useState<{lineItemRowId:string,serialDefData:BatchRow[]}[]>([])
-const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDefData?:any)=> {
+const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDefData?:any,lifeSpanData?:any)=> {
    setLineItemRowId(rowId)
    setItemCodeForBatch(itemCode)
    setItemNameForBatch(itemName)
+   setItemLifeSpanForBatch(lifeSpanData)
    if(sDefData) {
     const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
     if(itemAlreadyHasBatchInfo !== -1){
@@ -507,7 +514,6 @@ const handleAddSerialInformation = (serialInfo:any)=>{
 }
 
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
-
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -550,8 +556,10 @@ const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemC
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`,mode==='EDIT'),
     enabled:Boolean(referencedDocumentCodes)
   })
-   const getReferedQty = (code:string)=>{
-    return lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
+   const getReferedLineitemDetail = (code:string)=>{
+    const lineitem = lineItemRows?.find((item)=>item.referencedLineitem === code)
+    return lineitem 
+    // lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
    }
   
 const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
@@ -635,7 +643,8 @@ let items = itemsFromReferenced?.map((item:any)=>{
   return  {
     ...item,
     placeHolder:'click to select an item',
-    unitPrice: valueIsTaxInclusive ? (Number(item?.unitAmnt)/(1 + item?.unitAmnt/100))||0 : Number(item?.unitAmnt)||0,
+    // unitPrice: valueIsTaxInclusive ? (Number(item?.unitAmnt)/(1 + item?.unitAmnt/100))|| 0 : Number(item?.unitAmnt)||0,
+    unitPrice:valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(item?.unitAmnt)/(1 + taxValue/100)) : Number(item?.unitAmnt),
     taxableAmount:0,
     taxAmount:valueType==='NotApplicable'?0:
     valueIsTaxInclusive?
@@ -644,7 +653,6 @@ let items = itemsFromReferenced?.map((item:any)=>{
     taxValue,
   }
 })
-console.log(items)
 setLineItemRows(items)
 setReferedDocumentDef(referedDocumentDef)
 }
@@ -652,13 +660,31 @@ const [showUnitPrice,setShowUnitPrice] = React.useState({
   id:'all',
   status:true,
 });
-const [showUomSelection,setShowUomSelection] = React.useState({
-  id:'all',
-  status:true,
-});
+const [discountanchorEl, setDiscountAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+
+const handleDicountdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setDiscountAnchorEl(event.currentTarget);
+};
+
+const handleDiscountClose = () => {
+  setDiscountAnchorEl(null);
+};
+
+const discountOpen = Boolean(discountanchorEl);
+const discountPopoverId = discountOpen ? 'discount-popover' : undefined;
+const discountTypes = ['%','Amount']
+const [selectedDiscountType,setSelectedDiscountType] = React.useState('Amount')
+const [transactionLevelDiscount,setTransactionLevelDiscount] = React.useState('0')
+const handleTransactionLevelDiscountChange = (value:string)=>{
+   setTransactionLevelDiscount(value)
+}
+const handleDiscountTypeChange = (discountType:string) => {
+  setSelectedDiscountType(discountType)
+  setTransactionLevelDiscount('0')
+}
+
 const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows);
-// console.log(total)
+const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows,Number(transactionLevelDiscount));
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
   let taxAmount = 0;
@@ -679,12 +705,12 @@ if(name=='Qty'){
 }
 //  if(name === 'unitAmnt' || name=='Qty'){
   calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(unitAmnt)/(1+rowToUpdate?.taxValue!/100)) : Number(unitAmnt)
-  totalAmount = valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100)) :(Number(quantity) * Number(unitAmnt))
   taxAmount = valueType==='NotApplicable'?0:
   valueIsTaxInclusive?
   (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100))*(rowToUpdate?.taxValue!/100)
   :
   (rowToUpdate?.taxValue!/100)*(Number(quantity) * Number(unitAmnt))
+  totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100)) : (Number(quantity) * Number(unitAmnt))
 // }
  let updatedRow:any = {}
  if(rowIndexToUpdate !== -1 && rowToUpdate ){   
@@ -724,6 +750,7 @@ const resetRow = (rowId:string,)=>{
       description:'',
       referencedLineitem:undefined,
       referencedDocumentCode:undefined,
+      referringLineitemCode:undefined,
       taxAmount:0,
       totalAmount:0,
       unitPrice:0,
@@ -754,24 +781,10 @@ const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
   enabled:enableUomConversion
 })
-const [witholdinganchorEl, setWitholdingAnchorEl] = React.useState<HTMLButtonElement | null>(null);
 
-const handleWithholdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setWitholdingAnchorEl(event.currentTarget);
-};
 
-const handleWitholdingClose = () => {
-  setWitholdingAnchorEl(null);
-};
-
-const withholdingOpen = Boolean(witholdinganchorEl);
-const withholdingPopoverId = withholdingOpen ? 'withholding-popover' : undefined;
-const withholdingValues = [2,10]
-const [selectedWithHoldingPercentage,setSelectedWithHoldingPercentage] = React.useState(2)
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
-    // check if the detail is for one item. if it is update only that items info in lineitem array
-    console.log('is this running')
     if(multipleItemDetails?.length === 1) {
       const code = multipleItemDetails?.at(0)?.article_info?.code
       const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
@@ -950,7 +963,6 @@ const mutation = useMutation({
   },
   onError:()=>{
     setNotficationSeverity('error')
-    
   },
   onSettled:()=>{
     setNotificationSnackbarOpen(true)
@@ -967,7 +979,6 @@ let shouldBlock = React.useCallback<BlockerFunction>(
   [changesWereMade]
 );
 let blocker = useBlocker(shouldBlock);
-
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setAddRowAnchorEl(event.currentTarget);
@@ -1025,7 +1036,6 @@ const createTermsObject = (termsDescriptionData:any)=>{
   }
   return termValues
 }
-
 const handleVSave = async ()=>{
   setItem(null)
   let referencedDocuments:any[] = []
@@ -1058,7 +1068,9 @@ const handleVSave = async ()=>{
     const uniqueSet = new Set(lineItemRows?.map((item)=>item?.referencedDocumentCode))
     referencedDocuments = Array.from(uniqueSet)
   }
- 
+  if(!itemsAreFromReference){
+    setReferedDocumentDef('');
+  }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   let vData:any = {
@@ -1083,13 +1095,11 @@ const handleVSave = async ()=>{
     },
     line_item_data:lineItemRows.map(row=>(
       {
-        // voucher:voucherInfo?.voucher_code,
         article:row.itemCode,
         unitAmt:row?.unitPrice||0,
         quantity:row.Qty,
         UOM:row.uomCode,
-        // UOM:'LKUP000000876',
-        totalAmount:row?.totalAmount||0,
+        totalAmount:(row?.totalAmount! + row?.taxAmount!)||0,
         taxableAmount:row.totalAmount||0,
         taxAmount:row?.taxAmount||0,
         calculatedCost:0,
@@ -1105,12 +1115,13 @@ const handleVSave = async ()=>{
         ))
         :
         null,
-        referencedLineitemCode:row?.referencedLineitem?row?.referencedLineitem:null,
-        referencedDocumentCode:row?.referencedDocumentCode ? row?.referencedDocumentCode :null,
+        referencedLineitemCode : row?.referencedLineitem ? row?.referencedLineitem : null,
+        referencedDocumentCode : row?.referencedDocumentCode ? row?.referencedDocumentCode : null,
         life_span:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718') ? {
           prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
           expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
-        }:null
+        }:null,
+        remark:enableLineitemExtenssion ? row?.description : ''
       }
     )),
     activity_data: {
@@ -1138,20 +1149,23 @@ store_taransaction_data: {
   destination: destinationStore?destinationStore?.store:null,
   hasEffet: isStoreMoving?"True":"False",
 },
-advancePayment:paymentRows.map((paymentRow)=>(
-  {
-    paymentMethod:paymentRow.method,
-    amount:Number(paymentRow.amount),
-    depositRef:paymentRow.referenceNumber,
-    remark:paymentRow.remark,
-  }
-)),
+// advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
  )
+ if(enablePaymentOption){
+  vData.advancePayment = paymentRows.map((paymentRow)=>(
+    {
+      paymentMethod:paymentRow.method,
+      amount:Number(paymentRow.amount),
+      depositRef:paymentRow.referenceNumber,
+      remark:paymentRow.remark,
+    }
+  ))
+ }
  if(period){
   vData.period = period
  }
@@ -1187,14 +1201,25 @@ React.useEffect(()=>{
   if(Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0 && lineItemRows?.map((lt)=>lt?.referencedLineitem)?.length<1){
     return;
   }
-
   if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length>0){
     const referedLineItems = rferedLineItemDetails  // extract the data field only
     const referedLineitemCodes = lineItemRows?.map((lt)=>lt?.referencedLineitem) // refered line item codes in the main lineitem table
     // filter line items that exists only on the main line item array
     const filteredReferedItems = referedLineItems?.filter((lt:any)=>referedLineitemCodes?.includes(lt?.code))
     // reset the quanitity value 
-    const referedAndSelectedLIneitems = filteredReferedItems?.map((lt:any)=>({...lt,Qty:getReferedQty(lt?.code),qtyDue:Number(lt?.qtyDue)+Number(getReferedQty(lt?.code))}))
+    const referedAndSelectedLIneitems = filteredReferedItems?.map((lt:any)=>{
+      const {Qty,unitAmnt,referringLineitemCode,totalAmount,taxAmount,taxableAmount,unitPrice} = getReferedLineitemDetail(lt?.code) as ROW
+      return  {
+        ...lt,
+        Qty:Qty,qtyDue:Number(lt?.qtyDue)+Number(Qty),
+        unitAmt:unitAmnt,
+        referringLineitemCode:referringLineitemCode,
+        totalAmount,
+        taxAmount,
+        taxableAmount,
+        unitPrice,
+      }
+    })
     // match the id of main line items and selected line items in the reference area
     const idMatchedItems = referedAndSelectedLIneitems?.map((filtered:any)=>{
       const baseLineItem = lineItemRows?.find((lt)=>lt?.referencedLineitem === filtered?.code)
@@ -1212,7 +1237,7 @@ React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
   const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) === 0)
-  const invalidUom = lineItemRows?.some((row)=>!Boolean(row.uomCode))
+  const invalidUom = lineItemRows?.some((row)=>!Boolean(row?.uomCode))
   const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
   const zeroQtyItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroQtyItems')
   const currentEroorStateCopy = [...validationErrors]
@@ -1414,6 +1439,10 @@ React.useEffect(()=>{
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
+  const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
+  if(providedReferedDocumentCode){
+    setReferedDocumentDef(providedReferedDocumentCode)
+  }
   const providedPeriod = documentInfo?.period
   if(providedPeriod){
     setPeriod(providedPeriod)
@@ -1428,10 +1457,9 @@ React.useEffect(()=>{
     return (
       {
         id:randomId(),
-        description:ltData?.articleName,
+        description:ltData?.remark ? ltData?.remark : ltData?.articleName,
         Qty:`${ltData?.quantity}`,
         qtyToEdit:ltData?.quantity,
-        // unitAmnt:`${ltData?.taxAmount + ltData?.taxableAmount}`,
         unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
         unitPrice:ltData?.unitAmt,
         placeHolder:'click to select an item',
@@ -1661,7 +1689,12 @@ React.useEffect(()=>{
     })))
   }
 },[location])
-// React.useEffect
+React.useEffect(()=>{
+  if(Boolean(location?.state?.items) || mode === 'EDIT'){
+    return;
+  }
+  clearDocumentFields();
+},[dId])
 return(
       <Box
       sx={{
@@ -2507,13 +2540,11 @@ return(
                           setItemInputValue('')
                           handleClearSerialData(row.id)
                           resetRow(row.id)
-                          
                         }}
                         size='small'
                         >
                           <CloseIcon 
                           color='error'
-                          // sx={{fontSize:'.8rem'}} 
                           fontSize="small"/>
                         </IconButton>
                         </Tooltip>
@@ -2532,8 +2563,12 @@ return(
                     mt:.5,
                     flexGrow:1
                   }}
-                  defaultValue={row.description}
-                  InputProps={{readOnly:true}}
+                  // defaultValue={row.description}
+                  InputProps={{readOnly:!enableLineitemExtenssion}}
+                  onChange={(e)=>{
+                    handleRowChange(row.id,'description',e.target.value)
+                  }}
+                  value={row?.description}
                   />
                   {
                     enableSerialNumber && !Boolean(row?.referencedLineitem)  && Array.isArray(getDetailOfItem(row?.itemCode!)?.serial_definition) && getDetailOfItem(row?.itemCode!)?.serial_definition?.length > 0 && (
@@ -2548,12 +2583,11 @@ return(
                           row?.id,
                           row?.itemCode!,
                           row?.description,
-                          getDetailOfItem(row?.itemCode!)?.serial_definition
+                          getDetailOfItem(row?.itemCode!)?.serial_definition,
+                          getDetailOfItem(row?.itemCode!)?.life_time
                         )
-                        // hanldeOpenSerialSelection(e)
                       }}
                       size='small'
-                      
                       >
                         <BatchPredictionIcon color='primary' fontSize='small'/>
                        </IconButton>
@@ -2609,7 +2643,7 @@ return(
                   filterOptions = {articleFilterOptions}
                   popupIcon={null}
                   onChange={(e,newValue:any)=>{
-                    setItem({...newValue,rowId:row.id})
+                    setItem({...newValue,rowId:row.id,source:'fromAutoComplete'})
                     // if uomConversion is enabled don't set uom detail to lineitems
                     if(enableUomConversion){
                       setRowItemDetail(
@@ -2886,6 +2920,12 @@ return(
                                  if(itemsAreFromReference){
                                   return;
                                  }
+                                 if(mode === 'EDIT') {
+                                  if(row?.conversionUomCodes?.length === 0){
+                                    const item = documentSettings?.article?.find((a:any)=>a?.ArticleCode === row?.itemCode)
+                                    setItem({...item,rowId:row.id,source:'uomOnEdit'})  
+                                  }
+                                 }
                                  setRowItemDetail(
                                   row?.id,
                                   {
@@ -2924,7 +2964,7 @@ return(
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell >
                     {
-                     ((multipleItemDetailsLoading))  && (item?.rowId === row?.id || itemsInRowWithoutRefered?.length === 1) && !itemsAreFromReference  
+                     ((multipleItemDetailsLoading))  && (item?.rowId === row?.id || itemsInRowWithoutRefered?.length === 1) && !itemsAreFromReference && item?.source !== 'uomOnEdit'
                     
                      ?
                      (
@@ -3134,7 +3174,7 @@ return(
             }
           </Typography>
           </Box>
-          <Box
+          {/* <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3146,15 +3186,40 @@ return(
              `Withholding [2%]` 
             }
           </Typography>
-          {/* <Paper
+          <Typography fontWeight={'bold'}>
+            {
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
+            }
+          </Typography>
+          </Box>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
+          >
+          <Typography variant="body2">
+            {
+             `Discount` 
+            }
+          </Typography>
+          <Paper
       component="form"
-      sx={{ display: 'flex', alignItems: 'center',p:.2}}
+      sx={{ display: 'flex', alignItems: 'center',p:.2,}}
     >
       <InputBase
         sx={{ ml: 1, flex: 1 }}
-        placeholder="Witholding Amount"
-        inputProps={{ 'aria-label': 'withholding amount',}}
-        disabled
+        placeholder="Discount"
+        inputProps={{ 'aria-label': 'discount amount',}}
+        disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (total === 0)}
+        onChange={(e)=>{
+          const value = e.target.value
+          const sanitizedValue = value.replace(/[^0-9.]/g, '');
+          handleTransactionLevelDiscountChange(sanitizedValue)
+        }}
+        value={transactionLevelDiscount}
+        error
       />
      
       <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
@@ -3164,23 +3229,24 @@ return(
        >
         <Typography variant='body2'>
             {
-              `${selectedWithHoldingPercentage}%`
+              `${selectedDiscountType}`
             }
         </Typography>
         <IconButton 
             size='small' 
             sx={{ p:.5}} 
             aria-label="choose witholding percentage" 
-            aria-describedby={withholdingPopoverId} 
-            onClick={handleWithholdingClick}
+            aria-describedby={discountPopoverId} 
+            onClick={handleDicountdingClick}
+            disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (total === 0)}
             >
         <KeyboardArrowDownIcon fontSize='small'/>
       </IconButton>
       <Popover
-        id={withholdingPopoverId}
-        open={withholdingOpen}
-        anchorEl={witholdinganchorEl}
-        onClose={handleWitholdingClose}
+        id={discountPopoverId}
+        open={discountOpen}
+        anchorEl={discountanchorEl}
+        onClose={handleDiscountClose}
         anchorOrigin={{
           vertical: 'bottom',
           horizontal: 'left',
@@ -3188,10 +3254,10 @@ return(
       >
         <List>
           {
-            withholdingValues?.map((value)=>(
+            discountTypes?.map((value)=>(
               <ListItem disablePadding key={value}>
                 <ListItemButton
-                selected={value === selectedWithHoldingPercentage}
+                selected={value === selectedDiscountType}
                 sx={{
                    '&.Mui-selected':{
                     color:'white',
@@ -3203,10 +3269,13 @@ return(
                    },
                   
                 }}
-                onClick={()=>setSelectedWithHoldingPercentage(value)}
+                onClick={()=>{
+                  handleDiscountTypeChange(value)
+                  handleDiscountClose();
+                }}
                 >
                 {
-                  `${value}%`
+                  `${value}`
                 }
                 </ListItemButton>
               </ListItem>
@@ -3215,14 +3284,13 @@ return(
         </List>
       </Popover>
        </Stack>
-    </Paper> */}
+    </Paper>
           <Typography fontWeight={'bold'}>
             {
-              // new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(taxAmnt)
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
+              selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total
             }
           </Typography>
-          </Box>
+          </Box> */}
           <Divider/>
           <Box
           sx={{
@@ -3241,7 +3309,7 @@ return(
           </Typography>
           </Box>
           <Divider/>
-          <Box
+          {/* <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3256,7 +3324,7 @@ return(
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total - withHoldAmnt)
             }
           </Typography>
-          </Box>
+          </Box> */}
         </Box>
             )
            }
@@ -3716,6 +3784,7 @@ return(
                 size="small"  variant="contained"
                 onClick={handleVSave}
                 sx={{display:'flex',alignItems:'center',gap:.5}}
+                disabled = {isError}
                 >
                   <Typography variant='body2'>
                     {
@@ -3730,6 +3799,7 @@ return(
                 size="small"  variant="contained"
                 onClick={()=>setShowPreview(true)}
                 sx={{display:'flex',alignItems:'center',gap:.5}}
+                disabled = {isError}
                 >
                   <Typography variant='body2'>
                     Preview
@@ -3790,20 +3860,17 @@ return(
        </Box>
      </Modal>
        }
-       {
-       openReference&&(
-        <Drawer
+       
+       <Drawer
         open={openReference}
         onClose={()=>setOpenReference(false)}
         anchor='top'
-        hideBackdrop
         >
           <DrawerHeader/>
            <Box 
            sx={{
            p: 2,
            pt:1,
-           minHeight:'90vh',
          }}>
           <ItemsFromReferenced 
             handleAddItems={handleAddItemsFromReference} 
@@ -3814,11 +3881,11 @@ return(
             isEdit = {mode==='EDIT'}
             lineitems = {mode==='EDIT' ? lineItemRows : undefined}
             documentInEdit={documentCode}
+            dId={dId}
             />
          </Box>
         </Drawer>
-       )
-       }
+       
        {
          <Menu
          id="basic-menu"
@@ -3854,7 +3921,6 @@ return(
             sx={{
              p:.7,
              pr:1,pl:1,
-            //  borderRadius:'8px',
              '&:hover':{
                background:theme.palette.primary.main,
                color:'white',
@@ -3866,7 +3932,9 @@ return(
              setOpenReference(true)
              handleAddRowMenuClose()
              setItem(null)
-            }}>Add from Reference</MenuItem>
+            }}>
+              Add from Reference
+              </MenuItem>
           )
         }
        </Menu>
@@ -3957,6 +4025,7 @@ return(
          serialInputMode={serialInputType}
          store={sourceStore?.store}
          lineItems={lineItemRows}
+         lifeSpanData = {itemLifeSpanForBatch}
          />
         </Drawer>
        )
@@ -3966,7 +4035,7 @@ return(
          anchor="right"
          open={showPreview}
          onClose={()=>setShowPreview(false)}
-         hideBackdrop
+         
          >
            <DrawerHeader/>
            <DocumentPreview
@@ -3994,22 +4063,22 @@ return(
               destination:destinationStore?destinationStore?.store:null,
             },
             line_item_data:lineItemRows?.map((lineitem)=>({
-              lineItemCode:lineitem.id,
+              lineItemCode:lineitem?.id,
               articleCode:lineitem?.itemCode,
               articleName:lineitem?.description,
               unit:lineitem?.uomDesc,
               unitAmt:valueType==='NotApplicable'?0:
               valueIsTaxInclusive?
-              Number(lineitem.unitAmnt)/(1+lineitem.taxValue/100)
+              Number(lineitem?.unitAmnt)/(1+lineitem?.taxValue/100)
               :
-              Number(lineitem.unitAmnt),
+              Number(lineitem?.unitAmnt),
               quantity:lineitem?.Qty,
 
             })),
             voucher_value_data:{
-              discount:0,
-              subTotal:subTotal??0,
-              additionalCharge:0
+              discount:selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total,
+              subTotal:subTotal ?? 0,
+              additionalCharge: 0
             },
             // voucher_extension_transaction_data: extenssionDescription? createExtenssionObject(extenssionDescription):null
             voucher_note_data:{
@@ -4022,6 +4091,10 @@ return(
         <Drawer
      open={openNewConsigneeModal.status}
      anchor="right"
+     onClose={()=>setOPenNewConsigneeModal({
+      status:false,
+      consigneeType:null
+    })}
      >
       {
         openNewConsigneeModal?.consigneeType === 6 && (

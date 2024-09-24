@@ -5,7 +5,6 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { styled } from '@mui/material/styles';
@@ -21,20 +20,9 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
         
     },
   }));
-// function constructData(data:any){
-//     const groupedData:any = {};
-//     for (const obj of data) {
-//         const articleCode = obj.articleCode;
-//         if (articleCode in groupedData) {
-//             groupedData[articleCode].push(obj);
-//         } else {
-//             groupedData[articleCode] = [obj];
-//         }
-//     }
-// return groupedData
-// }
+
 export default function CategorizedByItemAndSummerizedByConsignee({data}:{data:any}){
-const modifiedData = constructData(data,'articleCode')
+const modifiedData = constructData(data||[],'articleCode')
     return (
         <>
         <Box sx={{display:'flex',justifyContent:'center'}}>
@@ -162,7 +150,7 @@ const modifiedData = constructData(data,'articleCode')
             <TableCell sx={{border:'1px solid black'}}>TotalTax</TableCell>
             <TableCell sx={{border:'1px solid black'}}>
               {
-                formatToBirr(data.reduce((acc:number,cv:any)=>acc+cv.taxAmount,0))
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv.taxAmount,0))
               }
             </TableCell>
             </TableRow>

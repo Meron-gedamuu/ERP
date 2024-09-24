@@ -59,12 +59,11 @@ useEffect(()=>{
        sx={{
         p:1,
        }}
-       spacing={1}
        >
-           <Grid 
+      <Grid 
           container 
           spacing={2}
-          sx={{py:.5,background:'white'}}
+          sx={{p:1,background:'white'}}
           >
         <Grid  item xs={12} sm={3}>
         <Autocomplete
@@ -125,7 +124,7 @@ useEffect(()=>{
           </Button>
         </Grid>
        </Grid>
-        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white'}}>
+        <Box sx={{width:'100%',mt:1,height:'80vh',background:'white'}}>
        <ExpiredItemsGrid loading={isFetching} data = {stockBalances}/>
         </Box>
        </Stack>

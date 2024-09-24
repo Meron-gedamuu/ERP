@@ -1,5 +1,4 @@
 
-import StoreIcon from '@mui/icons-material/Store';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import WorkIcon from '@mui/icons-material/WorkOutlineOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
@@ -7,14 +6,12 @@ import CorporateFareOutlinedIcon from '@mui/icons-material/CorporateFareOutlined
 import BadgeOutlinedIcon from '@mui/icons-material/BadgeOutlined';
 import DashboardIcon from '@mui/icons-material/DashboardOutlined';
 import GroupsIcon from '@mui/icons-material/GroupsOutlined';
-import ReceiptIcon from '@mui/icons-material/ReceiptOutlined';
 import WarehouseIcon from '@mui/icons-material/WarehouseOutlined';
 import { groupedDocuments } from './sampleDocuments';
 import AssignmentIndOutlinedIcon from '@mui/icons-material/AssignmentIndOutlined';
 import { Tooltip } from '@mui/material';
 import SummarizeOutlinedIcon from '@mui/icons-material/SummarizeOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
@@ -64,13 +61,6 @@ const sideNavs = [
                 hidden:!hasCategoryAccess,
                 dataToPass:null,
             }
-            // {
-            //     description:"Store",
-            //     icon:<Tooltip placement='right' title="store"><StoreIcon fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/stores',
-            //     name:'store',
-            //     hidden:false
-            // },
         ]
     },
     {
@@ -125,9 +115,11 @@ const sideNavs = [
                 {
                     description:sv.name,
                     path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
+                    addNewPath:`/document/${sv.name.replace(/\s/g, '-')}/new`,
                     name:sv.name,
                     hidden:false,
                     dataToPass:sv.voucherDef,
+                    hasNewPrevilage: sv?.voucherDefinition === '109' ? false : sv?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043')
                 }
             ))
           }
@@ -149,7 +141,8 @@ const sideNavs = [
         path:'*',
         name:'report',
         dataToPass:null,
-        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        // hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        hidden:true,
         children:[
             {
                 description:"Stock Reports",
@@ -167,26 +160,26 @@ const sideNavs = [
                 hidden:!Boolean(hasDocumentReportAccess),
                 dataToPass:null,
             },
-            // {
-            //     description:"Sales Report",
-            //     icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/salesReport',
-            //     name:'salesReport',
-            //     hidden:!Boolean(hasDocumentReportAccess),
+            {
+                description:"Sales Report",
+                icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/salesReport',
+                name:'salesReport',
+                hidden:!Boolean(hasDocumentReportAccess),
                 
-            //     dataToPass:null,
-            // },
+                dataToPass:null,
+            },
         ],
     },
-    // {
-    //     description:"Reports_2",
-    //     icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-    //     path:'/reports',
-    //     name:'report2',
-    //     dataToPass:null,
-    //     hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
-    //     // hidden:true,
-    // },
+    {
+        description:"Reports",
+        icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'/reports',
+        name:'report2',
+        dataToPass:null,
+        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        // hidden:true,
+    },
     {
         description:"Inventory Count",
         icon:<Tooltip placement='right' title="Inventory Count"><ViewListOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,

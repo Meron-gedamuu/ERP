@@ -1,7 +1,17 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function getBalanceInfo(period:string,store:string,salesMode:boolean){
+interface GetBalalnceArgs {
+    period:string,
+    store:string,
+    salesMode:boolean,
+    priceType?:string
+}
+async function getBalanceInfo(args:GetBalalnceArgs){
+    const {period,store,salesMode,priceType} = args
     let url = `${BASE_URL}article/stockbalanceinfo?date=${period}&store=${store}`
+    if(priceType){
+        url = `${url}&type=${priceType}`
+    }
     if(!salesMode){
         url = `${url}&count=${true}`
     }

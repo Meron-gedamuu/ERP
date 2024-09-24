@@ -1,4 +1,4 @@
-import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme,  InputBase } from "@mui/material";
+import { Autocomplete, Divider, FormControl,Button, Grid, IconButton, InputLabel, MenuItem, Paper, Stack, TextField, Typography, useTheme,  InputBase, Chip } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
@@ -19,8 +19,7 @@ import { randomId } from "@mui/x-data-grid-generator";
 import { BranchContext } from "../../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { useParams, useSearchParams } from "react-router-dom";
-import { sampleDocuments } from "../../../Utils/sampleDocuments";
+import {useSearchParams } from "react-router-dom";
 import Drawer from '@mui/material/Drawer';
 import { DrawerHeader } from "../../root";
 import ReferencedDocumentList from "./referencedDocumentList";
@@ -36,19 +35,23 @@ interface ItemsFromReferencedProps {
     qtyRule:string;
     isEdit:boolean,
     documentInEdit?:string,
+    dId:string
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
-    const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,isEdit,lineitems,documentInEdit} = props
+    const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,isEdit,lineitems,documentInEdit,dId} = props
     const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage?.getItem('referedItems')!) : [])
     const [selectedDocumentCodes,setSelectedDocumentCodes] = useState<string[]>([])
     const [openDrawer,setOpenDrawer] = useState(false)
     const handleOpenDrawer = () => setOpenDrawer(true);
     const handleCloseDrawer = () => setOpenDrawer(false);
-    const getReferedQty = (code:string)=>{
-      return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
+    // const getReferedQty = (code:string)=>{
+    //   return lineitems?.find((item)=>item.referencedLineitem === code)?.Qty
+    //  }
+    const getReferedLineitemDetail = (code:string)=>{
+      const lineitem = lineitems?.find((item)=>item.referencedLineitem === code)
+      return lineitem 
+      // lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
      }
-    const {title} = useParams()
-    const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
     const theme = useTheme()
     const checkIfItemIsSelected = (lineiItemCode:string)=>{
       const isSelected = selectedItems?.findIndex((item:any)=>item?.code === lineiItemCode)
@@ -98,9 +101,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     setDateCriterion(e.target.value)
   }
   const [previewOpen,setPreviewOpen] = useState(false)
-  const handlePreviewClose = () => {
-    setPreviewOpen(false);
-  };
+  
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const [selectedDocumentDetail,setSelectedDocumentDetail] = useState<{
@@ -127,7 +128,15 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
       addSearchParam('detailOpen',`${true}`)
       addSearchParam('selectedDocument',`${documentCode}`)
   }
-
+  const handlePreviewClose = () => {
+    setPreviewOpen(false);
+    removePrams('detailOpen')
+    removePrams('selectedDocument')
+    setSelectedDocumentDetail({
+      documentCode:'',
+      documentDef:'',
+    })
+  };
   const [code,setCode] = useState('')
   const [user,setUser] = useState<any>(null)
   const [userInputValue,setUserInputValue] = useState('')
@@ -137,14 +146,21 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
   const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-  const [refereceDocumet,setReferenceDocument] = useState<any>(references?.at(0))
+  const [referenceDocument,setReferenceDocument] = useState<any>(references?.at(0))
+  const [documentStates,setDocumentStates] = useState<any[]>([])
+  const handleDocumentStatesRemove = (stateCode:string)=>{
+    if(documentStates.length === 1){
+      return;
+    }
+     setDocumentStates(documentStates?.filter((s:any)=>s?.state !== stateCode))
+  }
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
   const [resetLineItems,setResetLineItems] = useState(false); // to reset lineitems to empty array when add items is clicked 
   const {data:referedDocuments,refetch,isFetching} = useQuery({
-    queryKey:['document_list',branch],
+    queryKey:['document_list',branch,documentStates],
     queryFn:() => getReferencedDocumentList({
-      voucherDefinition:refereceDocumet?.referenceObject,
-      relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
+      voucherDefinition:referenceDocument?.referenceObject,
+      relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'? dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       user:user?.usercode,
@@ -161,10 +177,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   const {data:selectedDocumentsDetail,isFetching:selectedDocumentsDetailLoading} = useQuery({
     queryKey:['selected_document_list',selectedDocumentCodes],
     queryFn:() => getReferencedDocumentList({
-      voucherDefinition:refereceDocumet?.referenceObject,
+      voucherDefinition:referenceDocument?.referenceObject,
       code:selectedDocumentCodes.join(','),
       referringVoucherDefn:Number(dId),
-      relationalStates:refereceDocumet?.states?.map((s:any)=>s?.state),
+      relationalStates:referenceDocument?.states?.map((s:any)=>s?.state),
       edit:isEdit,
       voucherCode:documentInEdit
     }),
@@ -177,12 +193,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         currentStateCopy.splice(itemIndex,1)
         setSelectedItems(currentStateCopy)
     }
-   
     const {data:forLoopUsers} = useQuery({
         queryKey:['4loop_users'],
         queryFn:getUsers,
       })
-   
     useEffect(()=>{
         if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
           setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
@@ -191,11 +205,21 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
           }
         }
       },[userDetail,activeBranch])
+    useEffect(()=>{
+      setDocumentStates(referenceDocument?.states)
+    },[referenceDocument])
     return (
+       <>
         <Box
         sx={{
             display:'flex',
             flexDirection:'column'
+        }}
+        >
+        <Box
+        sx={{
+          // position: 'fixed',
+          // top: 55,
         }}
         >
         <Box
@@ -216,6 +240,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             handleClose();
             removePrams('detailOpen')
             removePrams('selectedDocument')
+            setSelectedDocumentDetail({
+              documentCode:'',
+              documentDef:'',
+            })
         }}
         >
             <CloseIcon color="error"/>
@@ -230,14 +258,13 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             backgroundColor:'#EBEDEF',
          }}
          >
-           
           <Grid container columnSpacing={2} rowSpacing={1} alignItems={'center'}>
           <Grid item xs={12} sm={3}>
                    <Stack spacing={2} direction={'row'}>
                    <Autocomplete
                    disabled = {selectedItems?.length > 0}
                    sx={{width:'100%'}}
-                    value={refereceDocumet}
+                    value={referenceDocument}
                     onChange={(e:any,newValue:any)=>{
                     setReferenceDocument(newValue)
                     }}
@@ -250,7 +277,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     renderInput={(params) => <TextField {...params} label="Select Document Type"/>}
                     />
                    </Stack>
-        </Grid>
+                </Grid>
                     <Grid item xs={12} sm={3}>
                   <FormControl fullWidth>
                     <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
@@ -263,10 +290,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         sx={{
                             background:'white'
                         }}
-                    >
+                       >
                         {
-                    
-                        
                     dateCriteria.map((Dc,index)=>{
                         const modifiedDc = {...Dc,dummy:`dummy ${index}`}
                         return (
@@ -336,7 +361,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     options={referedDocuments?.consignees?.consignee ? referedDocuments?.consignees?.consignee :[]}
                     getOptionLabel={(option:any)=>option?.name}
                     renderInput={(params) => <TextField {...params} label={referedDocuments?.consignees?.gslName}/>}
-             />
+                    />
                     </Grid>
                     <Grid item xs={12} sm={3}>
                        <Stack
@@ -402,10 +427,51 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     </Grid>
                  </Grid>
          </Box>
-       
-     <Grid container sx={{position:'relative',minHeight:'90vh'}}>  
+            <Box
+            sx={{
+              p:1,
+              background:'#ebedef',
+              my:1,
+              display:'flex',
+              gap:1,
+              alignItems:'center'
+            }}
+            >
+            <Typography
+            variant="body2"
+            >
+             Filtered States : 
+            </Typography>
+            {
+              documentStates?.map((state:any)=>(
+               <Chip
+                label={state?.stateDescription?.toLowerCase()}
+                sx={{
+                  background:'white',
+                  textTransform:'capitalize'
+                }}
+                onDelete={()=>handleDocumentStatesRemove(state?.state)}
+               />
+              ))
+            }
+            </Box>
+        </Box>
+        <Grid 
+            container 
+             sx={{
+              height:'calc(100vh - 285px)'
+             }}
+              >  
             <Grid 
-            item xs={12} sm={7} sx={{backgroundColor:'#f9f9fb',}}>
+              item 
+              xs={12} 
+              sm={7} 
+              sx={{
+                backgroundColor:'#f9f9fb',
+                height:'100%',
+                overflowY:'auto',
+              }}
+              >
                 <Box
                 sx={{
                 p:1,                
@@ -437,7 +503,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         onAllRemove={onAllRemove}
                         resetLineItems={resetLineItems}
                         isEdit={isEdit}
-                        getReferedQty={isEdit ? getReferedQty : undefined}
+                        getReferedLineitemDetail={isEdit ? getReferedLineitemDetail : undefined}
                         enableAttachment
                         handleAttachmentOpen={handleAttachmentOpen}
                         />
@@ -460,7 +526,15 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                 </Box>
             </Grid>
             {/* selected items grid */}
-            <Grid item xs={12} sm={5} >
+            <Grid 
+              item 
+              xs={12} 
+              sm={5} 
+              sx={{
+                height:'100%',
+                overflow:'auto'
+              }}
+              >
                 <Paper
                 sx={{
                     p:1,
@@ -495,9 +569,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     size="small"
                     onClick={()=>{
                     handleAddItems(
-                        refereceDocumet?.referenceObject,
+                        referenceDocument?.referenceObject,
                         selectedItems?.map((selected:any)=>{
-                            // const unitAmnt = (Number(selected?.unitAmt) + ((TaxEnums[selected?.tax as 1||2||3||4]/100) * Number(selected?.unitAmt)))?.toFixed(3)
                             return   {
                                 id:selected?.id,
                                 Qty:selected?.Qty,
@@ -508,10 +581,11 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                                 uomCode:selected?.uomCode,
                                 uomDesc:selected?.uom,
                                 referencedLineitem:selected?.code,
+                                referringLineitemCode:selected?.referringLineitemCode,
                                 referencedDocumentCode:selected?.voucher,
                                 taxId:`${selected?.tax}`,
                                 imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
-                                serialData:(Array.isArray(selected?.serial_definition)&&selected?.serial_definition?.length>0) ? 
+                                serialData:(Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length>0) ? 
                                             selected?.serial_definition?.map((s:any)=>(
                                                 {
                                                     id:randomId(),
@@ -521,7 +595,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                                                     serialNumber: s?.number,
                                                     remark:s?.remark||''
                                                 }
-                                            )) :
+                                            )) 
+                                            :
                                             null
                             }
                         }
@@ -675,8 +750,9 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                 }
                 </Paper>
             </Grid>
-     </Grid>
-     <Drawer
+         </Grid>
+        </Box>
+        <Drawer
         open={openDrawer}
         onClose={handleCloseDrawer}
         anchor="right"
@@ -727,30 +803,27 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             onAllRemove={onAllRemove}
             resetLineItems={resetLineItems}
             isEdit={isEdit}
-            getReferedQty={isEdit ? getReferedQty : undefined}
+            getReferedLineitemDetail={isEdit ? getReferedLineitemDetail : undefined}
             enableAttachment = {false}
             />
           )
         }
     </Stack>
       </Drawer>
-      <Drawer
+        <Drawer
           anchor="right"
           open={previewOpen}
           onClose={handlePreviewClose}
           >
             <DrawerHeader/>
             <DocumentPreview2
-               handlePreviewClose={()=>{
-                handlePreviewClose();
-                removePrams('detailOpen')
-                removePrams('selectedDocument')
-            }}   
+               handlePreviewClose={handlePreviewClose}   
             
             providedDocumentCode={selectedDocumentDetail?.documentDef as string}
             origin='reference'
             />
           </Drawer>
-        </Box>
+
+       </>
     )
 }

@@ -7,7 +7,7 @@ import { FadingBalls } from "react-cssfx-loading";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { DatePicker } from "@mui/x-date-pickers";
-import { Dayjs } from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 interface ExtProps  {
     handleClose:()=>void,
     priceTypes : any[],
@@ -48,7 +48,6 @@ export default function SalesExtenssion(props:ExtProps){
           extenssionValues.push({
             voucherExtension:extD,
             number:salesExtenssions[extD],
-            
           })
         }
         return extenssionValues
@@ -57,8 +56,8 @@ export default function SalesExtenssion(props:ExtProps){
         const extenssionDescription = salesExtenssions? Object?.keys(salesExtenssions!):null
         const type = priceType?.storeSpecialization as string
         const extenssion = extenssionDescription?createExtenssionObject(extenssionDescription):undefined
-        const remainingExtCode = documentSettings?.find((ext:any)=>ext?.vouher_extension_by_defn?.description === 'Remaining Deposit')?.code
-        const extValuesWithDate = extenssion?.map((ext:any)=>({...ext,remark:ext?.voucherExtension === remainingExtCode ? 'dateValue':''}))
+        const remainingExtCode = documentSettings?.vouher_extension_by_defn?.find((ext:any)=>ext?.description === 'Remaining Deposit')?.code
+        const extValuesWithDate = extenssion?.map((ext:any)=>({...ext,remark:ext?.voucherExtension === remainingExtCode ? dayjs(remainingDepositDate).format('YYYY-MM-DD'):null}))
         if(savePending && !type && !extValuesWithDate) {
             return;
         }
@@ -82,10 +81,14 @@ useEffect(()=>{
     return (
         <Stack
         sx={{
-            width: 450,
             p:1,
-            height:'100vh',
+            height:'90vh',
             justifyContent:'space-between'
+        }}
+        component={'form'}
+        onSubmit={(e)=>{
+          e.preventDefault();
+          handleSubmit();
         }}
         >
         {
@@ -145,6 +148,9 @@ useEffect(()=>{
                                     >
                                     <Stack
                                     spacing={.5}
+                                    sx={{
+                                      width:'100%'
+                                    }}
                                     >
                                     <Typography
                                     variant="body2"
@@ -165,6 +171,9 @@ useEffect(()=>{
                                     </Stack>
                                       <Stack
                                       spacing={.5}
+                                      sx={{
+                                        width:'100%'
+                                      }}
                                       >
                                       <Typography variant="body2">
                                         Date
@@ -273,15 +282,14 @@ useEffect(()=>{
                                 Price Type
                             </Typography>
                             <Autocomplete
-                                        
-                                        value={priceType}
-                                        onChange = {(e,newValue:any)=>setPriceType(newValue)}
-                                        inputValue = {priceTypeInputValue}
-                                        onInputChange={(e,newValue:string)=>setPriceTypeInputValue(newValue)}
-                                        options={priceTypes}
-                                        getOptionLabel={(option:any)=>option?.storeSpecializationDescription}
-                                        renderInput={(params) => <TextField required {...params}  />}
-                                        />
+                                value={priceType}
+                                onChange = {(e,newValue:any)=>setPriceType(newValue)}
+                                inputValue = {priceTypeInputValue}
+                                onInputChange={(e,newValue:string)=>setPriceTypeInputValue(newValue)}
+                                options={priceTypes}
+                                getOptionLabel={(option:any)=>option?.storeSpecializationDescription}
+                                renderInput={(params) => <TextField required {...params}  />}
+                                  />
                            </Stack>
                            {
                             withholdingType !== 'NotApplicable' && (
@@ -304,7 +312,6 @@ useEffect(()=>{
                             )
                            }
                         </Box>
-                   
                 </Stack>
                 <Button
                 fullWidth
@@ -314,7 +321,7 @@ useEffect(()=>{
                    alignItems:'center',
                    gap:1,
                 }}
-                onClick={handleSubmit}
+                type="submit"
                 >
                    <Typography>
                    {

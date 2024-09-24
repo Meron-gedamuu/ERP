@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Drawer, Snackbar, Stack, Typography } from "@mui/material";
+import { Box, Button, Drawer, Modal, Snackbar, Stack, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -40,6 +40,7 @@ import { DatePicker } from "@mui/x-date-pickers";
 import utc from 'dayjs/plugin/utc'
 import getConfiguration from "../../api/common/getConfigurationSetting";
 import { Navigate, useNavigate } from "react-router-dom";
+import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -71,6 +72,8 @@ export default function InventoryCount(){
     const [openSalesExt,setOpenSalesExt] = useState(false)
     const handleOpenSalesExt = ()=>setOpenSalesExt(true)
     const handleCloseSalesExt = ()=>setOpenSalesExt(false)
+    const [priceType,setPriceType] = useState<any>(null)
+    const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
     const defaultDate = dayjs()
     const [date,setDate] = useState<Dayjs|null>(defaultDate)
       const handleClose = () => {
@@ -148,12 +151,8 @@ export default function InventoryCount(){
         setRowSelectionModel(newRowSelectionModel)
     }
     
-  const handleSalesModeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setSalesMode(event.target.checked);
-  };
     const [periodInputValue,setPeriodInputValue] = useState('')
     const [storeInputValue,setStoreInputValue] = useState('')
-    const [openPeriodModal,setOpenPeriodModal] = useState(false)
     const queryClient = useQueryClient()
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
@@ -171,13 +170,17 @@ export default function InventoryCount(){
         queryFn:()=>getConfiguration({reference:'106',attribute:'With holding Type'}),
         enabled:Boolean(activeBranch)
        })
-       const withHoldingType:'NotApplicable'|'Payable'|'Receivable' = configuration?.at(0)?.currentValue
-    const {data:balanceInfo,refetch,isRefetching,isFetching} = useQuery({
+    const withHoldingType:'NotApplicable'|'Payable'|'Receivable' = configuration?.at(0)?.currentValue
+    const {data:balanceInfo,refetch,isFetching} = useQuery({
         queryKey:['balanceInfo',salesMode],
-        queryFn:()=>getBalanceInfo(dayjs.utc(date).format('YYYY-MM-DD'),store?.code,salesMode as boolean),
+        queryFn:()=>getBalanceInfo({
+            period:dayjs.utc(date).format('YYYY-MM-DD'),
+            store:store?.code,
+            salesMode:salesMode as boolean,
+            priceType:priceType?.storeSpecialization || undefined
+        }),
         enabled:false
     })
-
     const [snackbar, setSnackbar] = useState<Pick<
     AlertProps,
     'children' | 'severity'
@@ -185,7 +188,6 @@ export default function InventoryCount(){
   const handleCloseSnackbar = () => setSnackbar(null);
     const processRowUpdate = useCallback(
         async (newRow: GridRowModel) => {
-        console.log(newRow)
         if((Number(newRow?.count) > Number(newRow?.balance)) && salesMode){
              throw {
                 response:{
@@ -195,7 +197,10 @@ export default function InventoryCount(){
                 }
             }
         }
-        const data = {...newRow,store:store?.code,period:dayjs.utc(date).format('YYYY-MM-DD'),count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
+        const data:any = {...newRow,store:store?.code,period:dayjs.utc(date).format('YYYY-MM-DD'),count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
+        // if(priceType){
+        //     data.type = priceType.storeSpecialization
+        // }
         await axios.put(`${BASE_URL}article/inventorycount`,data);
           setSnackbar({ children: 'successfully saved', severity: 'success' });
           queryClient.invalidateQueries({queryKey:['balanceInfo']})
@@ -208,6 +213,7 @@ export default function InventoryCount(){
       }, [date,store]);
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
   const [notificationSeverity,setNotficationSeverity] = useState<'error'|'success'|undefined>()
+  const {smallScreen} = useSmallScreen();
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
@@ -257,6 +263,7 @@ export default function InventoryCount(){
             userId:localStorage.getItem('code'),
             count:!salesMode
         }
+      
         if(!salesMode){
             payload.article = rowSelectionModel
         }
@@ -289,19 +296,33 @@ export default function InventoryCount(){
     }
     useEffect(()=>{
     if(Array.isArray(stores) && stores.length > 0){
-    const firstStore = stores[0]
-    if(firstStore){
-        setStore(firstStore)
+    const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault')
+    if(defaultStore){
+        setStore(defaultStore)
         return;
     }
     }
     setStore(null)
     },[stores])
-    // useEffect(()=>{
-    //  if(store && date){
-    //     refetch();
-    //  }
-    // },[store,date])
+    useEffect(()=>{
+    if(Array.isArray(balanceInfo) && balanceInfo?.length > 0){
+        const b = balanceInfo[0]
+        const store = b?.store
+        const storeDetail = stores?.find((s:any)=>s?.code === store)
+        if(store?.code !== storeDetail?.code){
+            setStore(storeDetail)
+        }
+    }
+    },[balanceInfo])
+    useEffect(()=>{
+     const storeSpecialization = store?.specializationType
+     const defaultSpecialization = storeSpecialization?.find((s:any)=>s?.isDefault)
+     if(defaultSpecialization){
+        setPriceType(defaultSpecialization)
+        return;
+     }
+     setPriceType(null)
+    },[store])
     return (
        <>
        {
@@ -359,24 +380,10 @@ export default function InventoryCount(){
             <Typography
             variant="h5"
             >
-             Inventory Count
-            </Typography>
-             {/* {
-                userHasSalesPreparePrevilage && (
-                    <FormControlLabel
-                    control={
-                    <Switch 
-                    defaultChecked
-                    value={salesMode}
-                    onChange={handleSalesModeChange}
-                    />
-                  }
-                    label = "Sales Mode"
-                  />
-                )
-             } */
-             
+             {
+                salesMode ? 'Sales Return' : 'Inventory Count'
              }
+            </Typography>
              <Typography>
                 {
                     salesMode ? 'Sales Mode' : 'Count Mode'
@@ -390,7 +397,7 @@ export default function InventoryCount(){
             alignItems={'center'}
             >
         <Grid item xs={12} sm={3}>
-       <Box>
+       
        <Autocomplete
             options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
@@ -424,8 +431,23 @@ export default function InventoryCount(){
             );
             }}
             />
-       </Box>
         </Grid>
+        {
+            salesMode && (
+                <Grid item xs={12} sm={3}>
+                <Autocomplete
+                    value={priceType}
+                    onChange = {(e,newValue:any)=>setPriceType(newValue)}
+                    inputValue = {priceTypeInputValue}
+                    onInputChange={(e,newValue:string)=>setPriceTypeInputValue(newValue)}
+                    options={store ? store?.specializationType : []}
+                    getOptionLabel={(option:any)=>option?.storeSpecializationDescription}
+                    renderInput={(params) => <TextField {...params} label="Price Type" />}
+                    disabled = {store?.specializationType?.length === 1}
+                />
+                </Grid>
+            )
+        }
         <Grid item xs={12} sm={3}>
             <Autocomplete
                 sx={{width:'100%'}}
@@ -553,25 +575,6 @@ export default function InventoryCount(){
             </Stack>
         </Grid>
         </Grid>
-        {
-            openPeriodModal&&(
-              <Dialog
-               aria-labelledby="draggable-modal"
-              //  style={{cursor:'move'}}
-               onClose={()=>setOpenPeriodModal(false)}
-               open={openPeriodModal}
-               PaperComponent={PaperComponent}
-               >
-                <DialogTitle style={{ cursor: 'move' }} id='draggable-modal'>
-          
-        </DialogTitle>
-                  <DialogContent>
-                  <PeriodForm allowUpdate={false} closeForm={()=>setOpenPeriodModal(false)}/>
-                  </DialogContent>
-              </Dialog>
-            )
-
-          }
         <Box sx={{ height:'100vh',}}>
        <StyledDataGrid
         disableColumnFilter
@@ -586,7 +589,7 @@ export default function InventoryCount(){
         :
         []
     }
-       loading={isRefetching || isFetching}
+       loading={isFetching}
        columns={columns}
        getRowId={(row)=>row?.article}
        processRowUpdate={processRowUpdate}
@@ -649,14 +652,32 @@ export default function InventoryCount(){
        }
       {
         openSalesExt && (
-            <Drawer
-            anchor="right"
+            <Modal
             open={openSalesExt}
-            onClose={handleCloseSalesExt}
             >
-             <DrawerHeader/>
-          
-            </Drawer>
+                <Box
+                sx={{
+                    position: 'absolute' as 'absolute',
+                    left: smallScreen ? 2 : 200,
+                    width: smallScreen ? '100%' : '60%',
+                    bgcolor: 'background.paper',
+                    p: 2,
+                    pl:3,
+                    pr:8,
+                    display:'flex',
+                    flexDirection:'column',
+                    gap:1,
+                    }}
+                >
+                <SalesExtenssion 
+                handleClose={handleCloseSalesExt}
+                priceTypes = {store ? store?.specializationType : []}
+                onSave={handleCommit}
+                savePending={commitPending}
+                withholdingType={withHoldingType}
+                />
+                </Box>
+            </Modal>
         )
       }
        </>

@@ -1,12 +1,8 @@
 import { useState } from "react"
 // import BCGrid from "../grids/binCardGrid"
-import {Box,Divider,Stack} from '@mui/material'
+import {Box,Stack} from '@mui/material'
 import dayjs from "dayjs"
 import { useQuery } from "@tanstack/react-query"
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import PrintIcon from '@mui/icons-material/Print';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import IconButton from '@mui/material/IconButton';
 import SerialBinCardFilter from "../filters/serialBinCardFilter"
 import getSerialBinCardReport from "../../../../api/report/stock report/getSerialBinCardReport"
 import SerialBinCardGrid from "../grids/serialBinCardGrid";
@@ -51,9 +47,9 @@ export default function SerialBinCardReport(){
           })
     return (
        <Stack
-       spacing={1}
        sx={{
-        p:1,
+        py:1,
+        px:.5,
        }}
        >
        <SerialBinCardFilter
@@ -75,7 +71,7 @@ export default function SerialBinCardReport(){
        refetch = {refetch}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
-        <SerialBinCardGrid data={serialBinCardData} loading={isFetching} />
+        <SerialBinCardGrid data={serialBinCardData} loading={isFetching} selectedStore={store?.code}/>
         </Box>
        </Stack>
     )

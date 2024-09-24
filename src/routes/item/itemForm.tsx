@@ -429,11 +429,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     formData.append('user',localStorage.getItem('code') as string)
     formData.append('branch',JSON.stringify(branch?.map((branch:any)=>branch?.code)))
     if(selectedImages?.length > 0){
-      // selectedImages?.forEach((image:any,index:number)=>{
-      //   formData.append('image',image?.file)
-      //   formData.append('remark',index===0 ? 'primary' : '')
-      // })
-      formData.append('image',selectedImages?.map((image:any)=>image?.file))
+      selectedImages?.forEach((image:any,index:number)=>{
+        formData.append('image',image?.file)
+      })
+      // formData.append('image',selectedImages?.map((image:any)=>image?.file))
       // formData.append('imageRemark',selectedImages?.map((image:any,index:number)=>image?.file))
     }
     if(Array.isArray(priceData) && priceData?.length>0){
@@ -1051,22 +1050,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                           }}
                           />
                 </Stack>
-                {/* <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Price
-                    </Typography>
-                    <TextField 
-                          fullWidth
-                           value={price}
-                           onChange={(e)=>{
-                            const value = e.target.value
-                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                            setPrice(sanitizedValue)
-                           }}
-                           />
-                </Stack> */}
                </Box>
               </Grid>
               <Grid

@@ -23,6 +23,7 @@ function CustomToolbar() {
 export default function SBGrid({data,loading}:{data:any,loading:boolean}){
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
+  const navigate = useNavigate();
   const addSearchParam = (name:string,value:string) => {
     params.set(name, value);
     setSearchParams(params);
@@ -38,8 +39,9 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
               toolbar:CustomToolbar
              }}
             onRowDoubleClick={(params)=>{
-              addSearchParam('itemCode',params?.row?.articlecode)
-              addSearchParam('type','binCard')
+              // addSearchParam('itemCode',params?.row?.articlecode)
+              // addSearchParam('type','binCard')
+              navigate(`/reports/binCard?itemCode=${params?.row?.articlecode}`)
             }}
       />
       )

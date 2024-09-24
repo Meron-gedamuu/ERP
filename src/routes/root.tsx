@@ -6,10 +6,6 @@ import Toolbar from '@mui/material/Toolbar';
 import CssBaseline from '@mui/material/CssBaseline';
 import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useLocation,Outlet, NavLink, useNavigate} from 'react-router-dom';
@@ -24,7 +20,7 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Avatar, Divider, Skeleton, Stack, TextField } from '@mui/material';
+import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import parse from 'autosuggest-highlight/parse';
@@ -35,8 +31,16 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments } from '../Utils/sampleDocuments';
-export const drawerWidth = 210;
-export const drawerStateContext = React.createContext({open:false})
+import { SettingsOutlined } from '@mui/icons-material';
+import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
+import getGreeting from '../Utils/getGreetings';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+export const drawerWidth = 230;
+export const drawerStateContext = React.createContext({
+  open:false,
+  setOpen:(openState:boolean)=>{return}
+})
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
   transition: theme.transitions.create('width', {
@@ -74,7 +78,7 @@ interface AppBarProps extends MuiAppBarProps {
 const AppBar = styled(MuiAppBar, {
   shouldForwardProp: (prop) => prop !== 'open',
 })<AppBarProps>(({ theme, open }) => ({
-  zIndex: theme.zIndex.drawer + 1,
+  zIndex: theme.zIndex.drawer + 2,
   transition: theme.transitions.create(['width', 'margin'], {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
@@ -122,6 +126,7 @@ export default function Root() {
   const location = useLocation()
   const theme = useTheme();
   const [open, setOpen] = React.useState(false);
+  const [hoveredNavItem,setHoveredNavItem] = React.useState('')
   const [expand,setExpand] = React.useState<{[key:string]:any}>({
     consignee:false,
     report:false,
@@ -203,29 +208,8 @@ React.useEffect(()=>{
 },[companyInfo])
   return (
   <>
-    {
-      
-         openDrawer&&(
-          <DefaultDrawer
-          anchor='right'
-          open={openDrawer}
-          hideBackdrop
-          onClose={()=>{
-            setOPenDrawer(false)
-          }}
-         
-          >
-          <PasswordChangeForm closeForm={()=>{
-            setOPenDrawer(false)
-          }}/>
-          </DefaultDrawer>
-         )
-      
-  }
     <Box sx={{ display: 'flex',}}>
       <CssBaseline />
-          {
-            true&&(
               <AppBar sx={{background:'#f7f7fe',}} position="fixed" open={open}>
               <Toolbar
               variant='dense'
@@ -298,11 +282,23 @@ React.useEffect(()=>{
           />
               </Box>
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                 <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+                 <Box sx={{display:'flex',alignItems:'center',gap:1}}>
+                <Tooltip
+                title="Settings"
+                >
+                <IconButton
+                onClick={()=>navigate('/settings')}
+                >
+                  <SettingsOutlined/>
+                </IconButton>
+                </Tooltip>
                <IconButton
                 onClick={handleAccountMenuClick}
+                size='small'
                >
-                 <Avatar sx={{bgcolor:theme.palette.primary.main}}>
+                 <Avatar 
+                  sx={{
+                    bgcolor:theme.palette.primary.main,}}>
                  {userDetail?.at(0)?.firstName[0].toUpperCase()}
                  </Avatar>
                  </IconButton>
@@ -312,23 +308,50 @@ React.useEffect(()=>{
               
                </Box>
               </Box>
-              
-              
               <Menu
               anchorEl={anchorEl}
               open={openAccontMenu}
               onClose={handleAccountMenuClose}
               onClick={handleAccountMenuClose}
-              >
-                 <Box sx={{textAlign:'center',p:1}}>
-                 <Typography sx={{color:theme.palette.primary.main,fontWeight:'bolder'}}>
-                {
-                  userDetailLoading?
-                  <Skeleton/>:
-                  (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
+              slotProps={{
+              paper:{
+                sx:{
+                  width:340,
+                  borderRadius:'8px',
+                  p:1,
                 }
-               </Typography>
-              
+              }
+              }}
+              >
+                <Stack
+                spacing={1}
+                >
+                 <Box>
+                  {
+                    userDetailLoading ? 
+                    <Skeleton/> 
+                    :
+                     (
+                      <Stack
+                      direction={'row'}
+                      alignItems={'center'}
+                      spacing={.5}
+                      >
+                        <Typography
+                        fontWeight={'bold'}
+                        >
+                          {
+                            `${getGreeting()},`
+                          }
+                        </Typography>
+                        <Typography>
+                          {
+                            (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
+                          }
+                        </Typography>
+                      </Stack>
+                    )
+                  }
                 <Typography>
                 {
                   userDetailLoading?
@@ -338,240 +361,275 @@ React.useEffect(()=>{
                </Typography>
                  </Box>
               <Divider/>
-              <MenuItem
-              onClick={()=>{
-                setOPenDrawer(true)
-              }}
-              >
-              <ListItemIcon>
-                <PasswordIcon fontSize='small'/>
-              </ListItemIcon>
-              Change Password
-              </MenuItem>
-              <MenuItem
-              onClick={()=>{
-              localStorage.clear();
-              logoutMutation.mutate();
-              navigate('/auth/signin')
+              <List
+               sx={{
+                '& .MuiListItemIcon-root': {
+                  minWidth: 0,
+                  marginRight:2,
+                },
+                '& .MuiListItemButton-root': {
+                    fontSize:12,
+                },
                }}
               >
-               <ListItemIcon>
-                <Logout fontSize='small'/>
-               </ListItemIcon>
-               Logout
-              </MenuItem>
+                <ListItemButton
+                 onClick={()=>{
+                  navigate('/accountSettings')
+                }}
+                >
+                  <ListItemIcon>
+                  <ManageAccountsOutlinedIcon fontSize='small'/>
+                  </ListItemIcon>
+                  <ListItemText
+                  primary="Account Settings"
+                  />
+                </ListItemButton>
+                <ListItemButton
+                 onClick={()=>{
+                  localStorage.clear();
+                  logoutMutation.mutate();
+                  navigate('/auth/signin')
+                   }}
+                >
+                  <ListItemIcon>
+                  <Logout fontSize='small'/>
+                  </ListItemIcon>
+                  <ListItemText
+                  primary='Logout'
+                  />
+                </ListItemButton>
+              </List>
+              </Stack>
               </Menu>
              </Toolbar>
             </AppBar>
-            )
-          }
-      
       <Drawer variant="permanent" open={open}>
         <Box 
-        sx={{background:'#1C1D22',height:'100vh',}}>
-        <DrawerHeader 
-        sx={{
-          mt:1,
-          mb:1,
-        }}
-        >
+        sx={{height:'100vh',}}>
+        <DrawerHeader >
          <Stack
          direction={'row'}
          alignItems={'center'}
          justifyContent={'space-between'}
          sx={{
           width:'100%',
-          pl:2,
-          background:'#051A35',
         }}
          >
-          <Typography
-          sx={{color:'white'}}
-          variant='h6'
-          >
-            4loop Inventory
-          </Typography>
-         <IconButton sx={{color:'white'}} onClick={handleDrawerOpen}>
-            {open ? <ChevronLeftIcon  /> : <ChevronRightIcon />}
+          <img 
+          src='/tempLogo.jfif'
+          width={90}
+          height={82}
+          />
+         <IconButton 
+            sx={{color:'black'}} onClick={handleDrawerOpen}>
+            <MenuOpenIcon/>
           </IconButton>
          </Stack>
-        </DrawerHeader>   
-      
-        <Stack 
-        spacing={1.5}
+        </DrawerHeader>
+        <List
         sx={{
-           width: '100%', maxWidth: 300,color:"white",pl:2,background:'#1C1D22',
-          }}
-        component="nav"
-        
+          '& .MuiListItemIcon-root': {
+            minWidth: 0,
+            marginRight:2,
+          },
+         }}
         >
-         {
+        {
       sideNavs?.filter((s)=>!s?.hidden)?.map((nav)=>(
         <React.Fragment key={nav.name}>
-        <NavLink 
-         to={nav.path==='*'? `${location.pathname}${location?.search?location.search:''}` : nav.path }
-         style={({isActive})=>{
-          return {
+        <ListItemButton
+        LinkComponent={'a'}
+        onClick={()=>{
+          if(nav.path==="*"){
+            handleExpand(nav.name)
+            setOpen(true)
+            return;
+          }
+          navigate(nav.path==='*'? `${location.pathname}${location?.search?location.search:''}` : nav.path)
+          setOpen(false);
+          closeExpanded();
+        }}
+        sx={{
+          fontSize:12,
+          '&.Mui-selected':{
+            color:'white',
+            borderRadius:'8px',
+            m:.5,
+            background:theme.palette.primary.main,
+            '& .MuiListItemIcon-root':{
               color:'white',
-              textDecoration:'none',  
-              background:(isActive&&!(nav.path==='*'))?theme.palette.primary.main:'',
-              padding:(isActive&&!(nav.path==='*'))?theme.spacing(.8):0,
-              borderRadius:(isActive&&!(nav.path==='*'))?'2px':'',
-             
-          }
-         }}
-         end={false}
-         >
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:1,
-          cursor:'pointer',
+              marginRight:1,
+            },
+            '&:hover':{
+              color:'white',
+              background:theme.palette.primary.main
+             }
+           },
         }}
-        onClick={nav.path==="*"?()=>{
-          handleExpand(nav.name)
-          setOpen(true)
-        }:()=>{return}}
+        selected={nav?.path === location?.pathname}
         >
-        <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
-        {nav.icon}
-        <Typography 
-        variant='caption'
-        sx={{
-          whiteSpace:'nowrap',
-          overflow:'hidden',
-          textOverflow:'elipsis',
-          width:'100%'
-        }}
-        >
-          {nav.description}
-          </Typography>
-        </Box>
-        {
-        <Box sx={{mr:2,}}>
-          {
-            (nav?.children?.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />:null
+          <ListItemIcon>
+            {
+              nav?.icon
+            }
+          </ListItemIcon>
+          <ListItemText
+          primary={nav?.description}
+          primaryTypographyProps={{
+            fontSize:14,
+          }}
+          />
+           {
+            (nav?.children?.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' /> : null
           }
-        </Box>
-        }
-        </Box>
-        
-        </NavLink>
+        </ListItemButton>
         {
           nav.path === '*' &&(
             <Collapse in={expand[nav.name]} timeout="auto" unmountOnExit>
-              <Stack spacing={2.5} component={'div'}  >
+           <List
+           sx={{
+            marginLeft:1,
+           }}
+           >
               {
-              nav?.children?.filter((n:any)=>n.hidden===false).map((child:any)=>(
-              <React.Fragment
-              key={child.name}
-              >
-                <NavLink 
-                key={child.name}
-                to={child.path==='*'? `${location.pathname}${location?.search?location.search:''}` : child.path }
-                style={({isActive})=>{
-                  return {
-                      color:'white',
-                      textDecoration:'none',
-                      borderRadius:isActive?'4px':'',
-                      background:(isActive&&!(child.path==='*'))?theme.palette.primary.main:'',
-                      padding:(isActive&&!(child.path==='*'))?theme.spacing(.8):0,
-                      whiteSpace:'nowrap',
-                      overflow:'hidden',
-                      textOverflow:'elipsis',
-                      width:'100%'
-                  }
-                 }}
-                 end={false}
+                nav?.children?.filter((n:any)=>n.hidden===false)?.map((child:any)=>(
+                <React.Fragment
+                key={child?.name}
                 >
-              <Box
-              sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                cursor:'pointer',
-                pl:2
-              }}
-              onClick={child.path==="*"?()=>{
-                handleChildExpand(child.name)
-                setOpen(true)
-              }:()=>{return}}
-              >
-               <Box sx={{display:'flex',gap:1.8,alignItems:'center',flexGrow:1,}}>
-                {child.icon}
-              <Typography variant='caption'>
-                {child.description}
-              </Typography>
-                </Box>
-                <Box sx={{mr:2,}}>
-          {
+                    <ListItemButton
+                    onClick={()=>{
+                      if(child?.path === '*'){
+                        handleChildExpand(child.name)
+                        setOpen(true)
+                        return;
+                      }
+                      navigate(child.path==='*'? `${location.pathname}${location?.search?location.search:''}` : child.path)
+                      setOpen(false);
+                      closeExpanded();
+                    }}  
+                    sx={{
+                      '&.Mui-selected':{
+                        color:'white',
+                        borderRadius:'8px',
+                        m:.5,
+                        background:theme.palette.primary.main,
+                        '& .MuiListItemIcon-root':{
+                          color:'white',
+                          marginRight:1,
+                        },
+                        '&:hover':{
+                          color:'white',
+                          background:theme.palette.primary.main
+                         }
+                       },
+                    }}
+                  selected={child?.path === location?.pathname}
+                    >
+                  <ListItemIcon>
+                    {child?.icon}
+                  </ListItemIcon>
+                  <ListItemText
+                  primary={child?.description}
+                  primaryTypographyProps={{
+                    fontSize:14,
+                  }}
+                  />
+                   {
             (child?.children?.length>0) ? expandChild[child.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' /> : null
-          }
-        </Box>
-              </Box>
-              </NavLink>
-                {
+              }
+                  </ListItemButton>
+                  {
                   child?.path === '*' && (
                     <Collapse in={expandChild[child?.name]} timeout="auto" unmountOnExit>
-                    {/* child collapse */}
-                    <Stack spacing={2.5} component={'div'}>
+                    <List>
                      {
                           child?.children?.filter((n:any)=>n.hidden===false).map((grandChild:any)=>(
-                            <NavLink
-                            key={grandChild.name}
-                            // to={grandChild.path === '*'? {pathname:location?.pathname} : grandChild.path}
-                            to={grandChild.path==='*'? `${location.pathname}${location?.search?location.search:''}` : grandChild.path }
-                            style={({isActive})=>{
-                              return {
+                            <ListItemButton
+                            onClick={()=>{
+                              navigate(grandChild.path==='*'? `${location.pathname}${location?.search?location.search:''}` : grandChild.path )
+                              setOpen(false);
+                              closeExpanded();
+                            }}
+                            sx={{
+                              '&.Mui-selected':{
+                                color:'white',
+                                borderRadius:'8px',
+                                m:.5,
+                                background:theme.palette.primary.main,
+                                '& .MuiListItemIcon-root':{
                                   color:'white',
-                                  textDecoration:'none',
-                                  background:isActive?theme.palette.primary.main:'',
-                                  padding:isActive?theme.spacing(.8):0,
-                                  borderRadius:isActive?'4px':'',
-                              }
-                             }}
-                             end={false}
+                                  marginRight:1,
+                                },
+                                '&:hover':{
+                                  color:'white',
+                                  background:theme.palette.primary.main
+                                 }
+                               },
+                            }}
+                          selected={location?.pathname === '/' ? false : grandChild?.path?.includes(location?.pathname) || grandChild?.addNewPath?.includes(location?.pathname)}
+                          onMouseEnter={(e)=>{
+                            setHoveredNavItem(grandChild?.name)
+                          }}
+                          onMouseLeave={(e)=>{
+                            setHoveredNavItem('')
+                          }}
                             >
-                               <Box 
-                                sx={{
-                                  display:'flex',
-                                  gap:1.8,
-                                  alignItems:'center',
-                                  pl:4
-                                  }}>
-                                  {grandChild.icon}
-                                <Typography variant='caption'>
-                                  {grandChild.description}
-                                </Typography>
-                                </Box>
-                            </NavLink>
+                              <ListItemIcon>
+                              {grandChild.icon}
+                              </ListItemIcon>
+                              <ListItemText
+                              primary = {grandChild.description}
+                              primaryTypographyProps={{
+                                fontSize:14,
+                                whiteSpace:'nowrap',
+                                overflow:'hidden',
+                                textOverflow:'elipsis',
+                              }}
+                              />
+                              {
+                                ((grandChild?.hasNewPrevilage && hoveredNavItem === grandChild?.name) || grandChild?.path?.includes(location?.pathname) || grandChild?.addNewPath?.includes(location?.pathname)) && (
+                                  <IconButton
+                                  size='small'
+                                  onClick={(e)=>{
+                                    e.stopPropagation();
+                                    navigate(grandChild?.addNewPath)
+                                  }}
+                                  >
+                                      <AddCircleOutlineOutlinedIcon
+                                        fontSize='small'
+                                        sx={{
+                                          color:grandChild?.path?.includes(location?.pathname) || grandChild?.addNewPath?.includes(location?.pathname) ? 'white' : ''
+                                        }}
+                                      />
+                                  </IconButton>
+                                )
+                              }
+                            </ListItemButton>
                           ))
                         }
-                     </Stack>
+                     </List>
                     </Collapse>
                   )
                 }
-              </React.Fragment>
-              ))
+
+                </React.Fragment>
+                ))
               }
-              </Stack>
-        
+           </List>
           </Collapse>
           )
         }
       </React.Fragment>
       ))
       }
-        </Stack>
+        </List>
         </Box>
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1,}}>
+      <Box component="main" sx={{ flexGrow: 1}}>
           <DrawerHeader />
-      <drawerStateContext.Provider value={{open}}>
+      <drawerStateContext.Provider value={{open,setOpen}}>
         <Outlet/>
         </drawerStateContext.Provider>
-
       </Box>
       
     </Box>

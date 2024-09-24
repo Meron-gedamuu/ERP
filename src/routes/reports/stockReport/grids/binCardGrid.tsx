@@ -149,7 +149,6 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
                     </TableRow>
                     {
                       documentData?.transaction?.map((data:any)=>{
-                        
                         let modifiedData:any = {}
                          if(data?.destination && data?.destination === store){
                           modifiedData = {...data,balance:data?.quantity+previousBalance}
@@ -159,7 +158,6 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
                           modifiedData = {...data,balance:previousBalance-data?.quantity}
                           creditedAmnts.push(modifiedData?.quantity)
                          }
-
                         previousBalance = modifiedData.balance
                         balance = modifiedData?.balance
                         return (
@@ -276,7 +274,12 @@ export default function BCGrid({data,loading,selectedStore,defaultExpanded}:{dat
             </Box>
       ):
       (
-        <TableContainer component={Paper}>
+        <TableContainer 
+        component={Paper}
+        sx={{
+          height:'100%'
+        }}
+        >
         <Table>
         <TableHead>
                  <TableRow>

@@ -28,6 +28,7 @@ interface BatchControlProps  {
   lineItemRowId:string;
   itemCode:string;
   itemName:string;
+  lifeSpanData:any;
   handleAddSerialInfo:(item:any)=>void,
   batchRows:{
     lineItemRowId: string;
@@ -77,10 +78,11 @@ export default function BatchControl(props:BatchControlProps){
       serialInputMode,
       store,
       lineItems,
-
+      lifeSpanData,
     } = props;
     const rowsCopy =[...batchRows]
     const rows = rowsCopy?.find((copy)=>copy.lineItemRowId === lineItemRowId)
+    console.log(rows)
     const [activeTab,setActiveTab] = useState(serialInputMode === 'NewInsert'? 0 : 1)
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
       setActiveTab(newValue);
@@ -207,7 +209,6 @@ if(Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
                 
                 </StyledTableCell>
                 <StyledTableCell>
-                {/* <TableTextField placeholder='Production Date'/> */}
                 <DatePicker
                 value={row?.productionDate?dayjs(row?.productionDate):row?.productionDate}
                 onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'productionDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
@@ -219,6 +220,7 @@ if(Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
                     openPickerButton:{size:'small'},
                     textField:{name:'productionDate'}
                 }}
+                disabled = {row?.description !== 'LKUP000000718'}
                 />
                 </StyledTableCell>
                 <TableCell >
@@ -233,18 +235,13 @@ if(Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
                     openPickerButton:{size:'small'},
                     textField:{name:'expairyDate'}
                 }}
+                disabled = {row?.description !== 'LKUP000000718'}
                 />
                 </TableCell>
                 <TableCell>
-                 {/* <Tooltip
-                 title={onlyOneItemLeft?"":"Remove"}
-                 arrow={false}
-                 placement="right-end"
-                 > */}
+              
                  <IconButton
-                //  onClick={()=>{
-                //   handleLineItemRemove(row?.id)
-                //  }}
+               
                  >
                     <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
                   </IconButton>

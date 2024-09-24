@@ -106,9 +106,8 @@ export default function BinCardReport(){
           },[stores,query])
 
           React.useEffect(()=>{
-            if(Array.isArray(items) && items.length > 0 && Boolean(selectedStore)){
+            if(Array.isArray(items) && items.length > 0){
               const selectedItemDetail = items?.find((item:any)=>item?.ArticleCode === selectedItem)
-              console.log(selectedItemDetail)
               if(selectedItemDetail){
                 setItem(selectedItemDetail)
               }
@@ -130,7 +129,6 @@ export default function BinCardReport(){
     },[selectedDate])
     return (
        <Stack
-        spacing={1}
         sx={{
           py:1,
         }}
@@ -140,7 +138,7 @@ export default function BinCardReport(){
           spacing={2}
           sx={{
             background:'white',
-            py:.5
+            p:1
           }}
           alignItems={'center'}
           >

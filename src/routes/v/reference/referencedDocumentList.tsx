@@ -16,7 +16,7 @@ interface Props {
     selectedItems:any[],
     resetLineItems?:boolean
     isEdit:boolean,
-    getReferedQty?:(code: string) => any
+    getReferedLineitemDetail?:(code: string) => any
     enableAttachment:boolean
     handleAttachmentOpen?:(documentCode:string,documentDef:string)=>void
 }
@@ -32,7 +32,7 @@ export default function ReferencedDocumentList(props:Props){
         onAllRemove,
         resetLineItems,
         isEdit,
-        getReferedQty,
+        getReferedLineitemDetail,
         enableAttachment,
         handleAttachmentOpen
         } = props
@@ -68,7 +68,21 @@ export default function ReferencedDocumentList(props:Props){
          // filter items if they are already selected
          const filteredLineItems = lineItems?.filter((selected:any)=>!selectedLineItemCodes?.includes(selected?.code))
         if(filteredLineItems){
-            onAllSelection(filteredLineItems?.map((lineItem:any)=>({...lineItem,documentDef,Qty:lineItem?.qtyDue,id:randomId()})))
+
+            onAllSelection(filteredLineItems?.map((lineItem:any)=>(
+                {
+                ...lineItem,
+                documentDef,
+                Qty:getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)?.Qty ? getReferedLineitemDetail(lineItem?.code)?.Qty : lineItem?.qtyDue ,
+                id:randomId(),
+                unitAmt:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitAmnt : 0,
+                referringLineitemCode:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.referringLineitemCode : undefined,
+                totalAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.totalAmount : 0 ,
+                taxAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.taxAmount : 0 ,
+                taxableAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.taxableAmount : 0 ,
+                unitPrice:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitPrice : 0 ,
+                }
+            )))
         }
     }
     // function to check if all lineitems under a document are selected
@@ -309,9 +323,19 @@ useEffect(()=>{
                                                   removeFromSelected(lineItem?.code)
                                                   return;
                                               }
+                                              
                                               handleLineitemSelection(
                                                   {
-                                                      ...lineItem,Qty: (getReferedQty && getReferedQty(lineItem?.code)) ? getReferedQty(lineItem?.code) : lineItem?.qtyDue,id:randomId(),qtyDue:(getReferedQty && getReferedQty(lineItem?.code)) ? Number(lineItem?.qtyDue)+Number(getReferedQty(lineItem?.code)) : lineItem?.qtyDue,documentDef:document?.voucherDefinition
+                                                      ...lineItem,
+                                                      Qty: (getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.Qty : lineItem?.qtyDue,
+                                                      id:randomId(),
+                                                      qtyDue:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? Number(lineItem?.qtyDue)+Number(getReferedLineitemDetail(lineItem?.code)?.Qty) : lineItem?.qtyDue,documentDef:document?.voucherDefinition,
+                                                      unitAmt:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitAmnt : 0,
+                                                      referringLineitemCode:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.referringLineitemCode : undefined,
+                                                      totalAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.totalAmount : 0 ,
+                                                      taxAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.taxAmount : 0 ,
+                                                      taxableAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.taxableAmount : 0 ,
+                                                      unitPrice:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitPrice : 0 ,
                                                   }
                                               )
                                           }}

@@ -26,19 +26,15 @@ import { FadingBalls } from 'react-cssfx-loading';
   }>()
   const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,documentInfo:typeof selectedRow)=>{
     if(e.detail===1){
-        // setSelectedRow(rowId)
         return
     }
     setSelectedRow(documentInfo)
     setPreviewOpen(true)
     addSearchParam('detailOpen',`${true}`)
     addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
-    // if(documentInfo?.binCardItem){
-    //   addSearchParam('binCardItem',documentInfo?.binCardItem)
-    // }
 }
 
-  const { row,documentData,} = props;
+  const { row,documentData,store} = props;
   const [open,setOpen] = React.useState('')
   const handleOpen = (item:string)=>{
     setOpen(item)
@@ -48,7 +44,7 @@ import { FadingBalls } from 'react-cssfx-loading';
   let previousBalance = 0
   let creditedAmnts:any = []
   let debitedAmnts:any = []
-  let balance = previousBalance||0
+  let balance = previousBalance || 0
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const addSearchParam = (name:string,value:string) => {
@@ -95,13 +91,11 @@ import { FadingBalls } from 'react-cssfx-loading';
           </TableCell>
           <TableCell>{row.name}</TableCell>
           <TableCell>{row.uom}</TableCell>
-          {/* <TableCell>{balance}</TableCell> */}
         </TableRow>
         <TableRow>
           <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
             <Collapse in={open===row?.code} timeout="auto" unmountOnExit>
               <Box sx={{ margin: 1 }}>
-                    
                 <Table size="small" aria-label="purchases">
                   <TableHead>
                     <TableRow>
@@ -118,32 +112,15 @@ import { FadingBalls } from 'react-cssfx-loading';
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {/* <TableRow sx={{background:'#EAECEE'}}>
-                    <TableCell>-</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>Beggning</TableCell>
-                    <TableCell>{
-                      documentData?.previous_balacne?.PeriodEnd?new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString():'-'
-                      }</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>
-                      {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:'-'}
-                    </TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>
-                    {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0}
-                    </TableCell>
-                    </TableRow> */}
+                  
                     {
                       documentData?.serialData?.map((data:any)=>{
-                        
                         let modifiedData:any = {}
-                         if(data?.destination){
+                         if(Boolean(data?.destination) && (data?.destination === store)){
                           modifiedData = {...data,balance:data?.quantity+previousBalance}
                           debitedAmnts.push(modifiedData?.quantity)
                          }
-                         if(data?.source){
+                         if(Boolean(data?.source) && (data.source === store)){
                           modifiedData = {...data,balance:previousBalance-data?.quantity}
                           creditedAmnts.push(modifiedData?.quantity)
                          }
@@ -180,13 +157,13 @@ import { FadingBalls } from 'react-cssfx-loading';
                        </TableCell>
                       
                        <TableCell>
-                        {
-                          modifiedData['destination']?modifiedData?.quantity:'-'
+                       {
+                          modifiedData['destination'] === store ? modifiedData?.quantity:'-'
                         }
                        </TableCell>
                        <TableCell>
-                        {
-                          modifiedData['source']?modifiedData?.quantity:'-'
+                       {
+                          modifiedData['source'] === store ?modifiedData?.quantity:'-'
                         }
                        </TableCell>
                        <TableCell>
@@ -205,8 +182,13 @@ import { FadingBalls } from 'react-cssfx-loading';
                       <TableCell/>
                       <TableCell/>
                       <TableCell/>
+                      <TableCell>
+                        {
+                          documentData?.serialData?.reduce((acc:number,cv:any)=>acc+cv?.unitAmt,0)
+                        }
+                      </TableCell>
                       <TableCell style={{fontWeight:'bolder'}}>
-                        {debitedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)+documentData?.previous_balacne?.quantity}
+                        {debitedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0) + documentData?.previous_balacne?.quantity || 0}
                       </TableCell>
                       <TableCell style={{fontWeight:'bolder'}}>
                       {creditedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)}
@@ -226,7 +208,7 @@ import { FadingBalls } from 'react-cssfx-loading';
       </React.Fragment>
     );
   }
-export default function SerialBinCardGrid({data,loading}:{data:any,loading:boolean}){
+export default function SerialBinCardGrid({data,loading,selectedStore}:{data:any,loading:boolean,selectedStore:string}){
     return (
      <>
      {
@@ -245,21 +227,16 @@ export default function SerialBinCardGrid({data,loading}:{data:any,loading:boole
                    <TableCell>Code</TableCell>
                    <TableCell>Name</TableCell>
                    <TableCell >UOM</TableCell>
-                   {/* <TableCell >Balance</TableCell> */}
                  </TableRow>
-   
                </TableHead>
                <TableBody>
                    {
                      data?.map((reportData:any)=>(
-                       <>
-                      
                         <Row 
-                       // open={open}
-                       // handleOpen={handleOpen}
                        documentData={reportData}
-                       row={reportData?.article}/>
-                       </>
+                       row={reportData?.article}
+                       store={selectedStore}
+                       />
                      )) 
                    }
                </TableBody>

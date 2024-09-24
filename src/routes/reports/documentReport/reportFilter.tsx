@@ -4,7 +4,6 @@ import parse from "autosuggest-highlight/parse";
 import { sampleDocuments } from "../../../Utils/sampleDocuments";
 import { useContext, useEffect, useState } from "react";
 import { BranchContext } from "../../../components/context/branchContext";
-import useDate from "../../../Utils/useDate";
 import dateCriteria from "../../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers";
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined';
@@ -16,6 +15,7 @@ import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigne
 import getUsers from "../../../api/User/getUsersForLogin";
 import getStores from "../../../api/Warehouse/store/getStores";
 import CloseIcon from '@mui/icons-material/Close'
+import getLookups from "../../../api/common/getLookups";
 const voidStates = [
     {
       id:'True',
@@ -75,12 +75,17 @@ export default function DocumentReportFilter(props:any){
         documentDefInputValue,
         handleDocumentDefChange,
         handleDocumentDefInputChange,
-        fetch
+        fetch,
+        priceType,
+        handlePriceTypeChange,
+        handlePriceTypeInputValueChange,
+        priceTypeInputValue
        } = props      
     const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-    const {activeBranch,companyDetail,userDetail}  = useContext(BranchContext)
+    const {activeBranch,userDetail}  = useContext(BranchContext)
     const theme = useTheme();
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
+    const [openItem,setOpenItem] = useState(false)
     const itemFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
@@ -90,11 +95,12 @@ export default function DocumentReportFilter(props:any){
     const handleDataFetch = ()=>{
         fetch();
     }
-    const {data:items} = useQuery({
+    const {data:items,isFetching:ItemsFetching} = useQuery({
         queryFn:()=>getItems({branch:activeBranch}),
         queryKey:['allItems',activeBranch],
+        enabled:openItem
       })
-      const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
+      const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
         queryKey:['item',activeBranch],
         queryFn:()=>getItemInfo(activeBranch),
       })
@@ -116,6 +122,10 @@ export default function DocumentReportFilter(props:any){
       const {data:forLoopUsers} = useQuery({
         queryKey:['4loop_users'],
         queryFn:getUsers,
+      })
+      const {data:priceTypes} = useQuery({
+        queryKey:['price_types'],
+        queryFn:()=>getLookups('Price Description','CoMP000000003'),
       })
     useEffect(()=>{
         if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
@@ -155,52 +165,7 @@ export default function DocumentReportFilter(props:any){
           getOptionLabel={(option:any)=> `${option.name}`}
         /> 
     </Grid>
-    {/* <Grid
-    item
-    xs={12}
-    sm={3}
-    >
-         <Autocomplete
-              multiple
-              disabled = {branchSelectionOff}
-              value={branch}
-              onChange={(event: any, newValue: any) => {
-              setBranch(newValue);
-            }}
-          inputValue={branchInputValue}
-          onInputChange={(event, newInputValue) => {
-              setBranchInputValue(newInputValue);
-            }}
-          options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
-          getOptionLabel={(option:any)=>option?.branchdesc}
-          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
-          renderOption={(props, option, { inputValue })=>{
-              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-              return (
-                
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                  <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight: part.highlight ? 700 : 400,
-                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                      >
-                        {part.text.toLowerCase()}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-                </Box>
-                
-              );
-            }}
-          />
-    </Grid> */}
+   
     <Grid
     item
     xs={12}
@@ -233,7 +198,7 @@ export default function DocumentReportFilter(props:any){
      xs={12}
      sm={3}
     >
-        <Stack direction={'row'} spacing={1}>
+  <Stack direction={'row'} spacing={1}>
  <DatePicker
  disableFuture
 slotProps={{textField:{size:'small',fullWidth:true}}}
@@ -350,7 +315,6 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                     const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
                     const descriptionParts = parse(option.branchdesc, descriptionMatches);
                     return (
-                      
                       <Box component='li' sx={{display:"flex"}} {...props} >
                           <li style={{flexGrow:1}}>
                         <div>
@@ -384,9 +348,14 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                           items?items?.filter((obj:any, index:any, self:any) =>
                           index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
                         }
+                        open={openItem}
+                        onOpen={()=>setOpenItem(true)}
+                        onClose={()=>setOpenItem(false)}
+                        loading={ItemsFetching}
                         renderInput={(params) => <TextField {...params}
                         label={`Item`} 
-                         />}
+                         />
+                        }
                         value={item}
                         inputValue={itemInputValue}
                         onInputChange={handleItemInputValueChange}
@@ -648,40 +617,40 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               sm={4}
               >
                <Autocomplete
-                                options={stores?stores:[]}
-                                multiple
-                                value={destinationStore}
-                                onChange={handleDestinationStoreChange}
-                                inputValue={destinationStoreInputValue}
-                                onInputChange={handleDestinationStoreInputChange}
-                                renderInput={(params) => <TextField {...params} label="Destination Store" />}
-                                getOptionLabel={(option:any)=>option?.description}
-                                renderOption={(props, option, { inputValue })=>{
-                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                  const descriptionParts = parse(option.description, descriptionMatches);
-                                  return (
-                                   
-                                    <Box component='li' sx={{display:"flex"}} {...props} >
-                                       <li style={{flexGrow:1}}>
-                                      <div>
-                                        {descriptionParts?.map((part:any, index:number) => (
-                                          <span
-                                            key={index}
-                                            style={{
-                                              fontWeight: part.highlight ? 700 : 400,
-                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                            }}
-                                          >
-                                            {part.text.toUpperCase()}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </li>
-                                    </Box>
-                                   
-                                  );
-                                }}
-                                />
+                  options={stores?stores:[]}
+                  multiple
+                  value={destinationStore}
+                  onChange={handleDestinationStoreChange}
+                  inputValue={destinationStoreInputValue}
+                  onInputChange={handleDestinationStoreInputChange}
+                  renderInput={(params) => <TextField {...params} label="Destination Store" />}
+                  getOptionLabel={(option:any)=>option?.description}
+                  renderOption={(props, option, { inputValue })=>{
+                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                      
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                          <li style={{flexGrow:1}}>
+                        <div>
+                          {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                      </Box>
+                      
+                    );
+                  }}
+                 />
               </Grid>
               <Grid
               item
@@ -708,6 +677,45 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 
               </Select>
             </FormControl>
+              </Grid>
+              <Grid
+              item
+              xs={12}
+              sm={4}
+              >
+             <Autocomplete
+                  options={priceTypes?priceTypes:[]}
+                  value={priceType}
+                  onChange={handlePriceTypeChange}
+                  inputValue={priceTypeInputValue}
+                  onInputChange={handlePriceTypeInputValueChange}
+                  renderInput={(params) => <TextField {...params} label="Price Type" />}
+                  getOptionLabel={(option:any)=>option?.description}
+                  renderOption={(props, option,  { inputValue })=>{
+                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                  const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                          <li style={{flexGrow:1}}>
+                        <div>
+                          {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                      </Box>
+                      
+                    );
+                  }}
+                 />
               </Grid>
              </Grid>
              <Divider/>

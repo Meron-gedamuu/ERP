@@ -15,6 +15,7 @@ import getCategories from "../../../../api/Warehouse/category/getCategories"
 import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import utc from 'dayjs/plugin/utc'
+import { drawerStateContext} from "../../../root";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export default function StockBalanceReport(){
@@ -47,55 +48,41 @@ export default function StockBalanceReport(){
         const handleStoreInputValueChange = (event:any, newInputValue:any) => {
             setStoreInputValue(newInputValue);
         }
-        const [category,setcategory] = useState<{
-          code:string;
-          description:string;
-        }|null>()
+        const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
-          setcategory({
-            description:newValue?.description,
-            code:newValue?.code
-          });
-      }
+                  setcategory(newValue)
+                }
           const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
               setcategoryInputValue(newInputValue);
           }
-        const [article,setArticle] = useState<
-        {
-          articleCde:string
-          articleName:string
-        }
-        | null
-        >()
+        const [item,setItem] = useState<any>(null)
           const [articleInputValue,setArticleInputValue] = useState('')
           const handleArticleChange = (e:any,newValue:any)=>{
-            setArticle({
-              articleCde:newValue?.ArticleCode,
-              articleName:newValue?.ArticleName,
-             })
+           setItem(newValue)
           }      
           const handleArticleInputValueChange = (event:any, newInputValue:any) => {
             setArticleInputValue(newInputValue);
           }
     const queryData = {
         store:store?.code as string,
-        article:article?.articleCde as string,
+        article:item?.ArticleCode as string,
         date:dayjs.utc(filterDate).format('YYYY-MM-DD'),
         category:category?.code,
     }
     const {data:stockBalances,refetch,isFetching} = useQuery({
-        queryKey:['stock_balance'],
-        queryFn:()=>getStockBalanceReport({...queryData,includeValue:false}),
+        queryKey:['stock_balance',includeWac],
+        queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
         enabled:false
    })
-   const {data:stockWithCosting,refetch:refetchStockCosting,isRefetching:stockCostingRefetching,isLoading:stockCostingLoading} = useQuery({
-    queryKey:['stock_balance'],
-    queryFn:()=>getStockBalanceReport({...queryData,includeValue:true}),
-    enabled:false
-})
+//    const {data:stockWithCosting,refetch:refetchStockCosting,isRefetching:stockCostingRefetching,isLoading:stockCostingLoading} = useQuery({
+//     queryKey:['stock_balance'],
+//     queryFn:()=>getStockBalanceReport({...queryData,includeValue:true}),
+//     enabled:false
+// })
 const theme = useTheme()
 const {activeBranch} = useContext(BranchContext)
+const {open:navDrawerOpened} = useContext(drawerStateContext)
 const {data:stores} = useQuery({
    queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
@@ -113,8 +100,8 @@ const articleFilterOptions = createFilterOptions({
   stringify: (option:any) => option.ArticleName + option.ArticleCode
 });
    useEffect(()=>{
-    if(store && includeWac){
-      refetchStockCosting();
+    if(store && includeWac && (item || category)){
+      refetch();
     }
    },[includeWac])
 useEffect(()=>{
@@ -138,9 +125,6 @@ useEffect(()=>{
   return (
        <Stack
        spacing={1}
-       sx={{
-        py:1,
-       }}
        >
            <Grid 
           container 
@@ -230,7 +214,7 @@ useEffect(()=>{
                   renderInput={(params) => <TextField {...params}
                   label={`Item`} 
                    />}
-                  value={article}
+                  value={item}
                   inputValue={articleInputValue}
                   onInputChange={handleArticleInputValueChange}
                   filterOptions = {articleFilterOptions}
@@ -303,7 +287,7 @@ useEffect(()=>{
           <Button
           size="small"
           onClick={()=>{
-            includeWac ? refetchStockCosting() : refetch()
+            refetch()
           }}
           >
             Run Report
@@ -311,16 +295,16 @@ useEffect(()=>{
          </Stack>
         </Grid>
        </Grid>
-        <Box sx={{height:'80vh',background:'white'}}>
-         {
+        <Box sx={{height:'80vh',background:'white',width:'100%'}}>
+         {/* {
           includeWac ? (
             <StockCostingGrid loading={stockCostingRefetching||stockCostingLoading } data = {stockWithCosting}/>
           )
           :
-          (
-            <SBGrid loading={isFetching} data = {stockBalances}/>
-          )
-         }
+          ( */}
+            <StockCostingGrid loading={isFetching} data = {stockBalances} includeWac={includeWac}/>
+          {/* )
+         } */}
         </Box>
        </Stack>
     )

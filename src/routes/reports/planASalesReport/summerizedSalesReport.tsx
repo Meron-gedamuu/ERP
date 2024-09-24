@@ -42,7 +42,13 @@ function CustomToolbar() {
             return row.sales_report?.totalZ;
           })
     },
-    { field: 'totalSalesDeposit', headerName: 'Total Deposit', width: 150,
+    {field:'totalWitholding',headerName:'WithHolding Total',width:150,},
+    { field: 'netTotal', headerName: 'Net Total', width: 150,
+      valueGetter:((_,row)=>{
+          return (row?.remainingGt - row?.totalWitholding) || 0 ;
+        })
+  },
+    { field: 'totalSalesDeposit', headerName: 'Deposit Total', width: 150,
         valueGetter:((_,row)=>{
             return row.sales_report?.totalSalesDeposit;
           })
@@ -51,15 +57,6 @@ function CustomToolbar() {
         valueGetter:((_,row)=>{
             return row.sales_report?.zVsGtDiference;
           }),
-        // renderHeader:(params:GridColumnHeaderParams)=>(
-        //     <Tooltip
-        //     title="Difference betweeen Z and Sales"
-        //     >
-        //         <span>
-        //         Z vs Sales
-        //      </span>
-        //     </Tooltip>
-        // )
     },
     { field: 'depositZDifference', headerName: 'Z Vs Deposit', width: 150,
         valueGetter:((_,row)=>{
@@ -101,7 +98,7 @@ export default function SummerizedSalesReport(){
         queryKey:['get_consignees',documentDef],
         queryFn:()=>getConsigneeOfDocumentDef(documentDef)
     })
-    const {data:summerizedSales,isLoading,refetch} = useQuery({
+    const {data:summerizedSales,isFetching,refetch} = useQuery({
       queryKey:['summerized-sales-report',],
       queryFn:()=>summerizedSalesReport({
         date:dayjs(date)?.format('YYYY-MM-DD'),
@@ -112,7 +109,7 @@ export default function SummerizedSalesReport(){
         <Stack
         spacing={1}
         sx={{
-          p:1,
+          width:'98.5%'
         }}
         >
             <Grid
@@ -144,7 +141,6 @@ export default function SummerizedSalesReport(){
                     renderInput={(params) => <TextField {...params} label={consignees?.gslName}/>}
              />
             </Grid>
-         
             <Grid
             item
             xs={12}
@@ -173,17 +169,16 @@ export default function SummerizedSalesReport(){
                 </Button>
             </Grid>
             </Grid>
-            <div style={{ height: 400, width: '100%',background:'white'}}>
+            <div style={{ height: 400,background:'white'}}>
           <DataGrid
-             loading={isLoading}
+             loading={isFetching}
              columns={columns}
              rows={summerizedSales?.map((sales:any,index:number)=>({...sales,id:index})) || []}
              disableRowSelectionOnClick
              onRowDoubleClick={(params)=>{
-                let url = `/salesReport/detailedSalesReport?consignee=${params?.row?.consignee_info?.consignee}`
+                let url = `/reports/detailedSalesReport?consignee=${params?.row?.consignee_info?.consignee}&date=${dayjs(date)?.format('YYYY-MM-DD')}`
                 navigate(url)
              }}
-            //  density='compact'
              slots={{
                 toolbar:CustomToolbar
                }}

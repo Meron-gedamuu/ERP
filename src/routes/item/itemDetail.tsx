@@ -14,6 +14,7 @@ import { styled } from '@mui/material/styles';
 import  { tableCellClasses } from '@mui/material/TableCell';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { Navigate, useNavigate } from "react-router-dom";
+import RecentTransaction from "./itemRecentTransaction";
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
@@ -207,7 +208,7 @@ const removeImage = (index:number) => {
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
           <Tab label="Overview" {...a11yProps(0)} />
-          <Tab label="Transactions" {...a11yProps(1)} />
+          <Tab label="Recent Transactions" {...a11yProps(1)} />
           <Tab label="History" {...a11yProps(2)} />
         </Tabs>
       </Box>
@@ -495,7 +496,7 @@ const removeImage = (index:number) => {
        </Grid>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>
-        Item Two
+        <RecentTransaction/>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={2}>
         Item Three

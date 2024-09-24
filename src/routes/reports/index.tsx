@@ -1,4 +1,4 @@
-import { Box, Divider, Grid, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import { Box, Divider, Grid, Paper, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import Stack from "@mui/material/Stack";
 import Card from '@mui/material/Card';
@@ -16,6 +16,7 @@ import useReactRouterQuery from "../../Utils/hooks/useQuery";
 import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from "../../Utils/hooks/useScrollEnd";
+import { DrawerHeader } from "../root";
 const ReportNav = styled(List)<{ component?: React.ElementType }>({
     '& .MuiListItemButton-root': {
       paddingLeft: 24,
@@ -41,11 +42,14 @@ export default function ReportCenter(){
       params.set(name, value);
       setSearchParams(params);
     };
-    const handleArrowUpClick = ()=>{
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
     const reportRefs = useRef<(HTMLDivElement | null)[]>([])
-    const hasReachedBottom = useScrollEnd(100)
+    const hasReachedBottom = useScrollEnd()
+    const titleRef = useRef<HTMLDivElement | null>(null)
+    const handleArrowUpClick = ()=>{
+      if(titleRef.current){
+      titleRef.current.scrollIntoView({behavior: 'smooth' });
+      }
+    }
     useEffect(()=>{
       reportRefs.current.forEach((reportRef, index) => {
         if (reportRef) {
@@ -63,18 +67,34 @@ export default function ReportCenter(){
           px:1
         }}
         >
+        <Paper
+        ref={titleRef}
+        sx={{
+          p:1,
+          position: 'fixed',
+          top: 55,
+          width: '95%',
+          zIndex: 1000,
+        }}
+        >
         <Typography
         variant="h5"
         textAlign={'center'}
         sx={{
-            mt:2,
+            // mt:2,
         }}
         >
             Reports Center
         </Typography>
+        </Paper>
         <Grid
         container
         columnSpacing={2}
+        sx={{
+          position: 'fixed',
+          top: 110,
+          width: '95%',
+        }}
         >
         <Grid
         item
@@ -121,8 +141,12 @@ export default function ReportCenter(){
         </Grid>
         <Grid
         item
-        xs={12}
+        xs={12} 
         sm={9}
+        sx={{
+          overflowY:'auto',
+          height:'calc(100vh - 88px)',
+        }}
         >
           <Card>
             <CardContent>
@@ -231,6 +255,7 @@ export default function ReportCenter(){
                             borderBottom:'1px solid #dedbdb',
                             py:.5,
                           }}
+                          key={rep?.reportPath}
                           >
                          <Grid
                           item
@@ -304,7 +329,6 @@ export default function ReportCenter(){
           </Card>
         </Grid>
         </Grid>
-         
         </Stack>
     )
 }

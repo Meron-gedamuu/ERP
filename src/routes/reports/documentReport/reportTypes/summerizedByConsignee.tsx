@@ -9,15 +9,11 @@ import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { StyledTableCell,NotBoldRow,StyledTableRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
-import NoDataFound from '../noReportData';
 export default function SummerizedByConsignee({data}:{data:any}){
     return (
     <>
       <ReportTitle title='Summerized By Consignee'/>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-       {
-        Array.isArray(data)&&(data?.length>0) ?
-        (
           <TableContainer >
      <Table 
       size='small'
@@ -86,12 +82,6 @@ export default function SummerizedByConsignee({data}:{data:any}){
        </TableBody>
      </Table>
    </TableContainer>
-        )
-        :
-        (
-          <NoDataFound/>
-        )
-       }
     </Box>
     </>
   

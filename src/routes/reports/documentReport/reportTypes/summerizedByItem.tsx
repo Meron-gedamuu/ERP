@@ -12,7 +12,6 @@ import { Typography } from '@mui/material'
 import ReportTitle from '../reportTitle';
 import { StyledTableCell,NotBoldRow} from '../../../../components/common/tableRowAndCell';
 import styled from '@emotion/styled';
-import NoDataFound from '../noReportData';
 const TotalWrapper = styled.div`
 @media print {
   page-break-before: 'always',
@@ -23,11 +22,8 @@ export default function SummerizedByItem({data}:{data:any}){
     <>
       <ReportTitle title='Summerized By Item'/>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-      {
-        Array.isArray(data)&&(data?.length>0)?
-        (
-          <>
-           <TableContainer  sx={{mt:1}}>
+     
+    <TableContainer  sx={{mt:1}}>
      <Table
      size='small'
      >
@@ -116,13 +112,6 @@ export default function SummerizedByItem({data}:{data:any}){
     </TotalWrapper>
      </Box>
    </Box>
-          </>
-        )
-        :
-        (
-          <NoDataFound/>
-        )
-      }
     </Box>
     </>
   

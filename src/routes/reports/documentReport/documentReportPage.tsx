@@ -22,6 +22,7 @@ import dayjs from 'dayjs';
 import DocumentReportFilter from './reportFilter';
 import { useParams } from 'react-router-dom';
 import { FadingBalls } from 'react-cssfx-loading';
+import NoReportDataFound from './noReportData';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement;
@@ -132,9 +133,17 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   const handleVoidStateChange = (event: SelectChangeEvent) => {
     setVoidState(event.target.value as string);
   };
+  const [priceType,setPriceType] = React.useState<any>(null)
+  const [priceTypeInputValue,setPriceTypeInputValue] = React.useState('')
+  const handlePriceTypeChange = (event:any,newValue:any) => {
+    setPriceType(newValue);
+  };
+  const handlePriceTypeInputValueChange = (event:any,newValue:any) => {
+    setPriceTypeInputValue(newValue);
+  };
   // to open criteria in a drawer
   const {data:reportData,isFetching,refetch} = useQuery({
-    queryKey:['documentReport',],
+    queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
      voucherDefinition:documentDef?.map((def:any)=>def?.voucherDef)?.join(','),
      path:selectedReportType?.apiPath as string,
@@ -147,7 +156,8 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      category:category?.code,
      itemState:itemState.length>0?`'${itemState?.join(',')}'`:'',
      sourceStore:sourceStore?.map((source:any)=>`'${source?.code}'`)?.join(','),
-     destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(',')
+     destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(','),
+     priceType,
     }),
     enabled:false,
   })
@@ -155,9 +165,6 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
 return (
     <Stack
     spacing={1}
-    sx={{
-        p:1,
-    }}
     >
           <DocumentReportFilter
             dateCriterion={dateCriterion}
@@ -204,8 +211,19 @@ return (
             handleBranchChange={handleBranchChange}
             handleBranchInputChange={handleBranchInputChange}
             fetch = {refetch}
+            priceType={priceType}
+            handlePriceTypeChange={handlePriceTypeChange}
+            priceTypeInputValue = {priceTypeInputValue}
+            handlePriceTypeInputValueChange = {handlePriceTypeInputValueChange}
             />
-        {
+         <Box
+         sx={{
+          background:'white',
+          p:1,
+          height:'calc(100vh - 210px)'
+         }}
+         >
+         {
             isFetching ? (
                 <Box
                 sx={{
@@ -218,18 +236,37 @@ return (
                 </Box>
             ):
             (
+               <>
+               {
+                Array.isArray(reportData) && reportData?.length > 0 ? (
+                  <Box
+                  sx={{
+                    p:1,
+                    background:'white'
+                  }}
+                  >
+                  {
+                      selectedReportType?.reportComponent(reportData)
+                  }
+                  </Box>
+                ):
+                (
                 <Box
                 sx={{
-                  p:1,
-                  background:'white'
+                  display:'flex',
+                  alignItems:'center',
+                  justifyContent:'center',
+                  height:'100%'
                 }}
                 >
-                {
-                    selectedReportType?.reportComponent(reportData)
-                }
+                    <NoReportDataFound/>
                 </Box>
+                )
+               }
+               </>
             )
         }
+         </Box>
     </Stack>
     )
 }

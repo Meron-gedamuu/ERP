@@ -1,4 +1,4 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React, { useState } from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -63,14 +63,22 @@ function getWaterMarkImage(isIssued:boolean,isVoid:boolean,isDraft:boolean){
   }
 }
 const PrintFooter = styled.div`
-  background-color: white;
-  color: white;
+  display:none;
   @media print {
-    position: absolute;
     bottom: 20px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    right:20px;
+    font-size: 16px;
     width: 100%;
     color: black;
-    // text-align: center;
+     &:after {
+      content: "";
+      display: block;
+      height: 0;
+      margin-bottom: 0;
+    }
   }
 `; 
 const styles = StyleSheet.create({
@@ -100,14 +108,14 @@ function removeDuplicates(activityHistory:any[]) {
 }
 interface previewProps {
   handlePreviewClose:()=>void,
-  // consigneeInfo:any,
   onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
   localData?:any;
   activities?:any;
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentName?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'
+  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference',
+  activityUpdatePending?:boolean
 }
  const DocumentPreview2 = (props:previewProps)=>{
     const {
@@ -117,7 +125,8 @@ interface previewProps {
       localData,
       activities,
       handleActivityUpdate,
-      providedDocumentCode
+      providedDocumentCode,
+      activityUpdatePending
     } = props
     const theme = useTheme()
     const {mediumScreen} = useSmallScreen();
@@ -207,19 +216,28 @@ interface previewProps {
                 >
               {
                 !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
-                  <Tooltip
-                  title="More activities"
-                  >
-                  <IconButton
-                      id="activity-button"
-                      aria-controls={open ? 'activity-menu' : undefined}
-                      aria-haspopup="true"
-                      aria-expanded={open ? 'true' : undefined}
-                      onClick={handleClick}
+                <>
+                {
+                  activityUpdatePending ? (
+                    <CircularProgress/>
+                  ):
+                  (
+                    <Tooltip
+                    title="More activities"
                     >
-                      <MoreVertIcon/>
-                    </IconButton>
-                  </Tooltip>
+                    <IconButton
+                        id="activity-button"
+                        aria-controls={open ? 'activity-menu' : undefined}
+                        aria-haspopup="true"
+                        aria-expanded={open ? 'true' : undefined}
+                        onClick={handleClick}
+                      >
+                        <MoreVertIcon/>
+                      </IconButton>
+                    </Tooltip>
+                  )
+                }
+                </>
                 )
               }
            
@@ -232,10 +250,11 @@ interface previewProps {
           'aria-labelledby': 'activity-button',
         }}
      
-        PaperProps={{
-          sx:{
-            // width:140,
-            mt:1,
+        slotProps={{
+          paper:{
+            sx:{
+              mt:1,
+            }
           }
         }}
          >
@@ -252,13 +271,13 @@ interface previewProps {
                 navigate(`/document/${documentTitle}/${documentCode}/edit`)
               }
               if(handleActivityUpdate){
+                handleClose();
                 handleActivityUpdate(os,documentCode)
               }
             }}
             sx={{
               textTransform:"capitalize",
               '&:hover':{
-
               background:theme.palette.primary.main,
               color:'white'
               }
@@ -583,11 +602,7 @@ function PreviewBoddy(
              xs={12} 
              sm={6}
             >
-                <Stack
-                // spacing={1}
-                // direction={'row'}
-                // alignItems={'center'}
-                >
+                <Stack>
                   <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                 {
                   documentAttachment?.voucher_data?.main_consignee && (
@@ -767,7 +782,7 @@ function PreviewBoddy(
             documentAttachment?.referedBy?.length>0&&(
               <Stack direction={'row'} alignItems={'center'} gap={.5}>
                  <Typography variant='body2' fontWeight={'bold'}>
-                   Refred by : 
+                   Refered by : 
               </Typography>
               <Stack direction={'row'} alignItems={'center'} gap={.5}>
                    {
@@ -840,7 +855,7 @@ size='small'
         <StyledTableCell >
           <Stack spacing={.5}>
           <Typography variant='body2'>
-          {lt?.articleName}
+          {lt?.remark ? lt?.remark : lt?.articleName}
           </Typography>
             {
              Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
@@ -931,14 +946,13 @@ size='small'
       <StyledTableCell>Tax</StyledTableCell>
       <StyledTableCell >
         {
-        formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
+        formatToBirr(documentAttachment?.tax_transaction_data?.taxableAmount)
         }
       </StyledTableCell>
       <StyledTableCell >
         {
-        formatToBirr(
-          (documentAttachment?.voucher_data?.grandTotal)-(documentAttachment?.voucher_value_data?.subTotal)
-        )
+      formatToBirr(documentAttachment?.tax_transaction_data?.taxAmount)
+
         }
       </StyledTableCell>
     </StyledTableRow>
@@ -983,9 +997,39 @@ size='small'
       </Stack>
     )
    }
+   
   </Stack>
 </Box>
+{
+    Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
+      <Stack
+      alignSelf={'flex-end'}
+      sx={{
+        mt:2,
+      }}
+      >
+        <Typography
+        variant='body2'
+        fontWeight={'bold'}
+        >
+        Payment Methods
+      </Typography>
+        {
+          documentAttachment?.payment_info?.map((paymentInfo:any)=>(
+            <Typography
+            variant='body2'
+            >
+              {
+                `${paymentInfo?.description} : ${paymentInfo?.amount}`
+              }
+            </Typography>
+          ))
+        }
+      </Stack>
+    )
+  }
   </Stack>
+ 
      {
       !(printValues === 'None') && documentAttachment?.voucher_data?.grandTotal>0 &&(
         <Box sx={{mt:1}}>
@@ -1129,10 +1173,11 @@ size='small'
           },
         }}
         />
+        {/* <PrintFooter> */}
         <Typography variant='body2' textAlign={'right'}>
           powered by <span style={{fontWeight:'bold'}}>4loop</span> : 4loopictsolutions@gmail.com
            </Typography>
-        
+          {/* </PrintFooter>         */}
         </Box>
           )
         }

@@ -32,7 +32,6 @@ export default function BeggningBalanceReport(){
     })
     return (
        <Stack
-       spacing={1}
        sx={{
         p:1,
        }}

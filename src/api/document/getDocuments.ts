@@ -1,6 +1,5 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-import dayjs from 'dayjs'
 interface queryDataType {
     voucherDefnition :string
     code?:string,

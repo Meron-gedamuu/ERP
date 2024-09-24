@@ -56,7 +56,6 @@ export default function MinStockLevelReport(){
        sx={{
         p:1,
        }}
-       spacing={1}
        >
       <Grid
       container
