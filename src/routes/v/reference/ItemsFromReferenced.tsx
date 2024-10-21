@@ -119,6 +119,11 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     params.delete(name);
     setSearchParams(params); 
   };
+  const clearParams = () => {
+    params.delete('detailOpen');
+    params.delete('selectedDocument');
+    setSearchParams(params); 
+  };
   const handleAttachmentOpen = (documentCode:string,documentDef:string)=>{
       setSelectedDocumentDetail({
           documentCode,
@@ -238,8 +243,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
         onClick={()=>{
             setSelectedItems([]);
             handleClose();
-            removePrams('detailOpen')
-            removePrams('selectedDocument')
+            // clearParams();
             setSelectedDocumentDetail({
               documentCode:'',
               documentDef:'',
@@ -451,6 +455,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                   textTransform:'capitalize'
                 }}
                 onDelete={()=>handleDocumentStatesRemove(state?.state)}
+                key={state?.state}
                />
               ))
             }

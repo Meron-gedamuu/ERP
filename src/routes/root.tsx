@@ -415,11 +415,15 @@ React.useEffect(()=>{
           width:'100%',
         }}
          >
-          <img 
-          src='/tempLogo.jfif'
-          width={90}
-          height={82}
-          />
+          {
+            open&&(
+              <img 
+              src='/4loopLogo.svg'
+              width={90}
+              height={80}
+              />
+            )
+          }
          <IconButton 
             sx={{color:'black'}} onClick={handleDrawerOpen}>
             <MenuOpenIcon/>
@@ -545,6 +549,7 @@ React.useEffect(()=>{
                      {
                           child?.children?.filter((n:any)=>n.hidden===false).map((grandChild:any)=>(
                             <ListItemButton
+                            key={grandChild?.path}
                             onClick={()=>{
                               navigate(grandChild.path==='*'? `${location.pathname}${location?.search?location.search:''}` : grandChild.path )
                               setOpen(false);

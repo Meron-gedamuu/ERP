@@ -1,28 +1,21 @@
 import * as React from 'react'
 import Box from '@mui/material/Box'
-import { Button, CircularProgress, Divider, Drawer, Grid, SelectChangeEvent, Stack, Typography } from '@mui/material'
-import IconButton from '@mui/material/IconButton';
+import {Button, SelectChangeEvent, Stack, Typography } from '@mui/material'
 import { styled } from '@mui/material/styles';
 import { Paper } from '@mui/material';
-import { useReactToPrint } from 'react-to-print';
-import PrintIcon from '@mui/icons-material/Print';
-import CloseIcon from '@mui/icons-material/Close';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import Dialog from '@mui/material/Dialog';
-import ReportHeader from './reportHeader';
-import DocumentList from './documentList';
-import ReportTypes from './reporTypeList';
 import documentReportTypes from '../../../Utils/documentReportTypes';
 import getDocumentReports from '../../../api/report/document report/getDocumentReports';
 import { useQuery } from '@tanstack/react-query';
-import Criteria from './reportCriteria';
 import useDate from '../../../Utils/hooks/useDate';
 import dayjs from 'dayjs';
 import DocumentReportFilter from './reportFilter';
 import { useParams } from 'react-router-dom';
 import { FadingBalls } from 'react-cssfx-loading';
 import NoReportDataFound from './noReportData';
+import { useReactToPrint } from 'react-to-print';
+import { BranchContext } from '../../../components/context/branchContext';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement;
@@ -42,9 +35,10 @@ const Item = styled(Paper)(({ theme }) => ({
 }));
 export default function NewDocumentReport(){
   const {reportType} = useParams()
+  const {companyDetail} = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report)=>report.key === reportType)
   // report criteria props
-  const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const {
     fromDate,
     toDate,
@@ -105,6 +99,13 @@ const handlesupplierInputChange = (e:any,newValue:any)=>{
   
   setsupplierInputValue(newValue)
 }
+const componentRef = React.useRef(null)
+const handlePrint = useReactToPrint({
+  content:()=>componentRef.current,
+  copyStyles:true,
+  documentTitle:selectedReportType?.name,
+  removeAfterPrint:true,
+})
 const [user,setUser] = React.useState<any>([])
 const [userInputValue,setUserInputValue] = React.useState('')
 const handleUserChange = (e:any,newValue:any)=>{
@@ -129,9 +130,15 @@ setDestinationStore(newValue)
 const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   setDestinatinStoreInputValue(newValue)
   }
-  const [voidState, setVoidState] = React.useState('False');
-  const handleVoidStateChange = (event: SelectChangeEvent) => {
-    setVoidState(event.target.value as string);
+  const [lastObjectState, setLastObjectState] = React.useState<string[]>([]);
+  const handleLastObjectState =(event: SelectChangeEvent) => {
+    const {
+      target: { value },
+    } = event;
+    setLastObjectState(
+      // On autofill we get a stringified value.
+      typeof value === 'string' ? value.split(',') : value,
+    );
   };
   const [priceType,setPriceType] = React.useState<any>(null)
   const [priceTypeInputValue,setPriceTypeInputValue] = React.useState('')
@@ -149,19 +156,23 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      path:selectedReportType?.apiPath as string,
      user:user?.map((user:any)=>`'${user?.code}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
-     consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`),
-     voidState:voidState,
+     consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
+    //  voidState:lastObjectState,
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
      category:category?.code,
      itemState:itemState.length>0?`'${itemState?.join(',')}'`:'',
      sourceStore:sourceStore?.map((source:any)=>`'${source?.code}'`)?.join(','),
      destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(','),
-     priceType,
+     priceType:priceType?.code,
+     branch:branch ? branch?.map((b:any)=>b?.code)?.join(',') : undefined,
+     lastState:lastObjectState.length>0?`'${lastObjectState?.join(',')}'`:'',
     }),
     enabled:false,
   })
-
+React.useEffect(()=>{
+  setLastObjectState([])
+},[documentDef])
 return (
     <Stack
     spacing={1}
@@ -199,8 +210,8 @@ return (
             handleDestinationStoreChange = {handleDestinationStoreChange}
             handleSourceStoreInputChange = {handleSourceStoreInputChange}
             handleDestinationStoreInputChange = {handleDestinationStoreInputChange}
-            voidState = {voidState}
-            handleVoidStateChange = {handleVoidStateChange}
+            lastObjectState = {lastObjectState}
+            handleLastObjecStateChange = {handleLastObjectState}
             documentDef={documentDef}
             documentDefInputValue={documentDefInputValue}
             handleDocumentDefChange = {handleDocumentDefChange}
@@ -239,16 +250,44 @@ return (
                <>
                {
                 Array.isArray(reportData) && reportData?.length > 0 ? (
-                  <Box
-                  sx={{
-                    p:1,
-                    background:'white'
-                  }}
-                  >
-                  {
-                      selectedReportType?.reportComponent(reportData)
-                  }
+                <Stack
+                sx={{
+                  // p:1,
+                  background:'white'
+                }}
+                >
+                  <Button
+                    sx={{
+                      alignSelf:'flex-end'
+                    }}
+                    size='small'
+                    onClick={handlePrint}
+                    >
+                    Print
+                  </Button>
+                    <Box
+                      ref={componentRef}
+                      sx={{
+                        p:1,
+                        display:'flex',
+                        flexDirection:'column',
+                        gap:1,
+                      }}
+                      >
+                      <Typography
+                        sx={{
+                          alignSelf:'center'
+                        }}
+                      >
+                        {
+                          companyDetail?.name
+                        }
+                      </Typography>
+                      {
+                          selectedReportType?.reportComponent(reportData)
+                      }
                   </Box>
+                </Stack>
                 ):
                 (
                 <Box

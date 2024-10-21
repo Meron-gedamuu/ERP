@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom"
 import {groupedReport, reportTypes} from './reportTypeLists'
 import CloseIcon from '@mui/icons-material/Close'
 import MenuIcon from '@mui/icons-material/Menu';
-import { useRef, useState } from "react"
+import { useState } from "react"
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';

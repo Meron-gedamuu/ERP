@@ -5,7 +5,7 @@ import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
 import Select, {SelectChangeEvent} from '@mui/material/Select'
-import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import { useQuery,useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
@@ -96,10 +96,11 @@ const MenuProps = {
   },
 }
 interface ItemFormProps {
-  mode:'EDIT'|'CREATE'
+  mode:'EDIT'|'CREATE',
+  reference : number
 }
 export default function ItemForm(props:ItemFormProps){
-  const {mode} = props
+  const {mode,reference} = props
   const {code} = useParams()
   const navigate = useNavigate();
   const {activeBranch} = React.useContext(BranchContext)
@@ -167,7 +168,7 @@ export default function ItemForm(props:ItemFormProps){
   }
   const {data:itemInfo,isFetching:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item',activeBranch],
-    queryFn:()=>getItemInfo(activeBranch),
+    queryFn:()=>getArticleInfo(activeBranch,reference),
     enabled:Boolean(activeBranch)
   })
   const {data:uoms,isFetching: uomLoading} = useQuery({
@@ -418,7 +419,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     //   branch:branch?.map((branch:any)=>branch?.code),
     // }
     formData.append('code',itemCode)
-    formData.append('gslType','1')
+    formData.append('gslType',`${reference}`)
     formData.append('description',name)
     formData.append('preference',category?.code)
     formData.append('uom',uom?.code)
@@ -700,9 +701,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
             }}>
                 <Typography variant="h6" fontWeight={'bold'}>
                   {
-                  // mode === 'EDIT' ? `Edit ${documentName}` :
-                  // `New ${documentName}`
-                  'New Item'
+                
+                  mode ==='EDIT' ?  `Edit ${reference === 1 ? 'Item' : 'Product'}` :  `New ${reference === 1 ? 'Item' : 'Product'}`
                   }
                 </Typography>
                 <IconButton

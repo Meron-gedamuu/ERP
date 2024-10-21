@@ -1,5 +1,4 @@
 import { Box, IconButton, Stack, Typography,useTheme } from "@mui/material";
-import React from "react";
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useDropzone } from "react-dropzone";

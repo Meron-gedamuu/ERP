@@ -100,7 +100,7 @@ const handleNotificationSnackbarClose = ()=>{
             }}
           >
            <Avatar
-           src='/tempLogo.jfif'
+           src='/4loopLogo.svg'
            sx={{
             width:100,
             height:100,

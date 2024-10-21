@@ -16,6 +16,8 @@ import ViewListOutlinedIcon from '@mui/icons-material/ViewListOutlined';
 import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import FastfoodIcon from '@mui/icons-material/Fastfood';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -27,6 +29,8 @@ const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Su
 const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer General Tab')
 const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
 const hasCategoryAccess = access?.find((acc:any)=>acc.description === 'Item Category')
+const hasProductGeneralTab = access?.find((acc:any)=>acc.description === 'Product General Tab')
+const hasProductCategoryAccess = access?.find((acc:any)=>acc.description === 'Product Category')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -63,6 +67,33 @@ const sideNavs = [
             }
         ]
     },
+    {
+        description:"Menu",
+        icon:<Tooltip placement='right' title="Menu"><RestaurantMenuIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'menu',
+        dataToPass:null,
+        hidden:!(hasProductCategoryAccess || hasProductGeneralTab),
+        children:[
+            {
+                description:"Products",
+                icon:<Tooltip placement='right' title="Products"><FastfoodIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/products',
+                name:'products',
+                dataToPass:null,
+                hidden:!hasProductGeneralTab,
+            },
+            {
+                description:"Category",
+                icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/products/category',
+                name:'product_category',
+                hidden:!hasProductCategoryAccess,
+                dataToPass:null,
+            }
+        ]
+    },
+
     {
         description:"Consignees",
         icon:<Tooltip placement='right' title="Consignees"><AssignmentIndOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,

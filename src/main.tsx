@@ -41,13 +41,13 @@ import ReportPage from './routes/reports/reportPage';
 import SettingIndex from './routes/settings';
 import SettingsRoot from './routes/settings/settingsRoot';
 import AccountSettings from './routes/accountSettings';
+import MainSettingPage from './routes/settings/mainSettingPage';
+import ItemSettings from './routes/settings/item';
+import OrganaizationProfile from './routes/settings/orgnProfile';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
 })
-// queryClient.setMutationDefaults(['add_supplier'],{
-//   //networkMode:'always'
-// })
 const router = createBrowserRouter(
   [
     {
@@ -113,19 +113,35 @@ const router = createBrowserRouter(
         },
         {
           path:'items',
-          element:<AuthLayout><ItemList/></AuthLayout>
+          element:<AuthLayout><ItemList reference={1}/></AuthLayout>
+        },
+        {
+          path:'products',
+          element:<AuthLayout><ItemList reference={2}/></AuthLayout>
         },
         {
           path:'category',
-          element:<AuthLayout><CategoryList/></AuthLayout>
+          element:<AuthLayout><CategoryList reference={1}/></AuthLayout>
+        },
+        {
+          path:'products/category',
+          element:<AuthLayout><CategoryList reference={2}/></AuthLayout>
         },
         {
           path:'items/newItem',
-          element:<AuthLayout><ItemForm mode="CREATE"/></AuthLayout>
+          element:<AuthLayout><ItemForm mode="CREATE" reference={1}/></AuthLayout>
         },
         {
           path:'items/editItem/:code',
-          element:<AuthLayout><ItemForm mode='EDIT'/></AuthLayout>
+          element:<AuthLayout><ItemForm mode='EDIT' reference={1}/></AuthLayout>
+        },
+        {
+          path:'products/newProduct',
+          element:<AuthLayout><ItemForm mode="CREATE" reference={2}/></AuthLayout>
+        },
+        {
+          path:'products/editProduct/:code',
+          element:<AuthLayout><ItemForm mode='EDIT' reference={2}/></AuthLayout>
         },
         {
           path:'period',
@@ -178,6 +194,20 @@ const router = createBrowserRouter(
         {
           index:true,
           element:<SettingIndex/>
+        },
+        {
+          path:':preference',
+          element:<AuthLayout><MainSettingPage/></AuthLayout>,
+          children:[
+            {
+              path:'item',
+              element:<AuthLayout><ItemSettings/></AuthLayout>
+            },
+            {
+              path:'profile',
+              element:<AuthLayout><OrganaizationProfile/></AuthLayout>
+            }
+          ]
         }
       ]
     }

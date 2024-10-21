@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import match from 'autosuggest-highlight/match'
 import parse from 'autosuggest-highlight/parse'
 import getCategories from '../../../api/Warehouse/category/getCategories'
-import getItemInfo from '../../../api/Warehouse/item/getItemInfo'
+import getArticleInfo from '../../../api/Warehouse/item/getItemInfo'
 import getConsigneesForDocumentBrowser from '../../../api/consignees/getConsigneesForDocumentBrowser'
 import getStores from '../../../api/Warehouse/store/getStores'
 import getUsers from '../../../api/User/getUsersForLogin'
@@ -85,7 +85,7 @@ const {activeBranch} = React.useContext(BranchContext)
   })
   const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
     queryKey:['item',activeBranch],
-    queryFn:()=>getItemInfo(activeBranch),
+    queryFn:()=>getArticleInfo(activeBranch,1),
   })
   const {data:suppliersForDB} = useQuery({
     queryKey:['suppliersForDb'],

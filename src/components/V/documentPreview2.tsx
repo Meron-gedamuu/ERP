@@ -668,22 +668,7 @@ function PreviewBoddy(
                       </>
                     )
                      }
-                    {/* {
-                      consigneeInfo.tin&&(
-                        <>
-                           <Typography variant="body2" >
-                           {consigneeInfo.tin}
-                       </Typography>
-                        </>
-                      )
-                    } */}
-                    {/* {
-                      consigneeInfo.phone&&(
-                        <Typography variant="body2" >
-                        {consigneeInfo.phone}
-                    </Typography>
-                      )
-                    } */}
+                  
                     </>
                   )
                 }
@@ -922,6 +907,7 @@ size='small'
   </TableBody>
 </Table>
 </TableContainer>
+
 <Box sx={{alignSelf:'flex-end',mt:1,}}>
   <Stack
   spacing={2}
@@ -946,12 +932,12 @@ size='small'
       <StyledTableCell>Tax</StyledTableCell>
       <StyledTableCell >
         {
-        formatToBirr(documentAttachment?.tax_transaction_data?.taxableAmount)
+        formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.at(0)?.taxableAmount)
         }
       </StyledTableCell>
       <StyledTableCell >
         {
-      formatToBirr(documentAttachment?.tax_transaction_data?.taxAmount)
+      formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.at(0)?.taxAmount)
 
         }
       </StyledTableCell>
@@ -971,6 +957,7 @@ size='small'
     </StyledTableRow>
     )
    }
+  
   </TableBody>
 </Table>
    {
@@ -1000,6 +987,76 @@ size='small'
    
   </Stack>
 </Box>
+{
+ Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && (
+  <Stack
+  sx={{
+    my:2,
+    width:300,
+  }}
+  >
+  <Grid
+  container
+  spacing={1}
+  >
+    <Grid
+    item
+    xs={12}
+    sm={6}
+    >
+    <Typography
+      fontWeight={'bold'}
+    >
+    Withhold Amount
+  </Typography>
+    </Grid>
+    <Grid
+    item
+    xs={12}
+    sm={6}
+    >
+     <Typography
+      fontWeight={'bold'}
+     >
+        {
+          formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount)
+        }
+  </Typography>
+    </Grid>
+  </Grid>
+  <Grid
+  container
+  spacing={1}
+  >
+    <Grid
+    item
+    xs={12}
+    sm={6}
+    >
+    <Typography
+     fontWeight={'bold'}
+    >
+    Net Payment
+  </Typography>
+    </Grid>
+    <Grid
+    item
+    xs={12}
+    sm={6}
+    >
+     <Typography
+      fontWeight={'bold'}
+     >
+       {
+          formatToBirr((documentAttachment?.voucher_data?.grandTotal) - (documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount))
+        }
+  </Typography>
+    </Grid>
+  </Grid>
+ 
+  </Stack>
+ )
+}
 {
     Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
       <Stack

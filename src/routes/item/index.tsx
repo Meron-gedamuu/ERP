@@ -20,7 +20,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import getLookups from '../../api/common/getLookups';
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
-import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ItemDetail from './itemDetail';
@@ -77,7 +77,8 @@ const columns: GridColDef[] = [
     },
     // ...customCheckbox(theme),
   }));
-export default function ItemList(){
+export default function ItemList(props:{reference:number}){
+      const {reference} = props
       const [state, setState] = React.useState('');
       const [code,setCode] = useState('');
       const query = useReactRouterQuery()
@@ -98,7 +99,7 @@ export default function ItemList(){
         setSearchParams(params);
       };
     
-      const categoryQueryData = {component:'CoMP000000060',reference:"1"}
+      const categoryQueryData = {component:'CoMP000000060',reference:String(reference)}
       const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
@@ -109,7 +110,7 @@ export default function ItemList(){
           }
           const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
             queryKey:['item'],
-            queryFn:()=>getItemInfo(activeBranch),
+            queryFn:()=>getArticleInfo(activeBranch,reference),
             enabled:Boolean(activeBranch)
           })
       const {data:categories} = useQuery({
@@ -145,7 +146,8 @@ export default function ItemList(){
             uom:uom?.code,
             startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
             endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
-            branch:activeBranch
+            branch:activeBranch,
+            gslType:reference
           }
         ),
         enabled:Boolean(activeBranch)
@@ -283,9 +285,11 @@ document.title = `Items | For Loop Inventory`
         (
             <Typography
             variant='h5'
-            
+          
             >
-                Items
+                {
+                  reference === 1 ? 'Items' : 'Products'
+                }
             </Typography>
         )
      }
@@ -318,7 +322,7 @@ document.title = `Items | For Loop Inventory`
             gap:.5,
         }}
         size='small'
-        onClick={()=>navigate('/items/newItem')}
+        onClick={()=>navigate(reference === 1 ? '/items/newItem' : '/products/newProduct')}
         >
         <AddIcon fontSize='small' />
         <Typography
@@ -662,6 +666,7 @@ document.title = `Items | For Loop Inventory`
         >
         <DrawerHeader/>
         <ItemDetail
+         reference={reference}
          handleClose={()=>{
           setShowItemDetail(false)
           removePrams('detailOpen')

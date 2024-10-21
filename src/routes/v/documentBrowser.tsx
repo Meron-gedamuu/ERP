@@ -8,10 +8,10 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
-import { useParams,useNavigate, useLocation, useSearchParams} from 'react-router-dom';
+import { useParams,useNavigate, useSearchParams} from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
-import { useQuery,useMutation,QueryClient, useQueryClient} from '@tanstack/react-query';
+import { useQuery,useMutation, useQueryClient} from '@tanstack/react-query';
 import getDocuments from '../../api/document/getDocuments';
 import dayjs, { Dayjs } from 'dayjs';
 import Menu from '@mui/material/Menu';
@@ -62,6 +62,8 @@ const columns: GridColDef[] = [
   {field:'userName',headerName:'User',width:150},
   {field:'consigneeName',headerName:'Consignee',width:150},
   { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
+  { field: 'waiterName', headerName: 'Waiter', width: 150 },
+  { field: 'table', headerName: 'Table #', width: 150 },
   { field: 'LastObjectStateDesc', headerName: 'State', width: 150 },
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
@@ -325,7 +327,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
         ObjectStateDescription:state,
-        consignee:consignee?.OrganizationCode,
+        consignee:consignee?.code,
         branch:branch?.length> 0 ?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
       }),
       enabled:dateCriterion !=='showAll' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : false

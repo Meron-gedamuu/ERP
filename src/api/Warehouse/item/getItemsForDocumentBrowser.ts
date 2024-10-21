@@ -1,6 +1,7 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
 interface queryDataType {
+    gslType:number
     category?:string
     uom?:string,
     state?:string,
@@ -8,12 +9,12 @@ interface queryDataType {
     startDate?:string;
     endDate?:string;
     branch?:string
-    // dateCriteria?:'daily'|undefined
+    
 
 }
 async function getItemsForDocumentBrowser(queryData:queryDataType){
-const {category,uom,state,code,startDate,endDate,branch} = queryData
-let url = `${BASE_URL}article/header?gslType=1`
+const {category,uom,state,code,startDate,endDate,branch,gslType} = queryData
+let url = `${BASE_URL}article/header?gslType=${gslType}`
 if(category) url = `${url}&preferenceCode=${category}`
 if(state) url = `${url}&ObjectStateDefnDesc=${state}`
 if(uom) url = `${url}&uomCode=${uom}`

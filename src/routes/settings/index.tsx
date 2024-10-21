@@ -1,42 +1,7 @@
 import { Box, Button, Grid, List, ListItemButton, ListItemText, Paper, Stack, Typography } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close'
-import { groupedDocuments } from "../../Utils/sampleDocuments";
-import { Navigate, useNavigate } from "react-router-dom";
-const orgnizationSettingLists = [
-  {
-    label:'Profile'
-  },
-  {
-    label:'Branches'
-  },
-  {
-    label:'Warehouses'
-  },
-  {
-    label:'Branding'
-  }
-]
-const itemSettingLists = [
-  {
-    label:'Item'
-  }
-]
-const consigneeSettings = [
-   {
-    label:"Customer",
-   },
-   {
-    label:"Supplier",
-   }
-]
-const usersAndRolesSettings = [
-  {
-   label:"Users",
-  },
-  {
-   label:"Roles",
-  }
-]
+import {useNavigate } from "react-router-dom";
+import settingElements from "../../Utils/settingElements";
 export default function Index(){
   const navigate = useNavigate();
     return (
@@ -79,14 +44,16 @@ export default function Index(){
    container
    spacing={2}
    >
-   <Grid
+    {
+      settingElements?.map((setting)=>(
+        <Grid
    item
    xs={12}
    sm={3}
    >
     <Paper
     sx={{
-      height:400,
+      height:350,
       display:'flex',
       flexDirection:'column',
       gap:1,
@@ -97,7 +64,9 @@ export default function Index(){
       <Typography
           variant="h6"
           >
-           Organization
+           {
+            setting?.description
+           }
           </Typography> 
           <List
             sx={{
@@ -105,12 +74,13 @@ export default function Index(){
             }}
             >
              {
-               orgnizationSettingLists?.map((orgSetting:any)=>(
+               setting?.children?.map((s)=>(
                  <ListItemButton
-                 key={orgSetting?.label}
+                 key={s?.label}
+                onClick={()=>navigate(`/settings/${setting?.description}/${s?.path}`)}
                 >
                    <ListItemText 
-                   primary={orgSetting?.label}
+                   primary={s?.label}
                    primaryTypographyProps={{
                     fontSize:14,
                   }}
@@ -121,187 +91,8 @@ export default function Index(){
             </List>
     </Paper>
    </Grid>
-    {
-      groupedDocuments?.map((doc:any)=>(
-        <Grid
-        item
-        xs={12}
-        sm={3}
-        >
-         <Paper
-         sx={{
-           maxHeight:'fit-content',
-           minHeight:400,
-           display:'flex',
-           flexDirection:'column',
-           gap:1,
-           p:1,
-           overflow:'auto'
-         }}
-         >
-          <Typography
-          variant="h6"
-          >
-            {
-              doc?.moduleDescription
-            }
-          </Typography>
-          <List
-            sx={{
-              marginLeft:2,
-            }}
-            >
-             {
-               doc?.documents?.map((d:any)=>(
-                 <ListItemButton
-                 key={d?.systemName}
-                >
-                   <ListItemText 
-                   primary={d?.systemName}
-                   primaryTypographyProps={{
-                    fontSize:14,
-                  }}
-                   />
-                 </ListItemButton>
-               ))
-             }
-            </List>
-         </Paper>
-        </Grid>
       ))
     }
-     <Grid
-        item
-        xs={12}
-        sm={3}
-        >
-         <Paper
-         sx={{
-           height:400,
-           display:'flex',
-           flexDirection:'column',
-           gap:1,
-           p:1,
-           overflow:'auto'
-         }}
-         >
-          <Typography
-          variant="h6"
-          >
-            {
-              'Item'
-            }
-          </Typography>
-          <List
-            sx={{
-              marginLeft:2,
-            }}
-            >
-             {
-               itemSettingLists?.map((itemSetting:any)=>(
-                 <ListItemButton
-                 key={itemSetting?.label}
-                >
-                   <ListItemText 
-                   primary={itemSetting?.label}
-                   primaryTypographyProps={{
-                    fontSize:14,
-                  }}
-                   />
-                 </ListItemButton>
-               ))
-             }
-            </List>
-         </Paper>
-     </Grid>
-     <Grid
-        item
-        xs={12}
-        sm={3}
-        >
-         <Paper
-         sx={{
-           height:400,
-           display:'flex',
-           flexDirection:'column',
-           gap:1,
-           p:1,
-           overflow:'auto'
-         }}
-         >
-          <Typography
-          variant="h6"
-          >
-            {
-              'Consignee'
-            }
-          </Typography>
-          <List
-            sx={{
-              marginLeft:2,
-            }}
-            >
-             {
-               consigneeSettings?.map((consigneeSetting:any)=>(
-                 <ListItemButton
-                 key={consigneeSetting?.label}
-                >
-                   <ListItemText 
-                   primary={consigneeSetting?.label}
-                   primaryTypographyProps={{
-                    fontSize:14,
-                  }}
-                   />
-                 </ListItemButton>
-               ))
-             }
-            </List>
-         </Paper>
-     </Grid>
-     <Grid
-        item
-        xs={12}
-        sm={3}
-        >
-         <Paper
-         sx={{
-           height:400,
-           display:'flex',
-           flexDirection:'column',
-           gap:1,
-           p:1,
-           overflow:'auto'
-         }}
-         >
-          <Typography
-          variant="h6"
-          >
-            {
-              'Users And Roles'
-            }
-          </Typography>
-          <List
-            sx={{
-              marginLeft:2,
-            }}
-            >
-             {
-               usersAndRolesSettings?.map((usersAndRolesSetting:any)=>(
-                 <ListItemButton
-                 key={usersAndRolesSetting?.label}
-                >
-                   <ListItemText 
-                   primary={usersAndRolesSetting?.label}
-                   primaryTypographyProps={{
-                    fontSize:14,
-                  }}
-                   />
-                 </ListItemButton>
-               ))
-             }
-            </List>
-         </Paper>
-     </Grid>
    </Grid>
     </Box>
   </>

@@ -292,7 +292,7 @@ const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>con
 const enableUomConversion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
 const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
 const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
-const fixedDirectItemSelection2 = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
+const useAutomaticLifeSpan = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
 const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
@@ -356,8 +356,8 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const handleGoBack = ()=>{
-  // localStorage.removeItem('referedItems')
-  navigate(-1)
+  const path = mode === 'CREATE' ? `/document/${title}/view?dateCriteria=daily` : `/document/${title}/view?dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+  navigate(path)
  }
  const [consignee,setConsignee] = React.useState<any>(null)
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
@@ -568,13 +568,14 @@ const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
   }
   let stockBalance;
   let currentQty = 0
-  const balances = multipleItemDetails?.map((itemDetail:any)=>itemDetail?.stock_balance)
+  const balances = multipleItemDetails?.map((itemDetail:any)=>itemDetail?.stock_balance?.at(0))
   const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)
   if(mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued ){
     currentQty = qty
   }
   if(uom){
     if(Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0){
+      console.log('is this code runing ')
       const converted = itemBalance?.conversion?.find((conv:any)=>conv?.uomCode === uom)
       if(converted){
         stockBalance = converted?.balance + currentQty
@@ -772,7 +773,7 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
   queryFn:()=>getItemDetailForDocument({
     itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
     documentDef:dId,
-    store:(sourceStore && stockBalanceViewOption !== 'NotApplicable') ? sourceStore?.store : (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
+    store:(sourceStore && useOnlyAvailableArticle) ? sourceStore?.store : (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
   enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (Boolean(location?.state?.items) ? itemsInRowWithoutRefered?.length > 0  : Boolean(item) ? true :false)
 })
@@ -890,6 +891,7 @@ const getDetailOfItem = (itemCode:string) => {
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+console.log(validationErrors)
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -1099,7 +1101,7 @@ const handleVSave = async ()=>{
         unitAmt:row?.unitPrice||0,
         quantity:row.Qty,
         UOM:row.uomCode,
-        totalAmount:(row?.totalAmount! + row?.taxAmount!)||0,
+        totalAmount:(row?.totalAmount)||0,
         taxableAmount:row.totalAmount||0,
         taxAmount:row?.taxAmount||0,
         calculatedCost:0,
@@ -1243,7 +1245,8 @@ React.useEffect(()=>{
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
+  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
+  console.log(insufficentBalances)
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
@@ -1295,23 +1298,6 @@ React.useEffect(()=>{
    setValidationErros(currentEroorStateCopy)
   }
 },[lineItemRows,documentSettings])
-// React.useEffect(()=>{
-//   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitAmnt) === 0)
-//  if(zeroPricedItems && valueType!=='NotApplicable'){
-//     handleValidationErrors(
-//       {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
-//       )
-//   }
-//   else {
-//     const currentEroorStateCopy = [...validationErrors]
-//     const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
-//     if(zeroPircedItemIndex !== -1){
-//     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
-//     setValidationErros(currentEroorStateCopy)
-//     }
-//   }
-// },[lineItemRows])
-
 React.useEffect(()=>{
   if(!sourceStore && mandatorySourceStore && enableSourceStore) {
     handleValidationErrors({
@@ -1580,57 +1566,6 @@ setDestinationStore(defaultDestinationStore)
 
 },[documentCode,documentInfo,documentSettings,mode])
 
-// React.useEffect(()=>{
-//  if(mode==='CREATE') {
-//   setDocumentNote('')
-//   // setVoucherExtenssions((prev:any)=>{
-//   //   let emptyExt:any = {}
-//   //   for(let key in prev){
-//   //     emptyExt[key] = ""
-//   //   }
-//   //   return emptyExt
-//   // })
-// //   if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
-// //     setTerms(
-// //         documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-// //           ...acc, [cv?.code]:cv?.defaultValue
-// //         }),{})
-// //       )
-    
-// // }
-//   setConsignee(null)
-//   setItem(null)
-//  }
-
-// },[mode])
-// React.useEffect(()=>{
-//   const activeRow = lineItemRows?.find((row)=>row.itemCode === item?.ArticleCode)
-//   if(lifoAndBalance?.LIFO?.at(0)?.unitAmt && mode === 'CREATE' && valueType === 'LIFOCost'){
-//   const calculatedUnitPrice =  valueIsTaxInclusive? (Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)/(1+activeRow?.taxValue!/100)) : Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
-//   const totalAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100)) : Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt)
-//   const taxAmount = valueIsTaxInclusive? (Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))/(1+(activeRow?.taxValue!/100))*(activeRow?.taxValue!/100):(activeRow?.taxValue!/100)*(Number(activeRow?.Qty) * Number(lifoAndBalance?.LIFO?.at(0)?.unitAmt))
-//   setRowItemDetail(
-//     activeRow?.id!,
-//     {
-//       name:'unitAmnt',
-//       value:lifoAndBalance?.LIFO?.at(0)?.unitAmt as number,
-//     },
-//     {
-//       name:'unitPrice',
-//       value:calculatedUnitPrice,
-//     },
-//     {
-//       name:'totalAmount',
-//       value:totalAmount,
-//     },
-//     {
-//       name:'taxAmount',
-//       value:taxAmount,
-//     },
-//     )
-//   }
- 
-// },[lifoAndBalance])
 React.useEffect(()=>{
   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
@@ -1695,6 +1630,25 @@ React.useEffect(()=>{
   }
   clearDocumentFields();
 },[dId])
+// open serial Drawer if serial is mandatory for the selected item
+React.useEffect(()=>{
+  if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber){
+    const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === item?.ArticleCode)
+    console.log(itemDetail)
+    if(itemDetail){
+      const mandatorySerialExists = itemDetail?.serial_definition?.some((serial:any)=>serial?.isMandantory)
+      if(mandatorySerialExists){
+        handleOpenBatchControl(
+          item?.rowId,
+          itemDetail?.article_info?.code,
+          itemDetail?.article_info?.name,
+          itemDetail?.serial_definition,
+          itemDetail?.life_time
+        )
+      }
+    }
+  }
+},[item,multipleItemDetails])
 return(
       <Box
       sx={{

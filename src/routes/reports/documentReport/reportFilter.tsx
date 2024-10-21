@@ -9,27 +9,14 @@ import { DatePicker } from "@mui/x-date-pickers";
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { useQuery } from "@tanstack/react-query";
 import getItems from "../../../api/Warehouse/item/getItems";
-import getItemInfo from "../../../api/Warehouse/item/getItemInfo";
+import getArticleInfo from "../../../api/Warehouse/item/getItemInfo";
 import getCategories from "../../../api/Warehouse/category/getCategories";
 import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
 import getUsers from "../../../api/User/getUsersForLogin";
 import getStores from "../../../api/Warehouse/store/getStores";
 import CloseIcon from '@mui/icons-material/Close'
 import getLookups from "../../../api/common/getLookups";
-const voidStates = [
-    {
-      id:'True',
-      state:'Void',
-    },
-    {
-      id:'False',
-      state:'Not Void',
-    },
-    // {
-    //   id:'',
-    //   state:'Show All',
-    // }
-  ]
+import getDocumentStates from "../../../api/document/getDocumentStateList";
 export default function DocumentReportFilter(props:any){
     const {
         dateCriterion,
@@ -64,8 +51,8 @@ export default function DocumentReportFilter(props:any){
         handleDestinationStoreChange ,
         handleSourceStoreInputChange ,
         handleDestinationStoreInputChange,
-        voidState,
-        handleVoidStateChange,
+        lastObjectState,
+        handleLastObjecStateChange,
         branch,
         branchInputValue,
         setBranch,
@@ -82,6 +69,7 @@ export default function DocumentReportFilter(props:any){
         priceTypeInputValue
        } = props      
     const [branchSelectionOff,setBranchSelectionOff] = useState(true)
+    
     const {activeBranch,userDetail}  = useContext(BranchContext)
     const theme = useTheme();
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
@@ -102,7 +90,7 @@ export default function DocumentReportFilter(props:any){
       })
       const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
         queryKey:['item',activeBranch],
-        queryFn:()=>getItemInfo(activeBranch),
+        queryFn:()=>getArticleInfo(activeBranch,1),
       })
       const queryData = {component:'CoMP000000060',reference:"1"}
       const {data:categories} = useQuery({
@@ -115,6 +103,11 @@ export default function DocumentReportFilter(props:any){
             gslType:7,
           })
     })
+    const {data:documetnSates} = useQuery({
+      queryKey:['document_states',documentDef],
+      queryFn:()=>getDocumentStates(String(documentDef?.at(0)?.voucherDef)),
+      enabled:Boolean(documentDef?.length>0)
+     })
     const {data:stores} = useQuery({
         queryKey:['store',activeBranch],
         queryFn:()=>getStores(activeBranch),
@@ -658,19 +651,19 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               sm={4}
               >
               <FormControl fullWidth>
-              <InputLabel id="item-state">Void State</InputLabel>
+              <InputLabel id="last-state">Last State</InputLabel>
               <Select
-                labelId="item-state"
-                id="item_state_select"
-                value={voidState}
+                labelId="last-state"
+                id="last_state_select"
+                value={lastObjectState}
                 label="State"
-                onChange={handleVoidStateChange}
+                onChange={handleLastObjecStateChange}
+                multiple
               >
-                  <MenuItem value="">Show All</MenuItem>
                   {
-                      voidStates.map((voidState)=>(
-                          <MenuItem key = {voidState?.id} value={voidState.id}>
-                              {voidState.state}
+                      documetnSates?.map((state:any)=>(
+                          <MenuItem key = {state?.objectstateDefCode} value={state.objectstateDefCode}>
+                              {state.description}
                           </MenuItem>
                       ))
                   }

@@ -20,9 +20,9 @@ export default function SummerizedByConsignee({data}:{data:any}){
      >
        <TableHead>
          <TableRow>
-           <StyledTableCell >Consignee Code</StyledTableCell>
-           <StyledTableCell>Consignee Name</StyledTableCell>
-           <StyledTableCell>Consignee Tin</StyledTableCell>
+           <StyledTableCell >Code</StyledTableCell>
+           <StyledTableCell>Name</StyledTableCell>
+           <StyledTableCell>Tin</StyledTableCell>
            <StyledTableCell>SubTotal</StyledTableCell>
            <StyledTableCell>Additional charge</StyledTableCell>
            <StyledTableCell>Discount</StyledTableCell>

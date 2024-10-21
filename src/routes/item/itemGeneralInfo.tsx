@@ -17,10 +17,11 @@ import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocu
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
 import getCategories from '../../api/Warehouse/category/getCategories';
-import getItemInfo from '../../api/Warehouse/item/getItemInfo';
+import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import { filterItemData } from './itemForm';
 import dayjs from 'dayjs';
 import { Theme, styled } from '@mui/material/styles';
+import { BranchContext } from '../../components/context/branchContext';
 function CustomToolbar() {
   return (
     <GridToolbarContainer>
@@ -79,19 +80,19 @@ const columns: GridColDef[] = [
     // ...customCheckbox(theme),
   }));
   
-export default function GeneralItemInfo(props:{filterPannelVissible:boolean}){
+export default function GeneralItemInfo(props:{reference:number}){
+const {reference} = props
 const [code,setCode] = useState('')
-const {filterPannelVissible} = props
-
+const {activeBranch} = React.useContext(BranchContext)
 const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
   queryKey:['item'],
-  queryFn:getItemInfo,
+  queryFn:()=>getArticleInfo(activeBranch,reference),
 })
 const [state, setState] = React.useState('');
 const handleStateChange = (event: SelectChangeEvent) => {
   setState(event.target.value as string);
-};
-const categoryQueryData = {component:'CoMP000000060',reference:"1"}
+};4
+const categoryQueryData = {component:'CoMP000000060',reference:`${reference}`}
 const [category,setcategory] = useState<any>(null)
   const [categoryInputValue,setcategoryInputValue] = useState('')
   const handlecategoryChange = (event: any, newValue: any) => {
@@ -129,7 +130,8 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
       state,
       uom:uom?.code,
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+      gslType:reference
     }
   ),
   
@@ -353,22 +355,6 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
   checkboxSelection
   disableRowSelectionOnClick
    />
-  
-   {
-                    openDrawer&&(
-                        <Dialog
-                        // anchor='right'
-                        fullScreen
-                        open={openDrawer}
-                        onClose={()=>setOPenDrawer(false)}
-                        // PaperProps={{
-                        //     sx:{borderRadius:'12px'}
-                        // }}
-                        >
-                        <ItemForm reftechDocumentBrowserData={refetch} closeForm={()=>setOPenDrawer(false)}/>
-                        </Dialog>
-                    )
-                }
         </Box>
         </div>
     )

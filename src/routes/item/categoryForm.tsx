@@ -17,17 +17,18 @@ const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
     refetch:any,
+    reference:number,
 }
 
 export default function CategoryForm(props:formProps){
-    const {closeForm,refetch} = props
+    const {closeForm,refetch,reference} = props
     const theme = useTheme()
     const [description,setDescription] = React.useState('')
     const [remark,setRemark] = React.useState('')
     const [isActive,setIsActive] = React.useState(true)
     const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
     const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-    const queryData = {component:'CoMP000000060',reference:"1"}
+    const queryData = {component:'CoMP000000060',reference:String(reference)}
     const [parent,setParent] = React.useState<any>(null)
     const [parentValue,setParentValue] = React.useState('')
     const [selectedCategory,setSelectedCategory] = React.useState<any>(null)

@@ -16,12 +16,13 @@ import 'ka-table/style.css';
 import { Table,useTableInstance} from 'ka-table';
 import { DataType} from 'ka-table/enums';
 import { ICellTextProps } from 'ka-table/props';
-  export default function CategoryList(){
+  export default function CategoryList(props:{reference:number}){
+    const {reference} = props
     const theme = useTheme()
     const [confirmDelete,setConfirmDelete] = React.useState(false)
     const fullScreen = useMediaQuery(theme.breakpoints.down('md'))
     const [openDrawer,setOpenDrawer] = React.useState(false)
-    const queryData = {component:'CoMP000000060',reference:"1"}
+    const queryData = {component:'CoMP000000060',reference:`${reference}`}
     const {data:categories,refetch} = useQuery({
       queryKey:['category',queryData],
       queryFn:()=>getCategories(queryData),
@@ -92,7 +93,7 @@ import { ICellTextProps } from 'ka-table/props';
             hideBackdrop
             onClose={()=>setOpenDrawer(false)}
             >
-                <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch}/>
+                <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch} reference={reference}/>
             </Drawer>
         )
       }

@@ -38,7 +38,8 @@ export const StyledTableRow = styled(TableRow)(({ theme }) => ({
   },
 }));
 interface ItemDetailProps {
-handleClose:()=>void
+handleClose:()=>void,
+reference:number,
 }
 interface TabPanelProps {
     children?: React.ReactNode;
@@ -71,11 +72,11 @@ interface TabPanelProps {
     };
   }
 export default function ItemDetail(props:ItemDetailProps){
+const {handleClose,reference} = props
 const theme = useTheme();
 const {mediumScreen} = useSmallScreen();
 const navigate = useNavigate();
 const query = useReactRouterQuery()
-const {handleClose} = props
 const itemCode = query.get('selectedItem')!
 const {data:ItemDetail,isLoading} = useQuery({
     queryKey:['item_detail',itemCode],
@@ -166,7 +167,7 @@ const removeImage = (index:number) => {
          <IconButton
          size="small"
          onClick={()=>{
-          navigate(`/items/editItem/${ItemDetail?.article_info?.code}`)
+          navigate(reference === 1 ? `/items/editItem/${ItemDetail?.article_info?.code}` : `/products/editProduct/${ItemDetail?.article_info?.code}`)
          }}
          >
             <EditOutlinedIcon
@@ -260,7 +261,9 @@ const removeImage = (index:number) => {
               <Typography
               variant="body2"
               >
-                Pcs
+                {
+                  ItemDetail?.article_info?.description
+                }
               </Typography>
             </Grid>
           </Grid>
@@ -291,7 +294,9 @@ const removeImage = (index:number) => {
               <Typography
               variant="body2"
               >
-                Lux
+                {
+                  ItemDetail?.article_info?.prefdescription
+                }
               </Typography>
             </Grid>
           </Grid>
@@ -353,7 +358,9 @@ const removeImage = (index:number) => {
               <Typography
               variant="body2"
               >
-                VAT
+                {
+                  ItemDetail?.article_info?.taxDescription
+                }
               </Typography>
             </Grid>
           </Grid>

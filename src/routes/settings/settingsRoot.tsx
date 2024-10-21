@@ -17,12 +17,14 @@ import PasswordChangeForm from '../../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
-import {Avatar, Divider, Skeleton} from '@mui/material';
+import {Avatar, Divider, List, ListItemButton, ListItemText, Skeleton, Stack} from '@mui/material';
 import getUserDetail from '../../api/User/getUserDetail';
 import capitalizeFirstLetter from '../../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../../components/context/branchContext';
 import logout from '../../api/User/logoutUser';
+import getGreeting from '../../Utils/getGreetings';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 export const drawerWidth = 210;
 export const drawerStateContext = React.createContext({open:false})
 export const DrawerHeader = styled('div')(({ theme }) => ({
@@ -100,24 +102,6 @@ React.useEffect(()=>{
 },[companyInfo])
   return (
   <>
-    {
-      
-         openDrawer&&(
-          <DefaultDrawer
-          anchor='right'
-          open={openDrawer}
-          hideBackdrop
-          onClose={()=>{
-            setOPenDrawer(false)
-          }}
-          >
-          <PasswordChangeForm closeForm={()=>{
-            setOPenDrawer(false)
-          }}/>
-          </DefaultDrawer>
-         )
-      
-  }
     <Box sx={{ display: 'flex',}}>
       <CssBaseline />
               <AppBar sx={{background:'#f7f7fe',}} position="fixed">
@@ -176,16 +160,45 @@ React.useEffect(()=>{
               open={openAccontMenu}
               onClose={handleAccountMenuClose}
               onClick={handleAccountMenuClose}
-              >
-                 <Box sx={{textAlign:'center',p:1}}>
-                 <Typography sx={{color:theme.palette.primary.main,fontWeight:'bolder'}}>
-                {
-                  userDetailLoading?
-                  <Skeleton/>:
-                  (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
+              slotProps={{
+              paper:{
+                sx:{
+                  width:340,
+                  borderRadius:'8px',
+                  p:1,
                 }
-               </Typography>
-              
+              }
+              }}
+              >
+                <Stack
+                spacing={1}
+                >
+                 <Box>
+                  {
+                    userDetailLoading ? 
+                    <Skeleton/> 
+                    :
+                     (
+                      <Stack
+                      direction={'row'}
+                      alignItems={'center'}
+                      spacing={.5}
+                      >
+                        <Typography
+                        fontWeight={'bold'}
+                        >
+                          {
+                            `${getGreeting()},`
+                          }
+                        </Typography>
+                        <Typography>
+                          {
+                            (`${userDetail?.at(0)?.firstName?capitalizeFirstLetter(userDetail?.at(0)?.firstName):''} ${userDetail?.at(0)?.lastName?capitalizeFirstLetter(userDetail?.at(0)?.lastName):''}`)
+                          }
+                        </Typography>
+                      </Stack>
+                    )
+                  }
                 <Typography>
                 {
                   userDetailLoading?
@@ -195,28 +208,45 @@ React.useEffect(()=>{
                </Typography>
                  </Box>
               <Divider/>
-              <MenuItem
-              onClick={()=>{
-                setOPenDrawer(true)
-              }}
-              >
-              <ListItemIcon>
-                <PasswordIcon fontSize='small'/>
-              </ListItemIcon>
-              Change Password
-              </MenuItem>
-              <MenuItem
-              onClick={()=>{
-              localStorage.clear();
-              logoutMutation.mutate();
-              navigate('/auth/signin')
+              <List
+               sx={{
+                '& .MuiListItemIcon-root': {
+                  minWidth: 0,
+                  marginRight:2,
+                },
+                '& .MuiListItemButton-root': {
+                    fontSize:12,
+                },
                }}
               >
-               <ListItemIcon>
-                <Logout fontSize='small'/>
-               </ListItemIcon>
-               Logout
-              </MenuItem>
+                <ListItemButton
+                 onClick={()=>{
+                  navigate('/accountSettings')
+                }}
+                >
+                  <ListItemIcon>
+                  <ManageAccountsOutlinedIcon fontSize='small'/>
+                  </ListItemIcon>
+                  <ListItemText
+                  primary="Account Settings"
+                  />
+                </ListItemButton>
+                <ListItemButton
+                 onClick={()=>{
+                  localStorage.clear();
+                  logoutMutation.mutate();
+                  navigate('/auth/signin')
+                   }}
+                >
+                  <ListItemIcon>
+                  <Logout fontSize='small'/>
+                  </ListItemIcon>
+                  <ListItemText
+                  primary='Logout'
+                  />
+                </ListItemButton>
+              </List>
+              </Stack>
               </Menu>
              </Toolbar>
             </AppBar>

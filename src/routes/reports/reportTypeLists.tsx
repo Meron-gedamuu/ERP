@@ -79,6 +79,14 @@ export const reportTypes:ReportTypeList[] = [
         reportUi:()=><NewDocumentReport/>
     },
     {
+        id:14,
+        name:'Removed Item',
+        type:'Document Report',
+        createdBy:'System Generated',
+        reportPath:'/removedItem',
+        reportUi:()=><NewDocumentReport/>
+    },
+    {
         id:6,
         name:'Stock Balance Report',
         type:'Stock Report',

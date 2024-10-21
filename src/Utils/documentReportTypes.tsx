@@ -3,6 +3,7 @@ import CategorizedAndSummrizedByItem from "../routes/reports/documentReport/repo
 import SummerizedByConsignee from "../routes/reports/documentReport/reportTypes/summerizedByConsignee"
 import CategorizedByItemAndSummerizedByConsignee from "../routes/reports/documentReport/reportTypes/categorizedByItemAndSummerizedByConsignee"
 import CategorizedByConsigneeAndSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByConsigneeAndSummerizedByItem"
+import RemovedItemsReport from "../routes/reports/documentReport/reportTypes/removedItemsReport"
 const documentReportTypes = [
     {
       id:1,
@@ -38,6 +39,13 @@ const documentReportTypes = [
         name:'Categorized by Consignee and summerized by Item',
         key:'categorizedByConsigneeAndSummerizedByItem',
        reportComponent:(data:any)=><CategorizedByConsigneeAndSummerizedByItem data={data}/>
-      }
+      },
+      {
+        id:6,
+        apiPath:'void',
+        name:'Removed Items',
+        key:'removedItem',
+       reportComponent:(data:any)=><RemovedItemsReport data={data}/>
+      } 
 ]
 export default documentReportTypes
