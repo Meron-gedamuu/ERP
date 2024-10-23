@@ -302,7 +302,7 @@ useEffect(()=>{
           )
           :
           ( */}
-            <StockCostingGrid loading={isFetching} data = {stockBalances} includeWac={includeWac}/>
+            <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances[0]?.items : []} includeWac={includeWac}/>
           {/* )
          } */}
         </Box>

@@ -773,7 +773,8 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
   queryFn:()=>getItemDetailForDocument({
     itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
     documentDef:dId,
-    store:(sourceStore && useOnlyAvailableArticle) ? sourceStore?.store : (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
+    store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
+    // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
   enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (Boolean(location?.state?.items) ? itemsInRowWithoutRefered?.length > 0  : Boolean(item) ? true :false)
 })
@@ -891,7 +892,6 @@ const getDetailOfItem = (itemCode:string) => {
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
-console.log(validationErrors)
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -1239,14 +1239,13 @@ React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
   const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) === 0)
-  const invalidUom = lineItemRows?.some((row)=>!Boolean(row?.uomCode))
+  const invalidUom = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>!Boolean(row?.uomCode))
   const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
   const zeroQtyItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroQtyItems')
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
-  console.log(insufficentBalances)
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
@@ -1262,7 +1261,6 @@ React.useEffect(()=>{
     handleValidationErrors(
       {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
       )
-      // return;
   }
   if(insufficentBalanceIndex !== -1 && !insufficentBalances){
     currentEroorStateCopy.splice(insufficentBalanceIndex,1)
@@ -1277,7 +1275,6 @@ React.useEffect(()=>{
   if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
     currentEroorStateCopy.splice(zeroPircedItemIndex,1)
     setValidationErros(currentEroorStateCopy)
-     // not sure tho
   }
   if(zeroQtyItems){
     handleValidationErrors(
@@ -1287,11 +1284,9 @@ React.useEffect(()=>{
   if(zeroQtyItemIndex !== -1 && !zeroQtyItems){
     currentEroorStateCopy.splice(zeroQtyItemIndex,1)
     setValidationErros(currentEroorStateCopy)
-     // not sure tho
   }
   if(invalidUom){
     handleValidationErrors({name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'})
-    // return;
   }
   if(!invalidUom && invalidUomErrorIndex !== -1) {
    currentEroorStateCopy.splice(invalidUomErrorIndex,1)
