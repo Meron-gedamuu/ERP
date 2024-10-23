@@ -906,15 +906,7 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
    setValidationErros([...validationErrors,err])
   }
 }
-const handlePaymentValidationErrors = (...errors:typeof validationErrors)=>{
-  for (const err of errors){
-    const errorAlreadyExists = paymentvalidationErros.findIndex((error)=>error.name === err.name)
-    if(errorAlreadyExists !== -1) {
-      return;
-    }
-   setPaymentValidationErrors([...validationErrors,err])
-  }
-}
+
 const clearDocumentFields = ()=>{
   console.log('clearing...')
      setLineItemRows(initialRowState)
@@ -1561,43 +1553,43 @@ setDestinationStore(defaultDestinationStore)
 
 },[documentCode,documentInfo,documentSettings,mode])
 
-React.useEffect(()=>{
-  const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
-  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
-  if(amountPaid <= 0 && enablePaymentOption) {
-    handlePaymentValidationErrors({
-      name:'amountPaidIsZero',
-      errorDescription:'Amount in payment option can not be zero'
-    })
-    return;
-  }
-  if(amountPaid > 0) {
-    const currentEroorStateCopy = [...paymentvalidationErros]
-    const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountPaidIsZero')
-    if(advanceErrorIndex !== -1){
-    currentEroorStateCopy.splice(advanceErrorIndex,1)
-    setPaymentValidationErrors(currentEroorStateCopy)
-     if(!amountIsDifferent){
-      return;
-     }
-    }
-    if(amountIsDifferent && enablePaymentOption){
-      handlePaymentValidationErrors({
-        name:'amountIsDifferent',
-        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-      })
-    }
-    else {
-      const currentEroorStateCopy = [...paymentvalidationErros]
-      const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
-      if(advanceErrorIndex !== -1){
-      currentEroorStateCopy.splice(advanceErrorIndex,1)
-      setPaymentValidationErrors(currentEroorStateCopy)
-      }
-    }
-  }
+// React.useEffect(()=>{
+//   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
+//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
+//   if(amountPaid <= 0 && enablePaymentOption) {
+//     handlePaymentValidationErrors({
+//       name:'amountPaidIsZero',
+//       errorDescription:'Amount in payment option can not be zero'
+//     })
+//     return;
+//   }
+//   if(amountPaid > 0) {
+//     const currentEroorStateCopy = [...paymentvalidationErros]
+//     const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountPaidIsZero')
+//     if(advanceErrorIndex !== -1){
+//     currentEroorStateCopy.splice(advanceErrorIndex,1)
+//     setPaymentValidationErrors(currentEroorStateCopy)
+//      if(!amountIsDifferent){
+//       return;
+//      }
+//     }
+//     if(amountIsDifferent && enablePaymentOption){
+//       handlePaymentValidationErrors({
+//         name:'amountIsDifferent',
+//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+//       })
+//     }
+//     else {
+//       const currentEroorStateCopy = [...paymentvalidationErros]
+//       const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
+//       if(advanceErrorIndex !== -1){
+//       currentEroorStateCopy.splice(advanceErrorIndex,1)
+//       setPaymentValidationErrors(currentEroorStateCopy)
+//       }
+//     }
+//   }
 
-},[paymentRows,total])
+// },[paymentRows,total])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
