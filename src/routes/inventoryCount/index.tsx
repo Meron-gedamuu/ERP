@@ -121,7 +121,7 @@ export default function InventoryCount(){
         },
         {
             field: 'diffrence',
-            headerName: salesMode ? 'Sales' : 'Difference',
+            headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
             width:150,
             valueGetter:(_,row)=>{
                 return  salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
@@ -200,7 +200,11 @@ export default function InventoryCount(){
                 }
             }
         }
-        const data:any = {...newRow,store:store?.code,period:dayjs.utc(date).format('YYYY-MM-DD'),count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
+        const data:any = {
+            ...newRow,
+            store:store?.code,
+            period:dayjs.utc(date).format('YYYY-MM-DD'),
+            count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
         // if(priceType){
         //     data.type = priceType.storeSpecialization
         // }

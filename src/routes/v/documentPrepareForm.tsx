@@ -297,6 +297,7 @@ const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.a
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
 const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
+const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -464,7 +465,7 @@ const handleClearSerialData = (lineItemId:string)=>{
   const batchCopy = [...batchRows]
   const itemIndexToClear = batchCopy?.findIndex((row)=>row?.lineItemRowId === lineItemId)
   const lineItemCopy = [...lineItemRows]
-  let lineitemToUpdate = lineItemCopy?.find((row)=>row.id === lineItemId)
+  const lineitemToUpdate = lineItemCopy?.find((row)=>row.id === lineItemId)
   const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemId)
   // clear serial information
   if(itemIndexToClear !== -1){
@@ -482,7 +483,7 @@ const handleBatchRowChange = (lineitemRowId:string,batchRowId:string,name:string
   const rowsCopy = [...batchRows]
   const rowIndexToUpdate = batchRows?.findIndex((row)=>row?.lineItemRowId === lineitemRowId)
   const rowToUpdate = batchRows?.find((row)=>row?.lineItemRowId === lineitemRowId)
-  let rowsSerialData = rowToUpdate?.serialDefData
+  const rowsSerialData = rowToUpdate?.serialDefData
   let batchRowIndex = -1 
   let batchRowToUpdate:any = null
   if(Array.isArray(rowsSerialData) && rowsSerialData?.length>0){
@@ -504,7 +505,7 @@ const handleBatchRowChange = (lineitemRowId:string,batchRowId:string,name:string
 const handleAddSerialInformation = (serialInfo:any)=>{
   const {lineItemRowId,serialDefData} = serialInfo
   const stateCopy = [...lineItemRows]
-  let lineItem = lineItemRows?.find((row)=>row.id === lineItemRowId)
+  const lineItem = lineItemRows?.find((row)=>row.id === lineItemRowId)
   const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemRowId)
   if(lineItemIndex !== -1 && lineItem){ 
    lineItem.serialData = serialDefData
@@ -518,7 +519,7 @@ const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
     document.title = doucmentTitle
-  },[])
+  },[doucmentTitle])
 const navigate = useNavigate();
 const location = useLocation();
 const initialRowState = [
@@ -549,7 +550,7 @@ console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && mode==='EDIT')) || []  // this are items in the main lineitem table which are refered from other documents
 const referencedDocumentCodes = Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
-const emptyRowsExist = lineItemRows?.some((item)=> !Boolean(item?.itemCode)) // check if there are empty rows in line item table
+const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history',referencedDocumentCodes],
@@ -639,7 +640,7 @@ if(itemsFromReferenced?.length === 0){
   setLineItemRows(initialRowState)
   return;
 }
-let items = itemsFromReferenced?.map((item:any)=>{
+const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
   return  {
     ...item,
@@ -776,7 +777,7 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
     store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
     // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (Boolean(location?.state?.items) ? itemsInRowWithoutRefered?.length > 0  : Boolean(item) ? true :false)
+  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (location?.state?.items ? itemsInRowWithoutRefered?.length > 0  : item ? true :false)
 })
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
@@ -833,7 +834,7 @@ React.useEffect(()=>{
           return;
     }
     // construt one big array and set it to lineitem rows 
-    let lineItemDetail:any = []
+    const lineItemDetail:any = []
     itemsInRowWithoutRefered?.forEach((i)=>{
       const {item:itemCode,id} = i
       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === id)
@@ -892,6 +893,10 @@ const getDetailOfItem = (itemCode:string) => {
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+const [zeroPriceError,setZeroPriceError] = React.useState<{name:string,errorDescription:string}[]>([])
+const [invalidUomError,setInvalidUomError] = React.useState<{name:string,errorDescription:string}[]>([])
+const [insuffcientBalanceError,setInsuffcientBalanceError] = React.useState<{name:string,errorDescription:string}[]>([])
+const [zeroQtyError,setZeroQtyError] = React.useState<{name:string,errorDescription:string}[]>([])
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -909,6 +914,7 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 
 const clearDocumentFields = ()=>{
   console.log('clearing...')
+     setItem(null)
      setLineItemRows(initialRowState)
      setPaymentRows([
       {
@@ -923,8 +929,8 @@ const clearDocumentFields = ()=>{
      setValidationErros([])
      setDocumentNote('')
      setVoucherExtenssions((prev:any)=>{
-       let emptyExt:any = {}
-       for(let key in prev){
+       const emptyExt:any = {}
+       for(const key in prev){
          emptyExt[key] = ""
        }
        return emptyExt
@@ -967,12 +973,12 @@ const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
 const [changesWereMade,setChangesWereMade] = React.useState(false)
-let shouldBlock = React.useCallback<BlockerFunction>(
+const shouldBlock = React.useCallback<BlockerFunction>(
   ({ currentLocation, nextLocation }) =>
     changesWereMade && currentLocation.pathname !== nextLocation.pathname,
   [changesWereMade]
 );
-let blocker = useBlocker(shouldBlock);
+const blocker = useBlocker(shouldBlock);
 const openAddRowMenu = Boolean(addRowAnchorEl);
 const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setAddRowAnchorEl(event.currentTarget);
@@ -1000,9 +1006,9 @@ const handleAddRowMenuClose = () => {
 // },[mode,])
 //construct extenssion data from form
 const createExtenssionObject = (extenssionDescriptonData:any)=>{
-  let extenssionValues = []
+  const extenssionValues = []
   for(let i=0;i<extenssionDescriptonData?.length;i++){
-    let extD = extenssionDescriptonData[i]
+    const extD = extenssionDescriptonData[i]
     if(!voucherExtenssions[extD]){
       break;
     }
@@ -1016,9 +1022,9 @@ const createExtenssionObject = (extenssionDescriptonData:any)=>{
 
 // construct term data
 const createTermsObject = (termsDescriptionData:any)=>{
-  let termValues = []
+  const termValues = []
   for(let i=0;i<termsDescriptionData?.length;i++){
-    let termData = termsDescriptionData[i]
+    const termData = termsDescriptionData[i]
     if(!terms[termData]){
       break;
     }
@@ -1033,7 +1039,7 @@ const createTermsObject = (termsDescriptionData:any)=>{
 const handleVSave = async ()=>{
   setItem(null)
   let referencedDocuments:any[] = []
-  let otherConsignee:any[] = []
+  const otherConsignee:any[] = []
   if(secondConsignee){
     otherConsignee.push(
       { 
@@ -1067,7 +1073,7 @@ const handleVSave = async ()=>{
   }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
-  let vData:any = {
+  const vData:any = {
     branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
@@ -1170,7 +1176,16 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   vData.iscinema = 'False'
   vData.objectType = "CoMP000000129"
  }
- if(validationErrors.length > 0 || paymentvalidationErros?.length > 0 || extenssionValidationErros?.length > 0 || termValidationErros?.length){
+ if(
+    validationErrors.length > 0 || 
+    paymentvalidationErros?.length > 0 || 
+    extenssionValidationErros?.length > 0 || 
+    termValidationErros?.length>0 ||
+    zeroPriceError?.length>0 || 
+    invalidUomError?.length>0 || 
+    insuffcientBalanceError?.length>0 ||
+    zeroQtyError?.length > 0
+  ){
   setShowValidationErrors(true)
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
   return
@@ -1228,18 +1243,18 @@ React.useEffect(()=>{
   }
 },[rferedLineItemDetails,lineItemRows])
 React.useEffect(()=>{
-  const invalidItemName = lineItemRows?.some((row)=>!Boolean(row.itemCode))
+  const invalidItemName = lineItemRows?.some((row)=>!row?.itemCode)
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
   const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) === 0)
-  const invalidUom = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>!Boolean(row?.uomCode))
-  const zeroPircedItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroPricedItems')
-  const zeroQtyItemIndex = validationErrors.findIndex((error)=>error.name === 'zeroQtyItems')
+  const invalidUom = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>!row?.uomCode)
+  const zeroPircedItemIndex = zeroPriceError.findIndex((error)=>error.name === 'zeroPricedItems')
+  const zeroQtyItemIndex = zeroQtyError.findIndex((error)=>error.name === 'zeroQtyItems')
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
-  const invalidUomErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidUom')
+  const invalidUomErrorIndex = invalidUomError.findIndex((error)=>error.name === 'invalidUom')
   const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
-  const insufficentBalanceIndex = validationErrors.findIndex((error)=>error.name === 'insuffcientBalance')
+  const insufficentBalanceIndex = insuffcientBalanceError.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){
     handleValidationErrors({name:'invalidItemName',errorDescription:'Enter a valid item Description'})
     // return;
@@ -1250,39 +1265,47 @@ React.useEffect(()=>{
   
   }
   if((insufficentBalances || insuffcientBatchBalances) && useOnlyAvailableArticle) { 
-    handleValidationErrors(
-      {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
-      )
+    // handleValidationErrors(
+    //   {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
+    //   )
+    setInsuffcientBalanceError([{name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'}])
   }
   if(insufficentBalanceIndex !== -1 && !insufficentBalances){
-    currentEroorStateCopy.splice(insufficentBalanceIndex,1)
-    setValidationErros(currentEroorStateCopy)
-
+    const insuffcientBalanceErrorCopy = [...insuffcientBalanceError]
+    insuffcientBalanceErrorCopy.splice(insufficentBalanceIndex,1)
+    setInsuffcientBalanceError(insuffcientBalanceErrorCopy)
   } 
   if(zeroPricedItems && valueType!=='NotApplicable'){
-    handleValidationErrors(
-      {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
-      )
+    // handleValidationErrors(
+    //   {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
+    //   )
+    setZeroPriceError([{name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'}])
   }
   if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
-    currentEroorStateCopy.splice(zeroPircedItemIndex,1)
-    setValidationErros(currentEroorStateCopy)
+    const zeroPriceErrorCopy = [...zeroPriceError]
+    zeroPriceErrorCopy.splice(zeroPircedItemIndex,1)
+    setZeroPriceError(zeroPriceErrorCopy)
   }
   if(zeroQtyItems){
-    handleValidationErrors(
-      {name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'},
-      )
+    // handleValidationErrors(
+    //   {name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'},
+    //   )
+    setZeroQtyError([{name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'}])
   }
   if(zeroQtyItemIndex !== -1 && !zeroQtyItems){
-    currentEroorStateCopy.splice(zeroQtyItemIndex,1)
-    setValidationErros(currentEroorStateCopy)
+    const zeroQtyErrorCopy = [...zeroQtyError]
+    zeroQtyErrorCopy.splice(zeroQtyItemIndex,1)
+    setZeroQtyError(zeroQtyErrorCopy)
   }
   if(invalidUom){
-    handleValidationErrors({name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'})
+    // handleValidationErrors()
+    
+    setInvalidUomError([{name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'}])
   }
   if(!invalidUom && invalidUomErrorIndex !== -1) {
-   currentEroorStateCopy.splice(invalidUomErrorIndex,1)
-   setValidationErros(currentEroorStateCopy)
+    const invalidUomErrorCopy = [...invalidUomError]
+    invalidUomErrorCopy.splice(invalidUomErrorIndex,1)
+   setInvalidUomError(invalidUomErrorCopy)
   }
 },[lineItemRows,documentSettings])
 React.useEffect(()=>{
@@ -1353,10 +1376,10 @@ React.useEffect(()=>{
  
 },[changesWereMade])
 React.useEffect(()=>{
-  let termError:any = []
+  const termError:any = []
   if(terms){
     for (let i=0;i<documentSettings?.voucher_term?.length;i++){
-        let term = documentSettings?.voucher_term[i]
+        const term = documentSettings?.voucher_term[i]
         if(term?.isMandatory){
           if(!terms[`${term?.code}`]){
            termError.push(
@@ -1378,10 +1401,10 @@ React.useEffect(()=>{
  setTermValidationErrors(termError)
  },[terms,documentSettings])
  React.useEffect(()=>{
-  let extenssionError:any = []
+  const extenssionError:any = []
   if(voucherExtenssions){
    for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-       let extenssion = documentSettings?.vouher_extension_by_defn[i]
+       const extenssion = documentSettings?.vouher_extension_by_defn[i]
        if(extenssion?.IsMandatory){
          if(!voucherExtenssions[`${extenssion?.code}`]){
           extenssionError.push(
@@ -1685,7 +1708,7 @@ return(
          </Stack>
         </Box>
           {
-            Boolean(error)?(
+            error?(
            <>
            <Divider/>
              <Box
@@ -1703,7 +1726,17 @@ return(
             ref={errorBoxRef}
             >
              {
-              Boolean(validationErrors.length>0 || paymentvalidationErros?.length>0 || extenssionValidationErros?.length || termValidationErros?.length) && showValidationErrors && (
+              Boolean(
+                validationErrors.length>0 || 
+                paymentvalidationErros?.length>0 || 
+                extenssionValidationErros?.length>0 || 
+                termValidationErros?.length>0 ||
+                zeroPriceError?.length > 0 ||
+                invalidUomError?.length > 0 ||
+                insuffcientBalanceError?.length > 0 ||
+                zeroQtyError?.length > 0
+              ) 
+                && showValidationErrors && (
                 <>
              <Divider/>
           <Box
@@ -1744,6 +1777,34 @@ return(
             }
              {
               termValidationErros?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+              {
+              zeroPriceError?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+              {
+              invalidUomError?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+              {
+              insuffcientBalanceError?.map((validationError)=>(
+                <Typography key={validationError.name} variant='body2'>
+                <strong>&bull;</strong>  {validationError.errorDescription}
+              </Typography>
+              ))
+            }
+              {
+              zeroQtyError?.map((validationError)=>(
                 <Typography key={validationError.name} variant='body2'>
                 <strong>&bull;</strong>  {validationError.errorDescription}
               </Typography>
@@ -2351,21 +2412,30 @@ return(
             <TableHead>
               <StyledTableRow>
                 <StyledTableCell
-                sx={{width:'30%'}}
+                sx={{width:'25%'}}
                 >
                   Item Details
                 </StyledTableCell>
                 <StyledTableCell
-                sx={{width:'20%'}}
+                sx={{width:'15%'}}
                 >
                   Qty
                 </StyledTableCell>
                 {
                   enableUomConversion && (
                     <StyledTableCell
-                    sx={{width:'20%'}}
+                    sx={{width:'15%'}}
                     >
                       UOM
+                    </StyledTableCell>
+                  )
+                }
+                  {
+                  enableFlexibleTax && (
+                    <StyledTableCell
+                    sx={{width:'15%'}}
+                    >
+                      Tax
                     </StyledTableCell>
                   )
                 }
@@ -2383,7 +2453,7 @@ return(
                     variant='caption'
                     fontWeight={'bold'}
                     >
-                      Unit Amount
+                      Unit Amt
                     </Typography>
                     <Tooltip
                     title={
@@ -2410,7 +2480,7 @@ return(
                     align="center"
                     sx={{width:'10%'}}
                     >
-                     Tax
+                     Tax Amt
                    </StyledTableCell>
                    )
                 }
@@ -2512,7 +2582,7 @@ return(
                   value={row?.description}
                   />
                   {
-                    enableSerialNumber && !Boolean(row?.referencedLineitem)  && Array.isArray(getDetailOfItem(row?.itemCode!)?.serial_definition) && getDetailOfItem(row?.itemCode!)?.serial_definition?.length > 0 && (
+                    enableSerialNumber && !row?.referencedLineitem  && Array.isArray(getDetailOfItem(row?.itemCode!)?.serial_definition) && getDetailOfItem(row?.itemCode!)?.serial_definition?.length > 0 && (
                       <>
                     <Tooltip
                      title="Manage Batch"
@@ -2549,7 +2619,7 @@ return(
                         </Typography>
                         
                     { 
-                    !Boolean(row?.referencedLineitem)
+                    !row?.referencedLineitem
                     &&
                     (   <Tooltip title="clear serial data">
                           <IconButton 
@@ -2711,7 +2781,7 @@ return(
                   value={row?.Qty}
                   type="number"
                   InputProps={{
-                  readOnly:Boolean(row?.referencedLineitem) || !Boolean(row?.itemCode)
+                  readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode
                   }}
                   
                   />
@@ -2810,7 +2880,7 @@ return(
                                     
                                 }}
                               
-                                disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !Boolean(row?.itemCode)}
+                                disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
                                 options={
                                   !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
                                 }
@@ -2901,6 +2971,129 @@ return(
                   </StyledTableCell>
                   )
                  }
+                 {
+                  enableFlexibleTax && (
+                    <StyledTableCell>
+                        <>
+                        {
+                           !row?.uomDesc
+                           ?
+                          (
+                            <>
+                            {
+                              (multipleItemDetailsLoading && enableUomConversion) ? (
+                                <Skeleton variant='text' width={'100%'} animation="wave"/>
+                              ):
+                              (
+                                <Autocomplete
+                                // loading={uomsLoading}
+                                defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                disableClearable
+                                onChange={(e,newValue:any)=>{
+                                  // setItem({...newValue,rowId:row.id})
+                                  // setRowItemDetail(
+                                  //   row?.id,
+                                  //   {
+                                  //     name:'uomCode',
+                                  //     value:newValue?.code,
+                                  //   },
+                                  //   {
+                                  //     name:'uomDesc',
+                                  //     value:newValue?.description,
+                                  //   },
+                                  //   )
+                                    
+                                }}
+                              
+                                disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
+                                options={
+                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                }
+                                getOptionLabel={(option:any)=>option?.description}
+                                renderInput={(params) => <TableTextField {...params} placeholder='Tax'/>}
+                                popupIcon={null}
+                                renderOption={(props, option, { inputValue })=>{
+                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                  const descriptionParts = parse(option.description, descriptionMatches);
+                                  return (
+                                   
+                                    <Box component='li' sx={{display:"flex"}} {...props} >
+                                       <li style={{flexGrow:1}}>
+                                      <div>
+                                        {descriptionParts?.map((part:any, index:number) => (
+                                          <span
+                                            key={index}
+                                            style={{
+                                              fontWeight: part.highlight ? 700 : 400,
+                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                            }}
+                                          >
+                                            {part.text.toLowerCase()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </li>
+                                    </Box>
+                                   
+                                  );
+                                }}
+                                />
+                              )
+                            }
+                            </>
+                          )
+                           :
+                           (
+                             <Stack
+                             spacing={1}
+                             >
+                               <Typography
+                                variant='body2'
+                                sx={{
+                                  cursor:'pointer'
+                                }}
+                                // onClick={()=>{
+                                //  if(itemsAreFromReference){
+                                //   return;
+                                //  }
+                                //  if(mode === 'EDIT') {
+                                //   if(row?.conversionUomCodes?.length === 0){
+                                //     const item = documentSettings?.article?.find((a:any)=>a?.ArticleCode === row?.itemCode)
+                                //     setItem({...item,rowId:row.id,source:'uomOnEdit'})  
+                                //   }
+                                //  }
+                                //  setRowItemDetail(
+                                //   row?.id,
+                                //   {
+                                //     name:'uomDesc',
+                                //     value:'',
+                                //   },
+                                // )
+                                // }}
+                                >
+                                 {
+                                   row.uomDesc
+                                 }
+                                </Typography>
+                                {/* {
+                                 row?.conversionUomCodes?.length > 1 && (
+                                   <Typography
+                                   variant='caption'
+                                   sx={{
+                                    color:theme.palette.primary.main
+                                   }}
+                                   >
+                                    Other Units of measurments are available for selection
+                                   </Typography>
+                                 )
+                                } */}
+                             </Stack>
+                           )
+                        }
+                        </>
+                    </StyledTableCell>
+                  )
+                 }
                 {
                   valueType!=='NotApplicable'&&(
                     <StyledTableCell >
@@ -2944,7 +3137,7 @@ return(
                        inputProps={{
                          min:0
                        }} 
-                       InputProps={{readOnly:valueRule==='Fixed' || !Boolean(row?.itemCode)} || (itemsAreFromReference && referredPriceRule === 'Fixed')}
+                       InputProps={{readOnly:valueRule==='Fixed' || !row?.itemCode} || (itemsAreFromReference && referredPriceRule === 'Fixed')}
                        onBlur={()=>{
                          setShowUnitPrice({
                            status:true,
