@@ -406,19 +406,23 @@ export default function InventoryCount(){
               >
               <Typography>
                 {
-                    salesMode ? 'Sales' : 'Count Mode'
+                    salesMode ? 'Sales Mode' : 'Count Mode'
                 }
              </Typography>
-               <Switch
-                 checked={salesType==='sales'}
-                 onChange={()=>{
-                    if(salesType==='sales'){
-                        setSalesType('return')
-                        return;
-                    }
-                    setSalesType('sales')
-                 }}
-               />
+                {
+                    salesMode && (
+                        <Switch
+                        checked={salesType==='sales'}
+                        onChange={()=>{
+                           if(salesType==='sales'){
+                               setSalesType('return')
+                               return;
+                           }
+                           setSalesType('sales')
+                        }}
+                      />
+                    )
+                }
               </Stack>
             </Box>
         <Divider sx={{mb:1}}/>
