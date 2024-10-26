@@ -5,15 +5,19 @@ interface GetBalalnceArgs {
     store:string,
     salesMode:boolean,
     priceType?:string
+    wac?:boolean,
 }
 async function getBalanceInfo(args:GetBalalnceArgs){
-    const {period,store,salesMode,priceType} = args
+    const {period,store,salesMode,priceType,wac} = args
     let url = `${BASE_URL}article/stockbalanceinfo?date=${period}&store=${store}`
     if(priceType){
         url = `${url}&type=${priceType}`
     }
     if(!salesMode){
         url = `${url}&count=${true}`
+    }
+    if(wac){
+        url = `${url}&wac=${wac}`
     }
 try {
     const {data} = await axios.get(

@@ -87,7 +87,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
-const MenuProps = {
+export const MenuProps = {
   PaperProps: {
     style: {
       maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
@@ -403,7 +403,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   }
   const handleItemSave = ()=>{
     const factorDescription = timeFactors?.find((f)=>f.value === factor)?.label
-    let formData = new FormData();
+    const  formData = new FormData();
     const selectedSerialDefValues = serialDefRows?.filter((serialDefRow) => Boolean(serialDefRow?.serialCode))
     // let itemData:any = {
     //   code:itemCode,
@@ -1342,7 +1342,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                     setConversionToUpdate(undefined)
                     setConversionMode('CREATE')
                   }}
-                  disabled={!Boolean(uom)}
+                  disabled={!uom}
                   >
                     Add
                   </Button>

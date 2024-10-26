@@ -1,7 +1,7 @@
-import { Autocomplete, Box, Button, Chip, Collapse, createFilterOptions, Divider, FormControl, Grid, IconButton, InputLabel, MenuItem, Modal, Select, SelectChangeEvent, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Autocomplete, Box, Button, Checkbox, Chip, Collapse, createFilterOptions, Divider, FormControl, Grid, IconButton, InputLabel, ListItemText, MenuItem, Modal, Select, SelectChangeEvent, Stack, TextField, Typography, useTheme } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { sampleDocuments } from "../../../Utils/sampleDocuments";
+import { userDocuments } from "../../../Utils/sampleDocuments";
 import { useContext, useEffect, useState } from "react";
 import { BranchContext } from "../../../components/context/branchContext";
 import dateCriteria from "../../../Utils/dateCriteria";
@@ -17,6 +17,7 @@ import getStores from "../../../api/Warehouse/store/getStores";
 import CloseIcon from '@mui/icons-material/Close'
 import getLookups from "../../../api/common/getLookups";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
+import { MenuProps } from "../../item/itemForm";
 export default function DocumentReportFilter(props:any){
     const {
         dateCriterion,
@@ -105,7 +106,7 @@ export default function DocumentReportFilter(props:any){
     })
     const {data:documetnSates} = useQuery({
       queryKey:['document_states',documentDef],
-      queryFn:()=>getDocumentStates(String(documentDef?.at(0)?.voucherDef)),
+      queryFn:()=>getDocumentStates(String(documentDef?.at(0)?.voucherDefinition)),
       enabled:Boolean(documentDef?.length>0)
      })
     const {data:stores} = useQuery({
@@ -128,6 +129,7 @@ export default function DocumentReportFilter(props:any){
           }
         }
       },[userDetail,activeBranch])
+
     return (
     <Stack
     spacing={1}
@@ -147,7 +149,8 @@ export default function DocumentReportFilter(props:any){
     sm={3}
     >
        <Autocomplete
-          options={sampleDocuments ? sampleDocuments : []}
+          options={userDocuments ? userDocuments.sort((a:any, b:any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
+          groupBy={(option)=>option?.moduleDescription}
           renderInput={(params) => <TextField {...params}
           label={`Document`}/>}
           multiple
@@ -156,6 +159,13 @@ export default function DocumentReportFilter(props:any){
           onInputChange={handleDocumentDefInputChange}
           onChange={handleDocumentDefChange}
           getOptionLabel={(option:any)=> `${option.name}`}
+          renderGroup={(params) => (
+            <div key={params.key} style={{marginLeft:'8px'}}>
+              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+              <ul style={{ paddingLeft: '20px', margin: 0 }}>{params.children}</ul>
+            </div>
+          )}
+          
         /> 
     </Grid>
    
@@ -250,7 +260,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
    >
    <Box
          sx={{
-          position: 'absolute' as 'absolute',
+          position: 'absolute',
           left: 100,
           top:60,
           width: '85%',
@@ -659,12 +669,31 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                 label="State"
                 onChange={handleLastObjecStateChange}
                 multiple
-              >
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((value:any) => {
+                      const selectedOne = documetnSates?.find((state:any)=>state.objectstateDefCode === value)
+                          return (
+                              <Chip key={selectedOne?.objectstateDefCode} label={selectedOne?.description} />
+                          )
+                    }
+                      
+                    )}
+                  </Box>
+                )}
+                MenuProps={MenuProps}
+                >
                   {
                       documetnSates?.map((state:any)=>(
+                          // <MenuItem key = {state?.objectstateDefCode} value={state.objectstateDefCode}>
+                              
+                          //     <Checkbox checked={lastObjectState.includes(state?.description)} />
+                          //     <ListItemText primary={state?.description} />
+                          // </MenuItem>
                           <MenuItem key = {state?.objectstateDefCode} value={state.objectstateDefCode}>
-                              {state.description}
-                          </MenuItem>
+                          <Checkbox checked={lastObjectState.indexOf(state.objectstateDefCode) > -1} />
+                           <ListItemText primary={state?.description} />
+                           </MenuItem>
                       ))
                   }
                 

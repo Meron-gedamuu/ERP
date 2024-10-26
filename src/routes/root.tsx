@@ -545,7 +545,11 @@ React.useEffect(()=>{
                   {
                   child?.path === '*' && (
                     <Collapse in={expandChild[child?.name]} timeout="auto" unmountOnExit>
-                    <List>
+                    <List
+                     sx={{
+                      ml:1
+                     }}
+                    >
                      {
                           child?.children?.filter((n:any)=>n.hidden===false).map((grandChild:any)=>(
                             <ListItemButton
@@ -560,6 +564,7 @@ React.useEffect(()=>{
                                 color:'white',
                                 borderRadius:'8px',
                                 m:.5,
+                                
                                 background:theme.palette.primary.main,
                                 '& .MuiListItemIcon-root':{
                                   color:'white',

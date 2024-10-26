@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Drawer, Modal, Snackbar, Stack, Typography } from "@mui/material";
+import { Box, Button, Drawer, Modal, Snackbar, Stack, Switch, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -89,7 +89,9 @@ export default function InventoryCount(){
     const userAllowedSalesReturnActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
     const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")  
     const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
-    const columns:GridColDef[] = [
+    const [salesType,setSalesType] = useState<'sales'|'return'>('return')
+    const [includeCost,setIncludeCost] = useState(false)
+    const initialColumns:GridColDef[] = [
         {
             field: 'article',
             headerName: 'Item Code',
@@ -109,11 +111,10 @@ export default function InventoryCount(){
         },
         {
             field: 'count',
-            headerName: salesMode ? 'Sales Return' : 'Count',
+            headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
             type:'number',
             editable:true,
             width:150,
-            // flex:1,
             valueGetter:(_,row)=>{
                 return row.count?.at(0)?.quantity
             },
@@ -129,7 +130,7 @@ export default function InventoryCount(){
         },
         {
             field: 'wac',
-            headerName: 'Cost',
+            headerName: salesMode ? 'Price' : 'Cost',
             editable:true,
             width:150,
             type:'number',
@@ -141,11 +142,12 @@ export default function InventoryCount(){
             editable:false,
             width:150,
             valueGetter:(_,row)=>{
-                return row.batch === 'CLOSED' ? row.batch : Boolean(row.remark) ? 'OPEN' : '-'
+                return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
             },
             // flex:0.5
         },
     ]
+    const [columns,setColumns] = useState<GridColDef[]>(initialColumns)
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const handleRowSelection = (newRowSelectionModel:GridRowSelectionModel)=>{
         setRowSelectionModel(newRowSelectionModel)
@@ -177,7 +179,8 @@ export default function InventoryCount(){
             period:dayjs.utc(date).format('YYYY-MM-DD'),
             store:store?.code,
             salesMode:salesMode as boolean,
-            priceType:priceType?.storeSpecialization || undefined
+            priceType:priceType?.storeSpecialization || undefined,
+            wac:includeCost
         }),
         enabled:false
     })
@@ -255,7 +258,7 @@ export default function InventoryCount(){
         }
     })
     const handleCommit = (priceType?:string,extenssion?:any[],withholdingAmount?:number)=>{
-        let payload:any = {
+        const payload:any = {
             orgUnitDef:activeBranch,
             // period:period?.code,
             period:dayjs.utc(date).format('YYYY-MM-DD'),
@@ -270,6 +273,7 @@ export default function InventoryCount(){
         if(salesMode && (priceType && extenssion)){
             payload.type = priceType
             payload.voucher_extension = extenssion
+            payload.sales = salesType === 'return' ? false : true
         }
         if(salesMode && typeof withholdingAmount === 'number' && withHoldingType !== 'NotApplicable'){
             payload.witholding = withholdingAmount
@@ -323,6 +327,13 @@ export default function InventoryCount(){
      }
      setPriceType(null)
     },[store])
+    useEffect(()=>{
+        if(!includeCost){
+        setColumns((columns)=>columns?.filter((col)=>col?.field !== 'wac'));
+        return;
+        }
+        setColumns(initialColumns)
+    },[includeCost])
     return (
        <>
        {
@@ -373,7 +384,7 @@ export default function InventoryCount(){
                 display:'flex',
                 flexDirection:'column',
                 gap:1,
-                p:1,
+                // p:1,
                 pl:2
                 }}>
             <Box sx={{display:'flex',justifyContent:'space-between'}}>
@@ -381,14 +392,30 @@ export default function InventoryCount(){
             variant="h5"
             >
              {
-                salesMode ? 'Sales Return' : 'Inventory Count'
+                salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Inventory Count'
              }
             </Typography>
-             <Typography>
+              <Stack
+                direction={'row'}
+                alignItems={'center'}
+                spacing={2}
+              >
+              <Typography>
                 {
-                    salesMode ? 'Sales Mode' : 'Count Mode'
+                    salesMode ? 'Sales' : 'Count Mode'
                 }
              </Typography>
+               <Switch
+                 checked={salesType==='sales'}
+                 onChange={()=>{
+                    if(salesType==='sales'){
+                        setSalesType('return')
+                        return;
+                    }
+                    setSalesType('sales')
+                 }}
+               />
+              </Stack>
             </Box>
         <Divider sx={{mb:1}}/>
         <Grid 
@@ -507,7 +534,7 @@ export default function InventoryCount(){
            />
         </Grid>
         <Grid item xs={12} sm={3}>
-            <Stack spacing={2} direction={'row'}>
+            <Stack spacing={2} direction={'row'} alignItems={'center'}>
                 <Button
                 size="small"
                 onClick={()=>refetch()}
@@ -559,7 +586,7 @@ export default function InventoryCount(){
                 {
                     salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length>0 && (
                         <Button
-                        size="small"
+                        // size="small"
                         disabled={commitPending}
                         // onClick={handleCommit}
                         onClick={handleOpenSalesExt}
@@ -572,7 +599,29 @@ export default function InventoryCount(){
                         </Button>
                     )
                 }
+               
             </Stack>
+        </Grid>
+        <Grid
+          item
+          xs={12}
+          sm={3}
+        >
+             <Stack
+                  direction={'row'}
+                  spacing={1}
+                  alignItems={'center'}
+                >
+                <Typography>
+                    {
+                        `Include ${salesMode ? 'Price' : 'Cost'} ?`
+                    }
+                </Typography>
+                <Switch
+                  checked={includeCost}
+                  onChange={(e)=>setIncludeCost(e.target.checked)}
+                />
+                </Stack>
         </Grid>
         </Grid>
         <Box sx={{ height:'100vh',}}>
@@ -657,7 +706,7 @@ export default function InventoryCount(){
             >
                 <Box
                 sx={{
-                    position: 'absolute' as 'absolute',
+                    position: 'absolute',
                     left: smallScreen ? 2 : 200,
                     width: smallScreen ? '100%' : '60%',
                     bgcolor: 'background.paper',

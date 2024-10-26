@@ -152,12 +152,12 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   const {data:reportData,isFetching,refetch} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
-     voucherDefinition:documentDef?.map((def:any)=>def?.voucherDef)?.join(','),
+     voucherDefinition:documentDef?.map((def:any)=>def?.voucherDefinition)?.join(','),
      path:selectedReportType?.apiPath as string,
      user:user?.map((user:any)=>`'${user?.code}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
      consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
-    //  voidState:lastObjectState,
+     voidState:'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
      category:category?.code,
@@ -167,6 +167,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      priceType:priceType?.code,
      branch:branch ? branch?.map((b:any)=>b?.code)?.join(',') : undefined,
      lastState:lastObjectState.length>0?`'${lastObjectState?.join(',')}'`:'',
+    // lastState:`'${lastObjectState}'`
     }),
     enabled:false,
   })

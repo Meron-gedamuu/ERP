@@ -87,8 +87,8 @@ function ItemDetailCard(props:CardProps){
     </Box>
    <Box sx={{border:'1px solid #EFEFEF',p:1}}>
      <NavLink
-     to={`/stockReports?type=minStockLevel&store=${activeStore}`}
-     style={({})=>
+     to={`/reports/minStockLevel?store=${activeStore}`}
+     style={()=>
      (
       {
         textDecoration:'none',
