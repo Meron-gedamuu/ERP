@@ -70,6 +70,7 @@ import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForD
 import utc from 'dayjs/plugin/utc'
 import { useDebounce } from 'use-debounce';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -97,6 +98,7 @@ export interface ROW {
   conversionUomCodes:string[],
   qtyToEdit?:number,
   referringLineitemCode?:string,
+  taxDescription?:string
 }
 export interface BatchRow {
   id:string;
@@ -784,7 +786,11 @@ const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
   enabled:enableUomConversion
 })
-
+const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
+  queryKey:['item',activeBranch],
+  queryFn:()=>getArticleInfo(activeBranch,1),
+  enabled:Boolean(activeBranch)
+})
 
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
@@ -885,6 +891,106 @@ React.useEffect(()=>{
     setLineItemRows(lineItemDetail as ROW[])
   }
 },[multipleItemDetails])
+// React.useEffect(()=>{
+//   const taxes = itemInfo?.tax_by_catagory
+//   if(Array.isArray(taxes)&&taxes?.length>0){
+//     if(multipleItemDetails?.length === 1) {
+//       const code = multipleItemDetails?.at(0)?.article_info?.code
+//       const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
+//       const itemDetail = multipleItemDetails?.at(0)
+//       const itemValue = itemDetail?.article_info?.value || 0
+//       const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
+//       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
+//       const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+//       const taxAmount = valueType==='NotApplicable' ? 0 :
+//       valueIsTaxInclusive?
+//       (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+//       :
+//       (itemTaxValue/100)*(Number(itemValue))
+//       const itemImage = itemDetail?.attachment?.at(0)?.url
+//       const defaultItemUomCode = itemDetail?.article_info?.uom||''
+//       const defaultItemUomDescription = itemDetail?.article_info?.description
+//       const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+//       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
+//       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+//       const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+//       if(mode === 'EDIT' || itemsAreFromReference) {
+//             setRowItemDetail(
+//               lineitemId,
+//               {name:'imageUrl',value:itemImage?itemImage:''},
+//               {name:'defaultUomCode',value:defaultUomCode},
+//               {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+//               {name:'uomDesc',value:defaultUomDescription},
+//               {name:'uomCode',value:defaultUomCode},
+//               )
+//               return;
+//           }
+//           setRowItemDetail(
+//             lineitemId,
+//             {name:'unitAmnt',value:itemValue},
+//             {name:'unitPrice',value:calculatedUnitPrice},
+//             {name:'totalAmount',value:totalAmount},
+//             {name:'taxAmount',value:taxAmount},
+//             {name:'imageUrl',value:itemImage?itemImage:''},
+//             {name:'defaultUomCode',value:defaultUomCode},
+//             {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
+//             {name:'uomDesc',value:defaultUomDescription},
+//             {name:'uomCode',value:defaultUomCode},
+//             )
+//           return;
+//     }
+//     // construt one big array and set it to lineitem rows 
+//     const lineItemDetail:any = []
+//     itemsInRowWithoutRefered?.forEach((i)=>{
+//       const {item:itemCode,id} = i
+//       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === id)
+//       const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)
+//       if(!existingLineItemDetail || !itemDetail) {
+//         return;
+//     }
+//         const itemValue = itemDetail?.article_info?.value || 0
+//         const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
+//         const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
+//         const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+//         const taxAmount = valueType==='NotApplicable' ? 0 :
+//         valueIsTaxInclusive?
+//         (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+//         :
+//         (itemTaxValue/100)*(Number(itemValue))
+//         const itemImage = itemDetail?.attachment?.at(0)?.url
+//         const defaultItemUomCode = itemDetail?.article_info?.uom||''
+//         const defaultItemUomDescription = itemDetail?.article_info?.description
+//         const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+//         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
+//         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+//         const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+//         if(mode === 'EDIT' || itemsAreFromReference) {
+//           lineItemDetail.push({
+//             ...existingLineItemDetail,
+//             imageUrl:itemImage?itemImage:'',
+//             defaultUomCode:defaultUomCode,
+//             conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
+//             uomDesc:defaultUomDescription,
+//             uomCode:defaultUomCode,
+//             })
+//           return 
+//         }
+//         lineItemDetail.push({
+//           ...existingLineItemDetail,
+//           unitAmnt:itemValue,
+//           unitPrice:calculatedUnitPrice,
+//           totalAmount:totalAmount,
+//           taxAmount:taxAmount,
+//           imageUrl:itemImage?itemImage:'',
+//           defaultUomCode:defaultUomCode,
+//           conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
+//           uomDesc:defaultUomDescription,
+//           uomCode:defaultUomCode
+//         })
+//     })
+//     setLineItemRows(lineItemDetail as ROW[])
+//   }
+// },[itemInfo])
 const getDetailOfItem = (itemCode:string) => {
   if(multipleItemDetailsLoading){
     return;
@@ -2431,7 +2537,8 @@ return(
                   )
                 }
                   {
-                  enableFlexibleTax && (
+                  // enableFlexibleTax 
+                  true && (
                     <StyledTableCell
                     sx={{width:'15%'}}
                     >
@@ -2972,43 +3079,41 @@ return(
                   )
                  }
                  {
-                  enableFlexibleTax && (
+                  // enableFlexibleTax 
+                  true && (
                     <StyledTableCell>
                         <>
-                        {
-                           !row?.uomDesc
-                           ?
-                          (
-                            <>
                             {
-                              (multipleItemDetailsLoading && enableUomConversion) ? (
+                              (itemInfoLoading && enableFlexibleTax) ? (
                                 <Skeleton variant='text' width={'100%'} animation="wave"/>
                               ):
                               (
                                 <Autocomplete
                                 // loading={uomsLoading}
-                                defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                // defaultValue={itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)}
                                 disableClearable
                                 onChange={(e,newValue:any)=>{
                                   // setItem({...newValue,rowId:row.id})
-                                  // setRowItemDetail(
-                                  //   row?.id,
-                                  //   {
-                                  //     name:'uomCode',
-                                  //     value:newValue?.code,
-                                  //   },
-                                  //   {
-                                  //     name:'uomDesc',
-                                  //     value:newValue?.description,
-                                  //   },
-                                  //   )
+                                  setRowItemDetail(
+                                    row?.id,
+                                    {
+                                      name:'taxValue',
+                                      value:newValue?.amount,
+                                    },
+                                    {
+                                      name:'taxDescription',
+                                      value:newValue?.description,
+                                    },
+                                    {
+                                      name:'taxId',
+                                      value:newValue?.code,
+                                    },
+                                    )
                                     
                                 }}
                               
-                                disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
-                                options={
-                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
-                                }
+                                // disabled={(Boolean(row?.taxValue)) || !row?.itemCode}
+                                options={itemInfo?itemInfo?.tax_by_catagory:[]}
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderInput={(params) => <TableTextField {...params} placeholder='Tax'/>}
                                 popupIcon={null}
@@ -3041,56 +3146,6 @@ return(
                               )
                             }
                             </>
-                          )
-                           :
-                           (
-                             <Stack
-                             spacing={1}
-                             >
-                               <Typography
-                                variant='body2'
-                                sx={{
-                                  cursor:'pointer'
-                                }}
-                                // onClick={()=>{
-                                //  if(itemsAreFromReference){
-                                //   return;
-                                //  }
-                                //  if(mode === 'EDIT') {
-                                //   if(row?.conversionUomCodes?.length === 0){
-                                //     const item = documentSettings?.article?.find((a:any)=>a?.ArticleCode === row?.itemCode)
-                                //     setItem({...item,rowId:row.id,source:'uomOnEdit'})  
-                                //   }
-                                //  }
-                                //  setRowItemDetail(
-                                //   row?.id,
-                                //   {
-                                //     name:'uomDesc',
-                                //     value:'',
-                                //   },
-                                // )
-                                // }}
-                                >
-                                 {
-                                   row.uomDesc
-                                 }
-                                </Typography>
-                                {/* {
-                                 row?.conversionUomCodes?.length > 1 && (
-                                   <Typography
-                                   variant='caption'
-                                   sx={{
-                                    color:theme.palette.primary.main
-                                   }}
-                                   >
-                                    Other Units of measurments are available for selection
-                                   </Typography>
-                                 )
-                                } */}
-                             </Stack>
-                           )
-                        }
-                        </>
                     </StyledTableCell>
                   )
                  }

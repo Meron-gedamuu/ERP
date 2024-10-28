@@ -44,6 +44,7 @@ import AccountSettings from './routes/accountSettings';
 import MainSettingPage from './routes/settings/mainSettingPage';
 import ItemSettings from './routes/settings/item';
 import OrganaizationProfile from './routes/settings/orgnProfile';
+import Test from './routes/test/pdfTest';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -65,7 +66,7 @@ const router = createBrowserRouter(
         },
         {
           path:'pdfTest',
-          element:<AuthLayout><Pdftest/></AuthLayout>
+          element:<AuthLayout><Test/></AuthLayout>
         },
         {
           path:'document/:title/new',

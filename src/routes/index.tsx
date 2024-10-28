@@ -190,7 +190,7 @@ export default function Index(){
               display:'flex',
               flexDirection:'column',
               gap:1,
-              position: 'absolute' as 'absolute',
+              position: 'absolute',
               right: 1,
               width: 420,
               bgcolor: 'background.paper',

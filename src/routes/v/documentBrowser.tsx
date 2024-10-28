@@ -36,6 +36,7 @@ import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumen
 import utc from 'dayjs/plugin/utc'
 import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
+import ReactDataGrid from 'react-data-grid'
 dayjs.extend(utc)
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
@@ -563,6 +564,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
                 
               />
+        
          </Box>
                
           

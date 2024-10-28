@@ -154,7 +154,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
     queryFn:()=>getDocumentReports({
      voucherDefinition:documentDef?.map((def:any)=>def?.voucherDefinition)?.join(','),
      path:selectedReportType?.apiPath as string,
-     user:user?.map((user:any)=>`'${user?.code}'`)?.join(','),
+     user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
      consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
      voidState:'False',

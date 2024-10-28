@@ -2,7 +2,7 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
-import { forwardRef, useCallback, useContext, useEffect, useState } from "react";
+import { forwardRef, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import { Box, Button, Drawer, Modal, Snackbar, Stack, Switch, Typography } from "@mui/material";
@@ -41,6 +41,7 @@ import utc from 'dayjs/plugin/utc'
 import getConfiguration from "../../api/common/getConfigurationSetting";
 import { Navigate, useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import ReactDataGrid from 'react-data-grid'
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -91,68 +92,66 @@ export default function InventoryCount(){
     const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
     const [salesType,setSalesType] = useState<'sales'|'return'>('return')
     const [includeCost,setIncludeCost] = useState(false)
-    const initialColumns:GridColDef[] = [
-        {
-            field: 'article',
-            headerName: 'Item Code',
-            width:150
-        },
-        {
-            field: 'name',
-            headerName: 'Item Name',
-            width:150
-            
-        },
-        {
-            field: 'balance',
-            headerName: 'Balance',
-            type:'number',
-            width:150
-        },
-        {
-            field: 'count',
-            headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
-            type:'number',
-            editable:true,
-            width:150,
-            valueGetter:(_,row)=>{
-                return row.count?.at(0)?.quantity
+    const initialColumns:GridColDef[] = 
+        [
+            {
+                field: 'article',
+                headerName: 'Item Code',
+                width:150
             },
-        },
-        {
-            field: 'diffrence',
-            headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
-            width:150,
-            valueGetter:(_,row)=>{
-                return  salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+            {
+                field: 'name',
+                headerName: 'Item Name',
+                width:150
+                
             },
-            // flex:1,
-        },
-        {
-            field: 'wac',
-            headerName: salesMode ? 'Price' : 'Cost',
-            editable:true,
-            width:150,
-            type:'number',
-            // flex:1
-        },
-        {
-            field: 'batch',
-            headerName: 'Status',
-            editable:false,
-            width:150,
-            valueGetter:(_,row)=>{
-                return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
+            {
+                field: 'balance',
+                headerName: 'Balance',
+                type:'number',
+                width:150
             },
-            // flex:0.5
-        },
-    ]
+            {
+                field: 'count',
+                headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
+                type:'number',
+                editable:true,
+                width:150,
+                valueGetter:(_,row)=>{
+                    return row.count?.at(0)?.quantity
+                },
+            },
+            {
+                field: 'diffrence',
+                headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
+                width:150,
+                valueGetter:(_,row)=>{
+                    return  salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+                },
+            },
+            {
+                field: 'wac',
+                headerName: salesMode ? 'Price' : 'Cost',
+                editable:true,
+                width:150,
+                type:'number',
+            },
+            {
+                field: 'batch',
+                headerName: 'Status',
+                editable:false,
+                width:150,
+                valueGetter:(_,row)=>{
+                    return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
+                },
+            },
+        ]
+    
     const [columns,setColumns] = useState<GridColDef[]>(initialColumns)
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const handleRowSelection = (newRowSelectionModel:GridRowSelectionModel)=>{
         setRowSelectionModel(newRowSelectionModel)
     }
-    
     const [periodInputValue,setPeriodInputValue] = useState('')
     const [storeInputValue,setStoreInputValue] = useState('')
     const queryClient = useQueryClient()
@@ -671,6 +670,17 @@ export default function InventoryCount(){
        isCellEditable={(params)=>params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
        getRowClassName={(params) =>  `row-style--${params.row.batch}`} 
      />
+     {/* <ReactDataGrid
+       columns={columns?.map((col)=>({key:col?.field,name:col?.headerName as string}))}
+       rows={balanceInfo && store && date
+        ?
+        balanceInfo
+        :
+        []
+    }
+      rowKeyGetter={(row:any)=>row?.article}
+      
+     /> */}
     </Box>
     {!!snackbar && (
         <Snackbar
