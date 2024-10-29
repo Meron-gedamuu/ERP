@@ -1245,11 +1245,20 @@ const handleVSave = async ()=>{
     additionalCharge: 0,
 },
 
-tax_transaction_data: {    
-  taxType: 1,
-  taxableAmount:subTotal,
-  taxAmount: taxAmnt,
-},
+tax_transaction_data : 
+ {    
+    taxType: 1,
+    taxableAmount:subTotal,
+    taxAmount: taxAmnt,
+  },
+// ],
+// tax_transaction_data:[
+//   {    
+//     taxType: 1,
+//     taxableAmount:subTotal,
+//     taxAmount: taxAmnt,
+//   },
+// ],
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,

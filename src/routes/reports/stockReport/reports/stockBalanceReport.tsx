@@ -34,16 +34,16 @@ export default function StockBalanceReport(){
       params.delete(name);
       setSearchParams(params);
     };
-    const [store,setStore] = useState<any>(null)
+    const [store,setStore] = useState<any[]>([])
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
         if(newValue === null){
-          setStore(null)
+          setStore([])
           removePrams('store')
           return;
         }
        setStore(newValue)
-       addSearchParam('store',newValue?.code)
+       addSearchParam('store',newValue?.at(0)?.code)
     }
         const handleStoreInputValueChange = (event:any, newInputValue:any) => {
             setStoreInputValue(newInputValue);
@@ -65,7 +65,7 @@ export default function StockBalanceReport(){
             setArticleInputValue(newInputValue);
           }
     const queryData = {
-        store:store?.code as string,
+        store:store?.map((s:any)=>s?.code)?.join(',') as string,
         article:item?.ArticleCode as string,
         date:dayjs.utc(filterDate).format('YYYY-MM-DD'),
         category:category?.code,
@@ -119,7 +119,7 @@ useEffect(()=>{
 },[filterDate])
 useEffect(()=>{
   if(store){
-    addSearchParam('store',store?.code)
+    addSearchParam('store',store?.at(0)?.code)
   }
 },[store])
   return (
@@ -140,6 +140,7 @@ useEffect(()=>{
                           onInputChange={handleStoreInputValueChange}
                           renderInput={(params) => <TextField {...params} label="Store" />}
                           getOptionLabel={(option:any)=>option?.description}
+                          multiple
                           renderOption={(props, option, { inputValue })=>{
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                             const descriptionParts = parse(option.description, descriptionMatches);
@@ -302,7 +303,7 @@ useEffect(()=>{
           )
           :
           ( */}
-            <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances[0]?.items : []} includeWac={includeWac}/>
+            <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances : []} includeWac={includeWac}/>
           {/* )
          } */}
         </Box>
