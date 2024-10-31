@@ -16,23 +16,7 @@ import { FadingBalls } from 'react-cssfx-loading';
 import NoReportDataFound from './noReportData';
 import { useReactToPrint } from 'react-to-print';
 import { BranchContext } from '../../../components/context/branchContext';
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement;
-  },
-  ref: React.Ref<unknown>,
-) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
-
-const Item = styled(Paper)(({ theme }) => ({
-  backgroundColor: theme.palette.mode === 'dark' ? '#1A2027' : '#fff',
-  ...theme.typography.body2,
-  padding: theme.spacing(1),
-  marginTop:theme.spacing(1),
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-}));
+import  * as XLSX from 'xlsx'
 export default function NewDocumentReport(){
   const {reportType} = useParams()
   const {companyDetail} = React.useContext(BranchContext)
@@ -148,7 +132,12 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   const handlePriceTypeInputValueChange = (event:any,newValue:any) => {
     setPriceTypeInputValue(newValue);
   };
-  // to open criteria in a drawer
+  const exportTableToExcel = (tableId:string, fileName = 'table.xlsx') => {
+    const table = document.getElementById(tableId);
+    const workbook = XLSX.utils.table_to_book(table);
+    XLSX.writeFile(workbook, fileName);
+  };
+  console.log(selectedReportType)
   const {data:reportData,isFetching,refetch} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
@@ -257,15 +246,29 @@ return (
                   background:'white'
                 }}
                 >
-                  <Button
-                    sx={{
-                      alignSelf:'flex-end'
-                    }}
+                 <Box
+                  sx={{
+                    alignSelf:'flex-end',
+                    display:'flex',
+                    alignItems:'center',
+                    gap:1
+                  }}
+                 >
+                 <Button
                     size='small'
                     onClick={handlePrint}
                     >
                     Print
                   </Button>
+                  <Button
+                    size='small'
+                    onClick={()=>{
+                      exportTableToExcel(selectedReportType?.key as string,`${selectedReportType?.name}.xlsx`)
+                    }}
+                    >
+                    Export
+                  </Button>
+                 </Box>
                     <Box
                       ref={componentRef}
                       sx={{
@@ -285,7 +288,7 @@ return (
                         }
                       </Typography>
                       {
-                          selectedReportType?.reportComponent(reportData)
+                          selectedReportType?.reportComponent(reportData,selectedReportType?.key)
                       }
                   </Box>
                 </Stack>

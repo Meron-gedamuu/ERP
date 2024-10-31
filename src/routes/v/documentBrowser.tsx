@@ -37,6 +37,7 @@ import utc from 'dayjs/plugin/utc'
 import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import ReactDataGrid from 'react-data-grid'
+import DocumentPreview3 from '../../components/V/documentPreview3';
 dayjs.extend(utc)
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {

@@ -176,7 +176,7 @@ export default function SummerizedSalesReport(){
              rows={summerizedSales?.map((sales:any,index:number)=>({...sales,id:index})) || []}
              disableRowSelectionOnClick
              onRowDoubleClick={(params)=>{
-                let url = `/reports/detailedSalesReport?consignee=${params?.row?.consignee_info?.consignee}&date=${dayjs(date)?.format('YYYY-MM-DD')}`
+                const url = `/reports/detailedSalesReport?consignee=${params?.row?.consignee_info?.consignee}&date=${dayjs(date)?.format('YYYY-MM-DD')}`
                 navigate(url)
              }}
              slots={{

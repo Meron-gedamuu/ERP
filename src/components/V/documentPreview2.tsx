@@ -33,6 +33,7 @@ import { BranchContext } from '../context/branchContext';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
+import TaxEnums from '../../Utils/taxEnums';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -895,7 +896,7 @@ size='small'
          {
           !(printValues === 'None') && (
             <StyledTableCell align='center'>{
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount)
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
             }
             </StyledTableCell>
           )
@@ -928,20 +929,30 @@ size='small'
    }
    {
     !(printValues === 'None') && (
-      <StyledTableRow>
-      <StyledTableCell>Tax</StyledTableCell>
-      <StyledTableCell >
-        {
-        formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.at(0)?.taxableAmount)
-        }
-      </StyledTableCell>
-      <StyledTableCell >
-        {
-      formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.at(0)?.taxAmount)
-
-        }
-      </StyledTableCell>
-    </StyledTableRow>
+     <>
+     {
+      documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.map((tax:any)=>(
+        <StyledTableRow key={tax?.taxType}>
+        <StyledTableCell>
+           {
+            `Tax [${TaxEnums[tax?.taxType as 1|2|3|4]}%]`
+           }
+          </StyledTableCell>
+        <StyledTableCell >
+          {
+          formatToBirr(tax?.taxableAmount)
+          }
+        </StyledTableCell>
+        <StyledTableCell >
+          {
+        formatToBirr(tax?.taxAmount)
+  
+          }
+        </StyledTableCell>
+      </StyledTableRow>
+      ))
+     }
+     </>
     )
    }
    {

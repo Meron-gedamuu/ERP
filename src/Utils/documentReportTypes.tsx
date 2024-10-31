@@ -10,14 +10,14 @@ const documentReportTypes = [
       apiPath:'summerizedByArticle',
       name:'Summerized by Item',
       key:"summerizedByItem",
-      reportComponent:(data:any)=><SummerizedByItem data={data}/>
+      reportComponent:(data:any,tableId:string)=><SummerizedByItem data={data} tableId={tableId}/>
     },
     {
         id:2,
         apiPath:'summarizedByConsignee',
         name:'Summerized by Consignee',
         key:'summerizedByConsignee',
-        reportComponent:(data:any)=><SummerizedByConsignee data={data}/>
+        reportComponent:(data:any,tableId:string)=><SummerizedByConsignee data={data} />
       },
       {
         id:3,

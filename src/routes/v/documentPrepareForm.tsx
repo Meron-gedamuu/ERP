@@ -544,7 +544,8 @@ const initialRowState = [
     imageUrl:'',
     unitPrice:0,
     defaultUomCode:'',
-    conversionUomCodes:[]
+    conversionUomCodes:[],
+    taxDescription:'',
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
@@ -789,7 +790,7 @@ const {data:uoms,isLoading:uomsLoading} = useQuery({
 const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
   queryKey:['item',activeBranch],
   queryFn:()=>getArticleInfo(activeBranch,1),
-  enabled:Boolean(activeBranch)
+  enabled:Boolean(activeBranch) && enableFlexibleTax
 })
 
 React.useEffect(()=>{
@@ -799,7 +800,9 @@ React.useEffect(()=>{
       const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
       const itemDetail = multipleItemDetails?.at(0)
       const itemValue = itemDetail?.article_info?.value || 0
-      const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
+      const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
+      const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
+      const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
       const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
       const taxAmount = valueType==='NotApplicable' ? 0 :
@@ -836,6 +839,8 @@ React.useEffect(()=>{
             {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
             {name:'uomDesc',value:defaultUomDescription},
             {name:'uomCode',value:defaultUomCode},
+            {name:'taxId',value:itemTaxId},
+            {name:'taxDescription',value:itemTaxDescription}
             )
           return;
     }
@@ -849,9 +854,11 @@ React.useEffect(()=>{
         return;
     }
         const itemValue = itemDetail?.article_info?.value || 0
-        const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
+        const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
+        const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
+        const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
         const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue/100)) :  Number(itemValue)
         const taxAmount = valueType==='NotApplicable' ? 0 :
         valueIsTaxInclusive?
         (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
@@ -885,7 +892,9 @@ React.useEffect(()=>{
           defaultUomCode:defaultUomCode,
           conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
           uomDesc:defaultUomDescription,
-          uomCode:defaultUomCode
+          uomCode:defaultUomCode,
+          taxId:itemTaxId,
+          taxDescription:itemTaxDescription
         })
     })
     setLineItemRows(lineItemDetail as ROW[])
@@ -1245,12 +1254,11 @@ const handleVSave = async ()=>{
     additionalCharge: 0,
 },
 
-tax_transaction_data : 
- {    
-    taxType: 1,
-    taxableAmount:subTotal,
-    taxAmount: taxAmnt,
-  },
+tax_transaction_data : lineItemRows?.map((lineitem)=>({
+  taxType:lineitem?.taxId,
+  taxableAmount:lineitem?.totalAmount,
+  taxAmount:lineitem?.taxAmount
+})),
 // ],
 // tax_transaction_data:[
 //   {    
@@ -1583,6 +1591,7 @@ React.useEffect(()=>{
         totalAmount:ltData?.totalAmount,
         taxValue:TaxEnums[ltData?.tax as 1||2||3||4],
         taxId:`${ltData?.tax}`,
+        taxDescription:ltData?.taxType,
         balanceOnSourceStore:0,
         imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
         serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
@@ -2546,8 +2555,7 @@ return(
                   )
                 }
                   {
-                  // enableFlexibleTax 
-                  true && (
+                  enableFlexibleTax && (
                     <StyledTableCell
                     sx={{width:'15%'}}
                     >
@@ -2624,7 +2632,7 @@ return(
                   (
                    <>
                    {
-                   getDetailOfItem(row?.itemCode!)?.isLoading && !itemsAreFromReference  && false  ?
+                   getDetailOfItem(row?.itemCode)?.isLoading && !itemsAreFromReference  && false  ?
                    (
                    <Skeleton width={'100%'} variant='text' animation="wave"/>
                    ):
@@ -2708,10 +2716,10 @@ return(
                       onClick={(e)=>{
                         handleOpenBatchControl(
                           row?.id,
-                          row?.itemCode!,
+                          row?.itemCode,
                           row?.description,
-                          getDetailOfItem(row?.itemCode!)?.serial_definition,
-                          getDetailOfItem(row?.itemCode!)?.life_time
+                          getDetailOfItem(row?.itemCode)?.serial_definition,
+                          getDetailOfItem(row?.itemCode)?.life_time
                         )
                       }}
                       size='small'
@@ -3088,21 +3096,33 @@ return(
                   )
                  }
                  {
-                  // enableFlexibleTax 
-                  true && (
-                    <StyledTableCell>
-                        <>
+                   enableFlexibleTax && (
+                      <StyledTableCell>
+                        {
+                          !row?.taxDescription ? 
+                          (
+                            <>
                             {
                               (itemInfoLoading && enableFlexibleTax) ? (
                                 <Skeleton variant='text' width={'100%'} animation="wave"/>
                               ):
                               (
                                 <Autocomplete
-                                // loading={uomsLoading}
-                                // defaultValue={itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)}
+                                loading={itemInfoLoading}
+                                defaultValue={itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === row?.taxId)}
                                 disableClearable
                                 onChange={(e,newValue:any)=>{
-                                  // setItem({...newValue,rowId:row.id})
+                                  const itemTaxValue = newValue?.amount
+                                  const itemValue = Number(row?.unitAmnt)
+                                  const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
+                                  const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue/100)) :  Number(itemValue)
+                                  const taxAmount = valueType==='NotApplicable' ? 0 :
+
+                                  valueIsTaxInclusive?
+                                  (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+                                  :
+                                  (itemTaxValue/100)*(Number(itemValue))
+                            
                                   setRowItemDetail(
                                     row?.id,
                                     {
@@ -3117,11 +3137,13 @@ return(
                                       name:'taxId',
                                       value:newValue?.code,
                                     },
+                                    {name:'unitPrice',value:calculatedUnitPrice},
+                                    {name:'totalAmount',value:totalAmount},
+                                    {name:'taxAmount',value:taxAmount},
+                        
                                     )
                                     
                                 }}
-                              
-                                // disabled={(Boolean(row?.taxValue)) || !row?.itemCode}
                                 options={itemInfo?itemInfo?.tax_by_catagory:[]}
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderInput={(params) => <TableTextField {...params} placeholder='Tax'/>}
@@ -3155,8 +3177,38 @@ return(
                               )
                             }
                             </>
-                    </StyledTableCell>
-                  )
+                          ):
+                          (
+                            <Stack
+                            spacing={1}
+                            >
+                              <Typography
+                               variant='body2'
+                               sx={{
+                                 cursor:'pointer'
+                               }}
+                               onClick={()=>{
+                                if(itemsAreFromReference){
+                                 return;
+                                }
+                                setRowItemDetail(
+                                 row?.id,
+                                 {
+                                   name:'taxDescription',
+                                   value:'',
+                                 },
+                               )
+                               }}
+                               >
+                                {
+                                  row.taxDescription
+                                }
+                               </Typography>
+                            </Stack>
+                          )
+                        }
+                      </StyledTableCell>
+                    )
                  }
                 {
                   valueType!=='NotApplicable'&&(
@@ -3185,7 +3237,7 @@ return(
                          }}
                          >
                            {
-                             new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.unitPrice!)
+                             new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.unitPrice||0)
                            }
                          </Typography>
                        ):
@@ -3224,8 +3276,10 @@ return(
                     
                     >
                     {
-                      new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                      .format(row?.taxAmount!)
+                      `
+                      ${new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
+                      .format(row?.taxAmount||0)} / [${row?.taxValue}%]
+                      `
                     }
                     </Typography>
                   </StyledTableCell>

@@ -17,7 +17,8 @@ const TotalWrapper = styled.div`
   page-break-before: 'always',
 }
 `
-export default function SummerizedByItem({data}:{data:any}){
+export default function SummerizedByItem({data,tableId}:{data:any,tableId:string}){
+
     return (
     <>
       <ReportTitle title='Summerized By Item'/>
@@ -26,6 +27,7 @@ export default function SummerizedByItem({data}:{data:any}){
     <TableContainer  sx={{mt:1}}>
      <Table
      size='small'
+     id={tableId}
      >
        <TableHead>
          <TableRow>
@@ -48,16 +50,47 @@ export default function SummerizedByItem({data}:{data:any}){
          </NotBoldRow>
            ))
          }
+        <TableRow>
+          <TableCell
+            style={{border:'none'}}
+          >
+          <Typography>
+         Count:  <span style={{fontWeight:'bolder'}}>{data?.length}</span>
+         </Typography>
+          </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell sx={{border:'none'}}  colSpan={3}/>
+           <TableCell colSpan={1} sx={{border:'1px solid black'}}>Subtotal</TableCell>
+           <TableCell  sx={{border:'1px solid black'}}>
+              {
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0))
+              }
+            </TableCell>
+           </TableRow>
+           <TableRow>
+            <TableCell sx={{border:'none'}} colSpan={3}/>
+            <TableCell colSpan={1} sx={{border:'1px solid black'}}>TotalTax</TableCell>
+            <TableCell sx={{border:'1px solid black'}}>
+              {
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv.taxAmount,0))
+              }
+            </TableCell>
+            </TableRow>
+            <TableRow>
+            <TableCell sx={{border:'none'}} colSpan={3}/>
+           <TableCell colSpan={1} sx={{border:'1px solid black'}}>Grand Total</TableCell>
+           <TableCell sx={{border:'1px solid black'}}>
+              {
+                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0) + data?.reduce((acc:number,cv:any)=>acc+cv?.taxAmount,0))
+              }
+            </TableCell>
+           </TableRow>
        </TableBody>
      </Table>
    </TableContainer>
-   <Box sx={{display:'flex'}}>
-     <Box sx={{flexGrow:1}}>
-         <Typography>
-         Count:  <span style={{fontWeight:'bolder'}}>{data?.length}</span>
-         </Typography>
-     </Box>
-     <Box>
+
+     {/* <Box>
     <TotalWrapper>
     <TableContainer sx={{mt:1}}>
         <Table
@@ -110,8 +143,8 @@ export default function SummerizedByItem({data}:{data:any}){
         </Table>
     </TableContainer>
     </TotalWrapper>
-     </Box>
-   </Box>
+     </Box> */}
+   
     </Box>
     </>
   
