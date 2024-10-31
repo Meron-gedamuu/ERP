@@ -9,7 +9,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
@@ -19,7 +19,7 @@ import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
@@ -33,7 +33,19 @@ import { BranchContext } from '../context/branchContext';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
+import PaidIcon from '@mui/icons-material/Paid';
+import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
+import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
+import SaveIcon from '@mui/icons-material/Save';
+import AddIcon from '@mui/icons-material/Add';
 import TaxEnums from '../../Utils/taxEnums';
+import { randomId } from '@mui/x-data-grid-generator';
+import { PaymentRow, TableTextField } from '../../routes/orders/orderForm';
+import { DatePicker } from '@mui/x-date-pickers';
+import getLookups from '../../api/common/getLookups';
+import completeOrder from '../../api/document/completeOrder';
+import CustomAlert from '../common/alert';
+const date = dayjs()
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -89,15 +101,14 @@ const styles = StyleSheet.create({
   },
   section: {
     margin: 10,
-    padding: 10,
+    padding: 10, 
     flexGrow: 1
   }
 });
 // Function to remove duplicates activities
 function removeDuplicates(activityHistory:any[]) {
-  let uniqueCodes:any = {};
-  let result:any = [];
-
+  const uniqueCodes:any = {};
+  const result:any = [];
   activityHistory?.forEach(obj => {
       if (!uniqueCodes[obj.activitiyDefinition]) {
           result.push(obj);
@@ -167,6 +178,144 @@ interface previewProps {
      enabled:Boolean(activeBranch)
     })
     const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.at(0)?.currentValue
+
+    // for credit settlement of credit goods recieving
+
+const [openSettlement,setOpenSettelment] = React.useState(false)
+const [deliveryDate,setDeliveryDate] = React.useState<Dayjs|null>(date)
+const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
+  {
+    id:randomId(),
+    method:'LKUP000000508',
+    amount:`0`,
+    referenceNumber:'',
+    remark:'',
+  }
+])
+const onlyOnePaymentRowLeft = paymentRows?.length === 1
+  const handlePaymentRowRemove = (id:string)=>{
+  if(onlyOnePaymentRowLeft){
+    return;
+  }
+  setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
+  }
+  const resetPaymentRow = (rowId:string,)=>{
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+    let updatedRow:any = {}
+    if(rowIndexToUpdate !== -1 && rowToUpdate){
+       updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+     rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+     setPaymentRows(rowsCopy)
+    }
+  }
+  const handlePaymentRowAdd = ()=>{
+    setPaymentRows([...paymentRows,{
+      id:randomId(),
+      method:'LKUP000000508',
+      amount:'0',
+      referenceNumber:'',
+      remark:'',
+      
+    }])
+  }
+  const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+    let updatedRow:any = {}
+    
+    if(rowIndexToUpdate !== -1 && rowToUpdate){
+     updatedRow = {...rowToUpdate,[name]:value}
+     rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+     setPaymentRows(rowsCopy)
+    }
+   }
+ const totalPayedAmnt = documentAttachmentInfo?.payment_info?.reduce((acc:number,cv:any)=>acc+cv?.amount,0)
+ const grandTotal = documentAttachmentInfo?.voucher_data?.grandTotal
+ const paymentDue = grandTotal - totalPayedAmnt 
+ const documentIsVoid = documentAttachmentInfo?.voucher_data?.isVoid
+ const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+ const handleValidationErrors = (...errors:typeof validationErrors)=>{
+  for (const err of errors){
+    const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
+    if(errorAlreadyExists !== -1) {
+      return;
+    }
+   setValidationErros([...validationErrors,err])
+  }
+}
+ const [showError,setShowErrors] = React.useState(false)
+ const {data:paymentMethods} = useQuery({
+  queryKey:['paymentMethods'],
+  queryFn:()=>getLookups('Payment Methods','CoMP000000188')
+})
+const queryClient = useQueryClient(); 
+const mutation = useMutation({
+  mutationKey:['completePayment'],
+  mutationFn:completeOrder,
+  onSuccess:()=>{ 
+    queryClient.invalidateQueries({
+      predicate:(query)=>(
+        query.queryKey[0] === 'document_info' || query.queryKey[1] === documentCode
+      )
+    })
+    setOpenSettelment(false)
+    setPaymentRows([
+      {
+        id:randomId(),
+        amount:'0',
+        referenceNumber:'',
+        remark:'0',
+        method:'LKUP000000508'
+      }
+    ])
+  },
+
+ })
+const handleOrderSettlement = ()=>{
+  const code = documentAttachmentInfo?.voucher_data?.code
+  const consignee = documentAttachmentInfo?.voucher_data?.main_consignee?.code
+  const payload = {
+    fully_deliver:true,
+    code,
+    non_cash_transaction_data:paymentRows.map((payment)=>(
+      {
+        paymentMethod:payment.method,
+        issueDate:dayjs().format('YYYY-MM-DD'),
+        consignee,
+        amount:payment.amount,
+        depositRef:payment.referenceNumber,
+
+      }
+    ))
+  }
+  if(validationErrors.length > 0){
+    setShowErrors(true)
+    return;
+  }
+  if(mutation.isPending) {
+    return;
+  }
+  mutation.mutate(payload)
+ }
+ React.useEffect(()=>{
+ const remainingAmount = paymentRows.reduce((acc:any,cv:any)=>acc + Number(cv.amount),0)
+ const paymentError = remainingAmount > paymentDue
+ if(paymentError){
+  handleValidationErrors({name:'paymentError',errorDescription:'Amount can not be above due balance'})
+}
+else {
+  const currentEroorStateCopy = [...validationErrors]
+  const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'paymentError')
+  if(invalidItemErrorIndex !== -1){
+  currentEroorStateCopy.splice(invalidItemErrorIndex,1)
+  setValidationErros(currentEroorStateCopy)
+  } 
+}
+ },[paymentRows])
+
     return(
       <Box
       sx={{
@@ -369,6 +518,38 @@ interface previewProps {
               </Typography>
             </Button>
             <Divider orientation="vertical" variant="middle" flexItem />
+              {
+                dId === '127' && paymentDue > 0  && (
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={()=>{
+                      setPaymentRows([
+                        {
+                          id:randomId(),
+                          amount:String(paymentDue),
+                          referenceNumber:'',
+                          remark:'',
+                          method:'LKUP000000508'
+                        }
+                      ])
+                      setOpenSettelment(true)
+                    }}
+                    sx={{
+                      display:'flex',alignItems:'center',gap:.4,color:'#535252',
+                      '&:hover':{
+                        color:theme.palette.primary.main
+                      }
+                    }}
+                    disabled = {documentIsVoid}
+                     >
+          <PaidIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+          <Typography variant="body1">
+            Settle
+          </Typography>
+        </Button>
+                )
+              }
             </Box>
             <Divider/>
             <Box
@@ -434,6 +615,254 @@ interface previewProps {
        close={()=>setOpenDocumentHistory(false)}
        />
         </Drawer>
+         {/* modal for settlement */}
+ <Drawer
+      open={openSettlement}
+      anchor="right"
+      hideBackdrop
+      >
+        <Box
+        sx={{
+          display:'flex',
+          flexDirection:'column',
+          gap:1,
+          width:mediumScreen ? '100vw' : 808,
+          p:1,
+          justifyContent:'space-between',
+        }}
+        >
+          <DrawerHeader/>
+          
+          <Stack
+          direction={'row'}
+          alignItems={'center'}
+          justifyContent={'space-between'}
+          >
+            <Typography>
+              Add Payment
+            </Typography>
+            <IconButton
+            onClick={()=>setOpenSettelment(false)}
+            >
+              <CloseIcon/>
+            </IconButton>
+          </Stack>
+        <Divider/>
+        <Stack 
+        spacing={1}
+        sx={{
+          p:1,
+        }}
+        >
+            {
+              showError&&validationErrors.length>0&&(
+                <Box
+                sx={{
+                 p:1,
+                 pl:2,
+                 background:'#feedee',
+                 m:1,
+                 display:'flex',
+                 alignItems:'center',
+                 justifyContent:'space-between'
+               }}
+               >
+                 {
+                  validationErrors.map((validationError)=>(
+                    <Typography variant="body2">
+                    {validationError.errorDescription}
+                   </Typography>
+                  ))
+                 }
+                 <IconButton
+                 color="error"
+                 onClick={()=>setShowErrors(false)}
+                 size="small">
+                   <CloseIcon fontSize="small"/>
+                 </IconButton>
+               </Box>
+              )
+            }
+               {
+               mutation.isError &&(
+                <Box
+                sx={{
+                 p:1,
+                 pl:2,
+                 background:'#feedee',
+                 m:1,
+                 display:'flex',
+                 alignItems:'center',
+                 justifyContent:'space-between'
+               }}
+               >
+                  <Typography variant="body2">
+                    {
+                      mutation.error?.message
+                    }
+                   </Typography>
+               </Box>
+              )
+            }
+         <Box
+        sx={{
+          p:1,
+          mt:1,
+          backgroundColor:'#ededed',
+          borderTopRightRadius:'8px',
+          borderTopLeftRadius:'8px'
+        }}
+        >
+          <Typography fontWeight={'bold'} variant="subtitle1">
+            Remaining Payment
+          </Typography>
+                </Box>
+                 <TableContainer>
+                  <Table>
+                  <TableHead>
+              <StyledTableRow>
+                <StyledTableCell
+                sx={{width:'35%'}}
+                >
+                  Payment Method
+                </StyledTableCell>
+                <StyledTableCell
+                sx={{width:'20%'}}
+                >
+                  Amount
+                </StyledTableCell>
+                <StyledTableCell 
+                sx={{width:'30%'}}
+                >
+                  Reference 
+                </StyledTableCell>
+                <StyledTableCell
+                //  align="right"
+                 sx={{width:'15%'}}
+                 >
+                  Remark
+                </StyledTableCell>
+              </StyledTableRow>
+            </TableHead>
+            <TableBody>
+              {
+                paymentRows?.map((paymentRow)=>(
+                  <StyledTableRow key={paymentRow.id}>
+                  <StyledTableCell>
+                  <TableTextField
+                  name="method"
+                   fullWidth
+                   onChange={(e)=>handlePaymentRowChange(paymentRow.id,'method',e.target.value)}
+                   select
+                   value={paymentRow.method}  
+           >
+             {paymentMethods?.map((method:any) => (
+               <MenuItem key={method.id} value={method.code}>
+                 {method.description}
+               </MenuItem>
+             ))}
+           </TableTextField>
+                  </StyledTableCell>
+                  <StyledTableCell>
+                   <TableTextField 
+                    fullWidth 
+                    value={paymentRow.amount}
+                    onChange={(e)=>handlePaymentRowChange(paymentRow.id,'amount',e.target.value)}
+                    />
+                  </StyledTableCell>
+                  <StyledTableCell>
+                   <TableTextField
+                    value={paymentRow.referenceNumber} 
+                    onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
+                    disabled={paymentRow.method === 'LKUP000000508'}
+                    fullWidth
+                    placeholder="Reference Number"/>
+                  </StyledTableCell>
+                  <StyledTableCell>
+                   <TableTextField 
+                   value={paymentRow.remark} 
+                   onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
+                   placeholder="remark"/>
+                  </StyledTableCell>
+                  <TableCell>
+                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                  <Tooltip
+                 title={onlyOnePaymentRowLeft?"":"Remove"}
+                 arrow={false}
+                 placement="right-end"
+                 >
+                 <IconButton
+                 onClick={()=>{
+                  handlePaymentRowRemove(paymentRow?.id)
+                 }}
+                 >
+                    <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                  </IconButton>
+                 </Tooltip>
+                 <Tooltip
+                 title={"Clear"}
+                 arrow={false}
+                 placement="right-end"
+                 >
+                 <IconButton
+                 onClick={()=>{
+                  resetPaymentRow(paymentRow?.id)
+                 }}
+                 >
+                    <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                  </IconButton>
+                 </Tooltip>
+                  </Stack>
+                </TableCell>
+                 </StyledTableRow>
+                ))
+              }
+            </TableBody>
+                  </Table>
+                 </TableContainer>
+                 <Button
+                size="small"
+                disableRipple
+                onClick={handlePaymentRowAdd}
+                sx={{
+                  backgroundColor:'#f9f9fb',
+                  color:'#212529',
+                  display:'flex',
+                  alignItems:'center',
+                  gap:.5,
+                  alignSelf:'flex-start',
+                  '&:hover':{
+                    backgroundColor:'#f9f9fb',
+                    color:'#212529',
+                  }
+                }}
+        >
+              <AddIcon color="primary" fontSize="small"/>
+              <Typography variant="body2">
+                Add
+              </Typography>
+              </Button>
+              <Divider/>
+
+                </Stack>
+                <Button
+                disabled={mutation.isPending}
+                sx={{
+                  alignSelf:'flex-end',
+                  display:'flex',
+                  gap:.5,
+                  mt:2
+                }}
+                onClick={handleOrderSettlement}
+                >
+                <SaveIcon/>
+                <Typography>
+                  Save
+                </Typography>
+            </Button>
+        </Box>
+      </Drawer>
+     
       </Box>  
       )
 }

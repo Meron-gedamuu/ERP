@@ -10,6 +10,23 @@ import getStores from '../../../../api/Warehouse/store/getStores';
 import getItemDetail from '../../../../api/Warehouse/item/getItemDetail';
 import { serialDefValues } from '../../../../Utils/itemConstants';
 import { BranchContext } from '../../../../components/context/branchContext';
+export function getItemSerialDetail(itemDetail:any){
+  const arr = []
+   itemDetail?.serial_definition?.forEach((sd:any)=>{
+    serialDefValues?.forEach((serialDefValue)=>{
+      if(serialDefValue.value !== sd?.description){
+        return
+      }
+      arr.push({
+        code:sd?.code,
+        description:serialDefValue?.label
+      })
+       
+    })
+    
+  })
+  return arr
+ }
 export default function SerialBinCardFilter (props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -34,24 +51,8 @@ export default function SerialBinCardFilter (props:any){
     enabled:Boolean(item)
   })
 
- function getItemSerialDetail(){
-  let arr:any[] = []
-   itemDetail?.serial_definition?.forEach((sd:any)=>{
-    serialDefValues?.forEach((serialDefValue)=>{
-      if(serialDefValue.value !== sd?.description){
-        return
-      }
-      arr.push({
-        code:sd?.code,
-        description:serialDefValue?.label
-      })
-       
-    })
-    
-  })
-  return arr
- }
-const itemSerialDetail = getItemSerialDetail()
+
+const itemSerialDetail = getItemSerialDetail(itemDetail)
       const articleFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
