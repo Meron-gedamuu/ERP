@@ -17,6 +17,7 @@ import getExpiredItems from "../../../../api/report/stock report/getExpiredItems
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import { getItemSerialDetail } from "../filters/serialBinCardFilter";
+import getItemDetail from "../../../../api/Warehouse/item/getItemDetail";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export default function ExpiredItemsReport(){
@@ -28,7 +29,7 @@ export default function ExpiredItemsReport(){
     const [store,setStore] = useState<any>(null)
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
     const [storeInputValue,setStoreInputValue] = useState('')
-    const [item,setItem] = useState<any>([])
+    const [item,setItem] = useState<any>(null)
     const [itemInputValue,setItemInputValue] = useState('')
     const handleItemChange = (e:any,newValue:any)=>{
       setItem(newValue)
@@ -62,7 +63,7 @@ export default function ExpiredItemsReport(){
           const handlserialDefinitionInputValueChange = (event:any, newInputValue:any) => {
               setSerialDefinitionInputValue(newInputValue);
           }
-
+    const [serialNumber,setSerialNumber] = useState('')
     const {data:expiredItems,refetch,isFetching} = useQuery({
         queryKey:['get_expired_items'],
         queryFn:()=>getExpiredItems({
@@ -73,7 +74,9 @@ export default function ExpiredItemsReport(){
           expireBeforeDate:expireBeforeDate ? dayjs.utc(expireBeforeDate).format('YYYY-MM-DD') : undefined,
           expireAfterDate:expireAfterDate ? dayjs.utc(expireAfterDate).format('YYYY-MM-DD') : undefined,
           article:item?.ArticleCode,
-          category:category?.code
+          category:category?.code,
+          serialDefinition:serialDefinition?.code,
+          serialNumber
         }),
         enabled:false
    })
@@ -99,7 +102,12 @@ const {data:stores} = useQuery({
   const itemFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
-  // const itemSerialDetail = getItemSerialDetail(itemDetail)
+  const {data:itemDetail} = useQuery({
+    queryKey:['item_detail',item],
+    queryFn:()=>getItemDetail(item?.ArticleCode as string),
+    enabled:Boolean(item)
+  })
+  const itemSerialDetail = getItemSerialDetail(itemDetail)
 useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
@@ -304,7 +312,6 @@ useEffect(()=>{
               sm={4}
               >
                <Autocomplete
-                        multiple
                         options={
                           items?items?.filter((obj:any, index:any, self:any) =>
                           index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
@@ -415,14 +422,14 @@ useEffect(()=>{
               sm={4}
               >
                   <Autocomplete
-                          options={[]}
+                          options={itemSerialDetail || []}
                           value={serialDefinition}
                           onChange={handleserialDefinitionChange}
                           inputValue={serialDefinitionInputValue}
                           onInputChange={handlserialDefinitionInputValueChange}
-                          // groupBy={(option:any)=>option?.parent}
                           renderInput={(params) => <TextField {...params} label="Serial Definition" />}
                           getOptionLabel={(option:any)=>option?.description}
+                          isOptionEqualToValue={(option,value)=>option?.description === value?.description}
                           renderOption={(props, option, { inputValue })=>{
                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                             const descriptionParts = parse(option.description, descriptionMatches);
@@ -457,6 +464,8 @@ useEffect(()=>{
               >
                 <TextField 
                 label="Serial Number"
+                value={serialNumber}
+                onChange={(e)=>setSerialNumber(e.target.value)}
                 fullWidth
                 />
               

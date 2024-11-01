@@ -9,8 +9,9 @@ import ExpiredItemsReport from "./stockReport/reports/expairedItemsReport"
 import NewDocumentReport from "./documentReport/documentReportPage"
 import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
 import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
+import PaymentReport from "./generalReports/paymentReport"
 function groupReport(inputData:any){
-    let outputArr:any = []
+    const outputArr:any = []
     inputData?.forEach((data:any)=>{
     const reportExists = outputArr?.findIndex((output:any)=>output?.type === data?.type);
     const existingReport = outputArr?.find((output:any)=>output?.type === data?.type);
@@ -157,6 +158,14 @@ export const reportTypes:ReportTypeList[] = [
         createdBy:'System Generated',
         reportPath:'/reference',
         reportUi:()=><ReferenceReport/>
+    },
+    {
+        id:12,
+        name:'Payment Report',
+        type:'General Report',
+        createdBy:'System Generated',
+        reportPath:'/paymentReport',
+        reportUi:()=><PaymentReport/>
     }
 ]
 export const groupedReport = groupReport(reportTypes)

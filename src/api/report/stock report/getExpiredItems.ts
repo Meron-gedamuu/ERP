@@ -33,6 +33,12 @@ if(article){
 if(category){
     url = `${url}&category=${category}`
 }
+if(serialDefinition){
+      url = `${url}&serialDefinition=${serialDefinition}`
+}
+if(serialNumber){
+    url = `${url}&serialNumber=${serialNumber}`
+}
 try {
     const {data} = await axios.get(
         url

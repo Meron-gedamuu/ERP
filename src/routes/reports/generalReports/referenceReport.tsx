@@ -18,7 +18,7 @@ import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigne
 import getUserDetail from "../../../api/User/getUserDetail";
 import getOrderDetail from "../../../api/document/getOrderDetail";
 import getReferenceReport from "../../../api/report/general report/getreferenceReport";
-import { sampleDocuments } from "../../../Utils/sampleDocuments";
+import { sampleDocuments, userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";
 interface OrderReportProps {
     onClose:()=>void
@@ -51,7 +51,7 @@ const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQu
   queryFn:()=>getReferenceReport({
     relationalStates:'OSD000000043',
     branch:branch?.length > 0 ? branch.map((b:any)=>b?.code).join(',') : undefined,
-    voucherDefinition:documentDef?.voucherDef
+    voucherDefinition:documentDef?.voucherDefinition
   }),
   enabled:false
 }
@@ -87,10 +87,17 @@ useEffect(()=>{
     sm={3}
     >
        <Autocomplete
-          options={sampleDocuments ? sampleDocuments : []}
+          options={userDocuments ? userDocuments.sort((a:any, b:any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
+          groupBy={(option)=>option?.moduleDescription}
           renderInput={(params) => <TextField {...params}
           label={`Document`} 
             />}
+            renderGroup={(params) => (
+              <div key={params.key} style={{marginLeft:'8px'}}>
+                <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                <ul style={{ paddingLeft: '20px', margin: 0 }}>{params.children}</ul>
+              </div>
+            )}
           value={documentDef}
           inputValue={documentDefInputValue}
           onInputChange={(e,newValue)=>setDocumentDefInputValue(newValue)}

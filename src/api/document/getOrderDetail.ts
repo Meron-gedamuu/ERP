@@ -1,16 +1,18 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
 interface queryData {
+ voucherDefinition:string
  orderCode?:string,
  startDate?:string,
  endDate?:string,
  isVoid?:number,
  customer?:string,
  branch?:string,
+
 }
 async function getOrderDetail(query:queryData){
-const {orderCode,startDate,endDate,isVoid,customer,branch} = query
-let url = `${BASE_URL}voucher/orderlineiteminfo?`
+const {orderCode,startDate,endDate,isVoid,customer,branch,voucherDefinition} = query
+let url = `${BASE_URL}voucher/orderlineiteminfo?voucherDefinition=${voucherDefinition}`
 if(orderCode) {
     url = `${url}&code=${orderCode||''}`
 }
