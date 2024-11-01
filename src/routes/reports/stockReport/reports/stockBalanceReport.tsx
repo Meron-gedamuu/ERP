@@ -108,7 +108,7 @@ useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
     if(defaultStore){
-      setStore(defaultStore)
+      setStore([defaultStore])
     }
   }
 },[stores,activeBranch])  
