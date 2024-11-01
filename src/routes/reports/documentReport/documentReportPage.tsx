@@ -239,7 +239,7 @@ return (
             (
                <>
                {
-                Array.isArray(reportData) && reportData?.length > 0 ? (
+                Array.isArray(reportData?.result) && reportData?.result?.length > 0 ? (
                 <Stack
                 sx={{
                   // p:1,
@@ -288,7 +288,7 @@ return (
                         }
                       </Typography>
                       {
-                          selectedReportType?.reportComponent(reportData,selectedReportType?.key)
+                          selectedReportType?.reportComponent(reportData?.result,selectedReportType?.key)
                       }
                   </Box>
                 </Stack>
