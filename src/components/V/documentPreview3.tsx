@@ -1,6 +1,6 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress} from '@mui/material'
+import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
-import React, { useState } from 'react'
+import React, { forwardRef, useState } from 'react'
 import {useTheme} from '@mui/material/styles'
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -34,6 +34,11 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import TaxEnums from '../../Utils/taxEnums';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import PreviewFooterComponent from './footerComponent';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -63,49 +68,69 @@ function getWaterMarkImage(isIssued:boolean,isVoid:boolean,isDraft:boolean){
     return path = '/resources/NotValid.jpg'
   }
 }
-const PrintFooter = styled.div`
-  display:none;
-  @media print {
-    bottom: 20px;
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-    right:20px;
-    font-size: 16px;
-    width: 100%;
-    color: black;
-     &:after {
-      content: "";
-      display: block;
-      height: 0;
-      margin-bottom: 0;
+
+function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
+  const {pdfUrl,onClose} = props
+  const theme = useTheme();
+  const iframeRef = React.useRef<null|HTMLIFrameElement>(null);
+  const handlePrint = () => {
+    if (iframeRef.current) {
+      iframeRef.current.contentWindow.print();  // Trigger the iframe's print dialog
     }
-  }
-`; 
-const styles = StyleSheet.create({
-  page: {
-    flexDirection: 'row',
-    backgroundColor: '#E4E4E4'
-  },
-  section: {
-    margin: 10,
-    padding: 10,
-    flexGrow: 1
-  }
-});
-// Function to remove duplicates activities
-function removeDuplicates(activityHistory:any[]) {
-  const uniqueCodes:any = {};
-  const result:any = [];
-
-  activityHistory?.forEach(obj => {
-      if (!uniqueCodes[obj.activitiyDefinition]) {
-          result.push(obj);
-          uniqueCodes[obj.activitiyDefinition] = true;
-      }
-  });
-
-  return result;
+  };
+  return (
+    <div style={{
+      position: "fixed",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+    }}>
+      <div style={{
+        position: "relative",
+        width: "80%",
+        height: "80%",
+        backgroundColor: "white",
+        padding: "10px",
+        borderRadius: "8px",
+        display:'flex',
+        flexDirection:'column',
+        gap:'8px'
+      }}>
+      
+      <div style={{ display: "flex", gap: "10px",alignSelf:'flex-end'}}>
+    <button onClick={handlePrint} style={{
+      padding: "5px 10px",
+      cursor: "pointer",
+      background:theme.palette.primary.main,
+      color:'white',
+      border:'none'
+    }}>Print</button>
+      <button onClick={onClose} style={{
+          // position: "absolute",
+          // top: "10px",
+          // right: "10px",
+          padding: "5px 10px",
+          cursor: "pointer",
+        }}>Close</button>    
+      </div>  
+        {pdfUrl && (
+          <iframe
+            ref={iframeRef}
+            src={pdfUrl}
+            width="100%"
+            height="100%"
+            title="PDF Viewer"
+            style={{ border: "none" }}
+          />
+        )}
+      </div>
+    </div>
+  )
 }
 interface previewProps {
   handlePreviewClose:()=>void,
@@ -141,14 +166,60 @@ interface previewProps {
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
-
-    const componentRef = React.useRef(null)
+    const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
+    const componentRef = React.useRef<null|HTMLElement>(null)
+    const mainContentRef = React.useRef<null|HTMLElement>(null)
+    const footerRef = React.useRef<null|HTMLElement>(null)
     const handlePrint = useReactToPrint({
       content:()=>componentRef.current,
       copyStyles:true,
       documentTitle:`${documentCode}`,
       removeAfterPrint:true,
     })
+    const generatePDF = async (isPrint:boolean) => {
+      const doc = new jsPDF("p", "mm", "a4");
+      const pageHeight = doc.internal.pageSize.height;
+      const pageWidth = doc.internal.pageSize.width;
+      // Capture component content with html2canvas
+      const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+      const imgData = canvas.toDataURL("image/png");
+      const imageHeight = (canvas.height * pageWidth) / canvas.width;
+  
+      // Capture the footer as an image
+      const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+      const footerImgData = footerCanvas.toDataURL("image/png");
+      const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+  
+      // Add content and footer to each page
+      let yOffset = 10; // Initial Y offset after header
+      let pageNumber = 1;
+      
+      // addHeader();
+      doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+      doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+  
+      // Add pages if needed
+      while (yOffset + imageHeight > pageHeight) {
+        doc.addPage();
+        pageNumber += 1;
+        yOffset = 15;
+        // addHeader();
+        doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+        doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+      }
+  
+      if(isPrint){
+        const pdfBlob = doc.output("blob");
+        const pdfUrl = URL.createObjectURL(pdfBlob);
+        setPdfUrl(pdfUrl);
+        return;
+      }
+      doc.save(`${documentCode}.pdf`);
+    };
+    const closeModal = () => {
+      setPdfUrl(null);
+      URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
+    };
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
     const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -156,6 +227,15 @@ interface previewProps {
     };
     const handleClose = () => {
       setAnchorEl(null);
+    };
+    const [pdfAnchorEl, setPdfAnchorEl] = React.useState<null | HTMLElement>(null);
+    const openPdf = Boolean(pdfAnchorEl);
+    const pdfId = open ? 'pdf-popover' : undefined;
+    const handlePdfClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setPdfAnchorEl(event.currentTarget);
+    };
+    const handlePdfClose = () => {
+      setPdfAnchorEl(null);
     };
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
@@ -352,7 +432,7 @@ interface previewProps {
             )
            }
             <Divider orientation="vertical" variant="middle" flexItem />
-            <Button
+            {/* <Button
             onClick={handlePrint}
             size="small"
             variant="text"
@@ -367,7 +447,91 @@ interface previewProps {
               <Typography variant="body1">
                 Print
               </Typography>
+            </Button> */}
+            <Divider orientation="vertical" variant="middle" flexItem />
+            {/* <Divider orientation="vertical" variant="middle" flexItem /> */}
+            <Button
+            onClick={handlePdfClick}
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
+              }
+            }}
+            id="pdf-button"
+            aria-controls={open ? 'pdf-menu' : undefined}
+            >
+              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+              <Typography variant="body2">
+                Print/PDF
+              </Typography>
+              <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
             </Button>
+            <Popover
+               id={pdfId}
+               open={openPdf}
+               anchorEl={pdfAnchorEl}
+               onClose={handlePdfClose}
+               anchorOrigin={{
+                 vertical: 'bottom',
+                 horizontal: 'left',
+               }}
+               slotProps={{
+                paper:{
+                  sx:{
+                    width:110,
+                    p:1,
+                  }
+                }
+               }}
+            >
+             <Button
+               sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:1,
+                '&:hover':{
+                  color:theme.palette.primary.main
+                }
+               }}
+               variant='text'
+               color='inherit'
+               fullWidth
+               onClick={()=>{
+                handlePdfClose();
+                generatePDF(true)
+               }}
+              >
+              <PrintIcon fontSize='small' sx={{fontSize:'1rem'}}/>
+              <Typography variant='body2'>
+                Print
+              </Typography>
+              </Button>
+              <Button
+               sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:1,
+                '&:hover':{
+                  color:theme.palette.primary.main
+                }
+               }}
+               variant='text'
+               color='inherit'
+               fullWidth
+               onClick={()=>{
+                handlePdfClose();
+                generatePDF(false)
+               }}
+              >
+              <PictureAsPdfIcon fontSize='small' sx={{fontSize:'1rem'}}/>
+              <Typography variant='body2'>
+                Pdf
+              </Typography>
+              </Button>
+            </Popover>
             <Divider orientation="vertical" variant="middle" flexItem />
             </Box>
             <Divider/>
@@ -410,12 +574,17 @@ interface previewProps {
                   </Box>
                 )
               }
-               <PreviewBoddy
+               <PreviewBody
                companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
                providedDocumentCode={providedDocumentCode}
                printValues={printValues}
+               ref={mainContentRef}
+               />
+               <PreviewFooterComponent
+                 activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
+                 ref={footerRef}
                />
               </Box>
               </Paper>
@@ -434,27 +603,28 @@ interface previewProps {
        close={()=>setOpenDocumentHistory(false)}
        />
         </Drawer>
+        {pdfUrl && (
+        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)}
       </Box>  
       )
 }
-function PreviewBoddy(
-  {
-    documentAttachment,
-    companyInfo,
-    printValues,
-    isFromPreparation,
-    providedDocumentCode,
-  }
-  :
-  ({
-    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
+interface IPreviewBodyProps {
+ printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    providedDocumentCode?:string
-  })){
+    providedDocumentCode?:string,
+}
+const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
+  const {
+    printValues,
+    documentAttachment,
+    companyInfo,
+    isFromPreparation,
+    providedDocumentCode,
+  } = props
   const theme = useTheme()
-  const Zamount =       documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
+  const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
   const location = useLocation()
   const navigate = useNavigate();
@@ -466,14 +636,7 @@ function PreviewBoddy(
       searchParams.set(key, value);
       navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
   };
-  const {data:documetnSates} = useQuery({
-    queryKey:['document_states',dId],
-    queryFn:()=>getDocumentStates(String(dId))
-   })
-  const getIsManualStates = ()=>{
-    const activityDefs = Array.from(new Set(documentAttachment?.activity_data?.map((history:any)=>history?.activitiyDefinition)))
-    return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
-  }  
+ 
   const query = useReactRouterQuery()
   const binCardItem = query?.get('binCardItem')
   const documentCode = query.get('selectedDocument')!
@@ -484,7 +647,9 @@ function PreviewBoddy(
       p:2,
       mt:1.5,
       gap:2,
-      }}>
+      }}
+      ref={ref}
+      >
         <Box
          sx={{
           flexGrow:1,
@@ -1158,9 +1323,10 @@ size='small'
         )
       }
         </Box>
-        {
+        {/* {
           !isFromPreparation && (
-            <Box sx={{m:1}}>
+          
+              <Box sx={{m:1}} ref={ref}>
         <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
           <Grid 
           container
@@ -1223,7 +1389,6 @@ size='small'
                sx={{
                 borderBottom:'1px solid black',
                 width:'100%',
-                // alignSelf:'flex-end'
                 mt:.8
                }}
                /> 
@@ -1242,16 +1407,16 @@ size='small'
           },
         }}
         />
-        {/* <PrintFooter> */}
         <Typography variant='body2' textAlign={'right'}>
           powered by <span style={{fontWeight:'bold'}}>4loop</span> : 4loopictsolutions@gmail.com
            </Typography>
-          {/* </PrintFooter>         */}
         </Box>
+          
           )
-        }
+        } */}
       </Box>     
   )
-}
+
+})
 
 export default DocumentPreview2

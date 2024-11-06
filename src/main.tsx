@@ -45,6 +45,7 @@ import MainSettingPage from './routes/settings/mainSettingPage';
 import ItemSettings from './routes/settings/item';
 import OrganaizationProfile from './routes/settings/orgnProfile';
 import Test from './routes/test/pdfTest';
+import Preview4 from './components/V/documentPreview4';
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -84,7 +85,10 @@ const router = createBrowserRouter(
           path:'documentReports',
           element:<AuthLayout><DocumentReports/></AuthLayout>
         },
-       
+        {
+          path:'preview4',
+          element:<AuthLayout><Preview4/></AuthLayout>
+        },
         {
           path:'salesReport',
           element:<AuthLayout><SalesReport/></AuthLayout>,

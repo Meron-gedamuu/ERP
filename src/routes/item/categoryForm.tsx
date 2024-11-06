@@ -67,7 +67,7 @@ export default function CategoryForm(props:formProps){
         let categoryData:any = {
             code:'cat-1',
             component:'CoMP000000060',
-            reference:1,
+            reference,
             description,
             index: 0,
             font:null,

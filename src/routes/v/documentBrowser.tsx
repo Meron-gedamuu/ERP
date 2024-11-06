@@ -38,6 +38,7 @@ import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import ReactDataGrid from 'react-data-grid'
 import DocumentPreview3 from '../../components/V/documentPreview3';
+import { randomId } from '@mui/x-data-grid-generator';
 dayjs.extend(utc)
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
@@ -52,26 +53,26 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   },
 }));
 // Grid columns
-// const columns: GridColDef[] = [
-//   { field: 'voucherCode', headerName: 'Code', width: 150 },
-//   { field: 'IssuedDate', headerName: 'Date', width: 150,
-//     valueGetter:((_,row)=>{
-//       const date = new Date(row?.IssuedDate);
-//       return date
-//     }),
-//     valueFormatter:(value)=>{
-//       return dayjs.utc(value).format('ddd DD MMM YYYY HH:mm:ss')
-//     }  
-//     },
-//   {field:'userName',headerName:'User',width:150},
-//   {field:'consigneeName',headerName:'Consignee',width:150},
-//   { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
-//   { field: 'waiterName', headerName: 'Waiter', width: 150 },
-//   { field: 'table', headerName: 'Table #', width: 150 },
-//   { field: 'LastObjectStateDesc', headerName: 'State', width: 150 },
-//   {field:'sourceStoreName',headerName:'Source Store',width:150},
-//   {field:'destinationStoreName',headerName:'Destination Store',width:150},
-// ];
+const initialColumns: GridColDef[] = [
+  { field: 'voucherCode', headerName: 'Code', width: 150 },
+  { field: 'IssuedDate', headerName: 'Date', width: 150,
+    valueGetter:((_,row)=>{
+      const date = new Date(row?.IssuedDate);
+      return date
+    }),
+    valueFormatter:(value)=>{
+      return dayjs.utc(value).format('ddd DD MMM YYYY HH:mm:ss')
+    }  
+    },
+  {field:'userName',headerName:'User',width:150},
+  {field:'consigneeName',headerName:'Consignee',width:150},
+  { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
+  { field: 'waiterName', headerName: 'Waiter', width: 150 },
+  { field: 'table', headerName: 'Table #', width: 150 },
+  { field: 'LastObjectStateDesc', headerName: 'State', width: 150 },
+  {field:'sourceStoreName',headerName:'Source Store',width:150},
+  {field:'destinationStoreName',headerName:'Destination Store',width:150},
+];
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const queryClient = useQueryClient();
@@ -557,10 +558,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 }
               }
                 rowSelectionModel={rowSelectionModel}
-                rows={documents?documents:[]}
-                columns={columns}  
+                rows={documents ? documents?.map((doc:any)=>({...doc,id:randomId()})):[]}
+                columns={initialColumns}  
                 loading={isLoading || isRefetching || mutation.isPending}
-                getRowId={(row:any)=>row?.voucherCode}
+                // getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
                 

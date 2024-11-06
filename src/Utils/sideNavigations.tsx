@@ -88,7 +88,8 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/products/category',
                 name:'product_category',
-                hidden:!hasProductCategoryAccess,
+                // hidden:!hasProductCategoryAccess,
+                hidden:false,
                 dataToPass:null,
             }
         ]

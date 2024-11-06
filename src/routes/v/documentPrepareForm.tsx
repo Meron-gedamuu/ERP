@@ -85,7 +85,7 @@ export interface ROW {
   itemCode:string,
   uomCode?:string,
   uomDesc?:string,
-  taxId?:string,
+  taxId:string,
   taxAmount?:number
   taxableAmount?:number,
   totalAmount?:number,
@@ -1151,7 +1151,26 @@ const createTermsObject = (termsDescriptionData:any)=>{
   }
   return termValues
 }
+function groupByTaxId(items: ROW[]): {taxType:number,taxableAmount:number,taxAmount:number}[] {
+    const taxTransactionInfo:{taxType:number,taxableAmount:number,taxAmount:number}[] = []
+      items?.forEach((item)=>{
+        const existingIndex = taxTransactionInfo?.findIndex((info)=>info?.taxType === Number(item?.taxId))
+        const existingData = taxTransactionInfo?.find((info)=>info?.taxType === Number(item?.taxId))
+        if(existingIndex !== -1 && existingData) { 
+          taxTransactionInfo?.splice(existingIndex,1,{...existingData,taxableAmount:item?.totalAmount as number + existingData?.taxableAmount,taxAmount:item?.taxAmount as number + existingData?.taxAmount})
+          return;
+        }
+        taxTransactionInfo.push({
+          taxType:Number(item?.taxId),
+          taxableAmount:item?.totalAmount as number,
+          taxAmount:item?.taxAmount as number
+        })
+      })
+    return taxTransactionInfo
+}
+
 const handleVSave = async ()=>{
+  
   setItem(null)
   let referencedDocuments:any[] = []
   const otherConsignee:any[] = []
@@ -1206,7 +1225,7 @@ const handleVSave = async ()=>{
       period:null,
       remark:'',
       type:'LKUP000000853',
-      latestObj:mode==='CREATE'?"OSD000000043":"OSD000000051",
+      latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
     },
     line_item_data:lineItemRows.map(row=>(
       {
@@ -1254,19 +1273,7 @@ const handleVSave = async ()=>{
     additionalCharge: 0,
 },
 
-tax_transaction_data : lineItemRows?.map((lineitem)=>({
-  taxType:lineitem?.taxId,
-  taxableAmount:lineitem?.totalAmount,
-  taxAmount:lineitem?.taxAmount
-})),
-// ],
-// tax_transaction_data:[
-//   {    
-//     taxType: 1,
-//     taxableAmount:subTotal,
-//     taxAmount: taxAmnt,
-//   },
-// ],
+tax_transaction_data : groupByTaxId(lineItemRows),
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
@@ -1375,7 +1382,7 @@ React.useEffect(()=>{
   const currentEroorStateCopy = [...validationErrors]
   const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
   const invalidUomErrorIndex = invalidUomError.findIndex((error)=>error.name === 'invalidUom')
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
+  const insufficentBalances = lineItemRows?.some((row)=>Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
   const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
   const insufficentBalanceIndex = insuffcientBalanceError.findIndex((error)=>error.name === 'insuffcientBalance')
   if(invalidItemName){

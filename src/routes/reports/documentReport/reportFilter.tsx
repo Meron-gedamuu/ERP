@@ -93,7 +93,7 @@ export default function DocumentReportFilter(props:any){
         queryKey:['item',activeBranch],
         queryFn:()=>getArticleInfo(activeBranch,1),
       })
-      const queryData = {component:'CoMP000000060',reference:"1"}
+      const queryData = {component:'CoMP000000060',reference:"2"}
       const {data:categories} = useQuery({
         queryKey:['category',queryData],
         queryFn:()=>getCategories(queryData),
@@ -463,6 +463,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                <Autocomplete
                                 options={categories?categories:[]}
                                 value={category}
+                                multiple
                                 onChange={handleCategoryChange}
                                 inputValue={categoryInputValue}
                                 onInputChange={handleCategoryInputValueChange}

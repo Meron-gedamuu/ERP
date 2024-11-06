@@ -50,7 +50,8 @@ const {
       typeof value === 'string' ? value.split(',') : value,
     );
   };
-  const [category,setCategory] = React.useState<any>(null)
+  const [category,setCategory] = React.useState<any>([])
+  console.log(category)
   const [categoryInputValue,setCategoryInputValue] = React.useState('')
   const handleCategoryChange = (e:any,newValue:any)=>{
     setCategory(newValue)
@@ -137,7 +138,11 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
     const workbook = XLSX.utils.table_to_book(table);
     XLSX.writeFile(workbook, fileName);
   };
-  console.log(selectedReportType)
+  const [dataFilters,setDataFilters] = React.useState<{
+    filterName:string,
+    filterValue:string
+  }[]>([])
+  
   const {data:reportData,isFetching,refetch} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
@@ -149,7 +154,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      voidState:'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
-     category:category?.code,
+     category:category?.map((cat:any)=>cat?.code)?.join(','),
      itemState:itemState.length>0?`'${itemState?.join(',')}'`:'',
      sourceStore:sourceStore?.map((source:any)=>`'${source?.code}'`)?.join(','),
      destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(','),
@@ -163,6 +168,20 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
 React.useEffect(()=>{
   setLastObjectState([])
 },[documentDef])
+React.useEffect(()=>{
+  if(reportData?.filter){
+    const filters:typeof dataFilters = [];
+    for (const key in reportData?.filter){
+       if(reportData?.filter[key]){
+        filters.push({
+          filterName:key,
+          filterValue:reportData?.filter[key]
+        })
+       }
+    }
+    setDataFilters(filters)
+  }
+},[reportData])
 return (
     <Stack
     spacing={1}
@@ -240,6 +259,7 @@ return (
                <>
                {
                 Array.isArray(reportData?.result) && reportData?.result?.length > 0 ? (
+                  // Array.isArray(reportData) && reportData?.length > 0  ? (
                 <Stack
                 sx={{
                   // p:1,
