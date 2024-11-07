@@ -21,6 +21,7 @@ export default function NewDocumentReport(){
   const {reportType} = useParams()
   const {companyDetail} = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report)=>report.key === reportType)
+  
   // report criteria props
 const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const {
@@ -59,8 +60,8 @@ const {
   const handleCategoryInputValueChange = (e:any,newValue:any)=>{
     setCategoryInputValue(newValue)
   }
-const [supplier,setsupplier] = React.useState<any>([])
-const [supplierInputValue,setsupplierInputValue] = React.useState('')
+const [consignee,setConsignee] = React.useState<any>('')
+const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [documentDef,setDocumentDef] = React.useState<any>([])
@@ -77,12 +78,11 @@ const handleBranchChange = (e:any,newvalue:any)=>{
 const handleBranchInputChange = (e:any,newvalue:any)=>{
     setBranchInputValue(newvalue)
 }
-const handlesupplierChange = (e:any,newValue:any)=>{
-  setsupplier(newValue)
+const handleConsigneeChange = (e:any,newValue:any)=>{
+  setConsignee(newValue)
 }
-const handlesupplierInputChange = (e:any,newValue:any)=>{
-  
-  setsupplierInputValue(newValue)
+const handleConsigneeInputChange = (e:any,newValue:any)=>{
+  setConsigneeInputValue(newValue)
 }
 const componentRef = React.useRef(null)
 const handlePrint = useReactToPrint({
@@ -133,6 +133,14 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
   const handlePriceTypeInputValueChange = (event:any,newValue:any) => {
     setPriceTypeInputValue(newValue);
   };
+const [paymentMethod,setPaymentMethod] = React.useState<any>(null)
+const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
+const handlePaymentMethodChange = (e:any,newValue:any)=>{
+  setPaymentMethod(newValue)
+}
+const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
+  setPaymentMethodInputValue(newValue)
+}
   const exportTableToExcel = (tableId:string, fileName = 'table.xlsx') => {
     const table = document.getElementById(tableId);
     const workbook = XLSX.utils.table_to_book(table);
@@ -150,7 +158,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      path:selectedReportType?.apiPath as string,
      user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
-     consignee:supplier?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
+     consignee:consignee?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
      voidState:'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
@@ -161,7 +169,7 @@ const handleDestinationStoreInputChange = (event: any, newValue: any) => {
      priceType:priceType?.code,
      branch:branch ? branch?.map((b:any)=>b?.code)?.join(',') : undefined,
      lastState:lastObjectState.length>0?`'${lastObjectState?.join(',')}'`:'',
-    // lastState:`'${lastObjectState}'`
+     paymentMethod:paymentMethod?.code,
     }),
     enabled:false,
   })
@@ -203,10 +211,10 @@ return (
             categoryInputValue = {categoryInputValue}
             handleCategoryChange = {handleCategoryChange}
             handleCategoryInputValueChange = {handleCategoryInputValueChange}
-            supplier={supplier}
-            handlesupplierChange = {handlesupplierChange}
-            handlesupplierInputChange = {handlesupplierInputChange}
-            supplierInputValue={supplierInputValue}
+            supplier={consignee}
+            handlesupplierChange = {handleConsigneeChange}
+            handlesupplierInputChange = {handleConsigneeInputChange}
+            supplierInputValue={consigneeInputValue}
             user={user}
             handleUserChange={handleUserChange}
             userInputValue={userInputValue}
@@ -235,6 +243,10 @@ return (
             handlePriceTypeChange={handlePriceTypeChange}
             priceTypeInputValue = {priceTypeInputValue}
             handlePriceTypeInputValueChange = {handlePriceTypeInputValueChange}
+            paymentMethod = {paymentMethod}
+            paymentMethodInputValue = {paymentMethodInputValue}
+            handlePaymentMethodChange = {handlePaymentMethodChange}
+            handlePaymentMethodInputValueChange = {handlePaymentMethodInputValueChange}
             />
          <Box
          sx={{
@@ -258,7 +270,10 @@ return (
             (
                <>
                {
-                Array.isArray(reportData?.result) && reportData?.result?.length > 0 ? (
+                (
+                  selectedReportType?.key === 'summerizedByPaymentMethod' ?  Array.isArray(reportData) && reportData?.length > 0 :
+                  Array.isArray(reportData?.result) && reportData?.length > 0
+                )  ? (
                   // Array.isArray(reportData) && reportData?.length > 0  ? (
                 <Stack
                 sx={{
@@ -308,7 +323,7 @@ return (
                         }
                       </Typography>
                       {
-                          selectedReportType?.reportComponent(reportData?.result,selectedReportType?.key)
+                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ? reportData : reportData?.result,selectedReportType?.key)
                       }
                   </Box>
                 </Stack>

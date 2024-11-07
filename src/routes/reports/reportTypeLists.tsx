@@ -88,6 +88,14 @@ export const reportTypes:ReportTypeList[] = [
         reportUi:()=><NewDocumentReport/>
     },
     {
+        id:15,
+        name:'Summerized By Payment Method',
+        type:'Document Report',
+        createdBy:'System Generated',
+        reportPath:'/summerizedByPaymentMethod',
+        reportUi:()=><NewDocumentReport/>
+    },
+    {
         id:6,
         name:'Stock Balance Report',
         type:'Stock Report',
