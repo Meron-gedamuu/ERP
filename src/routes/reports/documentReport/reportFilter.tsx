@@ -72,9 +72,12 @@ export default function DocumentReportFilter(props:any){
         paymentMethodInputValue,
         handlePaymentMethodChange,
         handlePaymentMethodInputValueChange,
+        parentCategory ,
+        parentCategoryInputValue,
+        handleParentCategoryChange ,
+        handleParentCategoryInputValueChange 
        } = props      
     const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-    
     const {activeBranch,userDetail}  = useContext(BranchContext)
     const theme = useTheme();
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
@@ -480,7 +483,48 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                 onChange={handleCategoryChange}
                                 inputValue={categoryInputValue}
                                 onInputChange={handleCategoryInputValueChange}
-                                renderInput={(params) => <TextField {...params} label="Category" />}
+                                renderInput={(params) => <TextField {...params} label="Child Category" />}
+                                getOptionLabel={(option:any)=>option?.description}
+                                renderOption={(props, option, { inputValue })=>{
+                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                  const descriptionParts = parse(option.description, descriptionMatches);
+                                  return (
+                                   
+                                    <Box component='li' sx={{display:"flex"}} {...props} >
+                                       <li style={{flexGrow:1}}>
+                                      <div>
+                                        {descriptionParts?.map((part:any, index:number) => (
+                                          <span
+                                            key={index}
+                                            style={{
+                                              fontWeight: part.highlight ? 700 : 400,
+                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                            }}
+                                          >
+                                            {part.text.toUpperCase()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </li>
+                                    </Box>
+                                   
+                                  );
+                                }}
+                                />
+              </Grid>
+              <Grid
+              item
+              xs={12}
+              sm={4}
+              >
+               <Autocomplete
+                                options={categories?categories:[]}
+                                value={parentCategory}
+                                // multiple
+                                onChange={handleParentCategoryChange}
+                                inputValue={parentCategoryInputValue}
+                                onInputChange={handleParentCategoryInputValueChange}
+                                renderInput={(params) => <TextField {...params} label="Parent Category" />}
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderOption={(props, option, { inputValue })=>{
                                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });

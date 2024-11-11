@@ -52,7 +52,7 @@ const {
     );
   };
   const [category,setCategory] = React.useState<any>([])
-  console.log(category)
+
   const [categoryInputValue,setCategoryInputValue] = React.useState('')
   const handleCategoryChange = (e:any,newValue:any)=>{
     setCategory(newValue)
@@ -60,7 +60,16 @@ const {
   const handleCategoryInputValueChange = (e:any,newValue:any)=>{
     setCategoryInputValue(newValue)
   }
-const [consignee,setConsignee] = React.useState<any>('')
+const [parentCategory,setParentCategory] = React.useState<any>(null)
+// console.log(parentCategory)
+const [parentCategoryInputValue,setParentCategoryInputValue] = React.useState('')
+const handleParentCategoryChange = (e:any,newValue:any)=>{
+   setParentCategory(newValue)
+}
+const handleParentCategoryInputValueChange = (e:any,newValue:any)=>{
+  setParentCategoryInputValue(newValue)
+}
+const [consignee,setConsignee] = React.useState<any>(null)
 const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
@@ -151,14 +160,14 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
     filterValue:string
   }[]>([])
   
-  const {data:reportData,isFetching,refetch} = useQuery({
+  const {data:reportData,isFetching,refetch,isError,error} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
      voucherDefinition:documentDef?.map((def:any)=>def?.voucherDefinition)?.join(','),
      path:selectedReportType?.apiPath as string,
      user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
-     consignee:consignee?.map((consignee:any)=>`'${consignee?.OrganizationCode}'`).join(''),
+     consignee:consignee?.code,
      voidState:'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
@@ -170,9 +179,11 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
      branch:branch ? branch?.map((b:any)=>b?.code)?.join(',') : undefined,
      lastState:lastObjectState.length>0?`'${lastObjectState?.join(',')}'`:'',
      paymentMethod:paymentMethod?.code,
+     parentCategory:parentCategory?.code
     }),
     enabled:false,
   })
+  console.log(reportData,isError,error)
 React.useEffect(()=>{
   setLastObjectState([])
 },[documentDef])
@@ -247,6 +258,10 @@ return (
             paymentMethodInputValue = {paymentMethodInputValue}
             handlePaymentMethodChange = {handlePaymentMethodChange}
             handlePaymentMethodInputValueChange = {handlePaymentMethodInputValueChange}
+            parentCategory = {parentCategory}
+            parentCategoryInputValue = {parentCategoryInputValue}
+            handleParentCategoryChange = {handleParentCategoryChange}
+            handleParentCategoryInputValueChange = {handleParentCategoryInputValueChange}
             />
          <Box
          sx={{
@@ -272,7 +287,7 @@ return (
                {
                 (
                   selectedReportType?.key === 'summerizedByPaymentMethod' ?  Array.isArray(reportData) && reportData?.length > 0 :
-                  Array.isArray(reportData?.result) && reportData?.length > 0
+                  Array.isArray(reportData?.result) && reportData?.result?.length > 0
                 )  ? (
                   // Array.isArray(reportData) && reportData?.length > 0  ? (
                 <Stack
