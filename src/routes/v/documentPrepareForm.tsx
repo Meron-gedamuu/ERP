@@ -71,6 +71,8 @@ import utc from 'dayjs/plugin/utc'
 import { useDebounce } from 'use-debounce';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -1083,7 +1085,44 @@ const mutation = useMutation({
     setNotificationSnackbarOpen(true)
   }
 })
-
+const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic print preview
+const mainContentRef = React.useRef<null|HTMLElement>(null)
+const footerRef = React.useRef<null|HTMLElement>(null)
+const generatePDF = async () => {
+  const doc = new jsPDF("p", "mm", "a4");
+  const pageHeight = doc.internal.pageSize.height;
+  const pageWidth = doc.internal.pageSize.width;
+  // Capture component content with html2canvas
+  const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+  const imgData = canvas.toDataURL("image/png");
+  const imageHeight = (canvas.height * pageWidth) / canvas.width;
+  // Capture the footer as an image
+  const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+  const footerImgData = footerCanvas.toDataURL("image/png");
+  const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+  // Add content and footer to each page
+  let yOffset = 1; // Initial Y offset after header
+  let pageNumber = 1;
+  // addHeader();
+  doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+  doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+  // Add pages if needed
+  while (yOffset + imageHeight > pageHeight) {
+    doc.addPage();
+    pageNumber += 1;
+    yOffset = 15;
+    // addHeader();
+    doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+    doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+  }
+    const pdfBlob = doc.output("blob");
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    setPdfUrl(pdfUrl);
+};
+const closeModal = () => {
+  setPdfUrl(null);
+  URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
+};
 const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);

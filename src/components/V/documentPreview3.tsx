@@ -45,14 +45,16 @@ const StyledTableCell = styled2(TableCell)(({ theme }) => ({
     backgroundColor: 'rgb(60 61 58)',
     color: theme.palette.common.white,
     padding:7,
-    fontSize:12
+    fontSize:12,
+    
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 11,
+    border: "1px solid rgba(224, 224, 224, 1)"
   },
 }));
 const StyledTableRow = styled2(TableRow)(({ theme }) => ({
-  borderBottom:'1.5px solid black',
+  // borderBottom:'1px solid #757674',
   '&:last-child td, &:last-child th': {
   },
 }))
@@ -69,7 +71,7 @@ function getWaterMarkImage(isIssued:boolean,isVoid:boolean,isDraft:boolean){
   }
 }
 
-function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
+export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
   const theme = useTheme();
   const iframeRef = React.useRef<null|HTMLIFrameElement>(null);
@@ -184,20 +186,16 @@ interface previewProps {
       const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
       const imgData = canvas.toDataURL("image/png");
       const imageHeight = (canvas.height * pageWidth) / canvas.width;
-  
       // Capture the footer as an image
       const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
       const footerImgData = footerCanvas.toDataURL("image/png");
       const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-  
       // Add content and footer to each page
-      let yOffset = 10; // Initial Y offset after header
+      let yOffset = 1; // Initial Y offset after header
       let pageNumber = 1;
-      
       // addHeader();
       doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
       doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-  
       // Add pages if needed
       while (yOffset + imageHeight > pageHeight) {
         doc.addPage();
@@ -620,23 +618,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     printValues,
     documentAttachment,
     companyInfo,
-    isFromPreparation,
-    providedDocumentCode,
   } = props
   const theme = useTheme()
   const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
-  const location = useLocation()
-  const navigate = useNavigate();
-  const {title} = useParams()
-  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const updateQueryParameter = (key:string, value:string,documentDef:number) => {
-    
-      const searchParams = new URLSearchParams(location.search);
-      searchParams.set(key, value);
-      navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);
-  };
- 
   const query = useReactRouterQuery()
   const binCardItem = query?.get('binCardItem')
   const documentCode = query.get('selectedDocument')!
@@ -661,9 +646,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         >
         <Stack
         direction={'row'}
-        // alignItems={'center'}
         justifyContent={'space-between'}
-
         spacing={1}
         >
         <Stack>
@@ -707,8 +690,6 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
        </Divider>
           <Stack
            direction={'row'}
-          //  alignItems={'center'}
-          //  flexWrap={'wrap'}
            justifyContent={'space-between'}
           >
             <Box
@@ -871,96 +852,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
              }
           </Stack>     
 
-     {/* <Grid 
-        container 
-        spacing={1} 
-        alignItems={'center'} 
-        > */}
-         
-    {/* </Grid> */}
-    {/* <Grid 
-              container
-              alignItems={'center'} 
-              // columnSpacing={4}
-              spacing={1}
-            >
-        <Grid 
-        item xs={12} sm={12}>
-          <Stack 
-          spacing={1}
-          direction={'row'}
-          alignItems={'center'}
-          >
-         
-           {
-            documentAttachment?.referening?.length>0&&(
-              <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                 <Typography variant='body2' fontWeight={'bold'}>
-                   References: 
-              </Typography>
-              <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                   {
-                    [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                         <Typography
-                          variant='body2'
-                          sx={{
-                          cursor:'pointer',
-                          color:'#2E84CC'
-                          }}
-                          onClick={()=>{
-                          updateQueryParameter('selectedDocument',`${ref}`,documentAttachment?.referredVoucherDefn)
-                          }}
-                          key={ref as string}
-                          >
-                            {
-                              `${ref}`
-                            }
-                      </Typography>
-                    ))
-                   }
-              </Stack>
-              </Stack>
-           
-            )
-           }
-            {
-            documentAttachment?.referedBy?.length>0&&(
-              <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                 <Typography variant='body2' fontWeight={'bold'}>
-                   Refered by : 
-              </Typography>
-              <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                   {
-                    [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
-                         <Typography
-                          variant='body2'
-                          sx={{
-                          cursor:'pointer',
-                          color:'#2E84CC'
-                          }}
-                          onClick={()=>{
-                          updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition)
-                          }}
-                          key={ref as string}
-                          >
-                            {
-                              `${ref?.code}`
-                            }
-                      </Typography>
-                    ))
-                   }
-              </Stack>
-              </Stack>
-            )
-           }
-          </Stack>
-        </Grid>
-    </Grid> */}
         </Stack>
         
-  {/* line item table bellow */}
-  <Stack>
-<TableContainer sx={{width:'100%'}}>
+  <Stack
+  >
+<TableContainer sx={{width:'100%',mt:1}}>
 <Table
 size='small'
 >
@@ -1271,9 +1167,6 @@ size='small'
     )
   }
   </Stack>
- 
-    
-     
        {
         Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
         && (
@@ -1323,97 +1216,7 @@ size='small'
         )
       }
         </Box>
-        {/* {
-          !isFromPreparation && (
-          
-              <Box sx={{m:1}} ref={ref}>
-        <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
-          <Grid 
-          container
-          spacing={2}
-           >
-          {
-            removeDuplicates(documentAttachment?.activity_data?.filter((ah:any)=>ah.isPrint))?.map((history:any)=>(
-             <Grid
-             item 
-             xs={12}
-             sm={6}
-             md={4}
-             >
-               <Box key={history?.id} sx={{display:'flex',gap:1}}>
-              <Typography variant='body2'>
-                {
-                  `${history?.ActivitiyDefinition_Desc?.toUpperCase()}`
-                }
-              </Typography>
-              <Typography variant='body2'>
-               By
-              </Typography>
-              <Typography variant='body2'>
-                {
-                  history?.user_name
-                }
-              </Typography>
-              </Box>
-             </Grid>
-            ))
-          }
-          {
-            getIsManualStates()?.map((state:any)=>(
-              <Grid
-              item 
-              xs={12}
-              sm={6}
-              md={4}
-              >
-             <Box
-             sx={{
-              display:'flex',
-              alignItems:'center',
-              gap:1
-             }}
-             >
-              <Typography
-              variant='body2'
-              >
-                {
-                  state?.ObjectState
-                }
-              </Typography>
-              <Typography
-              variant='body2'
-              >
-               By
-              </Typography>
-             <Box
-               sx={{
-                borderBottom:'1px solid black',
-                width:'100%',
-                mt:.8
-               }}
-               /> 
-             </Box>
-              </Grid>
-            ))
-          }
-          </Grid>
-        </Box>
-        <Divider
-         sx={{
-          marginBottom:"20px",
-          "&::before, &::after": {
-            border: "solid #0A2A49",
-            borderWidth:'thin'
-          },
-        }}
-        />
-        <Typography variant='body2' textAlign={'right'}>
-          powered by <span style={{fontWeight:'bold'}}>4loop</span> : 4loopictsolutions@gmail.com
-           </Typography>
-        </Box>
-          
-          )
-        } */}
+      
       </Box>     
   )
 
