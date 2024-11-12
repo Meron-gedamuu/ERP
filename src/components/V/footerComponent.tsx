@@ -23,8 +23,7 @@ function removeDuplicates(activityHistory:any[]) {
 const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
     const {activity_data} = props
     const {title:documentTitle} = useParams()
-   const dId = sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
-
+    const dId = sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
     const {data:documetnSates} = useQuery({
         queryKey:['document_states',dId],
         queryFn:()=>getDocumentStates(String(dId))
@@ -52,7 +51,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
            <Box key={history?.id} sx={{display:'flex',gap:1}}>
           <Typography variant='body2'>
             {
-              `${history?.ActivitiyDefinition_Desc?.toUpperCase()}`
+              `${history?.ActivitiyDefinition_Desc}`
             }
           </Typography>
           <Typography variant='body2'>

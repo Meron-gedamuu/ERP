@@ -45,11 +45,12 @@ const StyledTableCell = styled2(TableCell)(({ theme }) => ({
     backgroundColor: 'rgb(60 61 58)',
     color: theme.palette.common.white,
     padding:7,
-    fontSize:12,
+    fontSize:14,
+    // fontSize:'.8rem'
     
   },
   [`&.${tableCellClasses.body}`]: {
-    fontSize: 11,
+    fontSize: 13,
     border: "1px solid rgba(224, 224, 224, 1)"
   },
 }));
@@ -157,11 +158,13 @@ interface previewProps {
       activityUpdatePending
     } = props
     const theme = useTheme()
+    const {title:documentTitle} = useParams()   
     const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
-    const {title:documentTitle} = useParams()   
+    const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+    const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const {data:documentAttachmentInfo,isFetching} = useQuery({
       queryKey:['document_info',documentCode,origin],
@@ -172,14 +175,16 @@ interface previewProps {
     const componentRef = React.useRef<null|HTMLElement>(null)
     const mainContentRef = React.useRef<null|HTMLElement>(null)
     const footerRef = React.useRef<null|HTMLElement>(null)
-    const handlePrint = useReactToPrint({
-      content:()=>componentRef.current,
-      copyStyles:true,
-      documentTitle:`${documentCode}`,
-      removeAfterPrint:true,
-    })
+    const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
+      queryKey:['configuration_settings',dId],
+      queryFn:()=>getConfiguration({reference:String(dId)}),
+      enabled:Boolean(activeBranch)
+     })
+     const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
+     const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
+ 
     const generatePDF = async (isPrint:boolean) => {
-      const doc = new jsPDF("p", "mm", "a4");
+      const doc = new jsPDF("p", "mm", paperSize);
       const pageHeight = doc.internal.pageSize.height;
       const pageWidth = doc.internal.pageSize.width;
       // Capture component content with html2canvas
@@ -237,14 +242,6 @@ interface previewProps {
     };
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
-   const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
-   const {activeBranch,companyDetail} = React.useContext(BranchContext)
-   const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
-     queryKey:['configuration_settings',dId],
-     queryFn:()=>getConfiguration({reference:String(dId),attribute:'Print Values'}),
-     enabled:Boolean(activeBranch)
-    })
-    const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.at(0)?.currentValue
     return(
       <Box
       sx={{
@@ -576,7 +573,6 @@ interface previewProps {
                companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
-               providedDocumentCode={providedDocumentCode}
                printValues={printValues}
                ref={mainContentRef}
                />
@@ -611,9 +607,8 @@ interface IPreviewBodyProps {
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    providedDocumentCode?:string,
 }
-const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
+export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   const {
     printValues,
     documentAttachment,
@@ -670,12 +665,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
         </Stack>
-        {/* <Avatar
-            src='/logo_small.png'
-            sx={{ width: 56, height: 56,}}
-       /> */}
         </Stack>
-        
        <Divider
        sx={{
         "&::before, &::after": {
@@ -895,7 +885,7 @@ size='small'
         </StyledTableCell>
         <StyledTableCell >
           <Stack spacing={.5}>
-          <Typography variant='caption'>
+          <Typography variant='body2'>
           {lt?.remark ? lt?.remark : lt?.articleName}
           </Typography>
             {
@@ -914,14 +904,14 @@ size='small'
          spacing={.2}
          >
           <Typography
-          variant='caption'
+          variant='body2'
           >
           {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
           </Typography>
            {
             lt?.conversion && (
               <Typography
-              variant='caption'
+              variant='body2'
               textTransform={'lowercase'}
             >
               {

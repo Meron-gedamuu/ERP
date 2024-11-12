@@ -73,6 +73,9 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import PreviewFooterComponent from '../../components/V/footerComponent';
+import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
+import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -243,7 +246,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     enabled:!!documentCode
     },
   )
-  const {activeBranch} = React.useContext(BranchContext)
+  const {activeBranch,companyDetail} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const theme = useTheme();
   const {mediumScreen} = useSmallScreen();
@@ -302,6 +305,8 @@ const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
 const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
 const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
+const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -432,7 +437,7 @@ const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDe
    if(sDefData) {
     const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
     if(itemAlreadyHasBatchInfo !== -1){
-
+        console.log('nothing')
     }
     else {
       setBatchRows(
@@ -794,7 +799,18 @@ const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
   queryFn:()=>getArticleInfo(activeBranch,1),
   enabled:Boolean(activeBranch) && enableFlexibleTax
 })
-
+// load detail of the document that's saved if automatic document preveiew is on 
+const [documentToPreview,setDocumentToPreview] = React.useState('')
+const {data:documentAttachmentInfo,isFetching,isSuccess:previewSuccess} = useQuery({
+  queryKey:['document_info',documentToPreview],
+  queryFn:()=>getDocumentInfoByCode(documentToPreview),
+  enabled:Boolean(documentToPreview) && enableAttachment
+})
+React.useEffect(()=>{
+  if(previewSuccess){
+    generatePDF()
+  }
+},[previewSuccess])
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
     if(multipleItemDetails?.length === 1) {
@@ -1066,7 +1082,9 @@ const clearDocumentFields = ()=>{
 const mutation = useMutation({
   //networkMode:'always',
   mutationFn:mode === 'CREATE' ? saveV : updateDocument,
-  onSuccess:()=> {
+  onSuccess:(data)=> {
+    const documentCode = data?.data?.data?.voucher_data?.code
+    console.log(documentCode)
     clearDocumentFields()
     setNotficationSeverity('success')
     queryClient.invalidateQueries({
@@ -1074,8 +1092,11 @@ const mutation = useMutation({
         query.queryKey[0] === 'document_list'
     })
     localStorage.removeItem('referedItems')
-    if(mode === 'EDIT') {
+    if(mode === 'EDIT' && !enableAttachment) {
       navigate(-1)
+    }
+    if(enableAttachment) {
+      setDocumentToPreview(documentCode)
     }
   },
   onError:()=>{
@@ -1089,12 +1110,13 @@ const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic 
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
 const generatePDF = async () => {
-  const doc = new jsPDF("p", "mm", "a4");
-  const pageHeight = doc.internal.pageSize.height;
-  const pageWidth = doc.internal.pageSize.width;
   // Capture component content with html2canvas
   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
   const imgData = canvas.toDataURL("image/png");
+  const doc = new jsPDF("p", "mm", paperSize);
+  const pageHeight = doc.internal.pageSize.height;
+  const pageWidth = doc.internal.pageSize.width;
+
   const imageHeight = (canvas.height * pageWidth) / canvas.width;
   // Capture the footer as an image
   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
@@ -1122,6 +1144,7 @@ const generatePDF = async () => {
 const closeModal = () => {
   setPdfUrl(null);
   URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
+  window.location.reload();
 };
 const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
@@ -4148,7 +4171,7 @@ return(
        <Modal
        open={openBulkItem}>
        <Box sx={{
-         position: 'absolute' as 'absolute',
+         position: 'absolute',
          left: 100,
          width: '85%',
          bgcolor: 'background.paper',
@@ -4243,7 +4266,7 @@ return(
         >
           <Box
           sx={{
-            position: 'absolute' as 'absolute',
+            position: 'absolute',
             left: mediumScreen ? 12 : 400,
             bgcolor: 'background.paper',
             p: 2,
@@ -4438,6 +4461,25 @@ return(
         )
       }
      </Drawer>
+     {
+      previewSuccess && (
+        <Stack>
+        <PreviewBody
+          companyInfo={companyDetail} 
+          documentAttachment={documentAttachmentInfo}
+          isFromPreparation={false}
+          printValues={printValues}
+          ref={mainContentRef}
+          />
+          <PreviewFooterComponent
+            activity_data={documentAttachmentInfo?.activity_data}
+            ref={footerRef}
+          />
+        </Stack>
+      )
+     }
+     {pdfUrl && (
+        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)}
       </Box>
     )
 }
