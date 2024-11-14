@@ -70,6 +70,7 @@ const handleParentCategoryInputValueChange = (e:any,newValue:any)=>{
   setParentCategoryInputValue(newValue)
 }
 const [consignee,setConsignee] = React.useState<any>(null)
+console.log(consignee)
 const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
@@ -183,7 +184,7 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
     }),
     enabled:false,
   })
-  console.log(reportData,isError,error)
+  // console.log(reportData,isError,error)
 React.useEffect(()=>{
   setLastObjectState([])
 },[documentDef])
@@ -223,8 +224,8 @@ return (
             handleCategoryChange = {handleCategoryChange}
             handleCategoryInputValueChange = {handleCategoryInputValueChange}
             supplier={consignee}
-            handlesupplierChange = {handleConsigneeChange}
-            handlesupplierInputChange = {handleConsigneeInputChange}
+            handleConsigneeChange = {handleConsigneeChange}
+            handleConsigneeInputChange = {handleConsigneeInputChange}
             supplierInputValue={consigneeInputValue}
             user={user}
             handleUserChange={handleUserChange}
