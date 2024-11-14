@@ -286,7 +286,7 @@ return (
                <>
                {
                 (
-                  selectedReportType?.key === 'summerizedByPaymentMethod' ?  Array.isArray(reportData) && reportData?.length > 0 :
+                  selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'removedItem' ?  Array.isArray(reportData) && reportData?.length > 0 :
                   Array.isArray(reportData?.result) && reportData?.result?.length > 0
                 )  ? (
                   // Array.isArray(reportData) && reportData?.length > 0  ? (
@@ -338,7 +338,7 @@ return (
                         }
                       </Typography>
                       {
-                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ? reportData : reportData?.result,selectedReportType?.key)
+                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ||  selectedReportType?.key === 'removedItem' ? reportData : reportData?.result,selectedReportType?.key)
                       }
                   </Box>
                 </Stack>
