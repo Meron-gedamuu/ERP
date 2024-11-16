@@ -85,7 +85,7 @@ export default function DocumentReportFilter(props:any){
     const itemFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
-      const supplierFilterOptions = createFilterOptions({
+      const consigneeFilterOptions = createFilterOptions({
         stringify: (option:any) => option.name + option.code
       });
     const handleDataFetch = ()=>{
@@ -105,12 +105,6 @@ export default function DocumentReportFilter(props:any){
         queryKey:['category',queryData],
         queryFn:()=>getCategories(queryData),
       })
-    //   const {data:suppliersForDB} = useQuery({
-    //     queryKey:['suppliersForDb'],
-    //     queryFn:()=>getConsigneesForDocumentBrowser({
-    //         gslType:7,
-    //       })
-    // })
     const {data:documetnSates} = useQuery({
       queryKey:['document_states',documentDef],
       queryFn:()=>getDocumentStates(String(documentDef?.at(0)?.voucherDefinition)),
@@ -565,7 +559,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                         value={consignee}
                         inputValue={consigneeInputValue}
                         onInputChange={handleConsigneeInputChange}
-                        filterOptions = {supplierFilterOptions}
+                        filterOptions = {consigneeFilterOptions}
                         onChange={handleConsigneeChange}
                         getOptionLabel={(option:any)=> `${option?.name}`}
                         renderOption={(props, option, { inputValue })=>{

@@ -70,7 +70,6 @@ const handleParentCategoryInputValueChange = (e:any,newValue:any)=>{
   setParentCategoryInputValue(newValue)
 }
 const [consignee,setConsignee] = React.useState<any>(null)
-console.log(consignee)
 const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
@@ -223,10 +222,10 @@ return (
             categoryInputValue = {categoryInputValue}
             handleCategoryChange = {handleCategoryChange}
             handleCategoryInputValueChange = {handleCategoryInputValueChange}
-            supplier={consignee}
+            consignee={consignee}
             handleConsigneeChange = {handleConsigneeChange}
             handleConsigneeInputChange = {handleConsigneeInputChange}
-            supplierInputValue={consigneeInputValue}
+            consigneeInputValue={consigneeInputValue}
             user={user}
             handleUserChange={handleUserChange}
             userInputValue={userInputValue}
