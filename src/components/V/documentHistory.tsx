@@ -77,7 +77,7 @@ export default function DocumentHistory(props:HistoryProps){
              </Typography>
              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
              {
-                `${history?.ActivitiyDefinition_Desc?.toLowerCase()} , ${history?.reference} @ ${history?.organizationUnitDefnDesc}`
+                `${history?.ActivitiyDefinition_Desc?.toLowerCase()} , ${history?.remark||''} ${history?.reference} @ ${history?.organizationUnitDefnDesc}`
              }
              </Typography>
         </TimelineContent>
