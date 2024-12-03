@@ -152,7 +152,7 @@ export default function ItemForm(props:ItemFormProps){
   }
   const updatePriceData = (data:any)=>{
     const {id} = data
-    console.log(id)
+    // console.log(id)
     const indexToUpdate = priceData?.findIndex((data:any)=>data?.id === id)
     const priceStateCopy = [...priceData]
     if(indexToUpdate !== -1) {
@@ -293,7 +293,6 @@ const [validationErrors,setValidationErros] = React.useState<{name:string,errorD
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000001'])
-// const [code,setCode] = React.useState('')
 const [name,setName] = React.useState('')
 const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')
@@ -661,6 +660,38 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       setConversionData([])
     }
   },[uom])
+  React.useEffect(()=>{
+    if(Array.isArray(uoms) && uoms.length > 0) {
+      const defaultUom = uoms.find((uom:any)=>uom.isDefault)
+      if(defaultUom){
+        setUom(defaultUom)
+      }
+    }
+  },[uoms])
+  React.useEffect(()=>{
+    if(Array.isArray(uoms) && uoms.length > 0) {
+      const defaultUom = uoms.find((uom:any)=>uom.isDefault)
+      if(defaultUom){
+        setUom(defaultUom)
+      }
+    }
+  },[uoms])
+  React.useEffect(()=>{
+    if(Array.isArray(itemInfo?.tax_by_catagory) && itemInfo?.tax_by_catagory?.length > 0) {
+      const vat = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)
+      if(vat){
+        setTax(vat)
+      }
+    }
+  },[itemInfo])
+  React.useEffect(()=>{
+    if(Array.isArray(branches) && branches?.length > 0) {
+      const selectedBranch = branches?.find((branch:any)=>branch?.code === activeBranch)
+      if(selectedBranch){
+        setBranch([...branch,selectedBranch])
+      }
+    }
+  },[branches,activeBranch])
     return (
        <>
        
@@ -838,15 +869,15 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                             setUomInputValue(newInputValue);
                           }}
                           options={uoms ? uoms:[]}
+                          isOptionEqualToValue={(option,value)=> option.code === value.code}
                           getOptionLabel={(option:any)=>option?.description}
                           renderInput={(params) => <TextField {...params} />}
                           renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
+                          const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                          const descriptionParts = parse(option.description, descriptionMatches);
                             return (
-                             
                               <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
+                              <li style={{flexGrow:1}}>
                                 <div>
                                   {descriptionParts?.map((part:any, index:number) => (
                                     <span
@@ -862,7 +893,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                                 </div>
                               </li>
                               </Box>
-                             
                             );
                           }}
                           />
@@ -928,7 +958,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                                 renderValue={(selected) => (
                                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                                     {selected.map((value) => {
-                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                                      const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code === value)
+                                      // console.log(selectedOne)
                                           return (
                                               <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
                                           )
@@ -1146,6 +1177,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                              priceData?.map((data:any,index:number)=>(
                                <TableRow
                                 onClick = {(e)=>handlePriceRowClick(e,data)}
+                                key={data?.id}
                                >
                                  <TableCell>
                                  {

@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, InputBase, List, ListItem, ListItemButton} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -76,6 +76,7 @@ import html2canvas from 'html2canvas';
 import PreviewFooterComponent from '../../components/V/footerComponent';
 import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import PrintIcon from '@mui/icons-material/Print'
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -801,14 +802,16 @@ const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
 })
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
+console.log(documentToPreview)
+const [showAttachment,setShowAttachment] = React.useState(false)
 const {data:documentAttachmentInfo,isFetching,isSuccess:previewSuccess} = useQuery({
-  queryKey:['document_info',documentToPreview],
+  queryKey:['document_info',documentToPreview,enableAttachment],
   queryFn:()=>getDocumentInfoByCode(documentToPreview),
   enabled:Boolean(documentToPreview) && enableAttachment
 })
 React.useEffect(()=>{
   if(previewSuccess){
-    generatePDF()
+    setShowAttachment(true)
   }
 },[previewSuccess])
 React.useEffect(()=>{
@@ -1109,8 +1112,10 @@ const mutation = useMutation({
 const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic print preview
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
+const [generatingPdf,setGeneratingPdf] = React.useState(false)
 const generatePDF = async () => {
   // Capture component content with html2canvas
+  setGeneratingPdf(true)
   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
   const imgData = canvas.toDataURL("image/png");
   const doc = new jsPDF("p", "mm", paperSize);
@@ -1140,11 +1145,12 @@ const generatePDF = async () => {
     const pdfBlob = doc.output("blob");
     const pdfUrl = URL.createObjectURL(pdfBlob);
     setPdfUrl(pdfUrl);
+    setGeneratingPdf(false)
 };
 const closeModal = () => {
   setPdfUrl(null);
   URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
-  window.location.reload();
+  // window.location.reload();
 };
 const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
@@ -4462,8 +4468,52 @@ return(
       }
      </Drawer>
      {
-      previewSuccess && (
-        <Stack>
+      showAttachment && (
+        <Drawer
+          open={showAttachment}
+          anchor='right'
+          onClose={()=>{
+            setShowAttachment(false)
+            setDocumentToPreview('')
+          }}
+        >
+          <DrawerHeader/>
+          <Stack
+            sx={{
+              width:mediumScreen ? '100vw' : 800,
+              minHeight:'calc(100vh-56px)',
+             
+            }}
+          >
+       <Stack
+         direction={'row'}
+         alignItems={'center'}
+         spacing={1}
+         sx={{
+          alignSelf:'flex-end'
+         }}
+       >
+         {
+          generatingPdf ? (
+            <CircularProgress/>
+          ):
+          (
+            <IconButton
+            onClick={generatePDF}
+         >
+           <PrintIcon
+             color='primary'
+           />
+         </IconButton>
+          )
+         }
+        <IconButton
+          onClick={()=>setShowAttachment(false)}
+        >
+          <CloseIcon 
+          color='error'/>
+        </IconButton>
+       </Stack>
         <PreviewBody
           companyInfo={companyDetail} 
           documentAttachment={documentAttachmentInfo}
@@ -4475,11 +4525,15 @@ return(
             activity_data={documentAttachmentInfo?.activity_data}
             ref={footerRef}
           />
+           {
+     pdfUrl && (
+        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
+        }
         </Stack>
+        </Drawer>
       )
      }
-     {pdfUrl && (
-        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)}
+    
       </Box>
     )
 }

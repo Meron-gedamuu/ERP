@@ -8,6 +8,7 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { DrawerHeader } from "../root";
+import React from "react";
 export default function ReportPage(){
     const {reportType} = useParams()
     const report = reportTypes?.find((report)=>report.reportPath === `/${reportType}`)
@@ -124,7 +125,9 @@ export default function ReportPage(){
        >
        {
         groupedReport?.map((rep:any)=>(
-          <>
+          <React.Fragment
+             key={rep?.reportDescription}
+          >
             <ListItemButton
             onClick={()=>handleOpen(expandReport === rep?.type ? '' : rep?.type)}
             >
@@ -170,7 +173,7 @@ export default function ReportPage(){
             </List>
            </Collapse>
 
-          </>
+          </React.Fragment>
         ))
        }
 

@@ -114,9 +114,6 @@ export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
       border:'none'
     }}>Print</button>
       <button onClick={onClose} style={{
-          // position: "absolute",
-          // top: "10px",
-          // right: "10px",
           padding: "5px 10px",
           cursor: "pointer",
         }}>Close</button>    
@@ -172,6 +169,7 @@ interface previewProps {
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
     const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
+    const [generatingPdf,setGeneratingPdf] = useState(false)
     const componentRef = React.useRef<null|HTMLElement>(null)
     const mainContentRef = React.useRef<null|HTMLElement>(null)
     const footerRef = React.useRef<null|HTMLElement>(null)
@@ -184,6 +182,7 @@ interface previewProps {
      const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
  
     const generatePDF = async (isPrint:boolean) => {
+      setGeneratingPdf(true)
       const doc = new jsPDF("p", "mm", paperSize);
       const pageHeight = doc.internal.pageSize.height;
       const pageWidth = doc.internal.pageSize.width;
@@ -215,9 +214,11 @@ interface previewProps {
         const pdfBlob = doc.output("blob");
         const pdfUrl = URL.createObjectURL(pdfBlob);
         setPdfUrl(pdfUrl);
+        setGeneratingPdf(false)
         return;
       }
       doc.save(`${documentCode}.pdf`);
+      setGeneratingPdf(false)
     };
     const closeModal = () => {
       setPdfUrl(null);
@@ -445,25 +446,33 @@ interface previewProps {
             </Button> */}
             <Divider orientation="vertical" variant="middle" flexItem />
             {/* <Divider orientation="vertical" variant="middle" flexItem /> */}
-            <Button
-            onClick={handlePdfClick}
-            size="small"
-            variant="text"
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
+              {
+                generatingPdf ? 
+                (
+                  <CircularProgress/>
+                ):
+                (
+                  <Button
+                  onClick={handlePdfClick}
+                  size="small"
+                  variant="text"
+                  sx={{
+                    display:'flex',alignItems:'center',gap:.4,color:'#535252',
+                    '&:hover':{
+                      color:theme.palette.primary.main
+                    }
+                  }}
+                  id="pdf-button"
+                  aria-controls={open ? 'pdf-menu' : undefined}
+                  >
+                    <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+                    <Typography variant="body2">
+                      Print/PDF
+                    </Typography>
+                    <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+                  </Button>
+                )
               }
-            }}
-            id="pdf-button"
-            aria-controls={open ? 'pdf-menu' : undefined}
-            >
-              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-              <Typography variant="body2">
-                Print/PDF
-              </Typography>
-              <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-            </Button>
             <Popover
                id={pdfId}
                open={openPdf}
@@ -619,7 +628,6 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
   const query = useReactRouterQuery()
   const binCardItem = query?.get('binCardItem')
-  const documentCode = query.get('selectedDocument')!
   return (
     <Box sx={{
       display:'flex',
@@ -687,7 +695,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             >
             <Stack spacing={.5}>
          <Typography variant='body2'>
-             <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentCode}`}
+             <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
            </Typography>
            <Typography variant='body2'>
            <span style={{fontWeight:'bold'}}>Date </span>

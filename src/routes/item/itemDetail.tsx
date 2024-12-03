@@ -15,6 +15,13 @@ import  { tableCellClasses } from '@mui/material/TableCell';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import { Navigate, useNavigate } from "react-router-dom";
 import RecentTransaction from "./itemRecentTransaction";
+import getStores from "../../api/Warehouse/store/getStores";
+import { BranchContext } from "../../components/context/branchContext";
+import getStockBalanceReport from "../../api/report/stock report/getStockBalanceReport";
+import dayjs from "dayjs";
+import utc from 'dayjs/plugin/utc'
+dayjs.extend(utc)
+const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
@@ -87,6 +94,22 @@ const [value, setValue] = React.useState(0);
 const handleChange = (event: React.SyntheticEvent, newValue: number) => {
   setValue(newValue);
 };
+const {userDetail,activeBranch}  = React.useContext(BranchContext)
+const {data:stores} = useQuery({
+  queryKey:['store',activeBranch],
+  // queryFn:()=>getStores(userDetail?.organizationunitdefinition?.map((orgDef:any)=>orgDef?.code).join(',')),
+  queryFn:()=>getStores(activeBranch),
+})
+const {data:stockBalances,isFetching:stockBalancesLoading} = useQuery({
+  queryKey:['stock_locations',stores],
+  queryFn:()=>getStockBalanceReport({
+    store:stores?.map((s:any)=>s?.code)?.join(',') as string,
+    article:itemCode,
+    date:date.format('YYYY-MM-DD'),
+    includeValue:false,
+  }),
+  enabled:Boolean(stores)
+})
 const [selectedImages, setSelectedImages] = React.useState<any>([]);
 const [activeImage,setActiveImage] = React.useState(-1)
 const [primaryImage,setPrimaryImage] =React.useState(-1)
@@ -398,47 +421,57 @@ const removeImage = (index:number) => {
             </Grid>
           </Grid>
          </Box>
-         <Stack
-         spacing={1}
-         >
-           <Typography>
-            Stock Locations
-          </Typography>
-          <TableContainer>
-            <Table
-            size="small"
-            >
-              <TableHead>
-               <StyledTableRow>
-                 <StyledTableCell>
-                  Warehouse
-                 </StyledTableCell>
-                 <StyledTableCell>
-                  Balance
-                 </StyledTableCell>
-               </StyledTableRow>
-              </TableHead>
-              <TableBody>
-                <StyledTableRow>
-                  <StyledTableCell>
-                    Warhouse 1
-                  </StyledTableCell>
-                  <StyledTableCell>
-                    120
-                  </StyledTableCell>
-                </StyledTableRow>
-                <StyledTableRow>
-                  <StyledTableCell>
-                    Warhouse 2
-                  </StyledTableCell>
-                  <StyledTableCell>
-                    110
-                  </StyledTableCell>
-                </StyledTableRow>
-              </TableBody>
-            </Table>
-          </TableContainer>
-         </Stack>
+           {
+            stockBalancesLoading ? (
+              <FadingBalls
+                color="black"
+              />
+            )
+            : (
+              <Stack
+              spacing={1}
+              >
+                <Typography>
+                 Stock Locations
+               </Typography>
+               <TableContainer>
+                 <Table
+                 size="small"
+                 >
+                   <TableHead>
+                    <StyledTableRow>
+                      <StyledTableCell>
+                       Warehouse
+                      </StyledTableCell>
+                      <StyledTableCell>
+                       Balance
+                      </StyledTableCell>
+                    </StyledTableRow>
+                   </TableHead>
+                   <TableBody>
+                      {
+                       stockBalances?.at(0)?.storeInfo?.map((balance:any)=>(
+                         <StyledTableRow>
+                         <StyledTableCell>
+                           {
+                             balance?.storeName
+                           }
+                         </StyledTableCell>
+                         <StyledTableCell>
+                           {
+                             balance?.balance
+                           }
+                         </StyledTableCell>
+                       </StyledTableRow>
+                     
+                       ))
+                      }
+                   </TableBody>
+                 </Table>
+               </TableContainer>
+              </Stack>
+            )
+           }
          </Box>
         
         </Grid>
