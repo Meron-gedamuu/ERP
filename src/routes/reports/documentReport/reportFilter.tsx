@@ -11,13 +11,13 @@ import { useQuery } from "@tanstack/react-query";
 import getItems from "../../../api/Warehouse/item/getItems";
 import getArticleInfo from "../../../api/Warehouse/item/getItemInfo";
 import getCategories from "../../../api/Warehouse/category/getCategories";
-import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
 import getUsers from "../../../api/User/getUsersForLogin";
 import getStores from "../../../api/Warehouse/store/getStores";
 import CloseIcon from '@mui/icons-material/Close'
 import getLookups from "../../../api/common/getLookups";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 import { MenuProps } from "../../item/itemForm";
+import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
 export default function DocumentReportFilter(props:any){
     const {
         dateCriterion,
@@ -36,10 +36,10 @@ export default function DocumentReportFilter(props:any){
         categoryInputValue,
         handleCategoryChange ,
         handleCategoryInputValueChange,
-        supplier,
-        handlesupplierChange,
-        handlesupplierInputChange ,
-        supplierInputValue,
+        consignee,
+        handleConsigneeChange,
+        handleConsigneeInputChange ,
+        consigneeInputValue,
         user,
         handleUserChange,
         userInputValue,
@@ -67,10 +67,17 @@ export default function DocumentReportFilter(props:any){
         priceType,
         handlePriceTypeChange,
         handlePriceTypeInputValueChange,
-        priceTypeInputValue
+        priceTypeInputValue,
+        paymentMethod,
+        paymentMethodInputValue,
+        handlePaymentMethodChange,
+        handlePaymentMethodInputValueChange,
+        parentCategory ,
+        parentCategoryInputValue,
+        handleParentCategoryChange ,
+        handleParentCategoryInputValueChange 
        } = props      
     const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-    
     const {activeBranch,userDetail}  = useContext(BranchContext)
     const theme = useTheme();
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
@@ -78,8 +85,8 @@ export default function DocumentReportFilter(props:any){
     const itemFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
-      const supplierFilterOptions = createFilterOptions({
-        stringify: (option:any) => option.name + option.OrganizationCode
+      const consigneeFilterOptions = createFilterOptions({
+        stringify: (option:any) => option.name + option.code
       });
     const handleDataFetch = ()=>{
         fetch();
@@ -98,12 +105,6 @@ export default function DocumentReportFilter(props:any){
         queryKey:['category',queryData],
         queryFn:()=>getCategories(queryData),
       })
-      const {data:suppliersForDB} = useQuery({
-        queryKey:['suppliersForDb'],
-        queryFn:()=>getConsigneesForDocumentBrowser({
-            gslType:7,
-          })
-    })
     const {data:documetnSates} = useQuery({
       queryKey:['document_states',documentDef],
       queryFn:()=>getDocumentStates(String(documentDef?.at(0)?.voucherDefinition)),
@@ -120,6 +121,15 @@ export default function DocumentReportFilter(props:any){
       const {data:priceTypes} = useQuery({
         queryKey:['price_types'],
         queryFn:()=>getLookups('Price Description','CoMP000000003'),
+      })
+      const {data:paymentMethods} = useQuery({
+        queryKey:['payment_methods'],
+        queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
+      })
+      const {data:consignees,isLoading:consigneesLoading} = useQuery({
+        queryKey:['get_consignees',documentDef],
+        queryFn:()=>getConsigneeOfDocumentDef(Number(documentDef?.at(0)?.voucherDefinition)),
+        enabled:Boolean(documentDef?.at(0))
       })
     useEffect(()=>{
         if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
@@ -467,7 +477,48 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                 onChange={handleCategoryChange}
                                 inputValue={categoryInputValue}
                                 onInputChange={handleCategoryInputValueChange}
-                                renderInput={(params) => <TextField {...params} label="Category" />}
+                                renderInput={(params) => <TextField {...params} label="Child Category" />}
+                                getOptionLabel={(option:any)=>option?.description}
+                                renderOption={(props, option, { inputValue })=>{
+                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                  const descriptionParts = parse(option.description, descriptionMatches);
+                                  return (
+                                   
+                                    <Box component='li' sx={{display:"flex"}} {...props} >
+                                       <li style={{flexGrow:1}}>
+                                      <div>
+                                        {descriptionParts?.map((part:any, index:number) => (
+                                          <span
+                                            key={index}
+                                            style={{
+                                              fontWeight: part.highlight ? 700 : 400,
+                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                            }}
+                                          >
+                                            {part.text.toUpperCase()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </li>
+                                    </Box>
+                                   
+                                  );
+                                }}
+                                />
+              </Grid>
+              <Grid
+              item
+              xs={12}
+              sm={4}
+              >
+               <Autocomplete
+                                options={categories?categories:[]}
+                                value={parentCategory}
+                                // multiple
+                                onChange={handleParentCategoryChange}
+                                inputValue={parentCategoryInputValue}
+                                onInputChange={handleParentCategoryInputValueChange}
+                                renderInput={(params) => <TextField {...params} label="Parent Category" />}
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderOption={(props, option, { inputValue })=>{
                                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
@@ -502,24 +553,21 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               sm={4}
               >
                     <Autocomplete
-                        options={suppliersForDB?suppliersForDB:[]}
-                        renderInput={(params) => <TextField {...params}
-                        label={`Consignee`} 
-                         />}
-                         multiple
-                        value={supplier}
-                        inputValue={supplierInputValue}
-                        onInputChange={handlesupplierInputChange}
-                        filterOptions = {supplierFilterOptions}
-                        onChange={handlesupplierChange}
-                        getOptionLabel={(option:any)=> `${option?.tradeName}`}
+                        options={consignees?.consignee ? consignees?.consignee :[]}
+                        renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'}/>}
+                        // multiple
+                        value={consignee}
+                        inputValue={consigneeInputValue}
+                        onInputChange={handleConsigneeInputChange}
+                        filterOptions = {consigneeFilterOptions}
+                        onChange={handleConsigneeChange}
+                        getOptionLabel={(option:any)=> `${option?.name}`}
                         renderOption={(props, option, { inputValue })=>{
-                          const nameMatches = match(option.name, inputValue, { insideWords: true });
-                          const nameParts = parse(option.name, nameMatches);
-                          const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
-                          const codeParts = parse(option.OrganizationCode, codeMatches);
+                          const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                          const nameParts = parse(option?.name, nameMatches);
+                          const codeMatches = match(option?.code, inputValue, { insideWords: true });
+                          const codeParts = parse(option?.code, codeMatches);
                           return (
-                           
                             <Box component='li' sx={{display:"flex"}} {...props} >
                                <li style={{flexGrow:1}}>
                               <div>
@@ -536,6 +584,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                 ))}
                               </div>
                             </li>
+          
                                <li>
                               <div>
                                 {codeParts.map((part:any, index:number) => (
@@ -557,6 +606,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                           );
                         }}
                       /> 
+                      
               </Grid>
               <Grid
               item
@@ -713,6 +763,45 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                   inputValue={priceTypeInputValue}
                   onInputChange={handlePriceTypeInputValueChange}
                   renderInput={(params) => <TextField {...params} label="Price Type" />}
+                  getOptionLabel={(option:any)=>option?.description}
+                  renderOption={(props, option,  { inputValue })=>{
+                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                  const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                          <li style={{flexGrow:1}}>
+                        <div>
+                          {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                      </Box>
+                      
+                    );
+                  }}
+                 />
+              </Grid>
+              <Grid
+              item
+              xs={12}
+              sm={4}
+              >
+             <Autocomplete
+                  options={paymentMethods ? paymentMethods : [] }
+                  value={paymentMethod}
+                  onChange={handlePaymentMethodChange}
+                  inputValue={paymentMethodInputValue}
+                  onInputChange={handlePaymentMethodInputValueChange}
+                  renderInput={(params) => <TextField {...params} label="Payment Method" />}
                   getOptionLabel={(option:any)=>option?.description}
                   renderOption={(props, option,  { inputValue })=>{
                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });

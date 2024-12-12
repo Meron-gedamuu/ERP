@@ -4,6 +4,7 @@ import SummerizedByConsignee from "../routes/reports/documentReport/reportTypes/
 import CategorizedByItemAndSummerizedByConsignee from "../routes/reports/documentReport/reportTypes/categorizedByItemAndSummerizedByConsignee"
 import CategorizedByConsigneeAndSummerizedByItem from "../routes/reports/documentReport/reportTypes/categorizedByConsigneeAndSummerizedByItem"
 import RemovedItemsReport from "../routes/reports/documentReport/reportTypes/removedItemsReport"
+import SummerizedByPaymentMethod from "../routes/reports/documentReport/reportTypes/summerizedByPaymentMethod"
 const documentReportTypes = [
     {
       id:1,
@@ -46,6 +47,13 @@ const documentReportTypes = [
         name:'Removed Items',
         key:'removedItem',
        reportComponent:(data:any)=><RemovedItemsReport data={data}/>
-      } 
+      } ,
+      {
+        id:7,
+        apiPath:'payment',
+        name:'Summerized By Payment Method',
+        key:'summerizedByPaymentMethod',
+       reportComponent:(data:any,tableId:string)=><SummerizedByPaymentMethod data={data} tableId={tableId}/>
+      },
 ]
 export default documentReportTypes

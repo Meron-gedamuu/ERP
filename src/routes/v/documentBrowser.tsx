@@ -558,12 +558,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 }
               }
                 rowSelectionModel={rowSelectionModel}
-                rows={documents ? documents :[]}
+                rows={documents ? documents : []}
                 columns={initialColumns}  
                 loading={isLoading || isRefetching || mutation.isPending}
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
+
                 
               />
         

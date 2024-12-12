@@ -15,21 +15,22 @@ sourceStore?:string;
 destinationStore?:string;
 priceType?:string,
 branch?:string,
-lastState?:string
+lastState?:string,
+paymentMethod?:string,
+parentCategory?:string,
 }
 async function getDocumentReports(queryData:queryDataType){
 const {
  voucherDefinition,path,startDateTime,
  endDateTime,user,item,consignee,voidState,
- category,itemState,sourceStore,destinationStore,priceType,branch,lastState,
+ category,itemState,sourceStore,destinationStore,priceType,branch,lastState,paymentMethod,parentCategory
 } = queryData
-console.log(consignee)
 let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
 if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
 if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
 if(user) url = `${url}&userCode=${user}`
 if(item) url = `${url}&articleCode=${item}`
-if(Boolean(consignee)) url = `${url}&consigneeCode=${consignee}`
+if(consignee) url = `${url}&consigneeCode=${consignee}`
 // if(voidState) url = `${url}&voidSate=${voidState}`
 if(category) url = `${url}&artChildCategory=${category}`
 if(lastState) url = `${url}&objectStateCode=${lastState}`
@@ -37,7 +38,16 @@ if(sourceStore) url = `${url}&sourceStoreCode=${sourceStore}`
 if(destinationStore) url = `${url}&destinationStoreCode=${destinationStore}`
 if(priceType) url = `${url}&type=${priceType}`
 if(branch) url = `${url}&orgUnitCode=${branch}`
-// if(lastState) url = `${url}&lastState=${lastState}`
+if(itemState) url = `${url}&articleStateCode=${itemState}`
+if(parentCategory) url = `${url}&artParentCategory=${parentCategory}`
+if(paymentMethod) {
+    if(path==='payment'){
+        url = `${url}&type=${paymentMethod}`
+    }
+    else {
+        url = `${url}&transTypeCode=${paymentMethod}`
+    }
+}
 try {
     const {data} = await axios.get(
         url
