@@ -1,8 +1,8 @@
 import { Autocomplete, Box, Button, Checkbox, Divider, FormControlLabel, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
-import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close'
 import { useQuery } from "@tanstack/react-query";
-import getLookups from "../../api/common/getLookups";
+import getLookups from "../../../api/common/getLookups";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useEffect, useState } from "react";

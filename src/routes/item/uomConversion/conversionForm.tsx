@@ -1,8 +1,8 @@
 import { Autocomplete, Box, Button, Divider, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
-import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close'
 import { useQuery } from "@tanstack/react-query";
-import getLookups from "../../api/common/getLookups";
+import getLookups from "../../../api/common/getLookups";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useEffect, useState } from "react";
@@ -13,10 +13,11 @@ interface ConversionProps {
     conversionData:any,
     defaultUnit:any,
     mode:'EDIT'|'CREATE',
-    dataToUpdate?:any
+    dataToUpdate?:any,
+    uoms:any
 }
 export default function ConversionForm(props:ConversionProps){
-const {closeForm,handleSave,conversionData,defaultUnit,mode,dataToUpdate} = props;
+const {closeForm,handleSave,conversionData,defaultUnit,mode,dataToUpdate,uoms} = props;
 const {smallScreen} = useSmallScreen();
 const [fromUnit,setFromUnit] = useState<any|null>(null)
 const [fromUnitInputValue,setFromUnitInputValue] = useState('')
@@ -26,10 +27,6 @@ const [toUnit,setToUnit] = useState<any|null>(defaultUnit)
 const [toUnitInputValue,setToUnitInputValue] = useState('')
 const [index,setIndex] = useState(conversionData?.length + 1)
 const theme = useTheme()
-const {data:uoms,isLoading} = useQuery({
-    queryKey:['units'],
-    queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
-})
 const handleSubmit = ()=> {
     const payload = {
       id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
@@ -98,7 +95,6 @@ useEffect(()=>{
          >
           <Autocomplete
             fullWidth
-            loading={isLoading} 
             value={fromUnit}
             onChange={(event: any, newValue: any) => {
             setFromUnit(newValue);
@@ -153,7 +149,6 @@ useEffect(()=>{
          >
           <Autocomplete
             fullWidth
-            loading={isLoading} 
             value={toUnit}
             disabled
             onChange={(event: any, newValue: any) => {
@@ -226,5 +221,6 @@ useEffect(()=>{
          </Button>
         </Stack>
      </Box>
+ 
     )
 }

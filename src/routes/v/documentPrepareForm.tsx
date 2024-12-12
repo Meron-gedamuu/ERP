@@ -1690,8 +1690,6 @@ React.useEffect(()=>{
         }
     )
   })
-
-
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
     setBatchRows(
       providedLineItems?.map((lineitem:any)=>(

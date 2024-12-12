@@ -218,9 +218,8 @@ export default function StoreForm(props:formProps){
                             value={remark}
                             onChange = {(e)=>setRemark(e.target.value)}
                             label="Remark"/>
-                        {/* <FormControlLabel  control={<Checkbox defaultChecked />} label="Is Active" /> */}
                           <Button  
-                          disabled={mutation.isLoading}
+                          disabled={mutation.isPending}
                           onClick={handleStoreSave}
                           disableElevation sx={{height:'40px'}}>
                             Save
