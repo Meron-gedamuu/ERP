@@ -5,12 +5,17 @@ import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { FadingBalls } from 'react-cssfx-loading';
 import { Box, Stack, Typography } from '@mui/material';
+import MergeConversionData, { IConversionData } from '../../../../Utils/mergeConversionData';
 const columnsWithWac: GridColDef[] = [
   { field: 'articlecode', headerName: 'Item Code', width: 150 },
   {field:'articleName',headerName:'Item Name',width:150},
-  {field:'uom',headerName:'UOM',width:150},
+  // {field:'uom',headerName:'UOM',width:150},
   {field:'pref',headerName:'Item Category',width:150},
-  { field: 'balance', headerName: 'Balance', width: 150 },
+  { field: 'balance', headerName: 'Balance', width: 150 ,
+    valueGetter:(_,row)=>{
+      return `${row?.balance} ${row?.uom}`
+    }
+  },
   { field: 'wac', headerName: 'Wac', width: 150,
     valueFormatter:(value)=>{
       return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
@@ -49,7 +54,7 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
   const initialColumnWithoutWac : GridColDef[] = [
     { field: 'articlecode', headerName: 'Item Code', width: 150 },
     {field:'articleName',headerName:'Item Name',width:150},
-    {field:'uom',headerName:'UOM',width:150},
+    // {field:'uom',headerName:'UOM',width:150},
     {field:'pref',headerName:'Item Category',width:150},
     // { field: 'balance', headerName: 'Balance', width: 150 },
     // { field: 'conversion', headerName: 'Conversion', flex: 1 ,
@@ -71,21 +76,25 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
       const storeColumns =  storeInfo?.map((info:any,index:number)=>(
         {
            field:`store-${index +1}`,
-           width:150,
+           width:200,
            headerName:info?.storeName,
           valueGetter:((_,row)=>{
             const balance = row?.storeInfo?.find((i:any)=>i?.store === info?.store)
-            return balance?.balance
+            return `${balance?.balance} ${row?.uom} (${balance.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining!==0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`).join(',')})`
           })
       } as GridColDef
     ))
     const totalColumn  =    {
       field:`totalBalance`,
-      width:150,
+      width:200,
       headerName:'Total',
      valueGetter:((_,row)=>{
        const totalBalance = row?.storeInfo?.reduce((acc:number,cv:any)=>acc + cv?.balance,0)
-       return totalBalance
+       const rawTotalBalanceConverted = row?.storeInfo?.reduce((acc:any[],cv:any)=>{
+        return acc.concat(cv?.conversion)
+      },[])
+      const mergedTotalBalanceConverted = MergeConversionData(rawTotalBalanceConverted as IConversionData[])
+      return `${totalBalance} ${row?.uom} (${mergedTotalBalanceConverted?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining!==0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`).join(',')})`
      })
  } as GridColDef
  const newColumns = [...storeColumns,totalColumn]

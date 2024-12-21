@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from "react"
 import SBGrid from "../grids/stockBalanceGrid"
 import Box from '@mui/material/Box'
-import { Autocomplete, Button, createFilterOptions, Divider,FormControlLabel,Grid,Stack, Switch, TextField, useTheme } from "@mui/material"
+import { Autocomplete, Button, createFilterOptions, Divider,FormControl,FormControlLabel,Grid,InputLabel,MenuItem,Select,Stack, Switch, TextField, useTheme } from "@mui/material"
 import getStockBalanceReport from '../../../../api/report/stock report/getStockBalanceReport';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from "dayjs"
@@ -18,6 +18,16 @@ import utc from 'dayjs/plugin/utc'
 import { drawerStateContext} from "../../../root";
 dayjs.extend(utc)
 const date = dayjs.utc()
+const types = [
+  {
+    name:'Item',
+    code:1,
+  },
+  {
+    name:'Product',
+    code:2
+  }
+]
 export default function StockBalanceReport(){
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
@@ -34,6 +44,7 @@ export default function StockBalanceReport(){
       params.delete(name);
       setSearchParams(params);
     };
+    const [type,setType] = useState<1|2>(1)
     const [store,setStore] = useState<any[]>([])
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
@@ -69,6 +80,7 @@ export default function StockBalanceReport(){
         article:item?.ArticleCode as string,
         date:dayjs.utc(filterDate).format('YYYY-MM-DD'),
         category:category?.code,
+        gslType:type,
     }
     const {data:stockBalances,refetch,isFetching} = useQuery({
         queryKey:['stock_balance',includeWac],
@@ -89,12 +101,14 @@ const {data:stores} = useQuery({
     enabled:Boolean(activeBranch)
   })
   const {data:items} = useQuery({
-    queryKey:['allItems',activeBranch],
-    queryFn:()=>getItems({branch:activeBranch}),
+    queryKey:['allItems',activeBranch,type],
+    queryFn:()=>getItems({branch:activeBranch,type}),
+    enabled:Boolean(activeBranch) && Boolean(type)
   })
   const {data:categories} = useQuery({
-    queryKey:['category'],
-    queryFn:()=>getCategories( {component:'CoMP000000060',reference:"1"}),
+    queryKey:['category',type],
+    queryFn:()=>getCategories( {component:'CoMP000000060',reference:String(type)}),
+    enabled:Boolean(type)
   })
 const articleFilterOptions = createFilterOptions({
   stringify: (option:any) => option.ArticleName + option.ArticleCode
@@ -131,7 +145,7 @@ useEffect(()=>{
           spacing={2}
           sx={{background:'white',py:.5}}
           >
-        <Grid  item xs={12} sm={3}>
+        <Grid  item xs={12} sm={3} md={4}>
         <Autocomplete
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={store}
@@ -168,7 +182,26 @@ useEffect(()=>{
                           }}
                           />
         </Grid>
-
+        <Grid item xs={12} sm={3} md={4}>
+         <FormControl fullWidth>
+         <InputLabel id="type-select-label">Type</InputLabel>
+         <Select
+            labelId="type-select-label"
+            id="type-simple-select"
+            value={type}
+            onChange={(e)=>setType(e.target.value as 1|2)}
+            label="Type"
+            fullWidth
+            placeholder="Select Type"
+          >
+            {
+              types?.map((type)=>(
+                <MenuItem value={type?.code}>{type?.name}</MenuItem>
+              ))
+            }
+          </Select>
+         </FormControl>
+        </Grid>
         <Grid  item xs={12} sm={3}>
         <Autocomplete
                           options={categories?categories:[]}
@@ -206,14 +239,17 @@ useEffect(()=>{
                           />
         </Grid>
 
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={3} md={4}>
         <Autocomplete
                   options={
                     items?items?.filter((obj:any, index:any, self:any) =>
                     index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
                   }
                   renderInput={(params) => <TextField {...params}
-                  label={`Item`} 
+                  label={`${types?.find((t)=>t.code === type)?.name}s`} 
+                  sx={{
+                    width:'100%'
+                  }}
                    />}
                   value={item}
                   inputValue={articleInputValue}
@@ -268,21 +304,22 @@ useEffect(()=>{
                 /> 
         </Grid>
       
-        <Grid item xs={12} sm={3}>
+        <Grid item xs={12} sm={3} md={4}>
         <DatePicker  
           value={date} 
           onChange={(value:any)=>{
             setFilterDate(value)
           }} 
-          sx={{ml:1}}
+          sx={{ml:1,width:'100%'}}
           />
         </Grid>
 
-        <Grid  item xs={12} sm={5}>
+        <Grid  item xs={12} sm={5} md={4}>
          <Stack
            direction={'row'}
            alignItems={'center'}
            spacing={2}
+           sx={{width:'100%'}}
          >
           <FormControlLabel control={<Switch checked = {includeWac} onChange={handleIncludeWacChange} inputProps={{'aria-label':'include_wac'}} />} label="Include Valuation ?" />
           <Button

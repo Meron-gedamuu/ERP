@@ -951,12 +951,7 @@ function PreviewBoddy(
             )
            }
         </Stack>
-        {/* <Avatar
-            src='/logo_small.png'
-            sx={{ width: 56, height: 56,}}
-       /> */}
         </Stack>
-        
        <Divider
        sx={{
         "&::before, &::after": {
@@ -1020,8 +1015,6 @@ function PreviewBoddy(
                      <span style={{fontWeight:'bold'}}>Branch </span>
                        {`${documentAttachment?.voucher_data?.branch}`}
                     </Typography>
-                   
-                  
                     </>
                   )
                 }
@@ -1127,10 +1120,9 @@ function PreviewBoddy(
                   Additional Information
                 </Typography>
                 <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-               {
-                                
-                                (
-                                  <>
+               {                               
+                          (         
+                            <>
                                   {
                                      
                                      documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
@@ -1151,7 +1143,6 @@ function PreviewBoddy(
     <Grid 
               container
               alignItems={'center'} 
-              // columnSpacing={4}
               spacing={1}
             >
         <Grid 
@@ -1161,7 +1152,6 @@ function PreviewBoddy(
           direction={'row'}
           alignItems={'center'}
           >
-         
            {
             documentAttachment?.referening?.length>0&&(
               <Stack direction={'row'} alignItems={'center'} gap={.5}>

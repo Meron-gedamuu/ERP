@@ -55,7 +55,6 @@ interface TabPanelProps {
   }
   function CustomTabPanel(props: TabPanelProps) {
     const { children, value, index, ...other } = props;
-  
     return (
       <div
         role="tabpanel"
@@ -273,7 +272,7 @@ const removeImage = (index:number) => {
                 color:'#6F757C',
               }}
               >
-                Unit
+                Default Unit
               </Typography>
             </Grid>
             <Grid
@@ -403,7 +402,8 @@ const removeImage = (index:number) => {
                 color:'#6F757C',
               }}
               >
-                Price
+                
+              Default Price
               </Typography>
             </Grid>
             <Grid

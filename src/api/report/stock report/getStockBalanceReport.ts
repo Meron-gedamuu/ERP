@@ -1,8 +1,16 @@
 import axios from 'axios'
 import BASE_URL from '../../apiConfig'
-async function getStockBalanceReport(queryData:{store:string,date:string,article?:string,category?:string,includeValue:boolean}){
-const {store,date,article,category,includeValue} = queryData
-let url = `${BASE_URL}article/stockbalance/?store=${store}&date=${date}&gslType=1`
+interface IQueryData {
+    store:string,
+    date:string,
+    article?:string,
+    category?:string,
+    includeValue:boolean,
+    gslType?:number
+}
+async function getStockBalanceReport(queryData:IQueryData){
+const {store,date,article,category,includeValue,gslType} = queryData
+let url = `${BASE_URL}article/stockbalance/?store=${store}&date=${date}&gslType=${gslType||1}`
 if(article){
     url = `${url}&article=${article}`
 }

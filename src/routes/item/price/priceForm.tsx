@@ -19,12 +19,20 @@ const {closeForm,handleSave,priceData,mode,dataToUpdate} = props;
 const {smallScreen} = useSmallScreen();
 const [priceType,setPriceType] = useState<any|null>(null)
 const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
+const [priceReference,setPriceReference] = useState<any|null>(null)
+const [priceReferenceInputValue,setPriceReferenceInputValue] = useState('')
+const [referenceValue,setReferenceValue] = useState<any|null>(null)
+const [referenceValueInputValue,setReferenceValueInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
 const [isDefault,setIsDefault] = useState(false)
 const theme = useTheme()
 const {data:priceTypes,isLoading} = useQuery({
     queryKey:['pirce_types'],
     queryFn:()=>getLookups('Price Description','CoMP000000003')
+})
+const {data:priceReferences,isLoading:priceReferenceLoading} = useQuery({
+    queryKey:['pirce_reference'],
+    queryFn:()=>getLookups('Price Reference','CoMP000000003')
 })
 const handleSubmit = ()=> {
     const payload = {
@@ -137,7 +145,85 @@ useEffect(()=>{
             );
             }}
             />
-      
+        <Autocomplete
+            fullWidth
+            loading={priceReferenceLoading} 
+            value={priceReference}
+            onChange={(event: any, newValue: any) => {
+            setPriceReference(newValue);
+            }}
+            inputValue={priceTypeInputValue}
+            onInputChange={(event, newInputValue) => {
+            setPriceReferenceInputValue(newInputValue);
+            }}
+            options={priceReferences ? priceReferences :[]}
+            getOptionLabel={(option:any)=>option?.description}
+            renderInput={(params) => <TextField {...params} label="Price Reference" required/>}
+            renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                        key={index}
+                        style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                    >
+                        {part.text.toLowerCase()}
+                    </span>
+                    ))}
+                </div>
+                </li>
+                </Box>
+                
+            );
+            }}
+            />
+          <Autocomplete
+            fullWidth
+            loading={priceReferenceLoading} 
+            value={referenceValue}
+            onChange={(event: any, newValue: any) => {
+            setReferenceValue(newValue);
+            }}
+            inputValue={referenceValueInputValue}
+            onInputChange={(event, newInputValue) => {
+            setReferenceValueInputValue(newInputValue);
+            }}
+            options={ priceReferences ? priceReferences :[] }
+            getOptionLabel={(option:any)=>option?.description}
+            renderInput={(params) => <TextField {...params} label="Price Reference Value" required/>}
+            renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                        key={index}
+                        style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                    >
+                        {part.text.toLowerCase()}
+                    </span>
+                    ))}
+                </div>
+                </li>
+                </Box>
+                
+            );
+            }}
+            />
         <TextField
         size="small"
         label="Price Value"

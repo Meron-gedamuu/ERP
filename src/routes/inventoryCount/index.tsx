@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Drawer, Modal, Snackbar, Stack, Switch, Typography } from "@mui/material";
+import { Box, Button, Drawer, FormControl, InputLabel, MenuItem, Modal, Select, Snackbar, Stack, Switch, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -42,6 +42,16 @@ import getConfiguration from "../../api/common/getConfigurationSetting";
 import { Navigate, useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import ReactDataGrid from 'react-data-grid'
+const types = [
+    {
+      name:'Item',
+      code:1,
+    },
+    {
+      name:'Product',
+      code:2
+    }
+  ]
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -68,6 +78,7 @@ export default function InventoryCount(){
     const [period,setPeriod] = useState<any>(null)
     const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
     const navigate = useNavigate();
+    const [type,setType] = useState<1|2>(1)
     const [openPeriod,setOpenPeriod] = useState(false)
     const [openModal,setOPenModal] = useState(true)
     const [openSalesExt,setOpenSalesExt] = useState(false)
@@ -355,9 +366,6 @@ export default function InventoryCount(){
             <DialogTitle>{"Select Your Action"}</DialogTitle>
             <DialogContent>
               <DialogContentText id="count-dialog">
-              {/* Please choose one of the following actions to proceed. You can either perform an inventory
-               count to update the current stock levels or generate sales from the sales return data to 
-               reflect recent transactions.               */}
                Please choose an action to proceed: You can either perform an inventory count or generate sales from sales return data
                </DialogContentText>
             </DialogContent>
@@ -431,9 +439,8 @@ export default function InventoryCount(){
             alignItems={'center'}
             >
         <Grid item xs={12} sm={3}>
-       
        <Autocomplete
-            options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+            options={stores ? stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
             loading = {storesLoading}
             onChange={(_,newValue:any)=>setStore(newValue)}
@@ -465,6 +472,26 @@ export default function InventoryCount(){
             );
             }}
             />
+        </Grid>
+        <Grid item xs={12} sm={3}>
+        <FormControl fullWidth>
+         <InputLabel id="type-select-label">Type</InputLabel>
+         <Select
+            labelId="type-select-label"
+            id="type-simple-select"
+            value={type}
+            onChange={(e)=>setType(e.target.value as 1|2)}
+            label="Type"
+            fullWidth
+            placeholder="Select Type"
+          >
+            {
+              types?.map((type)=>(
+                <MenuItem value={type?.code}>{type?.name}</MenuItem>
+              ))
+            }
+          </Select>
+         </FormControl>
         </Grid>
         {
             salesMode && (

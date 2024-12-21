@@ -690,10 +690,8 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
            direction={'row'}
            justifyContent={'space-between'}
           >
-            <Box
-           
-            >
-            <Stack spacing={.5}>
+            <Box>
+        <Stack spacing={.5}>
          <Typography variant='body2'>
              <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
            </Typography>
@@ -743,10 +741,10 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                          <>
                           <Typography fontWeight={'bold'} variant='body2'>
                              {
-                               `${documentAttachment?.voucher_data?.main_consignee?.gslName}`
+                               `${documentAttachment?.voucher_data?.main_consignee?.gslName} : ${documentAttachment?.voucher_data?.main_consignee?.name}`
                              }
                          </Typography>
-                          {
+                          {/* {
                          documentAttachment?.voucher_data?.main_consignee?.name&&(
                            <>
                              <Typography variant='body2'>
@@ -757,7 +755,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                          </Typography>
                            </>
                          )
-                          }
+                          } */}
                          {
                            documentAttachment?.voucher_data?.main_consignee?.idNumber&&(
                              <>
@@ -813,9 +811,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               }
              {
               Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
-                <Box 
-               
-                >
+                <Box>
               <Stack
                 spacing={.5}
                 >
@@ -1200,7 +1196,7 @@ size='small'
         )
        }
         {
-        documentAttachment?.voucher_note_data?.note&&( 
+        documentAttachment?.voucher_note_data?.note && ( 
           <Box sx={{mt:3}}>
             <Typography >
                Note:  

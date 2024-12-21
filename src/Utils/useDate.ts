@@ -1,8 +1,9 @@
 import * as React from 'react'
 import dayjs from 'dayjs';
 import { Dayjs } from 'dayjs';
-
+import useReactRouterQuery from './hooks/useQuery';
 function useDate(dateCriterion:string){
+    const query = useReactRouterQuery()
     const date = dayjs()
     const [fromDate,setFromDate] = React.useState<Dayjs | null>(date)
     const [toDate,setToDate] = React.useState<Dayjs | null>(date)

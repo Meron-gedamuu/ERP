@@ -1044,6 +1044,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               hasItemValueAccess && (
               <CustomCollapse
                 title='Set Price Values for this item'
+                defaultOpen = {enablePrice}
               >
                  <PriceList
                     priceData={priceData}
@@ -1057,6 +1058,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               true && (
                  <CustomCollapse
                   title='Setup Formulas for this item'
+                  defaultOpen = {enableFormulation}
                  >
                     <FormulationList
                         formulationData={formulationData}
@@ -1069,6 +1071,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               true && (
                <CustomCollapse
                 title='Setup Relations for this item'
+                defaultOpen = {enableRelation}
                >
                 <RelationList/>
                </CustomCollapse>
@@ -1078,6 +1081,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                 hasItemUomConversionAccess && (
                    <CustomCollapse
                     title='Enable UOM conversion for this item'
+                    defaultOpen = {enableConversionDef}
                    >
                   <UomConversionList
                    conversionData={conversionData}
@@ -1094,6 +1098,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               hasItemBalanceAccess && (
               <CustomCollapse
                 title='Add stock beginnings for this item'
+                defaultOpen = {enableInventoryInfo}
               >
                  <StockBegnnings
                     inventoryInfo={inventoryInfo}
@@ -1107,14 +1112,63 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
             <Divider/>
              {
               hasItemStockLevelAccess && (
-              <CustomCollapse
-                title='Set Stock levels for this item'
-              >
-                <ItemStockLevel
+              // <CustomCollapse
+              //   title='Set Stock levels for this item'
+              //   defaultOpen = {enableStockLevel}
+              // >
+              //   <ItemStockLevel
+              //       stockLevelRow={stockLevelRow}
+              //       setStockLevelRow = {setStockLevelRow}
+              //       />
+              // </CustomCollapse>
+              <Box
+              sx={{
+              p:1,
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+              ml:2
+              }}
+               >
+                <Stack
+                direction={'row'}
+                alignItems={'center'}
+                justifyContent={'space-between'}
+                sx={{
+                width:350
+                }}
+                >
+                 <Typography variant='body1'>
+                   {
+                      'Set Stock levels for this item'
+                   }
+                 </Typography>
+                 <IconButton
+               aria-label="expand row"
+               // size="small"
+               onClick={() => setEnableStockLevel(!open)}
+             >
+               {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+             </IconButton>
+                </Stack>
+                <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
+                  <Grid
+                     container
+                     spacing={1}
+                     >
+                     <Grid
+                     item
+                     xs={12}
+                     sm={10}
+                     >
+                    <ItemStockLevel
                     stockLevelRow={stockLevelRow}
                     setStockLevelRow = {setStockLevelRow}
                     />
-              </CustomCollapse>
+                     </Grid>
+                     </Grid>
+                </Collapse>
+           </Box>
               )
              }
             <Divider/>

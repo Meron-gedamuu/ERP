@@ -5,10 +5,11 @@ import { useState } from "react";
 interface ICustomeCollapseProps {
     title:string;
     children:React.ReactNode;
+    defaultOpen:boolean
 }
 export default function CustomCollapse(props:ICustomeCollapseProps){
-    const {title,children} = props
-    const [open,setOpen] = useState(false)
+    const {title,children,defaultOpen} = props
+    const [open,setOpen] = useState(defaultOpen)
     return (
         <Box
             sx={{
@@ -56,7 +57,7 @@ export default function CustomCollapse(props:ICustomeCollapseProps){
                    </Grid>
                    </Grid>
               </Collapse>
-             </Box>
+         </Box>
           
     )
 }

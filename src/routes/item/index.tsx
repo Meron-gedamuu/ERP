@@ -30,8 +30,8 @@ const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
     {field:'preferenceDesc',headerName:'Category',flex:1},
-    {field:'uomDesc',headerName:'UOM',flex:0.5},
-    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
+    {field:'uomDesc',headerName:'Default UOM',flex:0.5},
+    {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
     {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
   ];
   const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
@@ -84,6 +84,12 @@ export default function ItemList(props:{reference:number}){
       const query = useReactRouterQuery()
       const {activeBranch} = useContext(BranchContext)
       const [showItemDetail,setShowItemDetail] = React.useState(query.get('detailOpen')?true:false);
+      const selectedStartDate = query.get('startDate')
+      const selectedEndDate = query.get('endDate')
+      const selectedCode = query.get('code')
+      const selectedState = query.get('state')
+      const selectedUom = query.get('uom')
+      const selectedCategory = query.get('category')
       const handleStateChange = (event: SelectChangeEvent) => {
         setState(event.target.value as string);
       };
@@ -120,12 +126,12 @@ export default function ItemList(props:{reference:number}){
     const {data:uoms,isLoading:uomsLoading} = useQuery({
         queryKey:['uom'],
         queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
-        enabled:openUom
+        // enabled:openUom
         })
       const [uom,setUom] = React.useState<any>(null)
       const [uomInputValue,setUomInputValue] = React.useState('')  
       const theme = useTheme()
-      const [dateCriterion,setDateCriterion] = useState<string>('daily')
+      const [dateCriterion,setDateCriterion] = useState<string>('showAll')
       const handleDateCriterialChange = (e:SelectChangeEvent)=>{
         setDateCriterion(e.target.value)
       }
@@ -135,7 +141,7 @@ export default function ItemList(props:{reference:number}){
       handleFromDate,
       handleToDate,
       } = useDate(dateCriterion)
-      
+    console.log(fromDate,toDate)
     const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
         queryKey:['items_for_DB',activeBranch],
         queryFn:()=>getItemsForDocumentBrowser(
@@ -144,13 +150,16 @@ export default function ItemList(props:{reference:number}){
             code,
             state,
             uom:uom?.code,
-            startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-            endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
+            startDate: selectedStartDate ? selectedStartDate : undefined,
+            endDate : selectedEndDate ? selectedEndDate : undefined,
+            // startDate: selectedStartDate ? selectedStartDate : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+            // endDate: selectedEndDate ? selectedEndDate : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
             branch:activeBranch,
             gslType:reference
           }
         ),
-        enabled:Boolean(activeBranch)
+        enabled:Boolean(activeBranch) 
+        // && (dateCriterion === 'atdo' ? Boolean(selectedStartDate) : Boolean(selectedStartDate) && Boolean(selectedEndDate))
       })
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
@@ -175,9 +184,47 @@ const [openSearch,setOpenSearch] = useState(false);
 const {smallScreen} = useSmallScreen();
 const navigate = useNavigate();
 useEffect(()=>{
+  if(fromDate){
+    addSearchParam('startDate',dayjs(fromDate)?.format('YYYY-MM-DD'))
+  }
+  else {
+    removePrams('startDate')
+  }
+  if(toDate){
+    addSearchParam('endDate',dayjs(toDate)?.format('YYYY-MM-DD'))
+  }
+  else {
+    removePrams('endDate')
+  }
+},[fromDate,toDate])
+useEffect(()=>{
+  if(selectedCode){
+    setCode(selectedCode)
+  }
+  if(selectedState){
+    setState(selectedState)
+  }
+  
+},[selectedCode,selectedState])
+useEffect(()=>{
+  if(selectedUom){
+    const uomDetail = uoms?.find((uom:any)=>uom?.id === selectedUom)
+    setUom(uomDetail)
+  }
+},[uoms,selectedUom])
+useEffect(()=>{
+  if(selectedCategory){
+    const categoryDetail = categories?.find((category:any)=>category?.id === selectedCategory)
+    console.log(categoryDetail)
+    setcategory(categoryDetail)
+  }
+},[categories,selectedCategory])
+
+useEffect(()=>{
 document.title = `Items | For Loop Inventory`
 },[])
-    return(
+
+  return(
     <Box
     sx={{
         display:'flex',
@@ -392,7 +439,7 @@ document.title = `Items | For Loop Inventory`
                     // display:'flex',
                     // flexDirection:'column',
                     // gap:2,
-                    position: 'absolute' as 'absolute',
+                    position: 'absolute',
                     left: smallScreen ? 1 : 100,
                     width: smallScreen ? '100%' :'85%',
                     bgcolor: 'background.paper',
@@ -510,13 +557,13 @@ document.title = `Items | For Loop Inventory`
                        <Autocomplete
                           value={uom}
                           loading={uomsLoading}
-                          open={openUom}
-                          onOpen={() => {
-                            setOpenUom(true);
-                          }}
-                          onClose={() => {
-                            setOpenUom(false);
-                          }}
+                          // open={openUom}
+                          // onOpen={() => {
+                          //   setOpenUom(true);
+                          // }}
+                          // onClose={() => {
+                          //   setOpenUom(false);
+                          // }}
                           onChange={(event: any, newValue: any) => {
                             setUom(newValue);
                           }}
@@ -639,6 +686,18 @@ document.title = `Items | For Loop Inventory`
                  <Button
             onClick={()=>{
               refetch()
+              if(category){
+                addSearchParam('category',category?.id)
+              }
+              if(uom){
+                addSearchParam('uom',uom?.id)
+              }
+              if(code){
+                addSearchParam('code',code)
+              }
+              if(state){
+                addSearchParam('state',state)
+              }
               setOpenSearch(false)
             }}
             size='small'>

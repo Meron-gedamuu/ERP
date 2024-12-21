@@ -1,9 +1,9 @@
 function convertToWords(amount:number) {
-  var words = '';
+  let words = '';
 
-  var ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-  var tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-  var teens = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const teens = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 
   function convertHundreds(num:number) {
     if (num > 99) {
@@ -17,8 +17,8 @@ function convertToWords(amount:number) {
     }
   }
 
-  var dollars = Math.floor(amount);
-  var cents = Math.round((amount - dollars) * 100);
+  let dollars = Math.floor(amount);
+  const cents = Math.round((amount - dollars) * 100);
 
   if (dollars >= 1000000000) {
     convertHundreds(Math.floor(dollars / 1000000000));

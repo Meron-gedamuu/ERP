@@ -139,7 +139,7 @@ export default function DocumentReportFilter(props:any){
           }
         }
       },[userDetail,activeBranch])
-
+console.log(userDocuments)
     return (
     <Stack
     spacing={1}

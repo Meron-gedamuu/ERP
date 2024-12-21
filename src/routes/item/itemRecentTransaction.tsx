@@ -4,12 +4,12 @@ import { sampleDocuments } from "../../Utils/sampleDocuments";
 import { BranchContext } from "../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import getDocumentReports from "../../api/report/document report/getDocumentReports";
 import { useQuery } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import getArticleInDocumentReport from "../../api/report/document report/articleInDocumentReport";
 import dayjs from "dayjs";
 import { NavLink } from "react-router-dom";
+import useReactRouterQuery from "../../Utils/hooks/useQuery";
 const date = dayjs();
 export default function RecentTransaction(){
 const [documentDef,setDocumentDef] = React.useState<any>({
@@ -34,12 +34,15 @@ const handleBranchChange = (e:any,newvalue:any)=>{
 const handleBranchInputChange = (e:any,newvalue:any)=>{
     setBranchInputValue(newvalue)
 }
+const query = useReactRouterQuery()
+const itemCode = query.get('selectedItem')!
 const {data:reportData,isFetching} = useQuery({
     queryKey:['documentReport',documentDef],
     queryFn:()=>getArticleInDocumentReport({
      voucherDefinition:documentDef?.voucherDef,
      startDateTime:date.startOf('month').format('YYYY-MM-DD'),
-     endDateTime:date.format('YYYY-MM-DD')
+     endDateTime:date.format('YYYY-MM-DD'),
+     articleCode:itemCode
     }),
     enabled:true,
     
