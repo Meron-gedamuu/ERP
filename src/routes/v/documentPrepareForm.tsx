@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -37,6 +37,7 @@ import updateDocument from '../../api/document/updateDocumentByCode';
 import getBalanceOnStore from '../../api/document/getBalance';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
+
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
@@ -59,17 +60,11 @@ import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
-import CustomerForm from '../customer/customerForm';
-import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
-import getCostsOfItem from '../../api/document/getCosts';
-import SupplierForm from '../supplier/supplierForm';
+import ConsigneeForm from '../consignee/consigneeForm';
 import EmployeeForm from '../employee/employeeForm';
 import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
-import { VscReferences } from "react-icons/vsc";
 import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
 import utc from 'dayjs/plugin/utc'
-import { useDebounce } from 'use-debounce';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -77,6 +72,7 @@ import PreviewFooterComponent from '../../components/V/footerComponent';
 import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -406,7 +402,6 @@ const handleDestinationStoreChange = (e:any,newValue:any)=>{
 
 const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
 
-const [debouncedExtValue] = useDebounce(voucherExtenssions, 2000);
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -1860,7 +1855,8 @@ return(
       <Box
       sx={{
         display:'flex',
-        flexDirection:'column'
+        flexDirection:'column',
+        mx:1,
       }}
       >
        {
@@ -1882,11 +1878,16 @@ return(
           flexDirection:'column',
           height:`calc(100vh - 140px)`,
           overflowY:'auto',
+          gap:1,
           
         }}
         >
-         <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',p:1}}>
-        <Typography variant="h6" fontWeight={'bold'}>
+         <Box sx={{
+          display:'flex',alignItems:'center',
+          justifyContent:'space-between',
+          px:1,
+          }}>
+        <Typography>
          {
           mode === 'EDIT' ? `Edit ${documentName}` :
           `New ${documentName}`
@@ -1898,9 +1899,9 @@ return(
          spacing={1}
          >
            <IconButton
-        onClick={handleGoBack}
-        >
-          <CloseIcon/>
+            onClick={handleGoBack}
+            >
+          <CloseIcon color='error'/>
         </IconButton>
          </Stack>
         </Box>
@@ -1937,7 +1938,6 @@ return(
                 <>
              <Divider/>
           <Box
-          
           sx={{
             p:1,
             pl:2,
@@ -2022,14 +2022,15 @@ return(
              }
             </div>
          
-        <Grid 
+        {/* <Stack
+          spacing={1}
+        > */}
+      <Grid 
         container 
         spacing={1}
         sx={{
           p:2,
           backgroundColor:'#f9f9fb',
-          pt:1,
-          
         }}
         >
           <Grid item xs={12} sm={7}>
@@ -2585,16 +2586,12 @@ return(
 
         </Grid>
         </Grid>
-        <Box
+        <Box>       
+        <Paper
         sx={{
           p:1,
-        }}
-        >       
-        <Box
-        sx={{
-          p:1,
-          backgroundColor:'#F8F9F9',
-          // width:navDrawerOpened?'100%':'90%',
+          borderRadius:0,
+          borderBottom:'1px solid #e5e5e4',
           borderTopRightRadius:'8px',
           borderTopLeftRadius:'8px'
         }}
@@ -2602,7 +2599,7 @@ return(
           <Typography fontWeight={'bold'} variant="subtitle1">
             Item Table
           </Typography>
-        </Box>
+        </Paper>
         <Box sx={{backgroundColor:'white',p:1,}}>
         <TableContainer>
           <Table size="small">
@@ -3499,7 +3496,7 @@ return(
             }
           </Typography>
           </Box>
-          {/* <Box
+          <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3615,7 +3612,7 @@ return(
               selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total
             }
           </Typography>
-          </Box> */}
+          </Box>
           <Divider/>
           <Box
           sx={{
@@ -3659,28 +3656,34 @@ return(
         <Box>
           {/* payment methods */}
           {
-            enablePaymentOption && (
-                <Box
-                sx={{
-                   p:1,
-                   width:navDrawerOpened?'100%':'90%'
-                 }}
-               >
-                   <Stack spacing={1}>
-                   <Box
+      enablePaymentOption && (
+        <Box>
+          <Stack>
+          <Box
            sx={{
              p:1,
-             mt:1,
-             backgroundColor:'#ededed',
+             backgroundColor:'white',
              borderTopRightRadius:'8px',
-             borderTopLeftRadius:'8px'
+             borderTopLeftRadius:'8px',
+             borderBottom:'1px solid #e5e5e4',
            }}
            >
              <Typography fontWeight={'bold'} variant="subtitle1">
                Payment Method
              </Typography>
                    </Box>
-                    <TableContainer>
+                 <Stack
+                   spacing={1}
+                   sx={{
+                    backgroundColor:'white',
+                    p:1,
+                   }}
+                 >
+                 <TableContainer
+                     sx={{
+                      background:'white'
+                     }}
+                    >
                      <Table>
                      <TableHead>
                  <StyledTableRow>
@@ -3793,12 +3796,8 @@ return(
                </TableBody>
                      </Table>
                     </TableContainer>
-                  <Stack
-                  direction={'row'}
-                  alignItems={'center'}
-                  justifyContent={'space-between'}
-                  >
-                     <Button
+                 
+                 <Button
                    size="small"
                    disableRipple
                    onClick={handlePaymentRowAdd}
@@ -3820,28 +3819,25 @@ return(
                    Add
                  </Typography>
                  </Button>
-                  </Stack>
-               
+                 </Stack>
                  <Divider/>
    
                    </Stack>
                  </Box>
             )
            }
-             {
-          Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 && (
-        <Box
-          sx={{
-            p:1,
-            width:navDrawerOpened?'100%':'90%'
-          }}
-        >
-          <Box
+        </Box>
+        {
+          Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 
+          && (
+        <Box>
+      <Box
         sx={{
           p:1,
-          backgroundColor:'#F8F9F9',
+          backgroundColor:'white',
           borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px'
+          borderTopLeftRadius:'8px',
+          borderBottom:'1px solid #e5e5e4',    
         }}
         >
           <Typography fontWeight={'bold'} variant="subtitle1">
@@ -3854,6 +3850,7 @@ return(
             display:'flex',
             flexDirection:'column',
             gap:1,
+            background:'white',
           }}
           >
           <Grid container>
@@ -3865,7 +3862,7 @@ return(
               gap:2.5,
              }}
              >
-                    <>
+                <>
                 {
                     documentSettings?.voucher_term?.map((term:any)=>(
                         <Grid item sm = {12} key={term?.code}>
@@ -3909,16 +3906,12 @@ return(
           </Box> 
               )
             }  
-        <Box
+        <Box>
+        <Paper
         sx={{
           p:1,
-          width:navDrawerOpened?'100%':'90%'
-        }}
-        >
-          <Box
-        sx={{
-          p:1,
-          backgroundColor:'#F8F9F9',
+          borderRadius:0,
+          borderBottom:'1px solid #e5e5e4',    
           borderTopRightRadius:'8px',
           borderTopLeftRadius:'8px'
         }}
@@ -3926,13 +3919,14 @@ return(
           <Typography fontWeight={'bold'} variant="subtitle1">
             Additional Information
           </Typography>
-        </Box>
+        </Paper>
           <Box
           sx={{
             p:1,
             display:'flex',
             flexDirection:'column',
             gap:1,
+            background:'white'
           }}
           >
           <Grid container>
@@ -4062,8 +4056,8 @@ return(
           </Grid>
           </Box>
           </Box> 
-        </Box>
-              </>
+        {/* </Stack> */}
+        </>
             )
           }
         </Box>
@@ -4421,23 +4415,9 @@ return(
       consigneeType:null
     })}
      >
-      {
-        openNewConsigneeModal?.consigneeType === 6 && (
-          <CustomerForm 
-        closeForm={()=>{
-          setOPenNewConsigneeModal({
-            status:false,
-            consigneeType:null
-          })
-        }} 
-        documentId={dId}
-        branch={activeBranch}
-        />
-        )
-      }
        {
-        openNewConsigneeModal?.consigneeType === 7 && (
-          <SupplierForm 
+        (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
+          <ConsigneeForm 
           closeForm={()=>{
           setOPenNewConsigneeModal({
             status:false,
@@ -4446,6 +4426,7 @@ return(
         }} 
         documentId={dId}
         branch={activeBranch}
+        type = {openNewConsigneeModal?.consigneeType as 6 | 7}
         />
         )
       }

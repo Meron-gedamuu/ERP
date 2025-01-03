@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -32,10 +32,11 @@ type formProps = {
     closeForm:()=>void,
     // optional doucment id and branch if invalidation of document initialization is wanted
     documentId?:string,
-    branch?:string
+    branch?:string,
+    type:6|7,
 }
 export default function CustomerForm(props:formProps){
-const {closeForm,documentId,branch,} = props
+const {closeForm,documentId,branch,type} = props
 const theme = useTheme()
 const queryClient = useQueryClient();
 const [tradeName,setTradeName] = React.useState('')
@@ -55,10 +56,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   };
   const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
-  const consigneeType = 6
-  const {data:customerInfo,isLoading:customerInfoLoading,refetch} = useQuery(({
-    queryKey:['customer_info',consigneeType],
-    queryFn:()=>getConsigneeInfo(consigneeType)
+  const {data:consigneeInfo,isLoading:consigneeInfoLoading,refetch} = useQuery(({
+    queryKey:['consignee_info',type],
+    queryFn:()=>getConsigneeInfo(type)
   }))
  const clearFields = ()=>{
     setTax(null)
@@ -77,32 +77,32 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const customerFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.OrganizationCode
   });
-  const [code,setCode] = React.useState(Boolean(customerInfo)?customerInfo?.new_organization_code:'')
-  const [customer,setCustomer] = React.useState<any>(null)
-  const [customerInputValue,setCustomerInputValue] = React.useState('')
+  const [code,setCode] = React.useState(consigneeInfo ? consigneeInfo?.new_organization_code:'')
+  const [consignee,setConsignee] = React.useState<any>(null)
+  const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
   const handleCustomerChange = (e:any,newValue:any)=>{
     if(newValue === null){
-      setCode(customerInfo?.new_organization_code)
+      setCode(consigneeInfo?.new_organization_code)
       setTradeName('')
       setTinNumber('')
       setPhoneNumber('')
     }
-    setCustomer(newValue)
+    setConsignee(newValue)
   }
-  const {data:customersForDB} = useQuery({
-    queryKey:['customersForDb'],
+  const {data:consigneeList} = useQuery({
+    queryKey:['consigneeList'],
     queryFn:()=>getConsigneesForDocumentBrowser({
-        gslType:6,
+        gslType:type,
       })
 })
 const mutation = useMutation({
   //networkMode:'always',
-  mutationFn:Boolean(customer)?updateConsignee:saveConsignee,
+  mutationFn: consignee ? updateConsignee:saveConsignee,
   onSuccess:()=>{
     setNotficationSeverity('success')
     clearFields()
-    queryClient.invalidateQueries({queryKey:['customer_info']})
-    queryClient.invalidateQueries({queryKey:['customersForDb']})
+    queryClient.invalidateQueries({queryKey:['consignee_info']})
+    queryClient.invalidateQueries({queryKey:['consigneeList']})
     if(documentId && branch) {
       queryClient.invalidateQueries({
         predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === branch
@@ -117,11 +117,11 @@ const mutation = useMutation({
   }
 })
 const handleCustomerSave = ()=>{
-  let customerData:any = {
+  const customerData:any = {
       tradeName,
       brandName:tradeName,
       businessType:'LKUP000000121',
-      type: 6,
+      type,
       preference:'PREFE000001057',
       isActive: true,
       remark,
@@ -136,45 +136,51 @@ const handleCustomerSave = ()=>{
   if(phoneNumber){
     customerData.address = { value:phoneNumber,}
   }
-  if(Boolean(customer)){
+  if(consignee){
     customerData.code = code
   }
   mutation.mutate(customerData)
 }
 React.useEffect(()=>{
- setCode(customer?.OrganizationCode as string)
- setTradeName(customer?.tradeName)
- setTinNumber(customer?.TIN)
- setPhoneNumber(customer?.PhoneNumber?customer?.PhoneNumber:'')
- const selectedTax = customerInfo?.tax_by_catagory?.find((tax:any)=>{
+ setCode(consignee?.OrganizationCode as string)
+ setTradeName(consignee?.tradeName)
+ setTinNumber(consignee?.TIN)
+ setPhoneNumber(consignee?.PhoneNumber?consignee?.PhoneNumber:'')
+ const selectedTax = consigneeInfo?.tax_by_catagory?.find((tax:any)=>{
   const description = `${tax.description} = ${tax?.amount?.toFixed(2)} %`
-  return customer?.taxTypeDesc === description
+  return consignee?.taxTypeDesc === description
  })
  setTax(selectedTax)
  
-},[customer])
+},[consignee])
     return (
        <>
        <DrawerHeader/>
        {
-        customerInfoLoading?
+        consigneeInfoLoading?
         <ItemSkeleton/>:
         <Box sx={{padding:1,width:455}}>
 
 <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
                 <Box>
-                <h3 style={{fontWeight:'bold'}}>Customer</h3>
+                <Typography>
+                  {
+                    type === 6 ? 'Customer' : 'Supplier'
+                  }
+                </Typography>
                 </Box>
                 <Box sx={{flexGrow:1}}>
                 <Autocomplete
-                  options={customersForDB?customersForDB:[]}
+                  options={consigneeList?consigneeList:[]}
                   renderInput={(params) => <TextField {...params}
-                  label={`Customer`} 
+                  label={
+                    type === 6 ? 'Customer' : 'Supplier'
+                  } 
                    />}
-                  value={customer}
-                  inputValue={customerInputValue}
+                  value={consignee}
+                  inputValue={consigneeInputValue}
                   onInputChange={(event, newInputValue) => {
-                    setCustomerInputValue(newInputValue);
+                    setConsigneeInputValue(newInputValue);
                   }}
                   filterOptions = {customerFilterOptions}
                   onChange={handleCustomerChange}
@@ -185,7 +191,6 @@ React.useEffect(()=>{
                     const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
                     const codeParts = parse(option.OrganizationCode, codeMatches);
                     return (
-                     
                       <Box component='li' sx={{display:"flex"}} {...props} >
                          <li style={{flexGrow:1}}>
                         <div>
@@ -233,8 +238,8 @@ React.useEffect(()=>{
                         <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
                         <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                         <TextField 
-                           defaultValue={customerInfo?.new_organization_code}
-                           InputProps={{readOnly:true}}
+                           defaultValue={consigneeInfo?.new_organization_code}
+                          InputProps={{readOnly:true}}
                           value={code}
                           onChange={(e)=>setCode(e.target.value)}
                           sx={{flexGrow:1}} placeholder='Code'/>
@@ -246,7 +251,7 @@ React.useEffect(()=>{
                         placeholder="customer's name" label="Trade Name"/>
                        
                         <Autocomplete
-                          options={customerInfo?customerInfo?.tax_by_catagory:[]}
+                          options={consigneeInfo?consigneeInfo?.tax_by_catagory:[]}
                           value={tax}
                           onChange={(event: any, newValue: any) => {
                             setTax(newValue);
@@ -299,7 +304,7 @@ React.useEffect(()=>{
                                 renderValue={(selected) => (
                                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                                     {selected.map((value) => {
-                                      const selectedOne = customerInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                                      const selectedOne = consigneeInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
                                           return (
                                               <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
                                           )
@@ -311,7 +316,7 @@ React.useEffect(()=>{
                                  MenuProps={MenuProps}
                                  value={selectedStates}
                           >
-                               {customerInfo?.object_state_dfn_by_type?.map((state:any) => (
+                               {consigneeInfo?.object_state_dfn_by_type?.map((state:any) => (
                                   <MenuItem key={state.code} value={state.code}>
                                  <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
                                   <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />

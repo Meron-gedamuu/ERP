@@ -11,6 +11,7 @@ import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import MuiTooltip from '@mui/material/Tooltip'
 import Divider from '@mui/material/Divider';
+import KpiCardContainer from '../common/dashboard/kpiCardContainer';
 ChartJS.register(ArcElement, Tooltip, Legend);
 interface salesByCatProps {
   data:any,
@@ -84,41 +85,25 @@ export default function SalesByCategory(props:salesByCatProps){
           };
           return (
            <>
-           {
-            (
-             <Box
-             sx={{
-              display:'flex',
-              flexDirection:'column'
-             }}
-             >
-              <Box 
-              sx={{
-                p:1,background:'#f9f9fb',
-                borderTopLeftRadius:'12px',
-                borderTopRightRadius:'8px',
-                display:'flex',
-                justifyContent:"space-between",
-                alignItems:'center'
-                }}>
-            <Typography sx={{ }} >
-              Sales By Category
-            </Typography>
-             <Box sx={{display:'flex',gap:1,alignItems:'center'}}>
-             <MuiTooltip title="# of Rows">
-             <Typography sx={{textTransform:'capitalize'}}>
-                {noOfRows}
-              </Typography>
-             </MuiTooltip>
-             <IconButton
-             size='small'
-            onClick={handleClick}
+            <KpiCardContainer
+              title='Sales By Category'
+              cardActionButton = {
+                <Box sx={{display:'flex',gap:1,alignItems:'center'}}>
+                <MuiTooltip title="# of Rows">
+                <Typography sx={{textTransform:'capitalize'}}>
+                   {noOfRows} 
+                 </Typography>
+                </MuiTooltip>
+                <IconButton
+                size='small'
+               onClick={handleClick}
+               >
+                 <KeyboardArrowDownIcon fontSize='small'/>
+               </IconButton>
+                </Box>
+              }
             >
-              <KeyboardArrowDownIcon fontSize='small'/>
-            </IconButton>
-             </Box>
-          </Box>
-          <Box sx={{border:'1px solid #EFEFEF',p:1,height:300,display:'flex',flexDirection:'column'}}>
+                <Box sx={{p:1,height:300,display:'flex',flexDirection:'column'}}>
               {
                 loading?(
                   <Box sx={{alignSelf:'center',mt:10}}>
@@ -145,10 +130,7 @@ export default function SalesByCategory(props:salesByCatProps){
                 )
               }
               </Box>
-              
-             </Box>
-            )
-           }
+            </KpiCardContainer>
            <Menu
         anchorEl={anchorEl}
         id="account-menu"
@@ -243,7 +225,7 @@ export default function SalesByCategory(props:salesByCatProps){
             All
           </Typography>
         </MenuItem>
-      </Menu>
+           </Menu>
            </>
           );
     

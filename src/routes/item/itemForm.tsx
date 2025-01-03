@@ -599,7 +599,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   navigate(-1)
                 }}
                 >
-                  <CloseIcon/>
+                  <CloseIcon color='error'/>
                 </IconButton>
         </Box>
          {

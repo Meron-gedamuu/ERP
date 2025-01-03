@@ -39,8 +39,6 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
               toolbar:CustomToolbar
              }}
             onRowDoubleClick={(params)=>{
-              // addSearchParam('itemCode',params?.row?.articlecode)
-              // addSearchParam('type','binCard')
               navigate(`/reports/binCard?itemCode=${params?.row?.articlecode}`)
             }}
       />

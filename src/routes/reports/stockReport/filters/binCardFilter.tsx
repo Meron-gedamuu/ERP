@@ -36,9 +36,9 @@ export default function BCFilters (props:any){
     queryFn:()=>getCategories(queryData),
   })
 
-      const articleFilterOptions = createFilterOptions({
-        stringify: (option:any) => option.ArticleName + option.ArticleCode
-      });
+  const articleFilterOptions = createFilterOptions({
+    stringify: (option:any) => option.ArticleName + option.ArticleCode
+  });
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length > 0 && Boolean(selectedStore)){
       const selectedStoreDetail = stores?.find((store:any)=>store?.code === selectedStore)

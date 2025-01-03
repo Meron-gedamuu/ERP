@@ -1,4 +1,4 @@
-import { Box, Divider, Stack, useTheme } from "@mui/material";
+import { Box, Divider, Paper, Stack, useTheme } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Skeleton from '@mui/material/Skeleton';
@@ -7,6 +7,7 @@ import ArrowCircleDownOutlinedIcon from '@mui/icons-material/ArrowCircleDownOutl
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
 import { NavLink } from "react-router-dom";
+import KpiCardContainer from "../common/dashboard/kpiCardContainer";
 interface InventoryInfoProps {
   inventorySummaryData:any,
   totalInventoryData:any,
@@ -67,89 +68,73 @@ interface CardProps {
 function ItemDetailCard(props:CardProps){
   const {activeItems,activeStore,categories,minStockItems,loading} = props
   return (
-      <Box
-    sx={{
-      p:1,
-      display:'flex',
-      flexDirection:'column',
-      width:'100%'
-    }}
+    <KpiCardContainer
+      title="Item Details"
     >
-    <Box 
-    sx={{
-      p:1,background:'#f9f9fb',
-      borderTopLeftRadius:'12px',
-      borderTopRightRadius:'8px'
-      }}>
-      <Typography sx={{fontSize:'1.3rem'}} >
-        {'Item Details'}
-      </Typography>
-    </Box>
-   <Box sx={{border:'1px solid #EFEFEF',p:1}}>
-     <NavLink
-     to={`/reports/minStockLevel?store=${activeStore}`}
-     style={()=>
-     (
-      {
-        textDecoration:'none',
-        color:'inherit'
-       }
-     )
-    }
-     >
-     <Box
-    sx={{
-      display:'flex',
-      alignItems:'center',
-      justifyContent:'space-between'
-    }}
+      <>
+    <NavLink
+    to={`/reports/minStockLevel?store=${activeStore}`}
+    style={()=>
+    (
+     {
+       textDecoration:'none',
+       color:'inherit'
+      }
+    )
+   }
     >
-       <Typography sx={{fontSize:'1.1rem',}} color={'error'} >
-      Low Stock Items
-        </Typography>
-        <Typography variant="h6">
-          {
-            loading?<Skeleton/>:minStockItems
-          }
-        </Typography>
-    </Box>
-     </NavLink>
     <Box
-    sx={{
-      display:'flex',
-      alignItems:'center',
-      justifyContent:'space-between'
-    }}
-    >
-       <Typography sx={{fontSize:'1.1rem',}}>
-      Categories
-        </Typography>
-        <Typography variant="h6" >
-          {
-            loading?<Skeleton/>:categories
-          }
-        </Typography>
-    </Box>
-    <Box
-    sx={{
-      display:'flex',
-      alignItems:'center',
-      justifyContent:'space-between'
-    }}
-    >
-       <Typography sx={{fontSize:'1.1rem',}}>
-        All Items
-        </Typography>
-        <Typography variant="h6" >
-          {
-            loading?<Skeleton/>:activeItems
-          }
-        </Typography>
-    </Box>
-  
+   sx={{
+     display:'flex',
+     alignItems:'center',
+     justifyContent:'space-between'
+   }}
+   >
+      <Typography sx={{fontSize:'1.1rem',}} color={'error'} >
+     Low Stock Items
+       </Typography>
+       <Typography variant="h6">
+         {
+           loading?<Skeleton/>:minStockItems
+         }
+       </Typography>
    </Box>
-    
-    </Box>
+    </NavLink>
+   <Box
+   sx={{
+     display:'flex',
+     alignItems:'center',
+     justifyContent:'space-between'
+   }}
+   >
+      <Typography sx={{fontSize:'1.1rem',}}>
+     Categories
+       </Typography>
+       <Typography variant="h6" >
+         {
+           loading?<Skeleton/>:categories
+         }
+       </Typography>
+   </Box>
+   <Box
+   sx={{
+     display:'flex',
+     alignItems:'center',
+     justifyContent:'space-between'
+   }}
+   >
+      <Typography sx={{fontSize:'1.1rem',}}>
+       All Items
+       </Typography>
+       <Typography variant="h6" >
+         {
+           loading?<Skeleton/>:activeItems
+         }
+       </Typography>
+   </Box>
+ 
+  </>
+    </KpiCardContainer>
   )
 }
 interface InventoryMovementProps {
@@ -163,28 +148,10 @@ interface InventoryMovementProps {
 function InventoryMovmentCard(props:InventoryMovementProps){
   const {totalIn,totalOut,stockInHand,totalWorth,summaryLoading,totalLoading} = props
   return (
-      <Box
-    sx={{
-      p:1,
-      display:'flex',
-      flexDirection:'column'
-    }}
-    >
-    <Box 
-    sx={{
-      p:1,background:'#f9f9fb',
-      borderTopLeftRadius:'12px',
-      borderTopRightRadius:'8px'
-      }}>
-      <Typography sx={{fontSize:'1.3rem'}} >
-        Inventory Summary
-      </Typography>
-    </Box>
-   <Box sx={{border:'1px solid #EFEFEF',p:1}}>
-    {/* <Stack spacing={1} direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
-      
-    </Stack> */}
-    <Grid
+  <KpiCardContainer
+    title="Inventory Summary"
+  >
+       <Grid
     container
     spacing={1}
     >
@@ -337,8 +304,6 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       
       </Grid>
     </Grid>
-   </Box>
-    
-    </Box>
+  </KpiCardContainer>
   )
 }

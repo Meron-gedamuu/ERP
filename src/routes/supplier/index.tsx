@@ -16,8 +16,7 @@ import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesF
 import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 import dayjs from 'dayjs';
 import SupplierForm from './supplierForm';
-
-import { DrawerHeader } from '../root';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
 const columns:GridColDef[] = [
     {field:'OrganizationCode',headerName:'Code',width:150},
     {field:'tradeName',headerName:'Customer Name',width:150},
@@ -53,7 +52,7 @@ const {data:supplierInfo,} = useQuery(({
     queryFn:()=>getConsigneeInfo(consigneeType)
   }))
 const {data:supplierForDb,isLoading,isRefetching,refetch} = useQuery({
-    queryKey:['suppliersForDb',,state],
+    queryKey:['suppliersForDb',state],
     queryFn:()=>getConsigneesForDocumentBrowser({
         gslType:7,
         id:tin,
@@ -196,7 +195,8 @@ React.useEffect(()=>{
         </Grid>
         <Box sx={{height:555,mt:1}}>
     
-        <DataGrid
+        <StyledDataGrid
+        density='compact'
         columns={columns}
         rows={supplierForDb?supplierForDb:[]}
         loading={isLoading||isRefetching}

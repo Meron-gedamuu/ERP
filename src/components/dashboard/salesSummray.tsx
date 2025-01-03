@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import { BarChart } from '@mui/x-charts/BarChart';
+import KpiCardContainer from '../common/dashboard/kpiCardContainer';
 interface SalesSummaryProps {
   dDef:string,
   title:string,
@@ -30,37 +31,27 @@ export default function SalesSummary(props:SalesSummaryProps){
     return (
         <>
         
-             <Box sx={{mt:2,display:'flex',flexDirection:'column',overflow:'hidden',}}>
-              
-                  <>
-                  <Box
-                  sx={{
-                   display:'flex',
-                   alignItems:'center',
-                   justifyContent:'space-between',
-                   p:1,background:'#f9f9fb',
-                   borderTopLeftRadius:'12px',
-                   borderTopRightRadius:'8px'
-                   }}>
-                     <Typography variant={'h6'}>
-                     {title}
-                   </Typography>
-                   <Stack direction={'row'} gap={1}>
-                     <Chip label="Weekly" size='small' 
-                           variant='outlined' color={selectedCriterion==='weekly'?'primary':'default'}
-                           onClick={()=>handleClick('weekly')}
-                           />
-                     <Chip label="Monthly" size='small' variant='outlined'
-                           color={selectedCriterion==='monthly'?'primary':'default'}
-                           onClick={()=>handleClick('monthly')}
-                     />
-                     <Chip label="Annually" size='small' variant='outlined'
-                           color={selectedCriterion==='yearly'?'primary':'default'}
-                           onClick={()=>handleClick('yearly')}  
-                     />
-                   </Stack>
-               </Box>
-              <Box sx={{border:'1px solid #EFEFEF',p:1,height:300,display:'flex',flexDirection:'column',}}>
+        
+        <KpiCardContainer
+         title={title}
+         cardActionButton={
+          <Stack direction={'row'} gap={1}>
+          <Chip label="Weekly" size='small' 
+                variant='outlined' color={selectedCriterion==='weekly'?'primary':'default'}
+                onClick={()=>handleClick('weekly')}
+                />
+          <Chip label="Monthly" size='small' variant='outlined'
+                color={selectedCriterion==='monthly'?'primary':'default'}
+                onClick={()=>handleClick('monthly')}
+          />
+          <Chip label="Annually" size='small' variant='outlined'
+                color={selectedCriterion==='yearly'?'primary':'default'}
+                onClick={()=>handleClick('yearly')}  
+          />
+        </Stack>
+         }
+        >
+           <Box sx={{p:1,height:300,display:'flex',flexDirection:'column',}}>
                 {
                   isLoading?
                   (
@@ -99,10 +90,7 @@ export default function SalesSummary(props:SalesSummaryProps){
                 }
                 
                </Box>
-             </>
-                 
-             </Box>
-            
+        </KpiCardContainer>
         </>
     )
 }

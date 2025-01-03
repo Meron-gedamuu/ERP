@@ -36,7 +36,7 @@ import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import getGreeting from '../Utils/getGreetings';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
-export const drawerWidth = 230;
+export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
   open:false,
   setOpen:(openState:boolean)=>{return}
@@ -115,12 +115,12 @@ export default function Root() {
   const {data:companyInfo,isLoading} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
-    enabled:!Boolean(companyDetail)
+    enabled:!companyDetail
   })
   const {data:userDetail,isLoading:userDetailLoading} = useQuery({
     queryKey:['userDetail'],
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
-    enabled:!Boolean(userDetailContext)
+    enabled:!userDetailContext
   })
   const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
@@ -209,10 +209,10 @@ React.useEffect(()=>{
   return (
   <>
     <Box sx={{ display: 'flex',}}>
-      <CssBaseline />
-              <AppBar sx={{background:'#f7f7fe',}} position="fixed" open={open}>
+      {/* <CssBaseline /> */}
+              <AppBar  position="fixed" open={open}>
               <Toolbar
-              variant='dense'
+              // variant='dense'
               sx={{justifyContent:'space-between',}}
               >
               <Box sx={{display:'flex',alignItems:'center'}}>
@@ -220,13 +220,13 @@ React.useEffect(()=>{
                  aria-label="open drawer"
                  onClick={handleDrawerOpen}
                  edge="start"
-                 sx={{ mr: 2, ...(open && { display: 'none' }) }}
+                 sx={{ mr: 2,color:'white', ...(open && { display: 'none' }) }}
                >
-                 <MenuIcon fontSize='small' />
+                 <MenuIcon fontSize='small' color='inherit'/>
                </IconButton>
                  <Box sx={{display:'flex',alignItems:'center'}}>
                  {/* <Avatar src='/logo_small.png'/> */}
-                 <Typography sx={{color:'#3f3844',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
+                 <Typography sx={{color:'white',fontWeight:'bold',ml:2}} variant="subtitle1" noWrap component="div">
                  {
                   isLoading?
                   <Skeleton animation="wave" width={120}/>
@@ -238,9 +238,11 @@ React.useEffect(()=>{
                  </Box>
                </Box>
                <Box
-               sx={{width:200}}
+               sx={{
+                width:200,
+              }}
                >
-                 <Autocomplete
+           <Autocomplete
               disabled = {branchSelectionOff}
               value={branch}
               onChange={(event: any, newValue: any) => {
@@ -253,7 +255,33 @@ React.useEffect(()=>{
             }}
           options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
           getOptionLabel={(option:any)=>option?.branchdesc}
-          renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+          renderInput={(params) => (
+            <TextField 
+              {...params} 
+              label="Branch" 
+              size='small' 
+              sx={{
+                '& label':{
+                  color:'black'
+                },
+                '& label.Mui-focused': {
+                  color: 'black',
+                },
+                '& .MuiOutlinedInput-root': {
+                  borderRadius:0,
+                  '& fieldset': {
+                    borderColor: 'white',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: 'white',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: 'white',
+                  },
+                },
+              }}
+              />
+          )}
           renderOption={(props, option, { inputValue })=>{
               const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
               const descriptionParts = parse(option.branchdesc, descriptionMatches);
@@ -285,20 +313,30 @@ React.useEffect(()=>{
                  <Box sx={{display:'flex',alignItems:'center',gap:1}}>
                 <Tooltip
                 title="Settings"
+                placement='left'
                 >
                 <IconButton
                 onClick={()=>navigate('/settings')}
+                sx={{
+                  color:'white'
+                }}
                 >
-                  <SettingsOutlined/>
+                  <SettingsOutlined color='inherit'/>
                 </IconButton>
                 </Tooltip>
                <IconButton
                 onClick={handleAccountMenuClick}
                 size='small'
+                sx={{
+                  color:'white'
+                }}
                >
                  <Avatar 
                   sx={{
-                    bgcolor:theme.palette.primary.main,}}>
+                  bgcolor:theme.palette.primary.main,
+                  color:'white',
+                  border:'1px solid white'
+                  }}>
                  {userDetail?.at(0)?.firstName[0].toUpperCase()}
                  </Avatar>
                  </IconButton>
@@ -638,7 +676,13 @@ React.useEffect(()=>{
       <Box component="main" sx={{ flexGrow: 1}}>
           <DrawerHeader />
       <drawerStateContext.Provider value={{open,setOpen}}>
-        <Outlet/>
+         <Box
+          sx={{
+            width:`calc(100vw - ${open ? drawerWidth+10 : 69}px)`,
+          }}
+         >
+          <Outlet/>
+         </Box>
         </drawerStateContext.Provider>
       </Box>
       

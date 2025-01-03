@@ -1,0 +1,357 @@
+import * as React from 'react'
+import {Stack,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,MenuItem, Paper, Typography, Button, Modal} from '@mui/material'
+import { GridColDef } from '@mui/x-data-grid';
+import AddIcon from '@mui/icons-material/Add';
+import Grid from '@mui/material/Grid'
+import { useTheme } from '@mui/material/styles'
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import dateCriteria from '../../Utils/dateCriteria';
+import Select,{SelectChangeEvent} from '@mui/material/Select';
+import useDate from '../../Utils/hooks/useDate';
+import ConsigneeForm from './consigneeForm';
+import { useQuery } from '@tanstack/react-query';
+import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
+import dayjs from 'dayjs';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
+import FilterListIcon from '@mui/icons-material/FilterList';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import CloseIcon from '@mui/icons-material/Close'
+import { useSearchParams } from 'react-router-dom';
+const columns:GridColDef[] = [
+    {field:'OrganizationCode',headerName:'Code',width:150},
+    {field:'tradeName',headerName:'Customer Name',width:150},
+    {field:'taxTypeDesc',headerName:'Tax',width:150},
+    {field:'TIN',headerName:'Tin Number',width:150},
+    { field: 'PhoneNumber', headerName: 'Phone Number', width: 150 },
+    { field: 'objectStateDefnDesc', headerName: 'State', width: 150 },
+]
+interface ConsigneeProps {
+  type:6|7
+}
+export default function Consignees(props:ConsigneeProps){
+const {type} = props
+const theme = useTheme()
+const [tin,setTin] = React.useState('')
+const [code,setCode] = React.useState('')
+const [state, setState] = React.useState('');
+const [phone,setPhone] =React.useState('')
+const handleStateChange = (event: SelectChangeEvent) => {
+  setState(event.target.value as string);
+};
+const {smallScreen} = useSmallScreen();
+const [openFilter,setOpenFilter] = React.useState(false)
+const [openDrawer,setOPenDrawer] = React.useState(false)
+const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+      const [searchParams, setSearchParams] = useSearchParams();
+      const params = new URLSearchParams(searchParams.toString());
+      const addSearchParam = (name:string,value:string) => {
+        params.set(name, value);
+        setSearchParams(params);
+      };
+      const removePrams = (name:string,) => {
+        params.delete(name);
+        setSearchParams(params);
+      };
+
+const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+  setDateCriterion(e.target.value)
+}
+const {
+fromDate,
+toDate,
+handleFromDate,
+handleToDate,
+} = useDate(dateCriterion)
+const {data:consigneeInfo,} = useQuery(({
+    queryKey:['consignee_info',type],
+    queryFn:()=>getConsigneeInfo(type)
+  }))
+const {data:consigneeList,isLoading,refetch,isRefetching} = useQuery({
+    queryKey:['consigneeList',state,type],
+    queryFn:()=>getConsigneesForDocumentBrowser({
+        gslType:type,
+        id:tin,
+        code,
+        state,
+        PhoneNumber:phone,
+        startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
+        endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined
+    })
+})
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer  General Tab')
+React.useEffect(()=>{
+    document.title = `${type === 6 ? 'Customers' : 'Suppliers'} | For Loop Inventory`
+    },[])
+    return (
+      <>
+      {
+          <Stack
+          spacing={1}
+          sx={{
+            p:1,
+          }}
+         >
+         <Paper
+          sx={{
+             p:1,
+             display:'flex',
+             alignItems:'center',
+             justifyContent:'space-between'
+          }}
+         >
+         <Typography>
+             {
+             type === 6 ? 'Customers' : 'Suppliers'
+             }
+         </Typography>
+          <Stack
+            direction={'row'}
+            alignItems={'center'}
+            spacing={1}
+          >
+          <Button
+             onClick={()=>setOpenFilter(true)}
+             sx={{
+               display:'flex',
+               alignItems:'center',
+               gap:.5,
+             
+             }}
+             size="small"
+             >
+             <FilterListIcon fontSize='small'/>
+               <Typography variant='body2'>
+                 Search Options
+               </Typography>
+             </Button>
+             <Divider flexItem orientation='horizontal'/>
+             <Button
+             onClick={()=>setOPenDrawer(true)}
+             sx={{
+               display:'flex',
+               alignItems:'center',
+               gap:.5,
+             
+             }}
+             size="small"
+             >
+             <AddIcon fontSize='small'/>
+               <Typography variant='body2'>
+                 New
+               </Typography>
+             </Button>
+          </Stack>
+         </Paper>
+         <Box 
+         sx={{
+             height:'calc(100vh - 130px)',
+             background:'white'
+             }}>
+         <StyledDataGrid
+         density='compact'
+         columns={columns}
+         rows={consigneeList?consigneeList:[]}
+         loading={isLoading || isRefetching}
+         getRowId={(row)=>row?.OrganizationCode}
+         />
+    {
+                     openDrawer&&(
+                         <Drawer
+                         anchor='right'
+                         open={openDrawer}
+                         onClose={()=>setOPenDrawer(false)}
+                         >
+                         <ConsigneeForm  
+                         closeForm={()=>setOPenDrawer(false)}
+                         type={type}
+                         />
+                         </Drawer>
+                     )
+                 }
+ </Box>
+        </Stack>
+      }
+      {
+        openFilter && (
+            <Modal
+             open
+            >
+            <Box
+                 sx={{
+                    position: 'absolute',
+                    left: smallScreen ? 1 : 100,
+                    width: smallScreen ? '100%' :'85%',
+                    bgcolor: 'background.paper',
+                    p: 2,
+                    pl:3,
+                    display:'flex',
+                    flexDirection:'column',
+                    gap:2,
+                 }}
+            >
+               <Stack
+                direction={'row'}
+                justifyContent={'space-between'}
+                alignItems={'center'}
+                >
+              <Typography
+              >
+                {
+                  type === 6 ? 'Search in Customers' : 'Search in Suppliers'
+                }
+              </Typography>
+              <IconButton
+                onClick={()=>setOpenFilter(false)}              
+              >
+                <CloseIcon 
+                fontSize="small"
+                color='error'
+                />
+              </IconButton>
+                </Stack>
+            <Grid
+              container
+              spacing={1}
+              columnSpacing={2}
+            >
+                   <Grid item xs={12} sm={6}>
+            <Stack gap={1} sx={{pb:1,pr:1}}>
+            <FormControl fullWidth>
+                        <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
+                        <Select
+                            labelId="demo-simple-select-label"
+                            id="demo-simple-select"
+                            value={dateCriterion}
+                            label="Date criteria"
+                            onChange={handleDateCriterialChange}
+                            // defaultValue={'showAll'}
+                        >
+                            {
+                        
+                            
+                            dateCriteria.map((Dc,index)=>{
+                            const modifiedDc = {...Dc,dummy:`dummy ${index}`}
+                            return (
+                                <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
+                            )
+                            
+                        })
+                            }
+
+                        </Select>
+                        </FormControl>
+                        
+                        <Stack direction={'row'} gap={2} sx={{mt:.5}}>
+                        <DatePicker
+                        disableFuture
+                        slotProps={{textField:{size:'small',fullWidth:true}}}
+                        label={dateCriterion==='atdo'?'Date':"From"}
+                        value={fromDate}
+                        onChange={newValue=>handleFromDate(newValue)}
+                        disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                        />
+                        <DatePicker
+                            disableFuture
+                            sx={{display:dateCriterion==='atdo'?'none':''}}
+                            slotProps={{textField:{size:'small',fullWidth:true}}}
+                            label="To"
+                            value={toDate}
+                            onChange={newValue=>handleToDate(newValue)}
+                            disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                            />
+                     </Stack>
+            </Stack>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+                <Stack gap={1}>
+                <TextField 
+                value={code}
+                onChange={(e)=>setCode(e.target.value)}
+                label="Code"/>
+                <TextField 
+                value={tin}
+                onChange={(e)=>setTin(e.target.value)}
+                sx={{mt:.5}} label="Tin Number"/>
+                </Stack>
+            </Grid>
+            <Grid item xs={12} sm={6}>
+                
+                <FormControl fullWidth>
+        <InputLabel id="demo-simple-select-label">State</InputLabel>
+        <Select
+          labelId="demo-simple-select-label"
+          id="demo-simple-select"
+          value={state}
+          label="Age"
+          onChange={handleStateChange}
+        >
+            <MenuItem value="">none</MenuItem>
+            {
+                consigneeInfo?.object_state_dfn_by_type?.map((state:any)=>(
+                    <MenuItem key = {state?.id} value={state?.description}>
+                        {state?.description}
+                    </MenuItem>
+                ))
+            }
+          
+        </Select>
+      </FormControl>           
+            </Grid>
+            <Grid
+              item
+              xs={12}
+              sm={6}
+            >
+                 <TextField 
+                value={phone}
+                onChange={(e)=>setPhone(e.target.value)}
+                label="Phone Number"
+                fullWidth
+                />
+            </Grid>
+            </Grid>
+                <Divider/>
+                            <Stack
+                            sx={{alignSelf:'center'}}
+                            direction={'row'}
+                            alignItems={'center'}
+                            spacing={1}
+                            >
+                             <Button
+                        onClick={()=>{
+                          refetch()
+                          if(tin){
+                            addSearchParam('category',tin)
+                          }
+                          if(phone){
+                            addSearchParam('uom',phone)
+                          }
+                          if(code){
+                            addSearchParam('code',code)
+                          }
+                          if(state){
+                            addSearchParam('state',state)
+                          }
+                          setOpenFilter(false)
+                        }}
+                        size='small'>
+                          Search
+                        </Button>
+                        <Button
+                        onClick={()=>setOpenFilter(false)}
+                        size='small'
+                        variant='text'
+                        sx={{color:'black'}}
+                        >
+                          Cancel
+                        </Button>
+                            </Stack>
+            </Box>
+            </Modal>
+        )
+      }
+      </>
+    )
+}

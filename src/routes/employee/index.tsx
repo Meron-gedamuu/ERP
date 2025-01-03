@@ -1,33 +1,30 @@
 import * as React from 'react'
-import {Stack,Tooltip,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,MenuItem} from '@mui/material'
-import { DataGrid,GridColDef } from '@mui/x-data-grid';
-// import PrintIcon from '@mui/icons-material/Print';
+import {Stack,Drawer, Divider,Box, Paper, Typography, Button} from '@mui/material'
+import {GridColDef } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
-// import VisibilityIcon from '@mui/icons-material/Visibility';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
-// import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-// import { useDemoData } from '@mui/x-data-grid-generator';
-// import dateCriteria from '../../Utils/dateCriteria';
-// import Select,{SelectChangeEvent} from '@mui/material/Select';
-// import useDate from '../../Utils/hooks/useDate';
 import EmployeeForm from './employeeForm';
 import { useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
-import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
 const columns: GridColDef[] = [
-    { field: 'firstName', headerName: 'First Name', width: 150 },
-    {field:'lastName',headerName:'Last Name',width:150},
+    { field: 'firstName', headerName: 'First Name',flex:1 },
+    {field:'lastName',headerName:'Last Name',flex:0.5,},
     {field:'genderdesc',headerName:'Gender',width:150},
-    {field:'branchdesc',headerName:'Branch',width:150,
-        valueGetter:((params)=>{
-            const branachDescriptions = params?.row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
+    {field:'branchdesc',headerName:'Branch',flex:1,
+        valueGetter:((_,row)=>{
+            const branachDescriptions = row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
             return branachDescriptions
         })
     },  
-    {field:'objdesc',headerName:'State',width:150},  
+    {field:'objdesc',headerName:'State',flex:0.5,
+        valueFormatter:((_,row)=>{
+          const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
+          return states
+        })
+    },  
   ];
 export default function Employees(){
     const {activeBranch} = React.useContext(BranchContext)
@@ -53,47 +50,65 @@ React.useEffect(()=>{
     document.title = `Employees | For Loop Inventory`
     },[])
     return (
-      <>
-      {
-        // hasEmployeeGeneralAccess 
-        true
-        && (
-            <div style={{paddingLeft:theme.spacing(4),paddingRight:0}}>
-            <h2>Users</h2>
-            <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
-                <Grid item xs={12} sm={4}>
-                <Stack direction="row">
-                {/* <Tooltip title="Show">
-               <IconButton
-               >
-                   <VisibilityIcon fontSize='large'/>
-               </IconButton>
-               </Tooltip> */}
-               {/* <Divider orientation='vertical' flexItem/> */}
-               <Tooltip title="Refresh">
-               <IconButton 
-               onClick={()=>refetch()}
-               >
-                   <RefreshIcon fontSize='large'/>
-               </IconButton>
-               </Tooltip>
-               {/* <Divider orientation='vertical' flexItem/> */}
-               {/* <Tooltip title="Print">
-               <IconButton >
-                   <PrintIcon fontSize='large' />
-               </IconButton>
-               </Tooltip> */}
+      <Stack
+      spacing={1}
+       sx={{
+        p:1
+       }}
+      >
+    <Paper
+      sx={{
+        p:1,
+        display:'flex',
+        alignItems:'center',
+        justifyContent:'space-between',
+      }}
+    >
+     <Typography>
+        Users
+     </Typography>
+     <Stack
+       direction={'row'}
+       alignItems={'center'}
+       justifyContent={'space-between'}
+       spacing={1}
+     >
+          <Button
+            onClick={()=>refetch()}
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            
+            }}
+            size="small"
+            >
+            <RefreshIcon fontSize='small'/>
+              <Typography variant='body2'>
+                Refresh
+              </Typography>
+            </Button>
                <Divider orientation='vertical' flexItem/>
-               <Tooltip title="New">
-               <IconButton onClick={()=>setOPenDrawer(true)}>
-                   <AddIcon fontSize='large'/>
-               </IconButton>
-               </Tooltip>
-               <Divider orientation='vertical' flexItem/>
-           </Stack>
-                </Grid>
+                 <Button
+            onClick={()=>setOPenDrawer(true)}
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            
+            }}
+            size="small"
+            >
+            <AddIcon fontSize='small'/>
+              <Typography variant='body2'>
+                New
+              </Typography>
+            </Button>
+     </Stack>
+    </Paper>
+            {/* <Grid container spacing={2} sx={{border:'1px solid black',mt:1,pr:1}}>
                 <Grid item xs={12} sm={4}>
-                {/* <Stack gap={1} sx={{pb:1,pr:1}}>
+                <Stack gap={1} sx={{pb:1,pr:1}}>
                 <FormControl fullWidth>
                             <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                             <Select
@@ -138,23 +153,27 @@ React.useEffect(()=>{
                                 disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
                                 />
                          </Stack>
-                </Stack> */}
+                </Stack>
                 </Grid>
-                {/* <Grid item xs={12} sm={4}>
+                <Grid item xs={12} sm={4}>
                     <Stack gap={1}>
                     <TextField label="Code"/>
                     </Stack>
-                </Grid> */}
+                </Grid>
                
                
-            </Grid>
-            <Box sx={{height:555,mt:1}}>
-        
-            <DataGrid
+            </Grid> */}
+    <Box 
+        sx={{
+            height:'calc(100vh - 130px)',
+            background:'white'
+            }}>
+            <StyledDataGrid
              loading={isLoading || isRefetching}
              columns={columns}
              rows={userForDb?userForDb:[]}
              getRowId={(row)=>row.personcode}
+             density='compact'
              />
                 {
                         openDrawer&&(
@@ -170,10 +189,8 @@ React.useEffect(()=>{
                             </Drawer>
                         )
                     }
-    </Box>
-            </div>
-        )
-      }
-      </>
+    </Box>        
+       
+      </Stack>
     )
 }

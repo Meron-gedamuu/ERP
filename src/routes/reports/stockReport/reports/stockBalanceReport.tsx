@@ -15,19 +15,11 @@ import getCategories from "../../../../api/Warehouse/category/getCategories"
 import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import utc from 'dayjs/plugin/utc'
-import { drawerStateContext} from "../../../root";
+import { drawerStateContext, drawerWidth} from "../../../root";
+import GslTypeSelect from "../../../../components/report/gslTypeSelect";
+import gslTypes from "../../../../Utils/gslTypes";
 dayjs.extend(utc)
 const date = dayjs.utc()
-const types = [
-  {
-    name:'Item',
-    code:1,
-  },
-  {
-    name:'Product',
-    code:2
-  }
-]
 export default function StockBalanceReport(){
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
@@ -94,7 +86,6 @@ export default function StockBalanceReport(){
 // })
 const theme = useTheme()
 const {activeBranch} = useContext(BranchContext)
-const {open:navDrawerOpened} = useContext(drawerStateContext)
 const {data:stores} = useQuery({
    queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
@@ -139,117 +130,127 @@ useEffect(()=>{
   return (
        <Stack
        spacing={1}
+       sx={{
+        overflow:'hidden',
+        height:'100%',
+       }}
        >
-           <Grid 
-          container 
-          spacing={2}
-          sx={{background:'white',py:.5}}
+        <Box
+         sx={{
+          background:'white',
+          p:1,
+         }}
+        >
+          <Grid
+          container
+          spacing={1}
           >
-        <Grid  item xs={12} sm={3} md={4}>
-        <Autocomplete
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
-                          value={store}
-                          onChange={handleStoreChange}
-                          inputValue={storeInputValue}
-                          onInputChange={handleStoreInputValueChange}
-                          renderInput={(params) => <TextField {...params} label="Store" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          multiple
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-        </Grid>
-        <Grid item xs={12} sm={3} md={4}>
-         <FormControl fullWidth>
-         <InputLabel id="type-select-label">Type</InputLabel>
-         <Select
-            labelId="type-select-label"
-            id="type-simple-select"
-            value={type}
-            onChange={(e)=>setType(e.target.value as 1|2)}
-            label="Type"
-            fullWidth
-            placeholder="Select Type"
+            <Grid
+              item
+              xs={12}
+              sm={4}
+              md={3}
+            >
+            <Autocomplete
+          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+          value={store}
+          onChange={handleStoreChange}
+          inputValue={storeInputValue}
+          onInputChange={handleStoreInputValueChange}
+          renderInput={(params) => <TextField {...params} label="Store" />}
+          getOptionLabel={(option:any)=>option?.description}
+          multiple
+          renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+              
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                  <li style={{flexGrow:1}}>
+                <div>
+                  {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+              </Box>
+              
+            );
+          }}
+          />
+            </Grid>
+          <Grid
+            item
+            xs={12}
+            sm={4}
+            md={3}
           >
-            {
-              types?.map((type)=>(
-                <MenuItem value={type?.code}>{type?.name}</MenuItem>
-              ))
-            }
-          </Select>
-         </FormControl>
-        </Grid>
-        <Grid  item xs={12} sm={3}>
-        <Autocomplete
-                          options={categories?categories:[]}
-                          value={category}
-                          onChange={handlecategoryChange}
-                          inputValue={categoryInputValue}
-                          onInputChange={handlecategoryInputValueChange}
-                          renderInput={(params) => <TextField {...params} label="Category" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-        </Grid>
+            <GslTypeSelect type={type} onChange={(e)=>setType(e.target.value as 1|2)} />
+          </Grid>
+          <Grid
+            item
+            xs={12}
+            sm={4}
+            md={3}
 
-        <Grid item xs={12} sm={3} md={4}>
+          >
         <Autocomplete
+            options={categories?categories:[]}
+            value={category}
+            onChange={handlecategoryChange}
+            inputValue={categoryInputValue}
+            onInputChange={handlecategoryInputValueChange}
+            renderInput={(params) => <TextField {...params} label="Category" />}
+            getOptionLabel={(option:any)=>option?.description}
+            renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.description, descriptionMatches);
+              return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toUpperCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+            />
+
+          </Grid>
+          <Grid
+            item
+            xs={12}
+            sm={4}
+            md={3}
+           >
+                    <Autocomplete
                   options={
                     items?items?.filter((obj:any, index:any, self:any) =>
                     index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
                   }
                   renderInput={(params) => <TextField {...params}
-                  label={`${types?.find((t)=>t.code === type)?.name}s`} 
-                  sx={{
-                    width:'100%'
-                  }}
+                  label={`${gslTypes?.find((t)=>t.code === type)?.name}s`} 
                    />}
                   value={item}
                   inputValue={articleInputValue}
@@ -302,20 +303,28 @@ useEffect(()=>{
                     );
                   }}
                 /> 
-        </Grid>
-      
-        <Grid item xs={12} sm={3} md={4}>
-        <DatePicker  
+
+          </Grid>
+          <Grid
+            item
+            xs={12}
+            sm={4}
+            md={3}
+          >
+              <DatePicker  
           value={date} 
           onChange={(value:any)=>{
             setFilterDate(value)
           }} 
-          sx={{ml:1,width:'100%'}}
+          sx={{width:'100%'}}
           />
-        </Grid>
-
-        <Grid  item xs={12} sm={5} md={4}>
-         <Stack
+          </Grid>
+          <Grid
+           item
+           xs={12}
+           sm={5}
+           >
+          <Stack
            direction={'row'}
            alignItems={'center'}
            spacing={2}
@@ -331,19 +340,11 @@ useEffect(()=>{
             Run Report
           </Button>
          </Stack>
-        </Grid>
-       </Grid>
-        <Box sx={{height:'80vh',background:'white',width:'100%'}}>
-         {/* {
-          includeWac ? (
-            <StockCostingGrid loading={stockCostingRefetching||stockCostingLoading } data = {stockWithCosting}/>
-          )
-          :
-          ( */}
-            <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances : []} includeWac={includeWac}/>
-          {/* )
-         } */}
+
+          </Grid>
+          </Grid>
         </Box>
+        <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances : []} includeWac={includeWac}/>
        </Stack>
     )
 }

@@ -102,9 +102,28 @@ export default function Index(){
     document.title = 'Dashboard | For Loop Inventory'
   },[])
     return(
-        <Box sx={{display:'flex',gap:1,flexDirection:'column',marginTop:'0px',p:1}}>
-          <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
-           <Typography fontWeight={'bold'} variant='h5'>
+        <Box 
+          sx={{
+            display:'flex',
+            flexDirection:'column',
+            p:1,
+            
+            }}>
+          <Stack 
+            direction={'row'} 
+            alignItems={'center'} 
+            justifyContent={'space-between'}
+            sx={{
+              background:'white'
+            }}
+            >
+           <Typography 
+            fontWeight={'bold'} 
+            variant='h6'
+            sx={{
+              ml:2
+            }}
+            >
             Dashboard
             </Typography>   
             <IconButton
@@ -115,8 +134,8 @@ export default function Index(){
           </Stack>
             {
               hasDashboardAccess&&(
-                <>
-                 <Box>
+            <>
+            <Box>
              <InventoryInfo  
              inventorySummaryData={inventorySummaryData} 
              totalInventoryData={totalInventoryInfo}

@@ -1,4 +1,5 @@
 import { Box,Divider,Skeleton,Stack,Typography} from "@mui/material";
+import KpiCardContainer from "../common/dashboard/kpiCardContainer";
 interface AmountsProps {
     loading:boolean,
     data:any
@@ -6,28 +7,32 @@ interface AmountsProps {
 export default function AmountsInformation (props:AmountsProps){
     const {loading,data} = props
     return (
-    <Box
-    sx={{
-        p:1,
-        display:'flex',
-        flexDirection:'column',
-      }}
-    >
-      <Box 
-      sx={{
-        p:1,background:'#f9f9fb ',
-        borderTopLeftRadius:'12px',
-        borderTopRightRadius:'8px',
-        alignItems:'center',
-        display:'flex',
-        justifyContent:'space-between'
-        }}>
-        <Typography sx={{fontSize:'1.3rem'}} >
-          Payment Summary
-        </Typography>
+    // <Box
+    // sx={{
+    //     p:1,
+    //     display:'flex',
+    //     flexDirection:'column',
+    //   }}
+    // >
+    //   <Box 
+    //   sx={{
+    //     p:1,background:'#f9f9fb ',
+    //     borderTopLeftRadius:'12px',
+    //     borderTopRightRadius:'8px',
+    //     alignItems:'center',
+    //     display:'flex',
+    //     justifyContent:'space-between'
+    //     }}>
+    //     <Typography sx={{fontSize:'1.3rem'}} >
+    //       Payment Summary
+    //     </Typography>
        
-      </Box>
-      <Box sx={{border:'1px solid #EFEFEF',p:1,display:'flex',flexDirection:'column',gap:1.2}}>
+    //   </Box>
+    // </Box>
+    <KpiCardContainer
+      title="Payment Summary"
+    >
+    <Box sx={{p:1,display:'flex',flexDirection:'column',gap:1.2}}>
         <Stack
         spacing={.5}
         >
@@ -158,6 +163,7 @@ export default function AmountsInformation (props:AmountsProps){
         </Typography>
         </Stack>
       </Box>
-    </Box>
+
+    </KpiCardContainer>
     )
 }

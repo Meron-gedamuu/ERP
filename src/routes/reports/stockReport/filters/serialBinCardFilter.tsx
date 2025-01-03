@@ -10,8 +10,9 @@ import getStores from '../../../../api/Warehouse/store/getStores';
 import getItemDetail from '../../../../api/Warehouse/item/getItemDetail';
 import { serialDefValues } from '../../../../Utils/itemConstants';
 import { BranchContext } from '../../../../components/context/branchContext';
+import GslTypeSelect from '../../../../components/report/gslTypeSelect';
 export function getItemSerialDetail(itemDetail:any){
-  const arr = []
+  const arr:any[] = []
    itemDetail?.serial_definition?.forEach((sd:any)=>{
     serialDefValues?.forEach((serialDefValue)=>{
       if(serialDefValue.value !== sd?.description){
@@ -33,7 +34,7 @@ export default function SerialBinCardFilter (props:any){
     item,itemInputValue,handleItemValueChange,handleItemInputValueChange,
     serialDefinition,serialDefinitionInputValue,handleserialDefinitionChange,
     handlserialDefinitionInputValueChange,
-    date,handleDateChange,setStore,refetch,
+    date,handleDateChange,setStore,refetch,type,setType
   } = props
   const {activeBranch} = React.useContext(BranchContext)
   const theme = useTheme()
@@ -42,16 +43,14 @@ export default function SerialBinCardFilter (props:any){
     queryFn:()=>getStores(activeBranch),
   })
   const {data:items} = useQuery({
-    queryFn:()=>getItems({branch:activeBranch}),
-    queryKey:['allItems',activeBranch],
+    queryFn:()=>getItems({branch:activeBranch,type}),
+    queryKey:['allItems',activeBranch,type],
   })
   const {data:itemDetail} = useQuery({
     queryKey:['item_detail',item],
     queryFn:()=>getItemDetail(item?.ArticleCode as string),
     enabled:Boolean(item)
   })
-
-
 const itemSerialDetail = getItemSerialDetail(itemDetail)
       const articleFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
@@ -103,6 +102,9 @@ React.useEffect(()=>{
                             );
                           }}
                           />
+        </Grid>
+        <Grid item xs={12} sm={3}>
+            <GslTypeSelect type={type} onChange={(e)=>setType(e.target.value as 1|2)}/>
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete

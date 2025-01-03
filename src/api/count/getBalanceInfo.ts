@@ -6,10 +6,14 @@ interface GetBalalnceArgs {
     salesMode:boolean,
     priceType?:string
     wac?:boolean,
+    gslType?:number
 }
 async function getBalanceInfo(args:GetBalalnceArgs){
-    const {period,store,salesMode,priceType,wac} = args
+    const {period,store,salesMode,priceType,wac,gslType} = args
     let url = `${BASE_URL}article/stockbalanceinfo?date=${period}&store=${store}`
+    if(gslType){
+        url = `${url}&gslType=${gslType}`
+    }
     if(priceType){
         url = `${url}&type=${priceType}`
     }

@@ -1,9 +1,8 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer} from '@mui/material'
+import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper} from '@mui/material'
 import { useContext, useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
 import { GridColDef,DataGrid, GridRowSelectionModel,GridToolbar } from '@mui/x-data-grid';
-import { Theme, styled } from '@mui/material/styles';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -26,6 +25,7 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ItemDetail from './itemDetail';
 import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
@@ -34,49 +34,7 @@ const columns: GridColDef[] = [
     {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
     {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
   ];
-  const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
-    border: 0,
-    color:
-      theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.85)',
-    fontFamily: [
-      '-apple-system',
-      'BlinkMacSystemFont',
-      '"Segoe UI"',
-      'Roboto',
-      '"Helvetica Neue"',
-      'Arial',
-      'sans-serif',
-      '"Apple Color Emoji"',
-      '"Segoe UI Emoji"',
-      '"Segoe UI Symbol"',
-    ].join(','),
-    WebkitFontSmoothing: 'auto',
-    letterSpacing: 'normal',
-    '& .MuiDataGrid-columnsContainer': {
-      backgroundColor: theme.palette.mode === 'light' ? '#fafafa' : '#1d1d1d',
-    },
-    '& .MuiDataGrid-iconSeparator': {
-      display: 'none',
-    },
-    '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
-      borderRight: `0px solid ${
-        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
-      }`,
-    },
-    '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
-      borderBottom: `1px solid ${
-        theme.palette.mode === 'light' ? '#f0f0f0' : '#303030'
-      }`,
-    },
-    '& .MuiDataGrid-cell': {
-      color:
-        theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.65)',
-    },
-    '& .MuiPaginationItem-root': {
-      borderRadius: 0,
-    },
-    // ...customCheckbox(theme),
-  }));
+ 
 export default function ItemList(props:{reference:number}){
       const {reference} = props
       const [state, setState] = React.useState('');
@@ -143,7 +101,7 @@ export default function ItemList(props:{reference:number}){
       } = useDate(dateCriterion)
     console.log(fromDate,toDate)
     const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
-        queryKey:['items_for_DB',activeBranch],
+        queryKey:['items_for_DB',activeBranch,reference],
         queryFn:()=>getItemsForDocumentBrowser(
           {
             category:category?.code,
@@ -231,14 +189,15 @@ document.title = `Items | For Loop Inventory`
         flexDirection:'column',
         gap:1,
         p:1,
-        pl:2,
     }}
     >
-    
-        <Stack
-        direction={'row'}
-        justifyContent={'space-between'}
-        alignItems={'center'}
+        <Paper
+           sx={{
+            p:1,
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between'
+          }}
         >
              {
         rowSelectionModel?.length > 0 ?
@@ -331,7 +290,7 @@ document.title = `Items | For Loop Inventory`
         :
         (
             <Typography
-            variant='h5'
+            // variant='h5'
           
             >
                 {
@@ -379,15 +338,16 @@ document.title = `Items | For Loop Inventory`
         </Typography>
         </Button>
          </Stack>
-        </Stack>
-        <Divider/>
+        </Paper>
         <Box
          sx={{
           width:'100%',
-          height:600,
+          background:'white',
+          height:'calc(100vh - 133px)',
         }}
          >
   <StyledDataGrid
+  density='compact'
    disableColumnFilter
    disableColumnSelector
    disableDensitySelector
@@ -431,14 +391,6 @@ document.title = `Items | For Loop Inventory`
             >
                 <Box
                  sx={{
-                    // position: 'absolute' as 'absolute',
-                    // left: smallScreen ? 2:200,
-                    // width: smallScreen? '100%' : '60%',
-                    // bgcolor: 'background.paper',
-                    // p: 2,
-                    // display:'flex',
-                    // flexDirection:'column',
-                    // gap:2,
                     position: 'absolute',
                     left: smallScreen ? 1 : 100,
                     width: smallScreen ? '100%' :'85%',
@@ -448,7 +400,7 @@ document.title = `Items | For Loop Inventory`
                     // pr:smallScreen ? 0 :8,
                     display:'flex',
                     flexDirection:'column',
-                    gap:1,
+                    gap:2,
                    }}
                 >
                 <Stack
@@ -457,19 +409,20 @@ document.title = `Items | For Loop Inventory`
                 alignItems={'center'}
                 >
               <Typography
-              variant='h6'
               >
-                Search in items
+                {
+                  reference === 1 ? 'Search in Items' : 'Search in Products'
+                }
               </Typography>
               <IconButton
                 onClick={()=>setOpenSearch(false)}              
               >
                 <CloseIcon 
                 fontSize="small"
+                color="error"
                 />
               </IconButton>
                 </Stack>
-                <Divider/>
                 <Grid
                 container
                 spacing={1}

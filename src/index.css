@@ -1,5 +1,5 @@
-body {
-  background-color: #f9fafb
+html,body,#root {
+  background-color: #ebedef
 }
 /* Hide the scroll bar */
 .hideScrollBar::-webkit-scrollbar {

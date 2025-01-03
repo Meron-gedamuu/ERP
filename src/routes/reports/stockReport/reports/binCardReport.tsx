@@ -4,10 +4,6 @@ import {Autocomplete, Box,Button,createFilterOptions,Divider,FormControl,Grid,In
 import dayjs, { Dayjs } from "dayjs"
 import { useQuery } from "@tanstack/react-query"
 import getBinCardReport from "../../../../api/report/stock report/getBinCardReport"
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import PrintIcon from '@mui/icons-material/Print';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import IconButton from '@mui/material/IconButton';
 import { DatePicker } from "@mui/x-date-pickers"
 import getItems from '../../../../api/Warehouse/item/getItems';
 import getStores from '../../../../api/Warehouse/store/getStores';
@@ -18,6 +14,7 @@ import match from 'autosuggest-highlight/match';
 import useReactRouterQuery from "../../../../Utils/hooks/useQuery"
 import React from "react"
 import Select, { SelectChangeEvent } from '@mui/material/Select';
+import GslTypeSelect from "../../../../components/report/gslTypeSelect"
 const date = dayjs.utc()
 const dateCriteria = [
   {
@@ -33,6 +30,7 @@ export default function BinCardReport(){
     const [filterDate,setFilterDate] = useState(date)
     const [startDate,setStartDate] = useState<Dayjs | null>(null)
     const [store,setStore] = useState<any>(null)
+    const [type,setType] = useState<1|2>(1)
       const [storeInputValue,setStoreInputValue] = useState('')
       const [selectedCriteria, setSelectedDateCriteria] = React.useState('toDate');
       const handleSelectedCriteriaChange = (event: SelectChangeEvent) => {
@@ -77,12 +75,12 @@ export default function BinCardReport(){
             queryFn:()=>getStores(activeBranch),
           })
           const {data:items} = useQuery({
-            queryFn:()=>getItems({branch:activeBranch}),
-            queryKey:['allItems',activeBranch],
+            queryFn:()=>getItems({branch:activeBranch,type:type}),
+            queryKey:['allItems',activeBranch,type],
           })
           const {data:categories} = useQuery({
-            queryKey:['category'],
-            queryFn:()=>getCategories({component:'CoMP000000060',reference:"1"}),
+            queryKey:['category',type],
+            queryFn:()=>getCategories({component:'CoMP000000060',reference:String(type)}),
           })
           
           const {data:binCardData,isFetching,refetch} = useQuery({
@@ -160,7 +158,6 @@ export default function BinCardReport(){
                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                   const descriptionParts = parse(option.description, descriptionMatches);
                   return (
-                    
                     <Box component='li' sx={{display:"flex"}} {...props} >
                         <li style={{flexGrow:1}}>
                       <div>
@@ -182,6 +179,10 @@ export default function BinCardReport(){
                   );
                 }}
                 />
+        </Grid>
+        <Grid item xs={12} sm={3}>
+        <GslTypeSelect type={type} onChange={(e)=>setType(e.target.value as 1|2)}/>
+               
         </Grid>
         <Grid item xs={12} sm={3}>
         <Autocomplete

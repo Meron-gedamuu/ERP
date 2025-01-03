@@ -9,7 +9,7 @@ import SerialBinCardGrid from "../grids/serialBinCardGrid";
 const date = dayjs()
 export default function SerialBinCardReport(){
     const [filterDate,setFilterDate] = useState(date)
-    // const [open,setOpen] = useState(false)
+    const [type,setType] = useState<1|2>(1)
     const [store,setStore] = useState<any>(null)
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
@@ -69,6 +69,8 @@ export default function SerialBinCardReport(){
        handleDateChange = {(newValue:any)=>setFilterDate(newValue)}
        setStore = {setStore}
        refetch = {refetch}
+       type={type}
+       setType = {setType}
        />
         <Box sx={{width:'100%' ,mt:1,height:'80vh'}}>
         <SerialBinCardGrid data={serialBinCardData} loading={isFetching} selectedStore={store?.code}/>

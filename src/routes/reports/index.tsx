@@ -72,7 +72,7 @@ export default function ReportCenter(){
         sx={{
           p:1,
           position: 'fixed',
-          top: 55,
+          top: 70,
           width: '95%',
           zIndex: 1000,
         }}
@@ -92,7 +92,7 @@ export default function ReportCenter(){
         columnSpacing={2}
         sx={{
           position: 'fixed',
-          top: 110,
+          top: 120,
           width: '95%',
         }}
         >

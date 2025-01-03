@@ -1,6 +1,5 @@
 import * as React from 'react';
-import { DataGrid, GridRowSelectionModel, GridColDef} from '@mui/x-data-grid';
-import { styled } from '@mui/material/styles';
+import {GridRowSelectionModel, GridColDef} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
@@ -24,7 +23,6 @@ import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
-import getUserDetail from '../../api/User/getUserDetail';
 import { DrawerHeader,} from '../root';
 import CloseIcon from '@mui/icons-material/Close';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
@@ -38,20 +36,8 @@ import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import ReactDataGrid from 'react-data-grid'
 import DocumentPreview3 from '../../components/V/documentPreview3';
-import { randomId } from '@mui/x-data-grid-generator';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
 dayjs.extend(utc)
-const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
-  '& .row-style--PREPARED': {
-    color:'blue',
-  },
-  '& .row-style--APPROVED': {
-    color:'green',
-  },
-  '& .row-style--VOID': {
-     color:'red',
-     textDecoration:'line-through'
-  },
-}));
 // Grid columns
 const initialColumns: GridColDef[] = [
   { field: 'voucherCode', headerName: 'Code', width: 150 },
@@ -366,7 +352,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
       setColumns(fieldFormat?.map((format:any)=>({
         field:format?.fieldComponent,
         headerName:format?.caption,
-        width:format?.width||150
+        width:format?.width||150,
+        valueGetter:(_,row)=>{
+          if(format?.fieldComponent === 'IssuedDate'){
+            return dayjs(row?.IssuedDate)
+          }
+          return row[format?.fieldComponent]
+        },
       })))
     }
   },[fieldFormat])
@@ -383,16 +375,21 @@ const [userInputValue,setUserInputValue] = React.useState('')
             </Box>
           ):
           (
-            <Box sx={{display:"flex",flexDirection:'column',gap:1}}>  
-   
-   
-            <Typography variant='h5' sx={{m:1.5,mb:0}}>
+            <Box sx={{display:"flex",flexDirection:'column',gap:.5,p:1,}}>  
+              <Paper
+                sx={{
+                  display:'flex',
+                  alignItems:'center',
+                  justifyContent:'space-between',
+                  p:1,
+                }}
+                >
+                  <Typography>
             {
               sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
             }
             </Typography>
-            <Divider/>
-            <Stack direction={'row'} spacing={2} alignItems={'center'} sx={{ml:4,mt:1}}>
+            <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ml:4,mt:1}}>
             <Button
              id="bulk-button"
             disabled={!(rowSelectionModel.length > 0)}
@@ -404,15 +401,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
               display:'flex',
               alignItems:'center',
               gap:.5,
-              // background:'white',
-              // color:'black',
-              // border:'1px solid #424949',
-              // '&:hover':{
-              //   background:'#EBEDEF'
-              // },
-              // '&:disabled':{
-              //   background:'#EAEDED',
-              // }
             }}
             size="small"
             >
@@ -421,6 +409,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               </Typography>
             <KeyboardArrowDownIcon/>
             </Button>
+            <Divider flexItem orientation='vertical'/>
             <Tooltip title="Show Advanced Filter Options">
             <Button
             onClick={()=>setOpenAdvancedFilter(true)}
@@ -438,6 +427,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               </Typography>
             </Button>
             </Tooltip>
+            <Divider flexItem orientation='vertical'/>
             {
               (dId !== '109') && userHasPreparePrevilage && (
                 <Button
@@ -447,6 +437,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   gap:.5
                 }}
                 onClick={()=>navigate(`/document/${title}/new`)} 
+                size='small'
                 >
                   <AddIcon fontSize='small'/>
                   <Typography variant='body2'>
@@ -456,8 +447,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
               )
             }
             </Stack>
-          <Box>
-             
+              </Paper>
+               <Box>
                 <Menu
               id="bulk-menu"
               anchorEl={anchorEl}
@@ -495,49 +486,21 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 ))
               } 
             </Menu>
-            {
-                 notificationSnackbarOpen&&(
-                  <CustomAlert
-                  successMessage='Document successfully updated'
-                  open={notificationSnackbarOpen}
-                  handleSnackBarClose = {handleNotificationSnackbarClose}
-                  severity={notificationSeverity}
-                  errorMessage={mutation.error?.message as string}
-                  />
-                 )
-                }
-                  {
-                 referenceError?.error&&(
-                  <CustomAlert
-                  open={referenceError.error}
-                  handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
-                  severity={'error'}
-                  errorMessage={referenceError.errorMessage}
-                  hideDuration={6000}
-                  position={{
-                    veritcal:'top',
-                    horizontal:'right'
-                  }}
-                  />
-                 )
-                }
-          </Box> 
+         
+            </Box> 
          <Box
-          sx={{width: '100%'}}
+          sx={{
+            height:'calc(100vh - 144px)',
+            background:'white'
+          }}
          >
          <StyledDataGrid
-                  sx={{
-                    fontWeight:'light',
-                    '& .MuiDataGrid-cell:hover': {
-                    },
-                  }}
-              
-                autoHeight
+                // autoHeight
                 disableRowSelectionOnClick
                 checkboxSelection
+                density='compact'
                 onRowSelectionModelChange={(newRowSelectionModel) => {  
                   setRowSelectionModel(newRowSelectionModel);
-                  
                 }}
                 onRowDoubleClick={(params)=>{
                   setIsVoid(params.row.IsVoid)
@@ -545,7 +508,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   setShowDocumentDetail(true)
                   addSearchParam('detailOpen',`${true}`)
                   addSearchParam('selectedDocument',`${params.row.voucherCode}`)
-                  // setDocumentName(params.row.voucherDefinitionName)
                 }}
                 slotProps={
                   {
@@ -564,12 +526,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
-                
               />
-        
          </Box>
-               
-          
           <Menu
               open={contextMenu !== null}
               onClose={handleContextMenuClose}
@@ -657,8 +615,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
         
         >
           {
-         
-          
          dateCriteria.map((Dc,index)=>{
             const modifiedDc = {...Dc,dummy:`dummy ${index}`}
             return (
@@ -949,7 +905,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
                </Modal>
               
                {
-                
                   <Drawer
                   anchor="right"
                   open={showDocumentDetail}
@@ -970,6 +925,32 @@ const [userInputValue,setUserInputValue] = React.useState('')
           </Box>
           )
         }
+           {
+                 notificationSnackbarOpen&&(
+                  <CustomAlert
+                  successMessage='Document successfully updated'
+                  open={notificationSnackbarOpen}
+                  handleSnackBarClose = {handleNotificationSnackbarClose}
+                  severity={notificationSeverity}
+                  errorMessage={mutation.error?.message as string}
+                  />
+                 )
+                }
+                  {
+                 referenceError?.error&&(
+                  <CustomAlert
+                  open={referenceError.error}
+                  handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
+                  severity={'error'}
+                  errorMessage={referenceError.errorMessage}
+                  hideDuration={6000}
+                  position={{
+                    veritcal:'top',
+                    horizontal:'right'
+                  }}
+                  />
+                 )
+                }
     </Stack>
    
   );

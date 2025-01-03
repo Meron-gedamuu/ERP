@@ -7,36 +7,26 @@ import { useState } from "react";
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PreviewDialog from "../common/previewDialog";
 import ProfitTable from "./itemProfitTable";
+import KpiCardContainer from "../common/dashboard/kpiCardContainer";
 export default function TotalPriceVsCost(props:any){
   const {profitData} = props
   const [openProfit,setOpenProfit] = useState(false)
   const theme = useTheme()
     return (
-      <Box
-      sx={{
-        display:'flex',
-        flexDirection:'column',
-      }}
+     <>
+      <KpiCardContainer
+       title="Item Profit"
+       cardActionButton={
+        <Tooltip title="See in details">
+        <IconButton
+        onClick={()=>setOpenProfit(true)}
+        >
+           <OpenInNewIcon fontSize="small"/>
+         </IconButton>
+        </Tooltip>
+       }
       >
-          <Box 
-    sx={{
-      p:1,background:'#f9f9fb',
-      borderTopLeftRadius:'12px',
-      borderTopRightRadius:'8px',
-      display:'flex',justifyContent:'space-between'
-      }}>
-      <Typography sx={{fontSize:'1.3rem'}} >
-        Item Profit
-      </Typography>
-     <Tooltip title="See in details">
-     <IconButton
-     onClick={()=>setOpenProfit(true)}
-     >
-        <OpenInNewIcon fontSize="small"/>
-      </IconButton>
-     </Tooltip>
-    </Box>
-    <Box sx={{border:'1px solid #EFEFEF',p:1,}}>
+    <Box sx={{p:1,}}>
       <Box sx={{p:1,display:'flex',alignItems:'center',gap:1,flexDirection:'column'}}>
       <Stack spacing={1}>
        <Typography sx={{alignSelf:'center'}}>
@@ -59,14 +49,15 @@ export default function TotalPriceVsCost(props:any){
        </Stack>
        </Box>
      </Box>
-     {
-             <PreviewDialog
-             previewOpen={openProfit}
-             handlePreviewClose={()=>setOpenProfit(false)}
-             >
-               <ProfitTable closeModal={()=>setOpenProfit(false)} branch={profitData.branch} startDate={profitData.startDate} endDate={profitData.endDate}/>
-             </PreviewDialog>
+      </KpiCardContainer>
+      {
+        <PreviewDialog
+        previewOpen={openProfit}
+        handlePreviewClose={()=>setOpenProfit(false)}
+        >
+          <ProfitTable closeModal={()=>setOpenProfit(false)} branch={profitData.branch} startDate={profitData.startDate} endDate={profitData.endDate}/>
+        </PreviewDialog>
            }
-      </Box>
+     </>
     )
 }

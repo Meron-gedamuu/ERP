@@ -20,17 +20,18 @@ import { BranchContext } from "../../components/context/branchContext";
 import getStockBalanceReport from "../../api/report/stock report/getStockBalanceReport";
 import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc'
+import { fontWeight } from "html2canvas/dist/types/css/property-descriptors/font-weight";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
     padding:7,
-    fontSize:'.8rem',
+    // fontSize:'.8rem',
     borderRight:'1px solid #C6C6C6',
     borderLeft:'1px solid #C6C6C6',
     borderTop:'1px solid #C6C6C6',
-
+    fontWeight:'bold'
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 13,
@@ -236,7 +237,13 @@ const removeImage = (index:number) => {
         </Tabs>
       </Box>
       <CustomTabPanel value={value} index={0}>
-       <Grid
+        <Stack
+         spacing={1}
+         sx={{
+          mx:1
+         }}
+         >
+           <Grid
        container
        spacing={2}
        >
@@ -421,59 +428,7 @@ const removeImage = (index:number) => {
             </Grid>
           </Grid>
          </Box>
-           {
-            stockBalancesLoading ? (
-              <FadingBalls
-                color="black"
-              />
-            )
-            : (
-              <Stack
-              spacing={1}
-              >
-                <Typography>
-                 Stock Locations
-               </Typography>
-               <TableContainer>
-                 <Table
-                 size="small"
-                 >
-                   <TableHead>
-                    <StyledTableRow>
-                      <StyledTableCell>
-                       Warehouse
-                      </StyledTableCell>
-                      <StyledTableCell>
-                       Balance
-                      </StyledTableCell>
-                    </StyledTableRow>
-                   </TableHead>
-                   <TableBody>
-                      {
-                       stockBalances?.at(0)?.storeInfo?.map((balance:any)=>(
-                         <StyledTableRow>
-                         <StyledTableCell>
-                           {
-                             balance?.storeName
-                           }
-                         </StyledTableCell>
-                         <StyledTableCell>
-                           {
-                             balance?.balance
-                           }
-                         </StyledTableCell>
-                       </StyledTableRow>
-                     
-                       ))
-                      }
-                   </TableBody>
-                 </Table>
-               </TableContainer>
-              </Stack>
-            )
-           }
          </Box>
-        
         </Grid>
         <Grid
         item
@@ -499,41 +454,85 @@ const removeImage = (index:number) => {
           setPrimaryImage={setPrimaryImage}
           removeImage={removeImage}
               />
-          <Box
-          sx={{
-            background:'#fbfbfb',
-            p:1,
-            borderRadius:'4px',
-            width:190,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-          }}
-          >
-           <Typography
-           variant="body2"
-           >
-            <span
-            style={{
-              color:'#3498FC'
-            }}
-            >
-              Opening Stock
-              </span> : <span
-              style={{
-                fontWeight:'bold'
-              }}
-              >300</span>
-           </Typography>
-           <Typography
-           variant="body2"
-           >
-           Stock On Hand : 230
-           </Typography>
-          </Box>
          </Stack>
         </Grid>
        </Grid>
+        <Grid
+        container
+        spacing={1}
+        >
+          <Grid
+           item
+           xs={12}
+           sm={8}
+          >
+             {
+            stockBalancesLoading ? (
+              <FadingBalls
+                color="black"
+              />
+            )
+            : (
+              <Stack
+              spacing={1}
+              >
+                <Typography>
+                 Stock Locations
+               </Typography>
+               <TableContainer>
+                 <Table
+                 size="small"
+                 >
+                   <TableHead>
+                    <StyledTableRow>
+                      <StyledTableCell>
+                       Warehouse
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        Opening Stock
+                      </StyledTableCell>
+                      <StyledTableCell>
+                       Stock on Hand
+                      </StyledTableCell>
+                    </StyledTableRow>
+                   </TableHead>
+                   <TableBody>
+                      {
+                       stockBalances?.at(0)?.storeInfo?.map((balance:any)=>(
+                         <StyledTableRow>
+                         <StyledTableCell>
+                           {
+                             balance?.storeName
+                           }
+                         </StyledTableCell>
+                         <StyledTableCell>
+                            -
+                         </StyledTableCell>
+                         <StyledTableCell>
+                           {
+                             balance?.balance
+                           }
+                         </StyledTableCell>
+                       </StyledTableRow>
+                     
+                       ))
+                      }
+                   </TableBody>
+                 </Table>
+               </TableContainer>
+              </Stack>
+            )
+           }
+          </Grid>
+          <Grid
+           item
+           xs={12}
+           sm={4}
+          >
+            
+          </Grid>
+        </Grid>
+        </Stack>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>
         <RecentTransaction/>

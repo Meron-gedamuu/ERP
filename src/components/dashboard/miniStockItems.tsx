@@ -1,28 +1,15 @@
-import Paper from "@mui/material/Paper";
 import Box from '@mui/material/Box'
-
 import {CircularProgress, Typography } from "@mui/material";
 import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis,ResponsiveContainer } from "recharts";
-import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import KpiCardContainer from '../common/dashboard/kpiCardContainer';
 export default function MinStockItems(props:any){
   const {data,loading} = props
   return (
     <>
-  
-          <Box>
-    
-    <Box
-    sx={{
-      p:1.4,background:'#f9f9fb',
-      borderTopLeftRadius:'12px',
-      borderTopRightRadius:'8px',
-    }}
+    <KpiCardContainer
+      title=' Items Reaching Their Minimum Level Today'
     >
-    <Typography>
-        Items Reaching Their Minimum Level Today
-    </Typography>
-    </Box>
-           <Box sx={{border:'1px solid #EFEFEF',p:1,display:'flex',flexDirection:'column',height:300}}>
+       <Box sx={{p:1,display:'flex',flexDirection:'column',height:300}}>
             {
               loading?
               (
@@ -60,8 +47,8 @@ export default function MinStockItems(props:any){
               )
             }
            </Box>
-      
-    </Box>
+    </KpiCardContainer>
+   
     </>
   )
       

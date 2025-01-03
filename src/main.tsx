@@ -1,51 +1,50 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import Root from './routes/root'
 import { ThemeProvider} from  '@mui/material/styles';
 import { theme } from './theme';
-import MainDocumentForm from './routes/v/documentPrepareForm'
 import Index from './routes/index';
 import DocumentBrowser from './routes/v/documentBrowser'
 import {
   createBrowserRouter,
   RouterProvider
 } from 'react-router-dom' 
+import '@fontsource/poppins';
+import { CssBaseline } from '@mui/material';
+import './index.css'
+import GlobalProvider from './components/context/branchContext';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import ReportList from './routes/reports/stockReport/reportList';
-import ItemList from './routes/item';
-import Suppliers from './routes/supplier'
-import Store from './routes/store'
-import Signin from './routes/auth/signin'
-import Employees from './routes/employee';
 import AuthLayout from './components/layout/authLayout';
-import DocumentReports from './routes/reports/documentReport';
-import Customers from './routes/customer'
-import PeriodList from './routes/period';
-import InventoryCount from './routes/inventoryCount';
-import GlobalProvider from './components/context/branchContext';
-import ItemForm from './routes/item/itemForm';
-import './index.css'
-import Orders from './routes/orders';
-import OrderForm from './routes/orders/orderForm';
-import { CssBaseline } from '@mui/material';
-import CategoryList from './routes/item/categoryLIst';
-import ReportCenter from './routes/reports';
-import SummerizedSalesReport from './routes/reports/planASalesReport/summerizedSalesReport';
-import DetailedSalesReport from './routes/reports/planASalesReport/detailedSalesReport';
-import SalesReport from './routes/reports/planASalesReport';
-import '@fontsource/poppins';
-import Pdftest from './routes/test/pdfTest';
-import ReportPage from './routes/reports/reportPage';
-import SettingIndex from './routes/settings';
-import SettingsRoot from './routes/settings/settingsRoot';
-import AccountSettings from './routes/accountSettings';
-import MainSettingPage from './routes/settings/mainSettingPage';
-import ItemSettings from './routes/settings/item';
-import OrganaizationProfile from './routes/settings/orgnProfile';
-import Test from './routes/test/pdfTest';
-import Preview4 from './components/V/documentPreview4';
+import Loading from './components/common/loading';
+const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
+const ItemList =  React.lazy(()=>import('./routes/item'))
+const Store = React.lazy(()=>import('./routes/store'))
+const Signin = React.lazy(()=>import('./routes/auth/signin'))
+const Employees = React.lazy(()=>import('./routes/employee'))
+const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
+const Customers = React.lazy(()=>import('./routes/consignee'))
+// import PeriodList from './routes/period';
+const InventoryCount = React.lazy(()=>import('./routes/inventoryCount'))
+const ItemForm = React.lazy(()=>import('./routes/item/itemForm'))
+const Orders = React.lazy(()=>import('./routes/orders')) 
+const OrderForm = React.lazy(()=>import('./routes/orders/orderForm'))
+const CategoryList =  React.lazy(()=>import('./routes/item/categoryLIst'))
+const ReportCenter = React.lazy(()=>import('./routes/reports'))
+const SummerizedSalesReport = React.lazy(()=>import('./routes/reports/planASalesReport/summerizedSalesReport'))
+const DetailedSalesReport = React.lazy(()=>import('./routes/reports/planASalesReport/detailedSalesReport'))
+const SalesReport = React.lazy(()=>import('./routes/reports/planASalesReport'))
+const ReportPage = React.lazy(()=>import('./routes/reports/reportPage'))
+const SettingIndex = React.lazy(()=>import('./routes/settings'))
+const SettingsRoot = React.lazy(()=>import('./routes/settings/settingsRoot'))
+const AccountSettings =  React.lazy(()=>import('./routes/accountSettings'))
+const MainSettingPage =  React.lazy(()=>import('./routes/settings/mainSettingPage'))
+const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
+const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
+const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
+const Test = React.lazy(()=>import('./routes/test/pdfTest'))
+const Preview4  = React.lazy(()=>import( './components/V/documentPreview4'))
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -148,18 +147,18 @@ const router = createBrowserRouter(
           path:'products/editProduct/:code',
           element:<AuthLayout><ItemForm mode='EDIT' reference={2}/></AuthLayout>
         },
-        {
-          path:'period',
-          element:<AuthLayout><PeriodList/></AuthLayout>
-        },
+        // {
+        //   path:'period',
+        //   element:<AuthLayout><PeriodList/></AuthLayout>
+        // },
        
         {
           path:'suppliers',
-          element:<AuthLayout><Suppliers/></AuthLayout>
+          element:<AuthLayout><Customers type={7}/></AuthLayout>
         },
         {
           path:'customers',
-          element:<AuthLayout><Customers/></AuthLayout>
+          element:<AuthLayout><Customers type={6}/></AuthLayout>
         },
         {
           path:'stores',
@@ -226,7 +225,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <ThemeProvider theme={theme}>
     <CssBaseline/>
     <GlobalProvider>
+    <Suspense fallback={<Loading/>}>
     <RouterProvider router={router} />
+    </Suspense>
     </GlobalProvider>
     </ThemeProvider>
     

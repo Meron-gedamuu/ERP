@@ -4,14 +4,15 @@ import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutli
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
 import OrderReport from '../../routes/orders/orderReport';
 import PreviewDialog from '../common/previewDialog';
 import useMediaQuery from '@mui/material/useMediaQuery'
+import KpiCardContainer from "../common/dashboard/kpiCardContainer";
 interface OrderInfoProps {
     orderSummary:any,
-    loading:boolean
+    loading:boolean,
   }
   export default function OrderInfo(props:OrderInfoProps){
     const theme = useTheme();
@@ -19,25 +20,35 @@ interface OrderInfoProps {
     const {orderSummary,loading} = props
     const [openDetail,setOpenDetail] = useState(false)
     return (
-        <Box
-      sx={{
-        p:1,
-        display:'flex',
-        flexDirection:'column'
-      }}
-      >
-      <Box 
-      sx={{
-        p:1,background:'#f9f9fb ',
-        borderTopLeftRadius:'12px',
-        borderTopRightRadius:'8px',
-        alignItems:'center',
-        display:'flex',
-        justifyContent:'space-between'
-        }}>
-        <Typography sx={{fontSize:'1.3rem'}} >
-          Order Summary
-        </Typography>
+    //     <Box
+    //   sx={{
+    //     p:1,
+    //     display:'flex',
+    //     flexDirection:'column'
+    //   }}
+    //   >
+    //   <Box 
+    //   sx={{
+    //     p:1,background:'#f9f9fb ',
+    //     borderTopLeftRadius:'12px',
+    //     borderTopRightRadius:'8px',
+    //     alignItems:'center',
+    //     display:'flex',
+    //     justifyContent:'space-between'
+    //     }}>
+    //     <Typography sx={{fontSize:'1.3rem'}} >
+    //       Order Summary
+    //     </Typography>
+       
+    //   </Box>
+    //  <Box sx={{border:'1px solid #EFEFEF',p:1}}>
+  
+    //      </Box>
+    //   </Box>
+    <>
+     <KpiCardContainer
+       title="Order Summary"
+      cardActionButton = {
         <Tooltip title="Open Order Report">
         <IconButton
         onClick={()=>setOpenDetail(true)}
@@ -46,17 +57,9 @@ interface OrderInfoProps {
         <OpenInNewOutlinedIcon fontSize="small"/>
        </IconButton>
         </Tooltip>
-      </Box>
-     <Box sx={{border:'1px solid #EFEFEF',p:1}}>
-      {/* <Stack 
-      spacing={1} 
-      direction={mediumBreakPoint?'column':'row'} 
-      alignItems={mediumBreakPoint?'':'center'} 
-      justifyContent={mediumBreakPoint?'':'space-between'}
+      }
       >
-       
-      </Stack> */}
-      <Grid 
+     <Grid 
       container 
       spacing={1}
       alignItems={'center'}
@@ -77,10 +80,10 @@ interface OrderInfoProps {
          <Stack
         spacing={1}
         sx={{p:2,}}
-        
+        alignItems={'center'}
         >
      
-        <Typography variant="h5"  sx={{color:'#3CACF9',ml:2}}>
+        <Typography variant="h5"  sx={{color:'#3CACF9',}}>
           {
           loading?<Skeleton/>:orderSummary?.order_at_date||0
           }
@@ -116,6 +119,7 @@ interface OrderInfoProps {
         <Stack
         spacing={1}
         sx={{p:2,}}
+        alignItems={'center'}
         >
         <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
           {
@@ -154,6 +158,7 @@ interface OrderInfoProps {
            <Stack
         spacing={1}
         sx={{p:2,}}
+        alignItems={'center'}
         >
         <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
           {
@@ -192,6 +197,7 @@ interface OrderInfoProps {
           <Stack
         spacing={1}
         sx={{p:2,}}
+        alignItems={'center'}
         >
         <Typography variant="h5"  sx={{color:'#C39BD3',ml:2}}>
           {
@@ -213,6 +219,7 @@ interface OrderInfoProps {
         </Typography>
         </Box>
         </Stack>
+        <Divider orientation="vertical" flexItem/>
           </Stack>
         </Grid>
         <Grid
@@ -224,6 +231,7 @@ interface OrderInfoProps {
        <Stack
         spacing={1}
         sx={{p:2,}}
+        alignItems={'center'}
         >
         <Typography variant="h5"  sx={{color:'#58D68D',ml:2}}>
           {
@@ -248,8 +256,8 @@ interface OrderInfoProps {
        </Grid>
        
       </Grid>
-         </Box>
-        <PreviewDialog
+     </KpiCardContainer>
+     <PreviewDialog
         previewOpen={openDetail}
         handlePreviewClose={()=>setOpenDetail(false)}
         >
@@ -257,6 +265,6 @@ interface OrderInfoProps {
           onClose={()=>setOpenDetail(false)}
           />
         </PreviewDialog>
-      </Box>
+    </>
     )
   }
