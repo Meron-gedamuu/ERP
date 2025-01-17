@@ -20,7 +20,7 @@ import PasswordChangeForm from '../components/changePasswordForm';
 import DefaultDrawer   from '@mui/material/Drawer' 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
+import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import parse from 'autosuggest-highlight/parse';
@@ -142,9 +142,11 @@ export default function Root() {
   const handleChildExpand = (name:string) => {
     setExpandChild(()=>({...expandChild,[name]:!expandChild[name]}));
   };
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLButtonElement>(null);
   const openAccontMenu = Boolean(anchorEl);
-  const handleAccountMenuClick = (event: React.MouseEvent<HTMLElement>) => {
+  console.log(openAccontMenu)
+  const accountMenuId = openAccontMenu ? 'account-menu-popover' : undefined;
+  const handleAccountMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
   };
   const handleAccountMenuClose = () => {
@@ -340,29 +342,23 @@ React.useEffect(()=>{
                  {userDetail?.at(0)?.firstName[0].toUpperCase()}
                  </Avatar>
                  </IconButton>
-
-                 </Box>
-               <Box>
-              
-               </Box>
-              </Box>
-              <Menu
-              anchorEl={anchorEl}
-              open={openAccontMenu}
-              onClose={handleAccountMenuClose}
-              onClick={handleAccountMenuClose}
-              slotProps={{
-              paper:{
-                sx:{
-                  width:340,
-                  borderRadius:'8px',
-                  p:1,
-                }
-              }
-              }}
+                 <Popover
+                  id={accountMenuId}
+                  anchorEl={anchorEl}
+                  open={openAccontMenu}
+                  onClose={handleAccountMenuClose}
+                  anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'left',
+                  }}
               >
                 <Stack
                 spacing={1}
+                sx={{
+                  width:340,
+                  borderRadius:'8px',
+                  p:1,
+                }}
                 >
                  <Box>
                   {
@@ -411,8 +407,10 @@ React.useEffect(()=>{
                }}
               >
                 <ListItemButton
-                 onClick={()=>{
+                 onClick={(e)=>{
+                  e.stopPropagation();
                   navigate('/accountSettings')
+                  handleAccountMenuClose()
                 }}
                 >
                   <ListItemIcon>
@@ -423,7 +421,9 @@ React.useEffect(()=>{
                   />
                 </ListItemButton>
                 <ListItemButton
-                 onClick={()=>{
+                 onClick={(e)=>{
+                  e.stopPropagation();
+                  handleAccountMenuClose()
                   localStorage.clear();
                   logoutMutation.mutate();
                   navigate('/auth/signin')
@@ -438,7 +438,12 @@ React.useEffect(()=>{
                 </ListItemButton>
               </List>
               </Stack>
-              </Menu>
+              </Popover>
+                 </Box>
+               <Box>
+              
+               </Box>
+              </Box>
              </Toolbar>
             </AppBar>
       <Drawer variant="permanent" open={open}>

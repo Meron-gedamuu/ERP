@@ -16,16 +16,14 @@ export default function CustomCollapse(props:ICustomeCollapseProps){
             p:1,
             display:'flex',
             flexDirection:'column',
-            gap:1,
-            ml:2
+            backgroundColor:'#f9f9fb',
             }}
              >
               <Stack
               direction={'row'}
               alignItems={'center'}
-              justifyContent={'space-between'}
               sx={{
-              width:350
+                gap:2
               }}
               >
                <Typography variant='body1'>

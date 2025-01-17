@@ -411,8 +411,8 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                 </Box>
                 
               );
-            }}
-          />
+                         }}
+                      />
                        <Button
                         onClick={()=>refetch()}
                         size="small"

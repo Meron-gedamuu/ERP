@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -73,6 +73,12 @@ import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import formatNumbers from '../../Utils/formatNumbers';
+import UploadIcon from '@mui/icons-material/Upload';
+import { useDropzone } from 'react-dropzone';
+import AttachFileIcon from '@mui/icons-material/AttachFile';
+import DeleteIcon from '@mui/icons-material/Delete'
+import formatFileSize from '../../Utils/formatFileSize';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -139,11 +145,11 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
     color: theme.palette.common.black,
     padding:7,
     fontSize:'.8rem',
-    borderRight:'1px solid #C6C6C6',
+    border:'1px solid #C6C6C6',
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 13,
-    borderRight:'1px solid #C6C6C6',
+    border:'1px solid #C6C6C6',
   },
  
 }));
@@ -319,7 +325,41 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     remark:'',
   }
 ])
+const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
+const openAttachments = (acceptedImages:any) => {
+  const newFiles = acceptedImages.map((file:any,index:number) => file);
+  setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
+};
+// remove selected images
+const removeAttachmentFile = (index:number) => {
+  const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
+  setAttachmentFiles(remainingAttachments);
+  if(remainingAttachments.length === 0){
+    handleAttachmentClose();
+  }
 
+}
+  const onDrop = (acceptedFiles:any) => {
+      openAttachments(acceptedFiles);
+    };
+     //image dropzone initialization
+     const { getRootProps, getInputProps} = useDropzone({
+      onDrop,
+      accept:{
+        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
+      },
+    })
+    const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+    const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setAttachmentAnchorEl(event.currentTarget);
+    };
+
+    const handleAttachmentClose = () => {
+      setAttachmentAnchorEl(null);
+    };
+  
+const openAttachmentList = Boolean(attachmentAnchorEl);
+const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
 const onlyOnePaymentRowLeft = paymentRows?.length === 1
 const handlePaymentRowRemove = (id:string)=>{
 if(onlyOnePaymentRowLeft){
@@ -554,7 +594,8 @@ const initialRowState = [
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
 console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && mode==='EDIT')) || []  // this are items in the main lineitem table which are refered from other documents
+const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && mode==='EDIT')) || []  // this are items in the main line
+//  which are refered from other documents
 const referencedDocumentCodes = Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
@@ -1438,7 +1479,7 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!row?.itemCode)
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
-  const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) === 0)
+  const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) <= 0)
   const invalidUom = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>!row?.uomCode)
   const zeroPircedItemIndex = zeroPriceError.findIndex((error)=>error.name === 'zeroPricedItems')
   const zeroQtyItemIndex = zeroQtyError.findIndex((error)=>error.name === 'zeroQtyItems')
@@ -1455,7 +1496,6 @@ React.useEffect(()=>{
   if(!invalidItemName && invalidItemErrorIndex !== -1) {
    currentEroorStateCopy.splice(invalidItemErrorIndex,1)
    setValidationErros(currentEroorStateCopy)
-  
   }
   if((insufficentBalances || insuffcientBatchBalances) && useOnlyAvailableArticle) { 
     // handleValidationErrors(
@@ -1480,10 +1520,7 @@ React.useEffect(()=>{
     setZeroPriceError(zeroPriceErrorCopy)
   }
   if(zeroQtyItems){
-    // handleValidationErrors(
-    //   {name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'},
-    //   )
-    setZeroQtyError([{name:'zeroQtyItems',errorDescription:'Some Selected Items have Zero for Quantity'}])
+    setZeroQtyError([{name:'zeroQtyItems',errorDescription:'Some Selected Items have Invalid Quantity'}])
   }
   if(zeroQtyItemIndex !== -1 && !zeroQtyItems){
     const zeroQtyErrorCopy = [...zeroQtyError]
@@ -1883,9 +1920,10 @@ return(
         }}
         >
          <Box sx={{
-          display:'flex',alignItems:'center',
+          display:'flex',
+          alignItems:'center',
           justifyContent:'space-between',
-          px:1,
+          p:1,
           }}>
         <Typography>
          {
@@ -2688,7 +2726,7 @@ return(
                  </StyledTableCell>
                 )
                }
-               
+               <StyledTableCell/>
               </StyledTableRow>
             </TableHead>
             <TableBody>
@@ -2965,19 +3003,20 @@ return(
                 </StyledTableCell>
                 <StyledTableCell >
                   <TableTextField
-                  inputProps={{
-                    min:1
-                  }}
+                  // inputProps={{
+                  //   min:1
+                  // }}
                   name={`Qty`}
                   onChange={(e)=>{
-                    handleRowChange(row.id,'Qty',Math.abs(Number(e.target.value)=== 0 ? 1:Number(e.target.value)).toString())
+                    const value = e.target.value
+                    const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                    handleRowChange(row.id,'Qty',sanitizedValue)
                   }}
                   value={row?.Qty}
                   type="number"
                   InputProps={{
                   readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode
                   }}
-                  
                   />
                   {
                     (multipleItemDetailsLoading && stockBalanceViewOption!=='NotApplicable' && sourceStore)  && (itemsAreFromReference ? true : (item?.rowId === row?.id)) 
@@ -3050,7 +3089,7 @@ return(
                           (
                             <>
                             {
-                              (multipleItemDetailsLoading && enableUomConversion) ? (
+                              (multipleItemDetailsLoading && enableUomConversion && item?.rowId === row?.id) ? (
                                 <Skeleton variant='text' width={'100%'} animation="wave"/>
                               ):
                               (
@@ -3085,7 +3124,6 @@ return(
                                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                                   const descriptionParts = parse(option.description, descriptionMatches);
                                   return (
-                                   
                                     <Box component='li' sx={{display:"flex"}} {...props} >
                                        <li style={{flexGrow:1}}>
                                       <div>
@@ -3357,7 +3395,7 @@ return(
                 }
                  {
                   valueType!=='NotApplicable' && (
-                    <TableCell align="right">
+                    <StyledTableCell align="right">
                     <Typography
                     variant="body2"
                     fontWeight={'bold'}
@@ -3367,10 +3405,10 @@ return(
                       .format(row?.totalAmount! + row?.taxAmount!)
                     }
                     </Typography>
-                  </TableCell>
+                  </StyledTableCell>
                   )
                  }
-                <TableCell>
+                <StyledTableCell>
                  <Tooltip
                  title={onlyOneItemLeft?"":"Remove"}
                  arrow={false}
@@ -3384,7 +3422,7 @@ return(
                     <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
                   </IconButton>
                  </Tooltip>
-                </TableCell>
+                </StyledTableCell>
               </StyledTableRow>
                 ))
               }
@@ -3609,7 +3647,7 @@ return(
     </Paper>
           <Typography fontWeight={'bold'}>
             {
-              selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total
+              formatNumbers(Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total))
             }
           </Typography>
           </Box>
@@ -3908,6 +3946,134 @@ return(
             }  
         <Box>
         <Paper
+          sx={{
+            p:1,
+            mb:1,
+          }}
+        >
+          <Grid
+           container
+           spacing={1}
+           columnSpacing={4}
+           alignItems={'flex-start'}
+          >
+            <Grid item xs={12} sm={7}>
+            <Stack spacing={.5}>
+         <Typography variant="body2">
+              Document Note
+            </Typography>
+           <TextField 
+                multiline
+                rows={2}
+                fullWidth
+                value={documentNote}
+                onChange={(e)=>setDocumentNote(e.target.value)}
+                placeholder='Enter any note to be displayed in the document'/>
+          </Stack>        
+            </Grid>
+            <Grid item xs={12} sm={5}>
+            <Stack spacing={.5}>
+         <Typography variant="body2">
+              Attachment
+            </Typography>
+             <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+             >
+              <div {...getRootProps({className: 'dropzone'})}>
+            <input {...getInputProps()} />
+             <Button
+               variant='text'
+               startIcon={<UploadIcon/>}  
+               sx={{
+                alignSelf:'flex-start',
+               }}
+              >
+                Upload File 
+              </Button>
+             </div>
+               {
+                attachmentFiles.length > 0 && (
+                  <>
+             <Divider flexItem orientation='vertical'/>
+             <Button
+            onClick={handleAttachmentClick}
+            startIcon={<AttachFileIcon fontSize='small' color='inherit'/>}
+            size='small'
+             >
+              <Typography color={'white'}>
+                {
+                  attachmentFiles?.length
+                }
+              </Typography>
+             </Button>
+             <Popover
+                id={attachmentId}
+                open={openAttachmentList}
+                anchorEl={attachmentAnchorEl}
+                onClose={handleAttachmentClose}
+                anchorOrigin={{
+                  vertical: 'bottom',
+                  horizontal: 'left',
+                }}
+         >
+        <Box
+          sx={{
+            p:1,
+            display:'flex',
+            flexDirection:"column",
+            gap:1,
+            width:400
+          }}
+        >
+          {
+            attachmentFiles?.map((file,index)=>(
+               <Stack>
+                 <Stack
+              direction={'row'}
+              alignItems={'center'}
+              justifyContent={'space-between'}
+            >
+             <Stack>
+             <Typography variant='body2'>
+                {
+                  file?.name
+                }
+              </Typography>
+              <Typography variant='body2'>
+                {
+                  formatFileSize(file?.size)
+                }
+              </Typography>
+             </Stack>
+              <IconButton 
+              size='small'
+              onClick={()=>{
+                removeAttachmentFile(index)
+              }}
+              >
+                <DeleteIcon fontSize='small'/>
+              </IconButton>
+            </Stack>
+            <Divider/>
+               </Stack>
+            ))
+          }
+        </Box>
+              </Popover>
+                  </>
+                )
+               }
+             </Stack>
+          </Stack>        
+            </Grid>
+          </Grid>
+        </Paper>
+         {
+          documentSettings?.vouher_extension_by_defn?.length > 0 && (
+            <>
+         <Paper
         sx={{
           p:1,
           borderRadius:0,
@@ -3926,7 +4092,8 @@ return(
             display:'flex',
             flexDirection:'column',
             gap:1,
-            background:'white'
+            background:'white',
+            mb:1,
           }}
           >
           <Grid container>
@@ -4033,21 +4200,8 @@ return(
                                )
                     }
                     )
-                   } 
-        
-            
-          <Stack spacing={.5}>
-         <Typography variant="body2">
-              Document Note
-            </Typography>
-           <TextField 
-                multiline
-                rows={2}
-                fullWidth
-                value={documentNote}
-                onChange={(e)=>setDocumentNote(e.target.value)}
-                placeholder='Enter any note to be displayed in the document'/>
-          </Stack>         
+                }     
+         
              </Box>
           </Grid>
           <Grid item xs={12} sm={5}>
@@ -4055,6 +4209,9 @@ return(
           </Grid>
           </Grid>
           </Box>
+            </>
+          )
+         }
           </Box> 
         {/* </Stack> */}
         </>

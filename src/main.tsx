@@ -18,6 +18,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import AuthLayout from './components/layout/authLayout';
 import Loading from './components/common/loading';
+import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -71,6 +72,10 @@ const router = createBrowserRouter(
         {
           path:'document/:title/new',
           element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
+        },
+        {
+          path:'document/:title/newNL',
+          element:<AuthLayout><NonLineItemDocumentForm mode='CREATE'/></AuthLayout>
         },
         {
           path:'document/:title/:documentCode?/edit',

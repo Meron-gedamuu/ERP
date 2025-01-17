@@ -34,7 +34,7 @@ export default function ItemStockLevel(props:ItemStockLevelProps){
         <Grid
          item
          xs={12}
-         sm={8}
+         sm={12}
          >
     <TableContainer>
    <Table size="small">

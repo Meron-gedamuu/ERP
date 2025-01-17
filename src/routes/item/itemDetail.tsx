@@ -21,6 +21,7 @@ import getStockBalanceReport from "../../api/report/stock report/getStockBalance
 import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc'
 import { fontWeight } from "html2canvas/dist/types/css/property-descriptors/font-weight";
+import Value from "./price";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -80,6 +81,8 @@ interface TabPanelProps {
   }
 export default function ItemDetail(props:ItemDetailProps){
 const {handleClose,reference} = props
+const access = JSON.parse(localStorage.getItem('access') as string)
+const hasItemValueAccess = access?.find((acc:any)=>acc.description === 'Item Price Tab')
 const theme = useTheme();
 const {mediumScreen} = useSmallScreen();
 const navigate = useNavigate();
@@ -232,8 +235,9 @@ const removeImage = (index:number) => {
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
           <Tab label="Overview" {...a11yProps(0)} />
-          <Tab label="Recent Transactions" {...a11yProps(1)} />
-          <Tab label="History" {...a11yProps(2)} />
+          <Tab disabled = {!hasItemValueAccess} label="Value" {...a11yProps(1)} />
+          <Tab label="Recent Transactions" {...a11yProps(2)} />
+          <Tab label="History" {...a11yProps(3)} />
         </Tabs>
       </Box>
       <CustomTabPanel value={value} index={0}>
@@ -243,7 +247,7 @@ const removeImage = (index:number) => {
           mx:1
          }}
          >
-           <Grid
+      <Grid
        container
        spacing={2}
        >
@@ -535,9 +539,17 @@ const removeImage = (index:number) => {
         </Stack>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>
-        <RecentTransaction/>
+           <Value
+             providedPriceValues={ItemDetail?.value?.filter((value:any)=> !value?.isDefault)}
+             providedFormulation={ItemDetail?.formulation}
+             providedConversionData={ItemDetail?.conversion_definition}
+             providedRelation={ItemDetail?.relation}
+           />
       </CustomTabPanel>
       <CustomTabPanel value={value} index={2}>
+        <RecentTransaction/>
+      </CustomTabPanel>
+      <CustomTabPanel value={value} index={3}>
         Item Three
       </CustomTabPanel>
     </Box>

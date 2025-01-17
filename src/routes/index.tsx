@@ -78,15 +78,17 @@ export default function Index(){
       refetchOnWindowFocus:false
   })
   const {data:todayLowBalance,isLoading:lowBalanceLoading} = useQuery({
+    queryKey:['today_lowBalance',store,activeBranch],
     queryFn:()=>getTodayLowBalance(
       store?.code as string,
       activeBranch,
     ),
-    queryKey:['today_lowBalance',store,activeBranch]
+    enabled:Boolean(activeBranch)
   })
   const {data:orderSummary,isLoading:loading,refetch:orderSummaryRefetch} = useQuery({
     queryKey:['order_summary',fromDate,activeBranch,toDate],
-    queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch)
+    queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch),
+    enabled:Boolean(activeBranch)
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')

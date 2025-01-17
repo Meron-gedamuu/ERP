@@ -1,28 +1,38 @@
 import { Autocomplete, Box, Button, Checkbox, Divider, FormControlLabel, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close'
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import getLookups from "../../../api/common/getLookups";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useEffect, useState } from "react";
 import { randomId } from "@mui/x-data-grid-generator";
+import addValueExtn from "../../../api/Warehouse/item/addValueExtn";
+import useReactRouterQuery from "../../../Utils/hooks/useQuery";
 interface PriceProps {
     closeForm:()=>void
     handleSave:(data:any)=>void,
     priceData:any,
+    formulationData:any[],
+    relationData:any[],
+    conversionData:any[],
     mode:'EDIT'|'CREATE',
     dataToUpdate?:any
 }
 export default function PriceForm(props:PriceProps){
-const {closeForm,handleSave,priceData,mode,dataToUpdate} = props;
+const {closeForm,handleSave,priceData,mode,dataToUpdate,formulationData,relationData,conversionData} = props;
 const {smallScreen} = useSmallScreen();
+const query = useReactRouterQuery()
+const itemCode = query.get('selectedItem')!
 const [priceType,setPriceType] = useState<any|null>(null)
 const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
-const [priceReference,setPriceReference] = useState<any|null>(null)
-const [priceReferenceInputValue,setPriceReferenceInputValue] = useState('')
-const [referenceValue,setReferenceValue] = useState<any|null>(null)
-const [referenceValueInputValue,setReferenceValueInputValue] = useState('')
+const [extnDescription,setExtnDescription] = useState('');
+const [outlet,setOutlet] = useState<any|null>(null)
+const [outletInputValue,setOutletInputValue] = useState('')
+const [formulation,setFormulation] = useState<any|null>(null)
+const [formulationInputValue,setFormulationInputValue] = useState('')
+const [uomForPrice,setUomForPrice] = useState<any|null>(null)
+const [uomFormPriceInputValue,setUomForPriceInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
 const [isDefault,setIsDefault] = useState(false)
 const theme = useTheme()
@@ -30,21 +40,43 @@ const {data:priceTypes,isLoading} = useQuery({
     queryKey:['pirce_types'],
     queryFn:()=>getLookups('Price Description','CoMP000000003')
 })
-const {data:priceReferences,isLoading:priceReferenceLoading} = useQuery({
-    queryKey:['pirce_reference'],
-    queryFn:()=>getLookups('Price Reference','CoMP000000003')
+const valueExtnMutation = useMutation({
+    mutationFn:addValueExtn,
+    mutationKey:['value_extn_mutation'],
+    onSuccess:()=>{
+        const stateData = {
+            id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
+            value:Number(priceValue),
+            isDefault,
+            currency:'Curr000000001',
+            priority:1,
+            priceType:extnDescription,
+          }
+        handleSave(stateData)
+        closeForm();
+    }
 })
 const handleSubmit = ()=> {
-    const payload = {
-      id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
-      value:Number(priceValue),
-      isDefault,
-      currency:'Curr000000001',
-      priority:1,
-      priceType,
+    
+    const valueTypeStructure:any = {}
+    if(formulation?.formulationCode){
+        valueTypeStructure['Formulation'] = formulation.formulationCode
     }
-    console.log(payload)
-    handleSave(payload);
+    if(uomForPrice?.fromUOM){
+        valueTypeStructure['UOM'] = uomForPrice?.fromUOM
+    }
+    const serverPaylod = {
+        description:extnDescription,
+        value:Number(priceValue),
+        valueType:JSON.stringify(valueTypeStructure),
+        code:itemCode,
+        currency:'Curr000000001',
+        priority:1,
+    }
+    if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation)){
+        return;
+    }
+    valueExtnMutation.mutateAsync(serverPaylod)
 }
 useEffect(()=>{
     if(mode === 'EDIT') {
@@ -65,6 +97,14 @@ useEffect(()=>{
         setIsDefault(true)
     }
 },[priceData])
+useEffect(()=>{
+    if(Array.isArray(priceTypes) && priceTypes?.length > 0) {
+        const defaultPriceType = priceTypes?.find((pt:any)=>pt?.isDefault)
+        if(defaultPriceType){
+            setPriceType(defaultPriceType)
+        }
+    }
+},[priceTypes])
     return (
      <Box
      sx={{
@@ -83,7 +123,7 @@ useEffect(()=>{
         <Typography
         variant="h6"
         >
-            Price
+            Value
         </Typography>
         <IconButton
         onClick={closeForm}
@@ -98,14 +138,12 @@ useEffect(()=>{
         onSubmit={(e)=>{
             e.preventDefault()
             handleSubmit();
-            closeForm();
         }}
         >
-        
         <Stack
         spacing={2}
         >
-        <Autocomplete
+        {/* <Autocomplete
             fullWidth
             loading={isLoading} 
             value={priceType}
@@ -118,14 +156,13 @@ useEffect(()=>{
             }}
             options={priceTypes? priceTypes :[]}
             getOptionLabel={(option:any)=>option?.description}
-            renderInput={(params) => <TextField {...params} label="Price Type" required/>}
+            renderInput={(params) => <TextField {...params} label="Price Type"/>}
             renderOption={(props, option, { inputValue })=>{
             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
             const descriptionParts = parse(option.description, descriptionMatches);
             return (
-                
                 <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
+                <li style={{flexGrow:1}}>
                 <div>
                     {descriptionParts?.map((part:any, index:number) => (
                     <span
@@ -144,26 +181,29 @@ useEffect(()=>{
                 
             );
             }}
-            />
+            /> */}
+        <TextField
+          label="Description"
+          value={extnDescription}
+          onChange={(e)=>setExtnDescription(e.target.value)}
+        />
         <Autocomplete
             fullWidth
-            loading={priceReferenceLoading} 
-            value={priceReference}
+            value={outlet}
             onChange={(event: any, newValue: any) => {
-            setPriceReference(newValue);
+            setOutlet(newValue);
             }}
-            inputValue={priceTypeInputValue}
+            inputValue={outletInputValue}
             onInputChange={(event, newInputValue) => {
-            setPriceReferenceInputValue(newInputValue);
+            setOutletInputValue(newInputValue);
             }}
-            options={priceReferences ? priceReferences :[]}
+            options={relationData}
             getOptionLabel={(option:any)=>option?.description}
-            renderInput={(params) => <TextField {...params} label="Price Reference" required/>}
+            renderInput={(params) => <TextField {...params} label="Outlet"/>}
             renderOption={(props, option, { inputValue })=>{
             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
             const descriptionParts = parse(option.description, descriptionMatches);
             return (
-                
                 <Box component='li' sx={{display:"flex"}} {...props} >
                     <li style={{flexGrow:1}}>
                 <div>
@@ -187,24 +227,61 @@ useEffect(()=>{
             />
           <Autocomplete
             fullWidth
-            loading={priceReferenceLoading} 
-            value={referenceValue}
+            value={formulation}
             onChange={(event: any, newValue: any) => {
-            setReferenceValue(newValue);
+            setFormulation(newValue);
             }}
-            inputValue={referenceValueInputValue}
+            inputValue={formulationInputValue}
             onInputChange={(event, newInputValue) => {
-            setReferenceValueInputValue(newInputValue);
+            setFormulationInputValue(newInputValue);
             }}
-            options={ priceReferences ? priceReferences :[] }
-            getOptionLabel={(option:any)=>option?.description}
-            renderInput={(params) => <TextField {...params} label="Price Reference Value" required/>}
+            options={formulationData}
+            getOptionLabel={(option:any)=>option?.productDescription}
+            renderInput={(params) => <TextField {...params} label="Formulation"/>}
             renderOption={(props, option, { inputValue })=>{
-            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-            const descriptionParts = parse(option.description, descriptionMatches);
+            const descriptionMatches = match(option.productDescription, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.productDescription, descriptionMatches);
             return (
                 <Box component='li' sx={{display:"flex"}} {...props} >
                     <li style={{flexGrow:1}}>
+                <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                        key={index}
+                        style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                    >
+                        {part.text.toLowerCase()}
+                    </span>
+                    ))}
+                </div>
+                </li>
+                </Box>
+                
+            );
+            }}
+            />
+         <Autocomplete
+            fullWidth
+            value={uomForPrice}
+            onChange={(event: any, newValue: any) => {
+            setUomForPrice(newValue);
+            }}
+            inputValue={uomFormPriceInputValue}
+            onInputChange={(event, newInputValue) => {
+            setUomForPriceInputValue(newInputValue);
+            }}
+            options={conversionData}
+            getOptionLabel={(option:any)=>option?.fromUOM}
+            renderInput={(params) => <TextField {...params} label="UOM"/>}
+            renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.fromUOM, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.fromUOM, descriptionMatches);
+            return (
+                <Box component='li' sx={{display:"flex"}} {...props} >
+              <li style={{flexGrow:1}}>
                 <div>
                     {descriptionParts?.map((part:any, index:number) => (
                     <span
@@ -235,10 +312,10 @@ useEffect(()=>{
            }}
         required
         />
-        <FormControlLabel 
+        {/* <FormControlLabel 
             control={<Checkbox size="small" checked={isDefault} onChange={(e)=>setIsDefault(e.target.checked)} />} 
             label="Is Default" 
-            />
+            /> */}
         </Stack>
         
          <div></div>

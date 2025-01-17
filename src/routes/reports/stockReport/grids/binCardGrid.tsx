@@ -6,8 +6,7 @@ import Paper from '@mui/material/Paper';
 import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import {Box,Drawer,IconButton} from '@mui/material'
+import {Box,Drawer,IconButton, TableCell} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { DrawerHeader } from '../../../root';
@@ -17,12 +16,12 @@ import { FadingBalls } from 'react-cssfx-loading';
 import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
-
+import { StyledTableRow,StyledTableCell } from '../../../v/documentPrepareForm';
   function Row(props:any) {
   const { row,documentData,store,expanded,totalInfo} = props;
   const [previewOpen,setPreviewOpen] = React.useState(false)
   const hasReachedBottom = useScrollEnd(100)
-  const handlePreviewClose = () => {
+  const handlePreviewClose = () => {  
     setPreviewOpen(false);
   };
 
@@ -51,8 +50,8 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
   }
  
   let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
-  let creditedAmnts:any = []
-  let debitedAmnts:any = []
+  const creditedAmnts:any = []
+  const debitedAmnts:any = []
   let balance = previousBalance||0
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
@@ -110,43 +109,42 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
           <TableCell>{totalInfo?.credit_quantity}</TableCell>
           <TableCell>{totalInfo?.balance}</TableCell>
         </TableRow>
-        <TableRow>
-          <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
+        <StyledTableRow>
+          <StyledTableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={7}>
             <Collapse in={open===row?.code} timeout="auto" unmountOnExit>
               <Box sx={{ margin: 1,display:'flex',flexDirection:'column'}}>
-                    
-                <Table size="small" aria-label="purchases">
+                <Table size="small" aria-label="transaction-table">
                   <TableHead>
-                    <TableRow>
-                      <TableCell>Document Code</TableCell>
-                      <TableCell>Document Ext</TableCell>
-                      <TableCell >Consignee</TableCell>
-                      <TableCell >Document Name</TableCell>
-                      <TableCell>Date</TableCell>
-                      <TableCell>Unit Amount</TableCell>
-                      <TableCell >Debit Quantity</TableCell>
-                      <TableCell >Credit Quantity</TableCell>
-                      <TableCell >Balance</TableCell>
-                    </TableRow>
+                    <StyledTableRow>
+                      <StyledTableCell>Document Code</StyledTableCell>
+                      <StyledTableCell>Document Ext</StyledTableCell>
+                      <StyledTableCell >Consignee</StyledTableCell>
+                      <StyledTableCell >Document Name</StyledTableCell>
+                      <StyledTableCell>Date</StyledTableCell>
+                      <StyledTableCell>Unit Amount</StyledTableCell>
+                      <StyledTableCell >Debit Quantity</StyledTableCell>
+                      <StyledTableCell >Credit Quantity</StyledTableCell>
+                      <StyledTableCell >Balance</StyledTableCell>
+                    </StyledTableRow>
                   </TableHead>
                   <TableBody>
-                    <TableRow sx={{background:'#EAECEE'}}>
-                    <TableCell>-</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>Beggning</TableCell>
-                    <TableCell>{
+                    <StyledTableRow sx={{background:'#EAECEE'}}>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>Beggning</StyledTableCell>
+                    <StyledTableCell>{
                       documentData?.previous_balacne?.PeriodEnd?new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString():'-'
-                      }</TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>
+                      }</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>
                       {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:'-'}
-                    </TableCell>
-                    <TableCell>-</TableCell>
-                    <TableCell>
+                    </StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>
                     {documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0}
-                    </TableCell>
-                    </TableRow>
+                    </StyledTableCell>
+                    </StyledTableRow>
                     {
                       documentData?.transaction?.map((data:any)=>{
                         let modifiedData:any = {}
@@ -161,7 +159,7 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
                         previousBalance = modifiedData.balance
                         balance = modifiedData?.balance
                         return (
-                          <TableRow 
+                          <StyledTableRow 
                           key={modifiedData.code}
                           onClick={
                             (e)=>handleRowClick(
@@ -175,65 +173,65 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
                             )
                           }
                           >
-                          <TableCell>
+                          <StyledTableCell>
                           {modifiedData?.code}
-                        </TableCell>
-                         <TableCell>
+                        </StyledTableCell>
+                         <StyledTableCell>
                          {modifiedData?.number}
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                          {
                          (modifiedData?.consigneeName && modifiedData?.consigneeName?.toUpperCase() !== 'NULL')?modifiedData.consigneeName:"-"
                          }
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                          {modifiedData?.VoucherDefName}
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                          {new Date(modifiedData?.IssuedDate).toLocaleDateString()}
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                         {modifiedData?.cost}
-                       </TableCell>
+                       </StyledTableCell>
                       
-                       <TableCell>
+                       <StyledTableCell>
                         {
                           modifiedData['destination'] === store ? modifiedData?.quantity:'-'
                         }
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                         {
                           modifiedData['source'] === store ?modifiedData?.quantity:'-'
                         }
-                       </TableCell>
-                       <TableCell>
+                       </StyledTableCell>
+                       <StyledTableCell>
                         {
                           modifiedData?.balance
                         }
-                       </TableCell>
-                        </TableRow>
+                       </StyledTableCell>
+                        </StyledTableRow>
                         )
                       })
                     }
-                    <TableRow>
-                      <TableCell/>
-                      <TableCell/>
-                      <TableCell/>
-                      <TableCell/>
-                      <TableCell/>
-                      <TableCell/>
-                      <TableCell style={{fontWeight:'bolder'}}>
+                    <StyledTableRow>
+                      <StyledTableCell/>
+                      <StyledTableCell/>
+                      <StyledTableCell/>
+                      <StyledTableCell/>
+                      <StyledTableCell/>
+                      <StyledTableCell/>
+                      <StyledTableCell style={{fontWeight:'bolder'}}>
                         {debitedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)+documentData?.previous_balacne?.quantity}
-                      </TableCell>
-                      <TableCell style={{fontWeight:'bolder'}}>
+                      </StyledTableCell>
+                      <StyledTableCell style={{fontWeight:'bolder'}}>
                       {creditedAmnts?.reduce((acc:number,cv:any)=>acc+cv,0)}
-                      </TableCell>
-                      <TableCell style={{fontWeight:'bolder'}}>
+                      </StyledTableCell>
+                      <StyledTableCell style={{fontWeight:'bolder'}}>
                         {
                         balance
                         }
-                      </TableCell>
-                    </TableRow>
+                      </StyledTableCell>
+                    </StyledTableRow>
                   </TableBody>
                 </Table>
                 {
@@ -256,8 +254,8 @@ import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
           }
               </Box>
             </Collapse>
-          </TableCell>
-        </TableRow>
+          </StyledTableCell>
+        </StyledTableRow>
       </React.Fragment>
     );
   }
@@ -280,7 +278,7 @@ export default function BCGrid({data,loading,selectedStore,defaultExpanded}:{dat
           height:'100%'
         }}
         >
-        <Table>
+        <Table size='small'>
         <TableHead>
                  <TableRow>
                    <TableCell />

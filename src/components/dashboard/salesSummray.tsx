@@ -24,7 +24,8 @@ export default function SalesSummary(props:SalesSummaryProps){
   }
   const {data:salesData,isLoading} = useQuery({
     queryKey:['sales_dashboard_data',selectedCriterion,store,branch,dDef],
-    queryFn:()=>salesAndPurchase(store,branch,dDef,selectedCriterion)
+    queryFn:()=>salesAndPurchase(store,branch,dDef,selectedCriterion),
+    enabled:Boolean(branch),
   })
   const xLabels = salesData?.map((data:any)=>data?.name)
   const mainData = salesData?.map((data:any)=>data?.total)

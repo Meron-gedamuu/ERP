@@ -39,18 +39,20 @@ import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, UploadFile } from '@mui/icons-material';
+import { useDropzone } from 'react-dropzone';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
     color: theme.palette.common.white,
     padding:7,
-    fontSize:14,
+    fontSize:13,
     // fontSize:'.8rem'
     
   },
   [`&.${tableCellClasses.body}`]: {
-    fontSize: 13,
+    fontSize: 12,
     border: "1px solid rgba(224, 224, 224, 1)"
   },
 }));
@@ -179,7 +181,32 @@ interface previewProps {
       enabled:Boolean(activeBranch)
      })
      const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
-     const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
+  const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
+  const [attachmentHovered,setAttachmentHovered] = useState(true)
+  const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
+  const openAttachments = (acceptedImages:any) => {
+    const newFiles = acceptedImages.map((file:any,index:number) => file);
+    setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
+  };
+  // remove selected images
+  const removeAttachmentFile = (index:number) => {
+    const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
+    setAttachmentFiles(remainingAttachments);
+    if(remainingAttachments.length === 0){
+      handleAttachmentClose();
+    }
+  
+  }
+   const onDrop = (acceptedFiles:any) => {
+       openAttachments(acceptedFiles);
+     };
+      //image dropzone initialization
+      const { getRootProps, getInputProps} = useDropzone({
+       onDrop,
+       accept:{
+         "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
+       },
+     })
  
     const generatePDF = async (isPrint:boolean) => {
       setGeneratingPdf(true)
@@ -241,6 +268,17 @@ interface previewProps {
     const handlePdfClose = () => {
       setPdfAnchorEl(null);
     };
+      const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+      const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+        setAttachmentAnchorEl(event.currentTarget);
+      };
+  
+      const handleAttachmentClose = () => {
+        setAttachmentAnchorEl(null);
+      };
+    
+  const openAttachmentList = Boolean(attachmentAnchorEl);
+  const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
     return(
@@ -253,7 +291,8 @@ interface previewProps {
       }}
       >
         {
-          (origin !== 'documentCreation') && (isFetching || configurationFetching) ?
+          (origin !== 'documentCreation') && (isFetching || configurationFetching) 
+          ?
           (
            <Box sx={{alignSelf:'center'}}>
              <FadingBalls
@@ -291,6 +330,123 @@ interface previewProps {
                 direction={'row'}
                 alignItems={'center'}
                 >
+                <Button
+                  variant='text'
+                  size="small"
+                  startIcon={<AttachFile/>}
+                  onClick={handleAttachmentClick}
+                >
+                  1 File
+                </Button>
+                <Popover
+                id={attachmentId}
+                open={openAttachmentList}
+                anchorEl={attachmentAnchorEl}
+                onClose={handleAttachmentClose}
+                anchorOrigin={{
+                  vertical: 'bottom',
+                  horizontal: 'left',
+                }}
+         >
+                  <Stack
+                    sx={{
+                      width:380,
+                    }}
+                    spacing={1}
+                  >
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    justifyContent={'space-between'}
+                    sx={{
+                      p:1,
+                      background:'#f1f1f3',
+                      borderBottom:'1px solid #aeaeb1'
+                    }}
+                  >
+                  <Typography variant='body2' fontWeight={'bold'}>
+                  Attachments
+                  </Typography>
+                  <IconButton 
+                    size='small' 
+                    color='error'
+                    onClick={handleAttachmentClose}
+                    >
+                    <CloseIcon fontSize='small'/>
+                  </IconButton>
+                  </Stack>
+                  <Stack
+                    spacing={1}
+                    sx={{
+                      px:1,
+                    }}
+                   >
+                  <Stack
+                     alignItems={'center'}
+                     justifyContent={'space-between'}
+                     direction={'row'}
+                     sx={{
+                    background:attachmentHovered ? '#f1f1f3' : '',
+                     }}
+                    onMouseEnter = {()=>{
+                      setAttachmentHovered(true)
+                    }}
+                    onMouseLeave = {()=>{
+                      setAttachmentHovered(false)
+                    }}
+                   >
+                   <Stack
+                  sx={{
+                    p:1,
+                  }}
+                  >
+                    
+                      <Typography variant='body2'>
+                        file name here
+                      </Typography>
+                       <Typography variant='caption'>
+                       File Size: 10.8 KB 
+                     </Typography>
+                  </Stack>
+                    {
+                      attachmentHovered && (
+                        <IconButton
+                        size='small'
+                        color='error'
+                      
+                      >
+                       <DeleteOutlineOutlined 
+                         fontSize='small'
+                         sx={{
+                           fontSize:'1rem'
+                          }}  
+                         />
+                      </IconButton>
+                      )
+                    }
+                   </Stack>
+                  <Divider/>
+                  <Box
+                   sx={{
+                    alignSelf:'center'
+                   }}
+                  >
+            <div {...getRootProps({className: 'dropzone'})}>
+            <input {...getInputProps()} />
+             <Button
+               variant='text'
+               startIcon={<Upload/>}  
+               sx={{
+                alignSelf:'flex-start',
+               }}
+              >
+                Upload Files
+              </Button>
+             </div>
+                  </Box>
+                  </Stack>
+                  </Stack>
+              </Popover>
               {
                 !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
                 <>
@@ -319,54 +475,54 @@ interface previewProps {
               }
            
               <Menu
-        id="activity-menu"
-        anchorEl={anchorEl}
-        open={open}
-        onClose={handleClose}
-        MenuListProps={{
-          'aria-labelledby': 'activity-button',
-        }}
-     
-        slotProps={{
-          paper:{
-            sx:{
-              mt:1,
-            }
-          }
-        }}
-         >
-         {
-          activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
-            <MenuItem 
-            key={os.activityDefinition} 
-            onClick={()=>{
-              if(os?.objectstateCode === 'OSD000000100'){
-                if(onEdit){
-                  onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
-                  return;
-                }
-                navigate(`/document/${documentTitle}/${documentCode}/edit`)
-              }
-              if(handleActivityUpdate){
-                handleClose();
-                handleActivityUpdate(os,documentCode)
-              }
-            }}
-            sx={{
-              textTransform:"capitalize",
-              '&:hover':{
-              background:theme.palette.primary.main,
-              color:'white'
-              }
-            }}
-            >
-              <span>
-                {os.objectstate?.toLowerCase()}
-              </span>
-              </MenuItem>
-          ))
-        } 
-              </Menu>
+                id="activity-menu"
+                anchorEl={anchorEl}
+                open={open}
+                onClose={handleClose}
+                MenuListProps={{
+                  'aria-labelledby': 'activity-button',
+                }}
+            
+                slotProps={{
+                  paper:{
+                    sx:{
+                      mt:1,
+                    }
+                  }
+                }}
+                >
+                {
+                  activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
+                    <MenuItem 
+                    key={os.activityDefinition} 
+                    onClick={()=>{
+                      if(os?.objectstateCode === 'OSD000000100'){
+                        if(onEdit){
+                          onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
+                          return;
+                        }
+                        navigate(`/document/${documentTitle}/${documentCode}/edit`)
+                      }
+                      if(handleActivityUpdate){
+                        handleClose();
+                        handleActivityUpdate(os,documentCode)
+                      }
+                    }}
+                    sx={{
+                      textTransform:"capitalize",
+                      '&:hover':{
+                      background:theme.palette.primary.main,
+                      color:'white'
+                      }
+                    }}
+                    >
+                      <span>
+                        {os.objectstate?.toLowerCase()}
+                      </span>
+                      </MenuItem>
+                  ))
+                } 
+                      </Menu>
               <Divider orientation='vertical' flexItem/>
               <Button
               variant='text'
@@ -889,7 +1045,7 @@ size='small'
         </StyledTableCell>
         <StyledTableCell >
           <Stack spacing={.5}>
-          <Typography variant='body2'>
+          <Typography variant='caption'>
           {lt?.remark ? lt?.remark : lt?.articleName}
           </Typography>
             {
@@ -908,14 +1064,14 @@ size='small'
          spacing={.2}
          >
           <Typography
-          variant='body2'
+          variant='caption'
           >
           {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
           </Typography>
            {
             lt?.conversion && (
               <Typography
-              variant='body2'
+              variant='caption'
               textTransform={'lowercase'}
             >
               {

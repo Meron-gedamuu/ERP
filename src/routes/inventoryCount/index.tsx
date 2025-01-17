@@ -373,7 +373,8 @@ export default function InventoryCount(){
             period:dayjs.utc(date).format('YYYY-MM-DD'),
             store:store?.code,
             userId:localStorage.getItem('code'),
-            count:!salesMode
+            count:!salesMode,
+            type:'LKUP000000783',
         }
       
         if(!salesMode){
