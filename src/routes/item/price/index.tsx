@@ -3,15 +3,17 @@ import PriceList from './priceList'
 import { randomId } from '@mui/x-data-grid-generator'
 import { useQuery } from '@tanstack/react-query'
 import getLookups from '../../../api/common/getLookups'
+import { PriceContext } from './priceContext'
 interface ValueProps {
     providedPriceValues:any[],
     providedFormulation:any[],
     providedRelation:any[],
     providedConversionData:any[]
 }
+
 export default function Value(props:ValueProps){
     const {providedPriceValues,providedConversionData,providedFormulation,providedRelation} = props
-    const [priceData,setPriceData] = React.useState<any>([])
+    const {handleSetPriceData} = React.useContext(PriceContext)
     const {data:priceTypes,isLoading} = useQuery({
         queryKey:['pirce_types'],
         queryFn:()=>getLookups('Price Description','CoMP000000003')
@@ -21,21 +23,23 @@ export default function Value(props:ValueProps){
                 const priceData = providedPriceValues?.map((price:any)=>{
                   const priceType = priceTypes?.find((type:any)=>type?.code === price?.description)
                   return {
-                    id:price?.id ? price?.id : randomId(),
-                    value:price?.priceValue,
-                    isDefault:price?.isDefault,
-                    currency:price?.currency,
-                    priority:price?.priority,
-                    priceType
-                  }
+                    id:price?.id ? price?.id as string : randomId() , 
+                    value:price?.priceValue as number,
+                    isDefault:price?.isDefault as boolean,
+                    currency:price?.currency as string,
+                    priority:price?.priority as number,
+                    description:price?.extension_description as string,
+                    formulation:price?.extension_type?.Formulation as string | undefined, 
+                    relation:price?.extension_type?.Relation as string | undefined,
+                    conversion:price?.extension_type?.UOM as string | undefined,
+
+                  } 
                 })
-                setPriceData(priceData)
+                handleSetPriceData(priceData)
               }
     },[])
     return (
         <PriceList
-            priceData={priceData}
-            setPriceData={setPriceData}
             conversionData={providedConversionData}
             relationData={providedRelation}
             formulationData={providedFormulation}

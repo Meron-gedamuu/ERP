@@ -22,6 +22,7 @@ import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc'
 import { fontWeight } from "html2canvas/dist/types/css/property-descriptors/font-weight";
 import Value from "./price";
+import PriceProvider from "./price/priceContext";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -539,12 +540,14 @@ const removeImage = (index:number) => {
         </Stack>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>
-           <Value
+          <PriceProvider>
+          <Value
              providedPriceValues={ItemDetail?.value?.filter((value:any)=> !value?.isDefault)}
              providedFormulation={ItemDetail?.formulation}
              providedConversionData={ItemDetail?.conversion_definition}
              providedRelation={ItemDetail?.relation}
            />
+          </PriceProvider>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={2}>
         <RecentTransaction/>

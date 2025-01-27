@@ -5,14 +5,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import getLookups from "../../../api/common/getLookups";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { randomId } from "@mui/x-data-grid-generator";
 import addValueExtn from "../../../api/Warehouse/item/addValueExtn";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
+import { PriceContext } from "./priceContext";
 interface PriceProps {
     closeForm:()=>void
-    handleSave:(data:any)=>void,
-    priceData:any,
     formulationData:any[],
     relationData:any[],
     conversionData:any[],
@@ -20,7 +19,8 @@ interface PriceProps {
     dataToUpdate?:any
 }
 export default function PriceForm(props:PriceProps){
-const {closeForm,handleSave,priceData,mode,dataToUpdate,formulationData,relationData,conversionData} = props;
+const {closeForm,mode,dataToUpdate,formulationData,relationData,conversionData} = props;
+const {handlePriceDataAddition,priceData} = useContext(PriceContext)
 const {smallScreen} = useSmallScreen();
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
@@ -50,14 +50,15 @@ const valueExtnMutation = useMutation({
             isDefault,
             currency:'Curr000000001',
             priority:1,
-            priceType:extnDescription,
+            description:extnDescription,
+            formulation:formulation?.formulationCode,
+            conversion:uomForPrice?.fromUOM
           }
-        handleSave(stateData)
+        handlePriceDataAddition(stateData)
         closeForm();
     }
 })
 const handleSubmit = ()=> {
-    
     const valueTypeStructure:any = {}
     if(formulation?.formulationCode){
         valueTypeStructure['Formulation'] = formulation.formulationCode
@@ -86,17 +87,9 @@ useEffect(()=>{
         if(dataToUpdate?.value){
             setPriceValue(dataToUpdate?.value)
         }
-        if(typeof dataToUpdate?.isDefault === 'boolean'){
-            setIsDefault(dataToUpdate?.isDefault)
-        }
+       
     }
 },[dataToUpdate,mode])
-useEffect(()=>{
-    const noDefaultPrices = priceData?.every((p:any)=>!p?.isDefault)
-    if(noDefaultPrices){
-        setIsDefault(true)
-    }
-},[priceData])
 useEffect(()=>{
     if(Array.isArray(priceTypes) && priceTypes?.length > 0) {
         const defaultPriceType = priceTypes?.find((pt:any)=>pt?.isDefault)

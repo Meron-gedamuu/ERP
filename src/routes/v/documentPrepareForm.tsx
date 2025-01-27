@@ -79,6 +79,7 @@ import { useDropzone } from 'react-dropzone';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
+import uploadAttachment from '../../api/common/uploadAttachment';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -1118,12 +1119,26 @@ const clearDocumentFields = ()=>{
     setFourthConsignee(null)
     setShowValidationErrors(false)
 }
+const attachmentMutation  = useMutation({
+  mutationFn:uploadAttachment,
+  mutationKey:['upload_attachment']
+})
+const handleAttachmentUpload = (documentCode:string)=>{
+    const formData = new FormData()
+    formData.append('code',documentCode)
+    attachmentFiles?.forEach((file)=>{
+      formData.append('image',file)
+    })
+    if(attachmentFiles?.length > 0 && documentCode){
+      attachmentMutation.mutateAsync(formData)
+    }
+}
 const mutation = useMutation({
   //networkMode:'always',
   mutationFn:mode === 'CREATE' ? saveV : updateDocument,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
-    console.log(documentCode)
+    handleAttachmentUpload(documentCode)
     clearDocumentFields()
     setNotficationSeverity('success')
     queryClient.invalidateQueries({
@@ -1274,7 +1289,6 @@ function groupByTaxId(items: ROW[]): {taxType:number,taxableAmount:number,taxAmo
 }
 
 const handleVSave = async ()=>{
-  
   setItem(null)
   let referencedDocuments:any[] = []
   const otherConsignee:any[] = []
@@ -1376,7 +1390,6 @@ const handleVSave = async ()=>{
     subTotal:subTotal,
     additionalCharge: 0,
 },
-
 tax_transaction_data : groupByTaxId(lineItemRows),
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
@@ -4264,11 +4277,11 @@ return(
                 >
                   <Typography variant='body2'>
                     {
-                      mutation.isPending?'Saving':'Save'
+                      mutation.isPending || attachmentMutation?.isPending ?'Saving':'Save'
                     }
                   </Typography>
                   {
-                    mutation.isPending&&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                    mutation.isPending || attachmentMutation?.isPending &&(<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
                 <Button 

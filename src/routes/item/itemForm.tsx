@@ -10,7 +10,7 @@ import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import {useTheme } from '@mui/material/styles';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
-import saveBasicItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
+import saveItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
@@ -214,7 +214,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   }
   const mutation = useMutation({
     //networkMode:'always',
-    mutationFn:mode === 'EDIT' ? updateItem : saveBasicItemInfo,
+    mutationFn:mode === 'EDIT' ? updateItem : saveItemInfo,
     // mutationFn:saveBasicItemInfo,
     onSuccess:()=>{
       setNotficationSeverity('success')
@@ -387,7 +387,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       if(providedDefaultPriceValue){
-        setDefaultPrice(providedDefaultPriceValue?.value||'')
+        setDefaultPrice(providedDefaultPriceValue?.priceValue||'')
       }
       if(providedCode){
         setItemCode(providedCode)
@@ -526,19 +526,20 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
    }
   },[uoms,mode,uom])
   React.useEffect(()=>{
-    if(Array.isArray(itemInfo?.tax_by_catagory) && itemInfo?.tax_by_catagory?.length > 0) {
-      const vat = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)
-      if(vat){
-        setTax(vat)
+    if(mode === 'CREATE') {
+      if(Array.isArray(itemInfo?.tax_by_catagory) && itemInfo?.tax_by_catagory?.length > 0) {
+        const vat = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)
+        if(vat && !tax){
+          setTax(vat)
+        }
+      }
+      if(Array.isArray(itemInfo?.object_state_dfn_by_type) && itemInfo?.object_state_dfn_by_type?.length > 0) {
+        const firstEl = itemInfo?.object_state_dfn_by_type?.at(0)
+        if(firstEl && !(selectedStates.length > 0)){
+          setSelctedStates([firstEl?.code])
+        }
       }
     }
-    if(Array.isArray(itemInfo?.object_state_dfn_by_type) && itemInfo?.object_state_dfn_by_type?.length > 0) {
-      const firstEl = itemInfo?.object_state_dfn_by_type?.at(0)
-      if(firstEl){
-        setSelctedStates([firstEl?.code])
-      }
-    }
-    // itemInfo?.object_state_dfn_by_type
   },[itemInfo])
   React.useEffect(()=>{
     if(Array.isArray(branches) && branches?.length > 0) {

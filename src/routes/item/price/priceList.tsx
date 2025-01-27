@@ -2,10 +2,11 @@ import { Stack, TableContainer,Table,TableHead,TableBody,TableRow,TableCell,Icon
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CloseIcon from '@mui/icons-material/Close'
 import PriceForm from "./priceForm"
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { PaperComponent } from "../../v/documentPrepareForm"
 import { styled as styled2 } from '@mui/material/styles';
 import DeleteIcon from '@mui/icons-material/Delete'
+import { PriceContext } from "./priceContext"
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     padding:7,
@@ -25,14 +26,13 @@ const StyledTableRow = styled2(TableRow)(({ theme }) => ({
   },
 }))
 interface IPriceListProps {
-    priceData:any,
-    setPriceData:React.Dispatch<any>,
     formulationData:any[],
     conversionData:any[],
     relationData:any[]
 }
 export default function PriceList(props:IPriceListProps){
-    const {priceData,setPriceData,formulationData,conversionData,relationData} = props
+    const {formulationData,conversionData,relationData} = props
+    const {handleRemovePriceData,priceData} = useContext(PriceContext)
     const [openPriceForm,setOpenPriceForm] = useState(false)
     const [priceMode,setPriceMode] = useState<'EDIT'|'CREATE'>('CREATE')
     const [priceToUpdate,setPriceToUpdate] = useState();
@@ -43,22 +43,6 @@ export default function PriceList(props:IPriceListProps){
         setPriceMode('EDIT')
         setOpenPriceForm(true)
         setPriceToUpdate(dataToUpdate)
-      }
-      const handleRemovePriceData = (id:string)=>{
-        setPriceData(priceData.filter((sc:any)=>sc.id !== id))
-      }
-      const handlePriceData = (data:any)=>{
-        setPriceData([...priceData,data])
-      }
-      const updatePriceData = (data:any)=>{
-        const {id} = data
-        // console.log(id)
-        const indexToUpdate = priceData?.findIndex((data:any)=>data?.id === id)
-        const priceStateCopy = [...priceData]
-        if(indexToUpdate !== -1) {
-          priceStateCopy?.splice(indexToUpdate,1,data)
-        }
-        setPriceData(priceStateCopy)
       }
     return (
         <Stack
@@ -100,7 +84,7 @@ export default function PriceList(props:IPriceListProps){
             </TableHead>
             <TableBody>
                {
-                priceData?.map((data:any,index:number)=>(
+                priceData?.map((data,index:number)=>(
                   <StyledTableRow
                    onClick = {(e)=>handlePriceRowClick(e,data)}
                    key={data?.id}
@@ -113,7 +97,7 @@ export default function PriceList(props:IPriceListProps){
                     <StyledTableCell>
                       {
                         // data?.priceType?.description
-                        data?.priceType
+                        data?.description
                       }
                     </StyledTableCell>
                     <StyledTableCell>
@@ -159,8 +143,6 @@ export default function PriceList(props:IPriceListProps){
            <DialogContent>
            <PriceForm 
            closeForm={()=>setOpenPriceForm(false)}
-           handleSave={priceMode==='CREATE' ? handlePriceData : updatePriceData}
-           priceData={priceData}
            mode={priceMode}
            dataToUpdate={priceMode==='EDIT' ? priceToUpdate : undefined}
            formulationData={formulationData}
