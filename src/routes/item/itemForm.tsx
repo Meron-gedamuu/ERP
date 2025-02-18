@@ -386,6 +386,28 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedDefaultPriceValue = ItemDetail?.value?.find((pv:any)=>pv?.isDefault)
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
+      const providedFormulationData = ItemDetail?.formulation
+      if(Array.isArray(providedFormulationData) && providedFormulationData?.length > 0){
+        setFormulationData(
+          providedFormulationData?.map((formula:any)=>(
+            {
+              id:formula?.formulationCode,
+              description:formula?.productDescription,
+              totalCost:formula?.prodctCost,
+              rawMaterials:formula?.items?.map((rawMaterial:any)=>(
+                {
+                  id:rawMaterial?.article,
+                  itemCode:rawMaterial?.article,
+                  itemName:rawMaterial?.article,
+                  qty:rawMaterial?.quantity,
+                  unitCost:rawMaterial?.unitCost,
+                  totalCost:rawMaterial?.unitCost * rawMaterial?.quantity
+                }
+              ))
+            }
+          ))
+        )
+      }
       if(providedDefaultPriceValue){
         setDefaultPrice(providedDefaultPriceValue?.priceValue||'')
       }
@@ -953,11 +975,13 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   </Typography>
                   <TextField
                      value={defaultPrice}
-                     onChange={(e)=>setDefaultPrice(e.target.value)}
+                     onChange={(e)=>{
+                      const value = e.target.value;
+                      const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                      setDefaultPrice(sanitizedValue)
+                     }}
                      type="number"
-                     inputProps={{
-                      min:0,
-                     }}               
+                          
                   />
                 </Stack>
                </Box>

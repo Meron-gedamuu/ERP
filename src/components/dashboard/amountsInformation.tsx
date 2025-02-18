@@ -7,28 +7,6 @@ interface AmountsProps {
 export default function AmountsInformation (props:AmountsProps){
     const {loading,data} = props
     return (
-    // <Box
-    // sx={{
-    //     p:1,
-    //     display:'flex',
-    //     flexDirection:'column',
-    //   }}
-    // >
-    //   <Box 
-    //   sx={{
-    //     p:1,background:'#f9f9fb ',
-    //     borderTopLeftRadius:'12px',
-    //     borderTopRightRadius:'8px',
-    //     alignItems:'center',
-    //     display:'flex',
-    //     justifyContent:'space-between'
-    //     }}>
-    //     <Typography sx={{fontSize:'1.3rem'}} >
-    //       Payment Summary
-    //     </Typography>
-       
-    //   </Box>
-    // </Box>
     <KpiCardContainer
       title="Payment Summary"
     >

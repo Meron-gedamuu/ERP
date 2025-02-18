@@ -1,4 +1,5 @@
 import { DataGrid,GridColDef,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
+import { StyledDataGrid } from '../../../../components/common/styledDataGrid';
 function CustomToolbar() {
   return (
     <GridToolbarContainer>
@@ -8,17 +9,18 @@ function CustomToolbar() {
 }
 const columns: GridColDef[] = [
   
-  { field: 'article', headerName: 'Item', width: 200 },
-  {field:'articleName',headerName:'Item Name',width:200},
+  { field: 'article', headerName: 'Item', flex:.5 },
+  {field:'articleName',headerName:'Item Name',flex:1},
   // {field:'uom',headerName:'UOM',width:200},
-  {field:'quantity',headerName:'Quantity',width:200},
-  { field: 'period', headerName: 'Period', width: 200 },
+  {field:'quantity',headerName:'Quantity',flex:1},
+  { field: 'period', headerName: 'Period', flex:.5},
 
 ];
 export default function BgGrid(props:any){
   const {beggningData,loading} = props
     return (
-      <DataGrid
+      <StyledDataGrid
+        density='compact'
         loading={loading}
         columns={columns}
         rows={beggningData||[]}

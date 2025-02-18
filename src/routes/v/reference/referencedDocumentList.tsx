@@ -75,7 +75,7 @@ export default function ReferencedDocumentList(props:Props){
                 documentDef,
                 Qty:getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)?.Qty ? getReferedLineitemDetail(lineItem?.code)?.Qty : lineItem?.qtyDue ,
                 id:randomId(),
-                unitAmt:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitAmnt : 0,
+                unitAmt:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.unitAmnt : lineItem?.unitAmt||0,
                 referringLineitemCode:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.referringLineitemCode : undefined,
                 totalAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.totalAmount : 0 ,
                 taxAmount:(getReferedLineitemDetail && getReferedLineitemDetail(lineItem?.code)) ? getReferedLineitemDetail(lineItem?.code)?.taxAmount : 0 ,

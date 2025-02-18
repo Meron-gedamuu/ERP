@@ -7,7 +7,7 @@ interface queryDataType {
 }
 async function getItemProfit(queryData:queryDataType){
 const {branch,startDate,endDate} = queryData
-let url = `${BASE_URL}article/itemprofit?branch=${branch}&startDate=${startDate||''}&endDate=${endDate||''}`
+const url = `${BASE_URL}article/itemprofit?branch=${branch}&startDate=${startDate||''}&endDate=${endDate||''}&voucherDef=108,106`
 try {
     const {data} = await axios.get(
         url

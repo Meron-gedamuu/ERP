@@ -260,16 +260,18 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
-  
+  const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleAttachmentNotificationSnackbarClose = ()=>{
+    setAttachmentNotificationSnackbarOpen(false)
+  }
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
   });
-  
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
-
   const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
@@ -311,6 +313,7 @@ const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)
 const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
+const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -338,7 +341,6 @@ const removeAttachmentFile = (index:number) => {
   if(remainingAttachments.length === 0){
     handleAttachmentClose();
   }
-
 }
   const onDrop = (acceptedFiles:any) => {
       openAttachments(acceptedFiles);
@@ -459,6 +461,7 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
   consigneeType:null
 })
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
+const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [openBatchControl,setOpenBatchControl] = React.useState(false)
 const [lineItemRowId,setLineItemRowId] = React.useState('')
 const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
@@ -688,6 +691,7 @@ if(itemsFromReferenced?.length === 0){
   setLineItemRows(initialRowState)
   return;
 }
+console.log(itemsFromReferenced)
 const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
   return  {
@@ -839,7 +843,6 @@ const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
 })
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
-console.log(documentToPreview)
 const [showAttachment,setShowAttachment] = React.useState(false)
 const {data:documentAttachmentInfo,isFetching,isSuccess:previewSuccess} = useQuery({
   queryKey:['document_info',documentToPreview,enableAttachment],
@@ -1121,7 +1124,17 @@ const clearDocumentFields = ()=>{
 }
 const attachmentMutation  = useMutation({
   mutationFn:uploadAttachment,
-  mutationKey:['upload_attachment']
+  mutationKey:['upload_attachment'],
+  onSuccess:()=>{
+    setAttachmentNotficationSeverity('success')
+  },
+  onError:()=>{
+      setAttachmentNotficationSeverity('error');
+      setAttachmentFiles([])
+  },
+  onSettled:()=>{
+    setAttachmentNotificationSnackbarOpen(true)
+  },
 })
 const handleAttachmentUpload = (documentCode:string)=>{
     const formData = new FormData()
@@ -1133,7 +1146,7 @@ const handleAttachmentUpload = (documentCode:string)=>{
       attachmentMutation.mutateAsync(formData)
     }
 }
-const mutation = useMutation({
+const addDocumentMutation = useMutation({
   //networkMode:'always',
   mutationFn:mode === 'CREATE' ? saveV : updateDocument,
   onSuccess:(data)=> {
@@ -1289,6 +1302,9 @@ function groupByTaxId(items: ROW[]): {taxType:number,taxableAmount:number,taxAmo
 }
 
 const handleVSave = async ()=>{
+  if(addDocumentMutation.isPending || attachmentMutation.isPending){
+    return
+   }
   setItem(null)
   let referencedDocuments:any[] = []
   const otherConsignee:any[] = []
@@ -1334,6 +1350,7 @@ const handleVSave = async ()=>{
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+      dueDate:enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null ,
       year:dayjs(issueDate).get('year'),
       month:dayjs(issueDate).get('month')+1,
       date:dayjs(issueDate).get('date'),
@@ -1342,7 +1359,7 @@ const handleVSave = async ()=>{
       grandTotal:total,
       period:null,
       remark:'',
-      type:'LKUP000000853',
+      type:paymentRows?.length >0 ? paymentRows[0]?.method  : 'LKUP000000853',
       latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
     },
     line_item_data:lineItemRows.map(row=>(
@@ -1394,7 +1411,7 @@ tax_transaction_data : groupByTaxId(lineItemRows),
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
-  hasEffet: isStoreMoving?"True":"False",
+  hasEffet: isStoreMoving ? "True" : "False",
 },
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
@@ -1437,13 +1454,10 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
   return
  }
- if(mutation.isPending){
-  return
- }
  if(mode === 'EDIT') {
   setChangesWereMade(false)
  }
- mutation.mutate(vData)
+ addDocumentMutation.mutate(vData)
 }
 React.useEffect(()=>{
   localStorage.removeItem('referedItems')
@@ -2572,21 +2586,27 @@ return(
             </Typography>
             <DatePicker
            sx={{width:'100%'}}
-          //  disableFuture  
            value={issueDate}
            onChange={(newValue)=>setIssueDate(newValue)} 
            disabled={!useFlexibleDate}
-          //  slotProps={{
-          //   textField:{
-          //     onKeyDown:(e)=>{
-          //       if (e.key === 'Backspace') {
-          //         e.preventDefault();
-          //       }
-          //     }
-          //   }
-          //  }}
            />
             </Stack>
+            {
+              enableCreditAccount && (
+                <Stack
+                spacing={.5}
+                >
+                <Typography variant="body2">
+                  Payment Due Date
+                </Typography>
+                <DatePicker
+               sx={{width:'100%'}}
+               value={dueDate}
+               onChange={(newValue)=>setDueDate(newValue)} 
+               />
+                </Stack>
+              )
+            }
               {
                 enableSourceStore&&(
                   <Stack
@@ -3547,7 +3567,7 @@ return(
             }
           </Typography>
           </Box>
-          <Box
+          {/* <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3564,8 +3584,8 @@ return(
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
             }
           </Typography>
-          </Box>
-          <Box
+          </Box> */}
+          {/* <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3663,7 +3683,7 @@ return(
               formatNumbers(Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total))
             }
           </Typography>
-          </Box>
+          </Box> */}
           <Divider/>
           <Box
           sx={{
@@ -4277,11 +4297,11 @@ return(
                 >
                   <Typography variant='body2'>
                     {
-                      mutation.isPending || attachmentMutation?.isPending ?'Saving':'Save'
+                      addDocumentMutation.isPending || attachmentMutation?.isPending ? 'Saving':'Save'
                     }
                   </Typography>
                   {
-                    mutation.isPending || attachmentMutation?.isPending &&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                    (addDocumentMutation.isPending || attachmentMutation?.isPending) &&(<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
                 <Button 
@@ -4328,7 +4348,19 @@ return(
           open={notificationSnackbarOpen}
           handleSnackBarClose = {handleNotificationSnackbarClose}
           severity={notificationSeverity}
-          errorMessage={mutation.error?.message as string}
+          errorMessage={addDocumentMutation.error?.message as string}
+          successMessage={`${documentName} Saved Successfully`}
+          />
+         ) 
+      }
+        { 
+         attachmentNotificationSnackbarOpen &&(
+          <CustomAlert
+          open={attachmentNotificationSnackbarOpen}
+          handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
+          severity={attachmentNotificationSeverity}
+          errorMessage={attachmentMutation.error?.message as string}
+          successMessage={`Attachment Added Successfully`}
           />
          ) 
       }

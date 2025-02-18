@@ -37,6 +37,7 @@ import { FadingBalls } from 'react-cssfx-loading';
 import ReactDataGrid from 'react-data-grid'
 import DocumentPreview3 from '../../components/V/documentPreview3';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
+import NonLineitemPreview from '../../components/V/nonLineItemPreview';
 dayjs.extend(utc)
 // Grid columns
 const initialColumns: GridColDef[] = [
@@ -61,6 +62,7 @@ const initialColumns: GridColDef[] = [
 ];
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
+  const documentType = query.get('type')
   const queryClient = useQueryClient();
   const [columns,setColumns] = React.useState<GridColDef[]>([])
   const mutation = useMutation({
@@ -135,8 +137,11 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     handleContextMenuClose()
     return;
   }
+  if(documentType==='NL'){
+    navigate(`/document/${documentTitle}/${documentCode}/editNL`)
+    return;
+  }
   navigate(`/document/${documentTitle}/${documentCode}/edit`)
- 
 }
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
     const updateData = {
@@ -173,7 +178,9 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const [isVoid,setIsVoid] = React.useState(false)
   const {title} = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+  console.log(sampleDocuments)
   const dId = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  console.log(title)
   const userAllowedActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code,setCode] = React.useState('')
@@ -436,7 +443,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   alignItems:'center',
                   gap:.5
                 }}
-                onClick={()=>navigate(`/document/${title}/new`)} 
+                onClick={()=>{
+                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`)
+                }} 
                 size='small'
                 >
                   <AddIcon fontSize='small'/>
@@ -912,14 +921,28 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   // hideBackdrop
                   >
                     <DrawerHeader/>
-                    <DocumentPreview3
-                    handlePreviewClose={handlePreviewClose}   
-                    onEdit={handleDocumentEdit}
-                    origin={'documentBrowser'}
-                    activities={activityPrevilages}
-                    handleActivityUpdate={handleObjectstateClick}
-                    activityUpdatePending = {mutation.isPending}
-                    />
+                   {
+                    documentType === 'NL' ? (
+                      <NonLineitemPreview
+                      handlePreviewClose={handlePreviewClose}   
+                      onEdit={handleDocumentEdit}
+                      origin={'documentBrowser'}
+                      activities={activityPrevilages}
+                      handleActivityUpdate={handleObjectstateClick}
+                      activityUpdatePending = {mutation.isPending}
+                      />
+                    ):
+                    (
+                      <DocumentPreview3
+                      handlePreviewClose={handlePreviewClose}   
+                      onEdit={handleDocumentEdit}
+                      origin={'documentBrowser'}
+                      activities={activityPrevilages}
+                      handleActivityUpdate={handleObjectstateClick}
+                      activityUpdatePending = {mutation.isPending}
+                      />
+                    )
+                   }
                   </Drawer>
                }
           </Box>

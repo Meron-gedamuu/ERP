@@ -2,10 +2,7 @@ import { useState } from "react"
 import BgFilters from "../filters/beggningFilter"
 import BgGrid from "../grids/beggningGrid"
 import Box from '@mui/material/Box'
-import { Divider, IconButton, Stack } from "@mui/material"
-import VisibilityIcon from '@mui/icons-material/Visibility';
-import PrintIcon from '@mui/icons-material/Print';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import {Stack } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import getBeggningReport from "../../../../api/report/stock report/getBeggningReport"
 export default function BeggningBalanceReport(){
@@ -48,7 +45,7 @@ export default function BeggningBalanceReport(){
        setStore={setStore}
        refetch = {refetch}
        />
-        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white'}}>
+        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white',p:1}}>
         <BgGrid beggningData={data} loading={isRefetching}/>
         </Box>
        </Stack>

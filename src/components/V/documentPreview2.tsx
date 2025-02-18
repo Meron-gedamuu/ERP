@@ -43,8 +43,8 @@ import { randomId } from '@mui/x-data-grid-generator';
 import { PaymentRow, TableTextField } from '../../routes/orders/orderForm';
 import { DatePicker } from '@mui/x-date-pickers';
 import getLookups from '../../api/common/getLookups';
-import completeOrder from '../../api/document/completeOrder';
 import CustomAlert from '../common/alert';
+import completeOrder from '../../api/document/orders/completeOrder';
 const date = dayjs()
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({

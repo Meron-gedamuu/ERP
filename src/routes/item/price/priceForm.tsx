@@ -1,8 +1,7 @@
-import { Autocomplete, Box, Button, Checkbox, Divider, FormControlLabel, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Alert, Autocomplete, Box, Button, Divider, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close'
-import { useMutation, useQuery } from "@tanstack/react-query";
-import getLookups from "../../../api/common/getLookups";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useContext, useEffect, useState } from "react";
@@ -10,6 +9,7 @@ import { randomId } from "@mui/x-data-grid-generator";
 import addValueExtn from "../../../api/Warehouse/item/addValueExtn";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
 import { PriceContext } from "./priceContext";
+import updateValueExtn from "../../../api/Warehouse/item/updateValueExtn";
 interface PriceProps {
     closeForm:()=>void
     formulationData:any[],
@@ -20,12 +20,12 @@ interface PriceProps {
 }
 export default function PriceForm(props:PriceProps){
 const {closeForm,mode,dataToUpdate,formulationData,relationData,conversionData} = props;
-const {handlePriceDataAddition,priceData} = useContext(PriceContext)
+console.log(dataToUpdate)
+const {handlePriceDataAddition} = useContext(PriceContext)
+const queryClient = useQueryClient()
 const {smallScreen} = useSmallScreen();
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
-const [priceType,setPriceType] = useState<any|null>(null)
-const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
 const [extnDescription,setExtnDescription] = useState('');
 const [outlet,setOutlet] = useState<any|null>(null)
 const [outletInputValue,setOutletInputValue] = useState('')
@@ -34,27 +34,28 @@ const [formulationInputValue,setFormulationInputValue] = useState('')
 const [uomForPrice,setUomForPrice] = useState<any|null>(null)
 const [uomFormPriceInputValue,setUomForPriceInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
-const [isDefault,setIsDefault] = useState(false)
 const theme = useTheme()
-const {data:priceTypes,isLoading} = useQuery({
-    queryKey:['pirce_types'],
-    queryFn:()=>getLookups('Price Description','CoMP000000003')
-})
 const valueExtnMutation = useMutation({
-    mutationFn:addValueExtn,
+    mutationFn:mode === 'EDIT' ? updateValueExtn : addValueExtn,
     mutationKey:['value_extn_mutation'],
-    onSuccess:()=>{
-        const stateData = {
-            id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
-            value:Number(priceValue),
-            isDefault,
-            currency:'Curr000000001',
-            priority:1,
-            description:extnDescription,
-            formulation:formulation?.formulationCode,
-            conversion:uomForPrice?.fromUOM
-          }
-        handlePriceDataAddition(stateData)
+    onSuccess:(data,variables,context)=>{
+        console.log(variables)
+        // const stateData = {
+        //     id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
+        //     value:Number(priceValue),
+        //     isDefault:false,
+        //     currency:'Curr000000001',
+        //     priority:1,
+        //     description:extnDescription,
+        //     formulation:formulation?.formulationCode,    
+        //     conversion:uomForPrice?.fromUOM
+        //   }
+        // handlePriceDataAddition(stateData)
+        queryClient.invalidateQueries({
+            predicate:(query)=>(
+                query.queryKey[0] === 'item_detail' && query.queryKey[1] === itemCode
+            )
+        })
         closeForm();
     }
 })
@@ -66,13 +67,16 @@ const handleSubmit = ()=> {
     if(uomForPrice?.fromUOM){
         valueTypeStructure['UOM'] = uomForPrice?.fromUOM
     }
-    const serverPaylod = {
+    const serverPaylod:any = {
         description:extnDescription,
         value:Number(priceValue),
         valueType:JSON.stringify(valueTypeStructure),
-        code:itemCode,
+        code:mode === 'EDIT' ? dataToUpdate?.valueExtnCode : itemCode,
         currency:'Curr000000001',
         priority:1,
+    }
+    if(mode === 'EDIT' && dataToUpdate?.valueCode){
+        serverPaylod.valueCode = dataToUpdate?.valueCode
     }
     if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation)){
         return;
@@ -80,24 +84,27 @@ const handleSubmit = ()=> {
     valueExtnMutation.mutateAsync(serverPaylod)
 }
 useEffect(()=>{
-    if(mode === 'EDIT') {
-        if(dataToUpdate?.priceType){
-            setPriceType(dataToUpdate?.priceType)
-        }
+    if(mode === 'EDIT' && dataToUpdate) {
         if(dataToUpdate?.value){
             setPriceValue(dataToUpdate?.value)
         }
-       
-    }
-},[dataToUpdate,mode])
-useEffect(()=>{
-    if(Array.isArray(priceTypes) && priceTypes?.length > 0) {
-        const defaultPriceType = priceTypes?.find((pt:any)=>pt?.isDefault)
-        if(defaultPriceType){
-            setPriceType(defaultPriceType)
+        if(dataToUpdate?.description){
+            setExtnDescription(dataToUpdate?.description)
+        }
+        if(dataToUpdate?.formulation){
+            const givenFormulation = formulationData?.find((fData:any)=>fData?.formulationCode === dataToUpdate.formulation)
+            if(givenFormulation){
+            setFormulation(givenFormulation)
+            }
+        }
+        if(dataToUpdate?.conversion){
+            const givenUOm = conversionData?.find((convData:any)=>convData?.fromUOM === dataToUpdate.conversion)
+            if(givenUOm){
+            setUomForPrice(givenUOm)
+            }
         }
     }
-},[priceTypes])
+},[dataToUpdate,mode,conversionData,formulationData])
     return (
      <Box
      sx={{
@@ -114,7 +121,7 @@ useEffect(()=>{
         alignItems={'center'}
         >
         <Typography
-        variant="h6"
+        
         >
             Value
         </Typography>
@@ -125,6 +132,15 @@ useEffect(()=>{
         </IconButton>
         </Stack>
         <Divider/>
+           {
+            valueExtnMutation.isError && (
+                <Alert severity="error">
+                {
+                    valueExtnMutation?.error.message
+                }
+                </Alert>
+            )
+                  }
         <Stack
         spacing={1}
         component={'form'}
@@ -267,7 +283,7 @@ useEffect(()=>{
             setUomForPriceInputValue(newInputValue);
             }}
             options={conversionData}
-            getOptionLabel={(option:any)=>option?.fromUOM}
+            getOptionLabel={(option:any)=>option?.fromUOMDescription}
             renderInput={(params) => <TextField {...params} label="UOM"/>}
             renderOption={(props, option, { inputValue })=>{
             const descriptionMatches = match(option.fromUOM, inputValue, { insideWords: true });
@@ -318,6 +334,7 @@ useEffect(()=>{
          sx={{
             alignSelf:'flex-end'
          }}
+         disabled = {valueExtnMutation.isPending}
          >
             {
                 mode === 'CREATE' ? 'Save' : 'Update'

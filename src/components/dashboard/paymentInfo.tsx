@@ -1,7 +1,10 @@
 import { PieChart } from '@mui/x-charts/PieChart';
 import { useDrawingArea } from '@mui/x-charts/hooks';
 import { styled } from '@mui/material/styles';
-import { Box, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
+import KpiCardContainer from '../common/dashboard/kpiCardContainer';
+import ReactApexChart from 'react-apexcharts';
+import { position } from 'html2canvas/dist/types/css/property-descriptors/position';
 interface PaymentProps {
     paymentInfo:any,
     loading:boolean
@@ -30,9 +33,37 @@ export default function PaymentInfo(props:PaymentProps){
         value:info?.amount,
         label:info?.description
     }))
+    const state = {
+      series: paymentInfo?.map((data:any)=>data?.amount),
+      options: {
+        chart: {
+          width: 340,
+          type: 'donut',
+        },
+        labels: paymentInfo?.map((data:any)=>data?.description),
+        responsive: [{
+          breakpoint: 480,
+          options: {
+            chart: {
+              width: 200
+            },
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }]
+      },
+    }
     return (
-       <>
-       {
+       <KpiCardContainer
+         title='Payment Methods'
+       >
+      <Stack
+       sx={{
+        height:280,
+       }}
+      >
+      {
         loading?(
             <Typography variant='caption'>
                 Loading...
@@ -41,35 +72,17 @@ export default function PaymentInfo(props:PaymentProps){
             <>
             {
                 Array.isArray(paymentInfo) && paymentInfo?.length>0&&(
-                    <Box
-                    sx={{
-                      display:'flex',
-                      flexDirection:'column',
-                      p:1,
-                    }}
-                    >
-                      <Box
-                      sx={{
-                        p:1,background:'#f9f9fb ',
-                        borderTopLeftRadius:'12px',
-                        borderTopRightRadius:'8px',
-                        alignItems:'center',
-                      }}
-                      >
-                         <Typography sx={{fontSize:'1.3rem'}} >
-                          Payment Methods
-                        </Typography>
-                      </Box>
-                      <Box sx={{border:'1px solid #EFEFEF',p:1}}>
+                      <Box sx={{p:1}}>
                       <PieChart series={[{ data, innerRadius: 80 }]} {...size}/>
                       </Box>
-                    </Box>
+                      // <ReactApexChart options={state.options} series={state.series} type="donut" width={340} />
                 )
             }
             </>
            
         )
        }
-       </>
+      </Stack>
+       </KpiCardContainer>
     )
 }

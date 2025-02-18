@@ -28,8 +28,7 @@ import CustomerForm from "../consignee/consigneeForm";
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import saveDocument from "../../api/document/saveDocument";
 import CustomAlert from "../../components/common/alert";
-import getOrders from "../../api/document/getOrders";
-import getOrderDetail from "../../api/document/getOrderDetail";
+import getOrderDetail from "../../api/document/orders/getOrderDetail";
 import { FadingBalls } from "react-cssfx-loading";
 import InitializeDocument from "../../api/document/initializeDocument";
 import removeDuplicates from "../../Utils/removeDuplicates";
@@ -38,6 +37,7 @@ import updateDocument from "../../api/document/updateDocumentByCode";
 import { BranchContext } from "../../components/context/branchContext";
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import getUserDetail from "../../api/User/getUserDetail";
+import getOrders from "../../api/document/orders/getOrders";
 interface OrderFormProps {
   mode:'EDIT'|'CREATE'
 }
@@ -159,7 +159,8 @@ export default function OrderForm(props:OrderFormProps){
    const {data:lineItemDetail,isLoading:lineItemsloading} = useQuery({
     queryKey:['lineitem_detail'],
     queryFn:()=>getOrderDetail({
-      orderCode:orderCode as string
+      orderCode:orderCode as string,
+      voucherDefinition:'102',
     })
 })
   const {data:customers,refetch:refetchCustomer} = useQuery({
@@ -364,7 +365,7 @@ const mutation = useMutation({
  }
 })
    const handleOrderSave = async ()=>{
-    let vData:any = {
+    const vData:any = {
       branch:activeBranch,
       deliveryDate:dayjs(deliveryDate).format('YYYY-MM-DD'),
       voucher_data:{
@@ -410,11 +411,13 @@ const mutation = useMutation({
       additionalCharge: 0,
   },
   
-  tax_transaction_data: {    
-    taxType: 1,
-    taxableAmount:subTotal,
-    taxAmount:taxAmnt
-  },
+  tax_transaction_data:[
+    {    
+      taxType: 1,
+      taxableAmount:subTotal,
+      taxAmount:taxAmnt
+    },
+  ],
   advancePayment:paymentRows.map((paymentRow)=>(
     {
       paymentMethod:paymentRow.method,

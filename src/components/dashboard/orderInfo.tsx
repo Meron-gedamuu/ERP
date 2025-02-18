@@ -1,50 +1,28 @@
-import { Box,Typography,Stack,Skeleton,Divider, IconButton, Tooltip,useTheme, Grid } from "@mui/material"
+import { Box,Typography,Stack,Skeleton,Divider, IconButton, Tooltip,Grid } from "@mui/material"
 import ArrowCircleUpOutlinedIcon from '@mui/icons-material/ArrowCircleUpOutlined';
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import CreditScoreOutlinedIcon from '@mui/icons-material/CreditScoreOutlined';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import { ReactNode, useState } from "react";
+import {useState } from "react";
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined';
 import OrderReport from '../../routes/orders/orderReport';
 import PreviewDialog from '../common/previewDialog';
-import useMediaQuery from '@mui/material/useMediaQuery'
 import KpiCardContainer from "../common/dashboard/kpiCardContainer";
+import OrderDetailByState from "../../routes/orders/orderDetailByState";
+import dayjs from "dayjs";
 interface OrderInfoProps {
     orderSummary:any,
     loading:boolean,
+    startDate?:string,
   }
   export default function OrderInfo(props:OrderInfoProps){
-    const theme = useTheme();
-    const mediumBreakPoint = useMediaQuery(theme.breakpoints.down('md'))
-    const {orderSummary,loading} = props
+    const {orderSummary,loading,startDate} = props
     const [openDetail,setOpenDetail] = useState(false)
+    const [apiPath,setApiPath] = useState<'createdAtDateInfo'|'advanceAtDate'|'willDeliverAtDate'|'deliveredAtDate'|undefined>()
+    const [openOrderDetailByState,setOpenOrderDetailByState] = useState(false)
+    const [title,setTitle] = useState('')
     return (
-    //     <Box
-    //   sx={{
-    //     p:1,
-    //     display:'flex',
-    //     flexDirection:'column'
-    //   }}
-    //   >
-    //   <Box 
-    //   sx={{
-    //     p:1,background:'#f9f9fb ',
-    //     borderTopLeftRadius:'12px',
-    //     borderTopRightRadius:'8px',
-    //     alignItems:'center',
-    //     display:'flex',
-    //     justifyContent:'space-between'
-    //     }}>
-    //     <Typography sx={{fontSize:'1.3rem'}} >
-    //       Order Summary
-    //     </Typography>
-       
-    //   </Box>
-    //  <Box sx={{border:'1px solid #EFEFEF',p:1}}>
-  
-    //      </Box>
-    //   </Box>
     <>
      <KpiCardContainer
        title="Order Summary"
@@ -70,12 +48,20 @@ interface OrderInfoProps {
         sm={6}
         md={3}
         justifyItems={'center'}
+        sx={{
+          cursor:'pointer'
+         }}
+         onClick={()=>{
+          setApiPath('createdAtDateInfo')
+          setOpenOrderDetailByState(true)
+          setTitle('Received')
+         }}
         >
          <Stack
          direction={'row'}
          alignItems={'center'}
          justifyContent={'space-between'}
-         
+        
          >
          <Stack
         spacing={1}
@@ -110,6 +96,14 @@ interface OrderInfoProps {
         xs={12}
         sm={6}
         md={3}
+        sx={{
+          cursor:'pointer'
+         }}
+         onClick={()=>{
+          setApiPath('deliveredAtDate')
+          setOpenOrderDetailByState(true)
+          setTitle('Delivered')
+         }}
         >
         <Stack
         direction={'row'}
@@ -149,6 +143,14 @@ interface OrderInfoProps {
         xs={12}
         sm={6}
         md={3}
+        sx={{
+          cursor:'pointer'
+         }}
+         onClick={()=>{
+          setApiPath('willDeliverAtDate')
+          setOpenOrderDetailByState(true)
+          setTitle('Delivery Expected')
+         }}
         >
         <Stack
         justifyContent={'space-between'}
@@ -188,6 +190,14 @@ interface OrderInfoProps {
         xs={12}
         sm={6}
         md={3}
+        sx={{
+          cursor:'pointer'
+         }}
+         onClick={()=>{
+          setApiPath('advanceAtDate')
+          setOpenOrderDetailByState(true)
+          setTitle('Advance Collected')
+         }}
         >
           <Stack
           justifyContent={'space-between'}
@@ -263,6 +273,17 @@ interface OrderInfoProps {
         >
           <OrderReport
           onClose={()=>setOpenDetail(false)}
+          />
+        </PreviewDialog>
+        <PreviewDialog
+        previewOpen={openOrderDetailByState}
+        handlePreviewClose={()=>setOpenOrderDetailByState(false)}
+        >
+          <OrderDetailByState
+          onClose={()=>setOpenOrderDetailByState(false)}
+          apiPath={apiPath!}
+          startDate={startDate ? startDate : dayjs().format('YYYY-MM-DD')}
+          title = {title}
           />
         </PreviewDialog>
     </>

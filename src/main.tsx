@@ -82,6 +82,10 @@ const router = createBrowserRouter(
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
         },
         {
+          path:'document/:title/:documentCode?/editNL',
+          element:<AuthLayout><NonLineItemDocumentForm mode='EDIT'/></AuthLayout>
+        },
+        {
           path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>
         },

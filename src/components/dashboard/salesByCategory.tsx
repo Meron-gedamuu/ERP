@@ -1,10 +1,7 @@
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
-import { Doughnut } from 'react-chartjs-2';
 import Box from '@mui/material/Box'
 import { CircularProgress, Grid, IconButton, Table, TableBody, TableContainer, TableHead, TableRow, Typography,useTheme } from '@mui/material';
 import getRandomColor from '../../Utils/generateRandomColors';
-import { PieChart } from '@mui/x-charts/PieChart';
-import { NotBoldRow, StyledTableCell, StyledTableRow } from '../common/tableRowAndCell';
+import { NotBoldRow, StyledTableCell, } from '../common/tableRowAndCell';
 import { useState } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import Menu from '@mui/material/Menu';
@@ -12,41 +9,41 @@ import MenuItem from '@mui/material/MenuItem';
 import MuiTooltip from '@mui/material/Tooltip'
 import Divider from '@mui/material/Divider';
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
-ChartJS.register(ArcElement, Tooltip, Legend);
+import { BarChart } from '@mui/x-charts';
 interface salesByCatProps {
   data:any,
   loading:boolean
 }
-function groupItemsByParentCategory(data:any){
-  let groupedItems:any = []
-  data?.forEach((item:any)=>{
-    let parentDesc = item.articleParentDesc
-    const existingIndex = groupedItems.findIndex((g:any)=>g[parentDesc])
-    const existingItem = groupedItems.find((g:any)=>g[parentDesc])
+// function groupItemsByParentCategory(data:any){
+//   let groupedItems:any = []
+//   data?.forEach((item:any)=>{
+//     let parentDesc = item.articleParentDesc
+//     const existingIndex = groupedItems.findIndex((g:any)=>g[parentDesc])
+//     const existingItem = groupedItems.find((g:any)=>g[parentDesc])
     
-    if(existingIndex !== -1) {
-      existingItem[parentDesc]?.push(item)
-      groupedItems.splice(existingIndex,1,existingItem)
-    }
-    else {
-      groupedItems.push({
-        [parentDesc]:[item]
-      })
-    }
-  })
-  return groupedItems
-}
-function constructDataForChart(salesData:any,keyData:any){
-  let tempData:any = []
-  salesData?.forEach((cs:any)=>{
-    for(let i=0;i<keyData.length;i++){
-      if(cs[keyData[i]]){
-        tempData.push({data:cs[keyData[i]]?.map((d:any)=>d?.totalAmount)})
-      }
-    }
-  })
-  return tempData 
-}
+//     if(existingIndex !== -1) {
+//       existingItem[parentDesc]?.push(item)
+//       groupedItems.splice(existingIndex,1,existingItem)
+//     }
+//     else {
+//       groupedItems.push({
+//         [parentDesc]:[item]
+//       })
+//     }
+//   })
+//   return groupedItems
+// }
+// function constructDataForChart(salesData:any,keyData:any){
+//   let tempData:any = []
+//   salesData?.forEach((cs:any)=>{
+//     for(let i=0;i<keyData.length;i++){
+//       if(cs[keyData[i]]){
+//         tempData.push({data:cs[keyData[i]]?.map((d:any)=>d?.totalAmount)})
+//       }
+//     }
+//   })
+//   return tempData 
+// }
 export default function SalesByCategory(props:salesByCatProps){
     const {data:data1,loading} = props
     const theme = useTheme()
@@ -87,21 +84,21 @@ export default function SalesByCategory(props:salesByCatProps){
            <>
             <KpiCardContainer
               title='Sales By Category'
-              cardActionButton = {
-                <Box sx={{display:'flex',gap:1,alignItems:'center'}}>
-                <MuiTooltip title="# of Rows">
-                <Typography sx={{textTransform:'capitalize'}}>
-                   {noOfRows} 
-                 </Typography>
-                </MuiTooltip>
-                <IconButton
-                size='small'
-               onClick={handleClick}
-               >
-                 <KeyboardArrowDownIcon fontSize='small'/>
-               </IconButton>
-                </Box>
-              }
+              // cardActionButton = {
+              //   <Box sx={{display:'flex',gap:1,alignItems:'center'}}>
+              //   <MuiTooltip title="# of Rows">
+              //   <Typography sx={{textTransform:'capitalize'}}>
+              //      {noOfRows} 
+              //    </Typography>
+              //   </MuiTooltip>
+              //   <IconButton
+              //   size='small'
+              //  onClick={handleClick}
+              //  >
+              //    <KeyboardArrowDownIcon fontSize='small'/>
+              //  </IconButton>
+              //   </Box>
+              // }
             >
                 <Box sx={{p:1,height:300,display:'flex',flexDirection:'column'}}>
               {
@@ -116,7 +113,8 @@ export default function SalesByCategory(props:salesByCatProps){
                   Array.isArray(data1)&&data1.length>0?
                   (
                     
-              <ChildCategoryTable data={data1?.slice(0,noOfRows!=='all'?noOfRows:data1?.length)}/>
+              // <ChildCategoryTable data={data1?.slice(0,noOfRows!=='all'?noOfRows:data1?.length)}/>
+              <ChildGategorySalesBarChart data={data1}/>
                   ):
                   (
                     <Box sx={{alignSelf:'center',mt:10}}>
@@ -131,7 +129,7 @@ export default function SalesByCategory(props:salesByCatProps){
               }
               </Box>
             </KpiCardContainer>
-           <Menu
+           {/* <Menu
         anchorEl={anchorEl}
         id="account-menu"
         open={open}
@@ -225,14 +223,37 @@ export default function SalesByCategory(props:salesByCatProps){
             All
           </Typography>
         </MenuItem>
-           </Menu>
+           </Menu> */}
            </>
           );
     
 }   
+function ChildGategorySalesBarChart(props:{data:any}){
+  const {data} = props
+  const chartSetting = {
+    xAxis: [
+      {
+        label: 'Sales By Category',
+      },
+    ],
+    height: 400,
+  };
 
+  return (
+    <BarChart
+    dataset={data}
+    yAxis={[{ scaleType: 'band', dataKey: 'articleChildDesc' }]}
+    series={[{ dataKey: 'totalAmount', label: 'Grand Total' }]}
+    layout="horizontal"
+    {...chartSetting}
+    grid={{vertical:true}}
+    borderRadius={10}
+  />
+  )
+}
 function ChildCategoryTable(props:{data:any}){
   const {data} = props
+  console.log(data)
   return (
     <TableContainer sx={{maxHeight:300}}>
       <Table >

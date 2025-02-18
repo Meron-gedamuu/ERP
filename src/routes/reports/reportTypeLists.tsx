@@ -10,6 +10,8 @@ import NewDocumentReport from "./documentReport/documentReportPage"
 import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
 import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
 import PaymentReport from "./generalReports/paymentReport"
+import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
+import ReceivableDetailReport from "./receivableReports/receivableDetail"
 function groupReport(inputData:any){
     const outputArr:any = []
     inputData?.forEach((data:any)=>{
@@ -144,6 +146,14 @@ export const reportTypes:ReportTypeList[] = [
         reportUi:()=><BeggningBalanceReport/>
     },
     {
+        id:11,
+        name:'Reference Report',
+        type:'General Report',
+        createdBy:'System Generated',
+        reportPath:'/reference',
+        reportUi:()=><ReferenceReport/>
+    },
+    {
         id:12,
         name:'Summerized Sales Report',
         type:'Genearl Sales Report',
@@ -159,21 +169,45 @@ export const reportTypes:ReportTypeList[] = [
         reportPath:'/detailedSalesReport',
         reportUi:()=><DetailedSalesReport/>
     },
+    // {
+    //     id:14,
+    //     name:'Payment Report',
+    //     type:'General Report',
+    //     createdBy:'System Generated',
+    //     reportPath:'/paymentReport',
+    //     reportUi:()=><PaymentReport/>
+    // },
     {
-        id:11,
-        name:'Reference Report',
-        type:'General Report',
+        id:14,
+        name:'Receivable Aging Summary',
+        type:'Receivable Report',
         createdBy:'System Generated',
-        reportPath:'/reference',
-        reportUi:()=><ReferenceReport/>
+        reportPath:'/receivableSummary',
+        reportUi:()=><AgingSummaryReport type="receivable" title="Receivable Aging Summary"/>
     },
     {
-        id:12,
-        name:'Payment Report',
-        type:'General Report',
+        id:15,
+        name:'Receivable Detail',
+        type:'Receivable Report',
         createdBy:'System Generated',
-        reportPath:'/paymentReport',
-        reportUi:()=><PaymentReport/>
+        reportPath:'/receivableDetail',
+        reportUi:()=><ReceivableDetailReport type="receivable" title="Receivable Detail"/>
+    },
+    {
+        id:16,
+        name:'Payable Aging Summary',
+        type:'Payable Report',
+        createdBy:'System Generated',
+        reportPath:'/payableSummary',
+        reportUi:()=><AgingSummaryReport type="payable" title="Payable Aging Summary"/>
+    },
+    {
+        id:17,
+        name:'Payable Detail',
+        type:'Payable Report',
+        createdBy:'System Generated',
+        reportPath:'/payableDetail',
+        reportUi:()=><ReceivableDetailReport type="payable" title="Payable Detail"/>
     }
 ]
 export const groupedReport = groupReport(reportTypes)

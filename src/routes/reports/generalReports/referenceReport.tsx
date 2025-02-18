@@ -16,7 +16,7 @@ import { useReactToPrint } from "react-to-print";
 import { BranchContext } from "../../../components/context/branchContext";
 import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
 import getUserDetail from "../../../api/User/getUserDetail";
-import getOrderDetail from "../../../api/document/getOrderDetail";
+import getOrderDetail from "../../../api/document/orders/getOrderDetail";
 import getReferenceReport from "../../../api/report/general report/getreferenceReport";
 import { sampleDocuments, userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";

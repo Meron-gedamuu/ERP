@@ -1,0 +1,313 @@
+import {GridColDef } from "@mui/x-data-grid"
+import { StyledDataGrid } from "../../../components/common/styledDataGrid"
+import { Autocomplete, Box, Button, Collapse, createFilterOptions, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material"
+import { useContext } from "react"
+import { BranchContext } from "../../../components/context/branchContext"
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import * as React from 'react'
+import { StyledTableCell, StyledTableRow } from "../../v/documentPrepareForm"
+import { useQuery } from "@tanstack/react-query"
+import getARPDetailReport from "../../../api/report/payableAndReceivable/detailReport"
+import dayjs,{Dayjs} from "dayjs"
+import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser"
+import { DatePicker } from "@mui/x-date-pickers"
+import match from "autosuggest-highlight/match"
+import parse from "autosuggest-highlight/parse"
+import { FadingBalls } from "react-cssfx-loading"
+
+interface RowProps {
+    rowData:any
+}
+const Row = (props:RowProps)=>{
+    const {rowData:row} = props
+      const [open,setOpen] = React.useState('')
+      const handleOpen = (item:string)=>{
+        setOpen(item)
+      }
+     
+    return (
+       <>
+        <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
+            <TableCell>
+            <IconButton
+              aria-label="expand row"
+              size="small"
+              onClick={()=>handleOpen(open===''?row?.code:'')}
+            >
+              {open===row?.code ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+            </IconButton>
+          </TableCell>
+          <TableCell>
+            {
+                row?.consigneeCode
+            }
+          </TableCell>
+          <TableCell>
+            {
+                row?.consigneeName
+            }
+          </TableCell>
+          <TableCell>
+            {
+                row?.balance
+            }
+          </TableCell>
+        </TableRow>
+        <StyledTableRow>
+         <StyledTableCell style={{border:0}} colSpan={4}>
+            <Collapse in={open===row?.documentCode} timeout="auto" unmountOnExit>
+             <Box>
+             <Table size="small" aria-label="ar-transaction-table">
+                  <TableHead>
+                    <StyledTableRow>
+                        <StyledTableCell>Date</StyledTableCell>
+                        <StyledTableCell>Document Type</StyledTableCell>
+                        <StyledTableCell >Document Code</StyledTableCell>
+                        <StyledTableCell >Customer</StyledTableCell>
+                        <StyledTableCell>Due Date</StyledTableCell>
+                        <StyledTableCell >Amount</StyledTableCell>
+                        <StyledTableCell >Open Balance</StyledTableCell>
+                    </StyledTableRow>
+                    </TableHead>
+                    <TableBody>
+                        {
+                            row?.transactions?.map((transaction:any)=>(
+                                <StyledTableRow key={transaction?.id}>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.date
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.transactionType
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.documentCode
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.consignee
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.dueDate
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.amount
+                                        }
+                                    </StyledTableCell>
+                                    <StyledTableCell>
+                                        {
+                                          transaction?.openBalance
+                                        }
+                                    </StyledTableCell>
+                                    
+                                    
+                                </StyledTableRow>
+                            ))
+                        }
+                    </TableBody>
+              </Table>
+             </Box>
+            </Collapse>
+        </StyledTableCell>
+        </StyledTableRow>
+       </>
+    )
+}
+interface IARPDetailReportProps {
+  type:'payable'|'receivable'
+  title:string
+}
+export default function ARPDetailReport(props:IARPDetailReportProps){
+    const {type,title} = props
+    const {companyDetail} = useContext(BranchContext)
+    const [date,setDate] = React.useState<Dayjs | null>(dayjs())
+    const formattedDate = date?.format('MMMM DD, YYYY')
+    const theme = useTheme();
+    const [consignee,setConsignee] = React.useState<any>(null)
+    const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
+     const consigneeFilterOptions = createFilterOptions({
+        stringify: (option:any) => option.name + option.OrganizationCode
+      });
+    const {data:consignees,isLoading,} = useQuery({
+        queryKey:['customerList',type],
+        queryFn:()=>getConsigneesForDocumentBrowser({
+          gslType:type === 'payable' ? 7 : 6,
+            
+        }),
+        // enabled:open,
+    })
+
+    const {data:arpDetail,isFetching:arpLoading,refetch} = useQuery({
+      queryKey:['ARPDetail',date,type],
+      queryFn:()=>getARPDetailReport({
+        type,
+        date:dayjs(date).format('YYYY-MM-DD'),
+        consignee:consignee?.OrganizationCode,
+      })
+    })
+    return (
+      <Stack
+        spacing={1}
+      >
+          <Paper
+       sx={{
+        borderRadius:0,
+        display:'flex',
+        alignItems:'center',
+        gap:2,
+        p:1,
+       }}
+    >
+   <Autocomplete
+      options={consignees?consignees:[]}
+      sx={{
+        width:300
+      }}
+       renderInput={(params) => <TextField 
+        {...params} 
+        label={type === 'payable' ? "Suppliers" : "Customers"}
+        />
+        }
+      loading={isLoading}
+      value={consignee}
+      inputValue={consigneeInputValue}
+      onInputChange={(event, newInputValue) => {
+        setConsigneeInputValue(newInputValue);
+      }}
+      filterOptions = {consigneeFilterOptions}
+      onChange={(e,newValue)=>setConsignee(newValue)}
+      getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+      renderOption={(props, option, { inputValue })=>{
+        const nameMatches = match(option.name, inputValue, { insideWords: true });
+        const nameParts = parse(option.name, nameMatches);
+        return (
+          <Box component='li' sx={{display:"flex"}} {...props} >
+             <li style={{flexGrow:1}}>
+            <div>
+              {nameParts.map((part:any, index:number) => (
+                <span
+                  key={index}
+                  style={{
+                    fontWeight: part.highlight ? 700 : 400,
+                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                  }}
+                >
+                  {part.text.toLowerCase()}
+                </span>
+              ))}
+            </div>
+          </li>
+          </Box>
+        );
+      }}
+   />
+    <DatePicker
+     label="Date"
+     value={date}
+     onChange={(newValue)=>setDate(newValue)}
+    />
+    <Button
+      variant="contained"
+      size="small"
+      onClick={()=>refetch()}
+    >
+        Run Report
+    </Button>
+    </Paper>
+       {
+        arpLoading ? (
+          <Box
+           sx={{
+            p:1,
+            alignSelf:'center'
+           }}
+          >
+            <FadingBalls color="black"/>
+          </Box>
+        ):
+        (
+          <Paper
+          sx={{
+           borderRadius:0,
+          }}
+        >
+          <Stack
+            spacing={1}
+            sx={{
+               p:1,
+            }}
+          >
+           <Stack
+            sx={{
+               alignSelf:'center'
+            }}
+           >
+            <Typography
+              variant="h6"
+              textAlign={'center'}
+            >
+               {
+               companyDetail?.name
+               }
+            </Typography>
+            <Stack>
+               <Typography textAlign={'center'}>
+                  {title}
+               </Typography>
+               <Typography variant="body2" textAlign={'center'}>
+                   {
+                    `As of February ${formattedDate}`
+                   }
+               </Typography>
+            </Stack>
+           </Stack>
+            <TableContainer
+                      sx={{
+                        height:'100%'
+                      }}
+            >
+             <Table
+              size="small"
+             >
+             <TableHead>
+                  <TableRow>
+                     <TableCell />
+                      <TableCell>
+                           Code
+                      </TableCell>
+                      <TableCell>
+                          Customer
+                      </TableCell>
+                      <TableCell>
+                          Balance
+                      </TableCell>
+                  </TableRow>
+              </TableHead>
+              <TableBody>
+                  {
+                      arpDetail?.map((row:any)=>(
+                       <Row
+                        rowData={row}
+                       />
+                      ))
+                  }
+              </TableBody>
+             </Table>
+            </TableContainer>
+          </Stack>
+        </Paper>
+        )
+       }
+      </Stack>
+    )
+}

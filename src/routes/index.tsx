@@ -26,13 +26,18 @@ import AmountsInformation from '../components/dashboard/amountsInformation';
 import CloseIcon from '@mui/icons-material/Close'
 import TuneIcon from '@mui/icons-material/Tune'
 import getTotalInventoryInfo from '../api/dashBoard/totalInventoryInfo';
+import getNoOfItemsInMinStock from '../api/dashBoard/getNoOfItemsInMinStock';
+import BranchSalesSummary from '../components/dashboard/branchSalesSummary';
+import getBranchSalesSummary from '../api/dashBoard/getBranchSalesSummary';
+import PayableAndReceivableSummary from '../components/dashboard/payableAndReceivableSummary';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
   const [openFilter,setOpenFilter] = useState(false)
   const [fromDate,setFromDate] = useState<Dayjs|null>(date.startOf('day'))
   const [toDate,setToDate] = useState<Dayjs|null>(date)
-  const {activeBranch} = React.useContext(BranchContext)
+  const {activeBranch,userDetail} = React.useContext(BranchContext)
+  const userBranches = userDetail?.organizationunitdefinition?.map((orgn:any)=>orgn?.code)
   const [store,setStore] = useState<any>(null)
   const [storeInputValue,setStoreInputValue] = useState('')
   const handleStoreChange = (event: any, newValue: any) => {
@@ -55,6 +60,14 @@ export default function Index(){
     ),
     enabled:Boolean(store) && Boolean(activeBranch)
   })
+  const {data:noOfItemsInMinStock} = useQuery({
+    queryKey:['noOfItemsInMinStock'],
+    queryFn:()=>getNoOfItemsInMinStock({
+      store:store?.code
+    }),
+    enabled:Boolean(store?.code)
+  })
+  
   const {data:totalInventoryInfo,refetch:refetchTotalInvontryInfo,isFetching:totalInventoryInfofetching} = useQuery({
     queryKey:['get_total_inventory_info',store,activeBranch],
     queryFn:()=>getTotalInventoryInfo(
@@ -70,7 +83,7 @@ export default function Index(){
     queryFn:()=>salesByChildCategory(
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
-      '118',
+      '106,108',
       store?.code,
       activeBranch
       ),
@@ -89,6 +102,14 @@ export default function Index(){
     queryKey:['order_summary',fromDate,activeBranch,toDate],
     queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch),
     enabled:Boolean(activeBranch)
+  })
+  const {data:branchSalesData,isFetching:branchSalesDataLoading,refetch:refetchBranchSalesData} = useQuery({
+    queryKey:['branch_sales_data',userBranches],
+    queryFn:()=>getBranchSalesSummary({
+      startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):dayjs().format('YYYY-MM-DD'),
+      endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):dayjs().format('YYYY-MM-DD'),
+      branches:userBranches?.join(',')
+    })
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
@@ -144,43 +165,47 @@ export default function Index(){
              summaryLoading={inventorySummaryFetching} 
              totalLoading={totalInventoryInfofetching}
              activeStore={store?.code}
+             articleInMin = {noOfItemsInMinStock?.article_in_min || 0}
              />
-
-            <Grid container spacing={2}>
-              <Grid
-              item
-              sm={12}
-              >
-              <OrderInfo
+            
+              <BranchSalesSummary
+                branchSalesData={branchSalesData}
+                isLoading = {branchSalesDataLoading}
+              />
+            {/* <OrderInfo
              loading={loading}
              orderSummary={orderSummary}
-             />
-              </Grid>
-              <Grid 
+             startDate={fromDate ? fromDate.format('YYYY-MM-DD') : undefined}
+             /> */}
+             <PayableAndReceivableSummary/>
+            <Grid container spacing={1}> 
+              {/* <Grid 
                 item 
                 md={6} 
                 sm={12}
+                xs={12}
               >
               <AmountsInformation
               loading={loading}
               data = {orderSummary}
               />
-            </Grid>
-            <Grid 
+            </Grid> */}
+            {/* <Grid 
             item 
-            xs={12} 
-            md={6}
+            md={6} 
+            sm={12}
+            xs={12}
             >
             <PaymentInfo
              loading={loading}
              paymentInfo={orderSummary?.paymentmethod_info}
              />
-            </Grid>
+            </Grid> */}
               <Grid item xs={12} sm={6}>
-              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='118' title='Sales'/>
+              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales'/>
               </Grid>
               <Grid item xs={12} sm={6}>
-          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126' title='Purchase'/>
+          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126,125' title='Purchase' transactionType='purchase'/>
           </Grid>
           <Grid item xs={12} sm={6}>
           <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
@@ -189,11 +214,13 @@ export default function Index(){
           <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
           </Grid>
           <Grid item xs={12} sm={4}>
-            <TotalPriceVsCost profitData={
+            <TotalPriceVsCost 
+            profitData={
              {
               branch:activeBranch,
               startDate:fromDate,
               endDate:toDate,
+              store:store?.code
              }
              }/>
           </Grid>
@@ -205,6 +232,7 @@ export default function Index(){
             }
           <Modal
           open={openFilter}
+          onClose={()=>setOpenFilter(false)}
           >
             <Box
             sx={{
@@ -292,6 +320,7 @@ export default function Index(){
                     refetchSalesByCategory()
                     orderSummaryRefetch()
                     refetchTotalInvontryInfo()
+                    refetchBranchSalesData()
                     setOpenFilter(false)
                   }}
                   sx={{

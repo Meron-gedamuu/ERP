@@ -1,9 +1,12 @@
 import Box from '@mui/material/Box'
 import {CircularProgress, Typography } from "@mui/material";
-import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis,ResponsiveContainer } from "recharts";
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
+import { BarChart } from '@mui/x-charts';
 export default function MinStockItems(props:any){
-  const {data,loading} = props
+const {data,loading} = props
+const xLabels = data?.map((d:any)=>d?.article)
+const minQty = data?.map((d:any)=>d?.minLevel)
+const currentBalance = data?.map((d:any)=>d?.quantity)
   return (
     <>
     <KpiCardContainer
@@ -22,17 +25,27 @@ export default function MinStockItems(props:any){
                 {
                  Array.isArray(data)&&data.length>0?
                  (
-                  <ResponsiveContainer height={'100%'}>
-                <BarChart  data={data}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="article" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="quantity" fill="#FA0A0A" />
-              <Bar dataKey="minLevel" fill="#82ca9d" />
-        </BarChart>
-            </ResponsiveContainer>
+        //           <ResponsiveContainer height={'100%'}>
+        //         <BarChart  data={data}>
+        //       <CartesianGrid strokeDasharray="3 3" />
+        //       <XAxis dataKey="article" />
+        //       <YAxis />
+        //       <Tooltip />
+        //       <Legend />
+        //       <Bar dataKey="quantity" fill="#FA0A0A" />
+        //       <Bar dataKey="minLevel" fill="#82ca9d" />
+        // </BarChart>
+        //     </ResponsiveContainer>
+                <BarChart
+                  width={500}
+                  height={300}
+                  series={[
+                    { data: minQty, label: 'Min Level', id: 'minLevel',color:'#239B56'},
+                    { data: currentBalance, label: 'Balance', id: 'currentBalance',color:'red'},
+                  ]}
+                  xAxis={[{ data: xLabels, scaleType: 'band' }]}
+                  // yAxis={[{ max: 0 }]}
+              />
                  )
                 :
                 (

@@ -15,12 +15,15 @@ import getCategories from "../../../../api/Warehouse/category/getCategories"
 import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import utc from 'dayjs/plugin/utc'
-import { drawerStateContext, drawerWidth} from "../../../root";
 import GslTypeSelect from "../../../../components/report/gslTypeSelect";
 import gslTypes from "../../../../Utils/gslTypes";
+import useReactRouterQuery from "../../../../Utils/hooks/useQuery";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export default function StockBalanceReport(){
+    const query = useReactRouterQuery();
+    const storeFromQuery = query.get('store')
+    const withWorth = query.get('withWorth')
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
     const handleIncludeWacChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,22 +71,17 @@ export default function StockBalanceReport(){
             setArticleInputValue(newInputValue);
           }
     const queryData = {
-        store:store?.map((s:any)=>s?.code)?.join(',') as string,
+        store: store?.map((s:any)=>s?.code)?.join(',') as string,
         article:item?.ArticleCode as string,
         date:dayjs.utc(filterDate).format('YYYY-MM-DD'),
         category:category?.code,
         gslType:type,
     }
     const {data:stockBalances,refetch,isFetching} = useQuery({
-        queryKey:['stock_balance',includeWac],
+        queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
-        enabled:false
+        // enabled:false
    })
-//    const {data:stockWithCosting,refetch:refetchStockCosting,isRefetching:stockCostingRefetching,isLoading:stockCostingLoading} = useQuery({
-//     queryKey:['stock_balance'],
-//     queryFn:()=>getStockBalanceReport({...queryData,includeValue:true}),
-//     enabled:false
-// })
 const theme = useTheme()
 const {activeBranch} = useContext(BranchContext)
 const {data:stores} = useQuery({
@@ -110,20 +108,36 @@ const articleFilterOptions = createFilterOptions({
     }
    },[includeWac])
 useEffect(()=>{
+  if(withWorth && withWorth !== 'undefined'){
+    if(withWorth === 'yes'){
+      setIncludeWac(true)
+      return;
+    }
+    setIncludeWac(false)
+  }
+ 
+},[includeWac,withWorth])
+useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+    const storeFromQueryDetail = stores?.find((s:any)=>s?.code === storeFromQuery);
+    if(storeFromQueryDetail) {
+      setStore([storeFromQueryDetail])
+      return;
+    }
     if(defaultStore){
       setStore([defaultStore])
     }
   }
-},[stores,activeBranch])  
+},[stores,storeFromQuery])  
+
 useEffect(()=>{
   if(filterDate){
     addSearchParam('date',dayjs.utc(filterDate).format('YYYY-MM-DD'))
   }
 },[filterDate])
 useEffect(()=>{
-  if(store){
+  if(store && (!storeFromQuery || storeFromQuery === 'undefined')){
     addSearchParam('store',store?.at(0)?.code)
   }
 },[store])

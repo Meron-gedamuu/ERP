@@ -8,15 +8,17 @@ import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
 import { NavLink } from "react-router-dom";
 import KpiCardContainer from "../common/dashboard/kpiCardContainer";
+import dayjs from "dayjs";
 interface InventoryInfoProps {
   inventorySummaryData:any,
   totalInventoryData:any,
   summaryLoading:boolean,
   totalLoading:boolean,
   activeStore:string,
+  articleInMin:number,
 }
 export default function InventoryInfo(props:InventoryInfoProps){
-const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activeStore} = props
+const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activeStore,articleInMin} = props
     return(
         <>   
        <Grid 
@@ -35,6 +37,7 @@ const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activ
               totalOut={inventorySummaryData?.total_out?.quantity||0}
               stockInHand={ totalInventoryData?.total_quantity||0}
               totalWorth={totalInventoryData?.totl_price||0}
+              activeStore={activeStore}
               />
             </Grid>   
                 <Grid
@@ -46,7 +49,7 @@ const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activ
               loading={summaryLoading}
               activeItems={inventorySummaryData?.active_items||0}
               inActiveItems={inventorySummaryData?.not_active_items||0}
-              minStockItems={inventorySummaryData?.article_in_min||0}
+              minStockItems={articleInMin}
               categories={inventorySummaryData?.active_catagories||0}
               activeStore={activeStore}
               />
@@ -144,9 +147,10 @@ interface InventoryMovementProps {
   summaryLoading:boolean,
   totalLoading:boolean,
   totalWorth:number,
+  activeStore:string,
 }
 function InventoryMovmentCard(props:InventoryMovementProps){
-  const {totalIn,totalOut,stockInHand,totalWorth,summaryLoading,totalLoading} = props
+  const {totalIn,totalOut,stockInHand,totalWorth,summaryLoading,totalLoading,activeStore} = props
   return (
   <KpiCardContainer
     title="Inventory Summary"
@@ -166,7 +170,7 @@ function InventoryMovmentCard(props:InventoryMovementProps){
         alignItems={'center'}
         justifyContent={'space-between'}
         >
-           <Stack
+      <Stack
       spacing={1}
       sx={{p:2,}}
       >
@@ -231,11 +235,17 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       </Grid>
       <Grid
       item 
-      // sm={6}
       md={3}
       xs={6}
       >
-        <Stack
+      <NavLink
+        to={`/reports/stockBalance?date=${dayjs().format('YYYY-MM-DD')}&store=${activeStore}`}
+        style={{
+          textDecoration:'none',
+          color:'inherit',
+        }}
+      >
+      <Stack
         direction={'row'}
         alignItems={'center'}
         justifyContent={'space-between'}
@@ -265,14 +275,21 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       </Stack>
       <Divider orientation="vertical" flexItem/>
         </Stack>
+      </NavLink>
      </Grid>
      <Grid
       item 
-      // sm={6}
       md={3}
       xs={6}
       >
-     <Stack
+      <NavLink
+        to={`/reports/stockBalance?date=${dayjs().format('YYYY-MM-DD')}&store=${activeStore}&withWorth=yes`}
+        style={{
+          textDecoration:'none',
+          color:'inherit',
+        }}
+      >
+         <Stack
      direction={'row'}
      alignItems={'center'}
      justifyContent={'space-between'}
@@ -301,7 +318,7 @@ function InventoryMovmentCard(props:InventoryMovementProps){
       </Box>
       </Stack>
      </Stack>
-      
+      </NavLink>  
       </Grid>
     </Grid>
   </KpiCardContainer>

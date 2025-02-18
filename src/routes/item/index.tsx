@@ -99,7 +99,6 @@ export default function ItemList(props:{reference:number}){
       handleFromDate,
       handleToDate,
       } = useDate(dateCriterion)
-    console.log(fromDate,toDate)
     const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
         queryKey:['items_for_DB',activeBranch,reference],
         queryFn:()=>getItemsForDocumentBrowser(
@@ -110,14 +109,11 @@ export default function ItemList(props:{reference:number}){
             uom:uom?.code,
             startDate: selectedStartDate ? selectedStartDate : undefined,
             endDate : selectedEndDate ? selectedEndDate : undefined,
-            // startDate: selectedStartDate ? selectedStartDate : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
-            // endDate: selectedEndDate ? selectedEndDate : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
             branch:activeBranch,
             gslType:reference
           }
         ),
         enabled:Boolean(activeBranch) 
-        // && (dateCriterion === 'atdo' ? Boolean(selectedStartDate) : Boolean(selectedStartDate) && Boolean(selectedEndDate))
       })
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
@@ -171,17 +167,8 @@ useEffect(()=>{
   }
 },[uoms,selectedUom])
 useEffect(()=>{
-  if(selectedCategory){
-    const categoryDetail = categories?.find((category:any)=>category?.id === selectedCategory)
-    console.log(categoryDetail)
-    setcategory(categoryDetail)
-  }
-},[categories,selectedCategory])
-
-useEffect(()=>{
 document.title = `Items | For Loop Inventory`
 },[])
-
   return(
     <Box
     sx={{
@@ -274,7 +261,7 @@ document.title = `Items | For Loop Inventory`
         }}
       >
         {
-            sampleDocuments?.map((sample:any)=>(
+            sampleDocuments?.filter((s:any)=>s?.isLineitem)?.map((sample:any)=>(
                 <MenuItem onClick={()=>{
                   navigate(`/document/${sample.name.replace(/\s/g, '-')}/new`,{state:{items:selectedItems}})
                 }}>
@@ -639,18 +626,6 @@ document.title = `Items | For Loop Inventory`
                  <Button
             onClick={()=>{
               refetch()
-              if(category){
-                addSearchParam('category',category?.id)
-              }
-              if(uom){
-                addSearchParam('uom',uom?.id)
-              }
-              if(code){
-                addSearchParam('code',code)
-              }
-              if(state){
-                addSearchParam('state',state)
-              }
               setOpenSearch(false)
             }}
             size='small'>

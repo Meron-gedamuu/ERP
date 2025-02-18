@@ -38,7 +38,7 @@ export default function ReportPage(){
       // position:'fixed',
       // width:'95.3%'
      }}
-     >
+     > 
      <Typography
         //  variant="h6"
          >

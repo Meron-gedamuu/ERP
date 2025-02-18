@@ -143,15 +143,15 @@ const sideNavs = [
             name:module?.module,
             dataToPass:null,
             hidden:false,
-            children:module?.documents?.map((sv:any)=>(
+            children:module?.documents?.map((sv:any,index:number)=>(
                 {
                     description:sv.name,
-                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily`,
-                    addNewPath:`/document/${sv.name.replace(/\s/g, '-')}/new`,
+                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily&type=${sv?.isLineitem ? 'L' : 'NL'}`,
+                    addNewPath:sv?.isLineitem ? `/document/${sv.name.replace(/\s/g, '-')}/new` : `/document/${sv.name.replace(/\s/g, '-')}/newNL`,
                     name:sv.name,
                     hidden:false,
                     dataToPass:sv.voucherDef,
-                    hasNewPrevilage: sv?.voucherDefinition === '109' ? false : sv?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043')
+                    hasNewPrevilage: sv?.voucherDefinition === '109' ? false : sv?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
                 }
             ))
           }

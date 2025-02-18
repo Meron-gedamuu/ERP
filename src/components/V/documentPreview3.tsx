@@ -25,7 +25,7 @@ import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader } from '../../routes/root';
-import {useLocation } from 'react-router-dom';
+import {NavLink, useLocation } from 'react-router-dom';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import getDocumentStates from '../../api/document/getDocumentStateList';
@@ -41,6 +41,7 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, UploadFile } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
+import PreviewHeader from '../common/previewHeader';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -79,9 +80,11 @@ export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const theme = useTheme();
   const iframeRef = React.useRef<null|HTMLIFrameElement>(null);
   const handlePrint = () => {
-    if (iframeRef.current) {
+   if(iframeRef){
+    if (iframeRef.current?.contentWindow) {
       iframeRef.current.contentWindow.print();  // Trigger the iframe's print dialog
     }
+   }
   };
   return (
     <div style={{
@@ -261,7 +264,7 @@ interface previewProps {
     };
     const [pdfAnchorEl, setPdfAnchorEl] = React.useState<null | HTMLElement>(null);
     const openPdf = Boolean(pdfAnchorEl);
-    const pdfId = open ? 'pdf-popover' : undefined;
+    const pdfId = openPdf ? 'pdf-popover' : undefined;
     const handlePdfClick = (event: React.MouseEvent<HTMLButtonElement>) => {
       setPdfAnchorEl(event.currentTarget);
     };
@@ -307,7 +310,7 @@ interface previewProps {
              p:1,
             }}
             spacing={1}>
-            <Box
+             <Box
             sx={{
               display:'flex',
               alignItems:'center',
@@ -330,13 +333,18 @@ interface previewProps {
                 direction={'row'}
                 alignItems={'center'}
                 >
-                <Button
+               {
+                Array.isArray(documentAttachmentInfo?.attachment) && documentAttachmentInfo?.attachment?.length>0 && (
+                  <>
+                     <Button
                   variant='text'
                   size="small"
                   startIcon={<AttachFile/>}
                   onClick={handleAttachmentClick}
                 >
-                  1 File
+                  {
+                    `${documentAttachmentInfo?.attachment?.length} File`
+                  }
                 </Button>
                 <Popover
                 id={attachmentId}
@@ -381,50 +389,59 @@ interface previewProps {
                       px:1,
                     }}
                    >
-                  <Stack
-                     alignItems={'center'}
-                     justifyContent={'space-between'}
-                     direction={'row'}
-                     sx={{
-                    background:attachmentHovered ? '#f1f1f3' : '',
+                  {
+                    documentAttachmentInfo?.attachment?.map((att:any)=>(
+                      <Stack
+                      alignItems={'center'}
+                      justifyContent={'space-between'}
+                      direction={'row'}
+                      sx={{
+                     background:attachmentHovered ? '#f1f1f3' : '',
+                      }}
+                     onMouseEnter = {()=>{
+                       setAttachmentHovered(true)
                      }}
-                    onMouseEnter = {()=>{
-                      setAttachmentHovered(true)
-                    }}
-                    onMouseLeave = {()=>{
-                      setAttachmentHovered(false)
-                    }}
-                   >
-                   <Stack
-                  sx={{
-                    p:1,
-                  }}
-                  >
-                    
-                      <Typography variant='body2'>
-                        file name here
-                      </Typography>
-                       <Typography variant='caption'>
-                       File Size: 10.8 KB 
-                     </Typography>
-                  </Stack>
-                    {
-                      attachmentHovered && (
-                        <IconButton
-                        size='small'
-                        color='error'
-                      
+                     onMouseLeave = {()=>{
+                       setAttachmentHovered(false)
+                     }}
+                    >
+                    <NavLink
+                       to={att?.url}
+                       target='_blank'
+                       style={{
+                        color:'blue',
+                        textDecoration:'none',
+                        padding:'8px'
+                       }}
                       >
-                       <DeleteOutlineOutlined 
-                         fontSize='small'
-                         sx={{
-                           fontSize:'1rem'
-                          }}  
-                         />
-                      </IconButton>
-                      )
-                    }
-                   </Stack>
+                     
+                       <Typography variant='body2'>
+                         {
+                          `${att?.type} file`  // name should be here
+                         }
+                       </Typography>
+                        {/* <Typography variant='caption'>
+                        File Size: 10.8 KB 
+                      </Typography> */}
+                   </NavLink>
+                     {
+                       attachmentHovered && (
+                         <IconButton
+                         size='small'
+                         color='error'
+                       >
+                        <DeleteOutlineOutlined 
+                          fontSize='small'
+                          sx={{
+                            fontSize:'1rem'
+                           }}  
+                          />
+                       </IconButton>
+                       )
+                     }
+                    </Stack>
+                    ))
+                  }
                   <Divider/>
                   <Box
                    sx={{
@@ -447,6 +464,9 @@ interface previewProps {
                   </Stack>
                   </Stack>
               </Popover>
+                  </>
+                )
+               }
               {
                 !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
                 <>
@@ -547,7 +567,7 @@ interface previewProps {
             </IconButton>
             </Stack>
             </Box>
-            <Divider/>
+            <Divider/> 
             <Box 
             sx={{display:'flex',alignItems:'center',gap:1,}}
             >
@@ -584,24 +604,8 @@ interface previewProps {
             )
            }
             <Divider orientation="vertical" variant="middle" flexItem />
-            {/* <Button
-            onClick={handlePrint}
-            size="small"
-            variant="text"
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
-              }
-            }}
-            >
-              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-              <Typography variant="body1">
-                Print
-              </Typography>
-            </Button> */}
+         
             <Divider orientation="vertical" variant="middle" flexItem />
-            {/* <Divider orientation="vertical" variant="middle" flexItem /> */}
               {
                 generatingPdf ? 
                 (
@@ -784,6 +788,13 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
   const query = useReactRouterQuery()
   const binCardItem = query?.get('binCardItem')
+  const navigate = useNavigate();
+  const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
+        const documentType = isLineitem ? 'L' : 'NL'
+        const searchParams = new URLSearchParams(location.search);
+        searchParams.set(key, value);
+        navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
+    };
   return (
     <Box sx={{
       display:'flex',
@@ -829,6 +840,14 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
         </Stack>
+        {/* <img
+          src='/logo_small.png'
+          height={100}
+          width={100}
+          style={{
+            objectFit:'contain'
+          }}
+        /> */}
         </Stack>
        <Divider
        sx={{
@@ -860,7 +879,6 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             {
                     Boolean(documentAttachment?.store_taransaction_data?.source)&&
                      (
-                      
                         <Typography variant='body2'>
                           <span style={{fontWeight:'bold'}}>Source </span>
                           {
@@ -884,6 +902,76 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                   }
               
          </Stack>
+          <Stack 
+                   spacing={1}
+                   direction={'row'}
+                   alignItems={'center'}
+                   sx={{
+                    mt:1,
+                   }}
+                   >
+                    {
+                     documentAttachment?.referening?.length>0&&(
+                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                          <Typography variant='body2' fontWeight={'bold'}>
+                            References: 
+                       </Typography>
+                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                            {
+                             [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
+                                  <Typography
+                                   variant='body2'
+                                   sx={{
+                                   cursor:'pointer',
+                                   color:'#2E84CC'
+                                   }}
+                                   onClick={()=>{
+                                   updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
+                                   }}
+                                   key={ref as string}
+                                   >
+                                     {
+                                       `${ref?.code}`
+                                     }
+                               </Typography>
+                             ))
+                            }
+                       </Stack>
+                       </Stack>
+                    
+                     )
+                    }
+                     {
+                     documentAttachment?.referedBy?.length>0&&(
+                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                          <Typography variant='body2' fontWeight={'bold'}>
+                            Refered by : 
+                       </Typography>
+                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                            {
+                             [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                                  <Typography
+                                   variant='body2'
+                                   sx={{
+                                   cursor:'pointer',
+                                   color:'#2E84CC'
+                                   }}
+                                   onClick={()=>{
+                                   updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                                   }}
+                                   key={ref as string}
+                                   >
+                                     {
+                                       `${ref?.code}`
+                                     }
+                               </Typography>
+                             ))
+                            }
+                       </Stack>
+                       </Stack>
+                     )
+                    }
+                   </Stack>
             </Box>
               {
                 (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (

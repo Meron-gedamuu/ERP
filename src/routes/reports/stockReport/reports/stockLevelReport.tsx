@@ -131,7 +131,7 @@ export default function MinStockLevelReport(){
           </Button>
         </Grid>
       </Grid>
-        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white'}}>
+        <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white',p:1,}}>
         <MSLGrid
         data = {minStockLevel}
         loading={isFetching}

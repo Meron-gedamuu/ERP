@@ -31,8 +31,6 @@ import getUserDetail from "../../api/User/getUserDetail";
 import { DatePicker } from "@mui/x-date-pickers";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import { StyledTableCell,StyledTableRow } from "../common/tableRowAndCell";
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import {jsPDF} from 'jspdf'
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<any, any>;

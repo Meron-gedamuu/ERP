@@ -7,7 +7,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { styled } from '@mui/material/styles';
 import { useQuery } from "@tanstack/react-query";
-import getOrderDetail from "../../api/document/getOrderDetail";
+import getOrderDetail from "../../api/document/orders/getOrderDetail";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
     [`&.${tableCellClasses.head}`]: {
@@ -55,14 +55,14 @@ sx={{
 }}
 >
 <Stack spacing={.2}>
-<img
+{/* <img
   height={80}
   width={80}
   src="/samiLogo.jpeg"
   style={{
     objectFit:'contain'
   }}
-  />
+  /> */}
  <Typography variant="body1" fontWeight={'bold'}>
  {
         companyInfoLoading ? <Skeleton/> :companyInfo?.at(0)?.brandName
@@ -71,18 +71,18 @@ sx={{
  <Typography variant="body2">
     
     {
-    companyInfo?.at(0)?.cityAddress || "Piassa In front of Enrico's pastry"
+    companyInfo?.at(0)?.cityAddress || ""
     }
   </Typography>
  <Typography variant="body2" >
  {
-        companyInfo?.at(0)?.PhoneNumber || '0911238267'
+        companyInfo?.at(0)?.PhoneNumber || ""
     }
  </Typography>
- <Typography variant="body2" >
+ {/* <Typography variant="body2" >
  Samiframe6@gmail.com
  </Typography>
- 
+  */}
 </Stack>
 <Stack spacing={.5}>
  <Typography variant="h4">

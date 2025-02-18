@@ -144,7 +144,6 @@ export default function Root() {
   };
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLButtonElement>(null);
   const openAccontMenu = Boolean(anchorEl);
-  console.log(openAccontMenu)
   const accountMenuId = openAccontMenu ? 'account-menu-popover' : undefined;
   const handleAccountMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);

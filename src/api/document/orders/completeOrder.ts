@@ -1,5 +1,5 @@
 import axios from 'axios'
-import BASE_URL from '../apiConfig'
+import BASE_URL from '../../apiConfig'
 async function completeOrder(orderInfo:any){
 try {
     return await axios.put(`${BASE_URL}voucher/order`,orderInfo)

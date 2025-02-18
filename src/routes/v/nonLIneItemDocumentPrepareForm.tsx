@@ -60,6 +60,11 @@ import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import { DataGridProps, GridCellEditStopParams, gridClasses, GridColDef, GridRowId, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
+import { StyledTableCell, StyledTableRow } from './documentPrepareForm';
+import { useDropzone } from 'react-dropzone';
+import { AttachFile, Delete, Upload } from '@mui/icons-material';
+import formatFileSize from '../../Utils/formatFileSize';
+import uploadAttachment from '../../api/common/uploadAttachment';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -366,6 +371,7 @@ const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)
 const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
+const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -425,7 +431,7 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const handleGoBack = ()=>{
-  const path = mode === 'CREATE' ? `/document/${title}/view?dateCriteria=daily` : `/document/${title}/view?dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+  const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
   navigate(path)
  }
  const [consignee,setConsignee] = React.useState<any>(null)
@@ -439,8 +445,6 @@ const [showPreview,setShowPreview] = React.useState(false)
  const handleConsigneeChange = (e:any,newValue:any)=>{
     setConsignee(newValue)
  }
-const [item,setItem] = React.useState<any>(null)
-const [itemInputValue,setItemInputValue] = React.useState('')
 const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
  const handleTermsChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
     const value = e.target.value;
@@ -451,11 +455,44 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
     })
     }
 const [documentNote,setDocumentNote] = React.useState('')
-const [sourceStore,setSourceStore] = React.useState<any>(null)
+const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
+const openAttachments = (acceptedImages:any) => {
+  const newFiles = acceptedImages.map((file:any,index:number) => file);
+  setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
+};
+// remove selected images
+const removeAttachmentFile = (index:number) => {
+  const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
+  setAttachmentFiles(remainingAttachments);
+  if(remainingAttachments.length === 0){
+    handleAttachmentClose();
+  }
 
+}
+  const onDrop = (acceptedFiles:any) => {
+      openAttachments(acceptedFiles);
+    };
+     //image dropzone initialization
+     const { getRootProps, getInputProps} = useDropzone({
+      onDrop,
+      accept:{
+        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
+      },
+    })
+    const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+    const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setAttachmentAnchorEl(event.currentTarget);
+    };
+
+    const handleAttachmentClose = () => {
+      setAttachmentAnchorEl(null);
+    };
+  
+const openAttachmentList = Boolean(attachmentAnchorEl);
+const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
+const [sourceStore,setSourceStore] = React.useState<any>(null)
 const [destinationStore,setDestinationStore] = React.useState<any>(null)
 const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
-
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -472,11 +509,8 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
   consigneeType:null
 })
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
-const [openBatchControl,setOpenBatchControl] = React.useState(false)
-const [lineItemRowId,setLineItemRowId] = React.useState('')
-const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
-const [itemNameForBatch,setItemNameForBatch] = React.useState('')
-const [itemLifeSpanForBatch,setItemLifeSpanForBatch] = React.useState<any>()
+const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
+const [amount,setAmount] = React.useState('0')
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
@@ -485,30 +519,6 @@ const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop 
   },[doucmentTitle])
 const navigate = useNavigate();
 const location = useLocation();
-const [discountanchorEl, setDiscountAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-
-const handleDicountdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setDiscountAnchorEl(event.currentTarget);
-};
-
-const handleDiscountClose = () => {
-  setDiscountAnchorEl(null);
-};
-
-const discountOpen = Boolean(discountanchorEl);
-const discountPopoverId = discountOpen ? 'discount-popover' : undefined;
-const discountTypes = ['%','Amount']
-const [selectedDiscountType,setSelectedDiscountType] = React.useState('Amount')
-const [transactionLevelDiscount,setTransactionLevelDiscount] = React.useState('0')
-const handleTransactionLevelDiscountChange = (value:string)=>{
-   setTransactionLevelDiscount(value)
-}
-const handleDiscountTypeChange = (discountType:string) => {
-  setSelectedDiscountType(discountType)
-  setTransactionLevelDiscount('0')
-}
-
-const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
 // get details for mulitiple items
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
@@ -545,7 +555,6 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 }
 
 const clearDocumentFields = ()=>{
-     setItem(null)
      setPaymentRows([
       {
         id:randomId(),
@@ -557,6 +566,7 @@ const clearDocumentFields = ()=>{
      ])
      setValidationErros([])
      setDocumentNote('')
+     setAmount('0')
      setVoucherExtenssions((prev:any)=>{
        const emptyExt:any = {}
        for(const key in prev){
@@ -579,11 +589,41 @@ const clearDocumentFields = ()=>{
     setFourthConsignee(null)
     setShowValidationErrors(false)
 }
+  const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleAttachmentNotificationSnackbarClose = ()=>{
+    setAttachmentNotificationSnackbarOpen(false)
+  }
+const attachmentMutation  = useMutation({
+  mutationFn:uploadAttachment,
+  mutationKey:['upload_attachment'],
+  onSuccess:()=>{
+    setAttachmentNotficationSeverity('success')
+  },
+  onError:()=>{
+      setAttachmentNotficationSeverity('error');
+      setAttachmentFiles([])
+  },
+  onSettled:()=>{
+    setAttachmentNotificationSnackbarOpen(true)
+  },
+})
+const handleAttachmentUpload = (documentCode:string)=>{
+    const formData = new FormData()
+    formData.append('code',documentCode)
+    attachmentFiles?.forEach((file)=>{
+      formData.append('image',file)
+    })
+    if(attachmentFiles?.length > 0 && documentCode){
+      attachmentMutation.mutateAsync(formData)
+    }
+}
 const mutation = useMutation({
   //networkMode:'always',
   mutationFn:mode === 'CREATE' ? saveV : updateDocument,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
+    handleAttachmentUpload(documentCode)
     clearDocumentFields()
     setNotficationSeverity('success')
     queryClient.invalidateQueries({
@@ -699,7 +739,6 @@ const createTermsObject = (termsDescriptionData:any)=>{
 }
 
 const handleVSave = async ()=>{
-  setItem(null)
   const referencedDocuments:any[] = []
   const otherConsignee:any[] = []
   if(secondConsignee){
@@ -737,18 +776,19 @@ const handleVSave = async ()=>{
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+      dueDate:enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null ,
       year:dayjs(issueDate).get('year'),
       month:dayjs(issueDate).get('month')+1,
       date:dayjs(issueDate).get('date'),
       IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
       IsVoid:'False',
-      grandTotal:0,
+      grandTotal:amount,
       period:null,
       remark:'',
       type:'LKUP000000853',
       latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
     },
-    line_item_data:null,
+    line_item_data:[],
     activity_data: {
       orgUnitDef:activeBranch,
       device: null,
@@ -764,7 +804,7 @@ const handleVSave = async ()=>{
     additionalCharge: 0,
 },
 
-tax_transaction_data : null,
+tax_transaction_data : [],
 
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
@@ -915,6 +955,7 @@ React.useEffect(()=>{
   const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
+  const providedGrandTotal = documentInfo?.voucher_data?.grandTotal
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
   if(providedReferedDocumentCode){
@@ -937,6 +978,9 @@ React.useEffect(()=>{
     })))
   }
   setIssueDate(prodIdedIssueDate)
+  if(providedGrandTotal){
+    setAmount(providedGrandTotal)
+  }
   setVoucherExtenssions(providedExtenssions)
   if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
     setTerms(
@@ -1624,14 +1668,36 @@ return(
            disabled={!useFlexibleDate}
            />
             </Stack>
-            
+           {
+            enableCreditAccount && (
+              <Stack
+              spacing={.5}
+              >
+              <Typography variant="body2">
+                Payment Due Date
+              </Typography>
+              <DatePicker
+             sx={{width:'100%'}}
+             value={dueDate}
+             onChange={(newValue)=>setDueDate(newValue)} 
+             />
+              </Stack>
+            )
+           }
         <Stack
                   spacing={.5}
                   >
                 <Typography variant="body2">
                    Amount <span style={{color:'red'}}>*</span>
                  </Typography>
-               <TextField/>
+               <TextField
+                 value={amount}
+                 onChange={(e)=>{
+                  const value = e.target.value;
+                  const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                  setAmount(sanitizedValue)
+                 }}
+               />
         </Stack>
           </Box>
           </Grid>
@@ -1858,7 +1924,7 @@ return(
                 </Box>
             )
          }
-        <Box>
+          <Box>
           {/* payment methods */}
           {
       enablePaymentOption && (
@@ -1921,12 +1987,12 @@ return(
                      <StyledTableRow key={paymentRow.id}>
                      <StyledTableCell>
                      <TableTextField
-                     name="method"
+                      name="method"
                       fullWidth
                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'method',e.target.value)}
                       select
                       value={paymentRow.method}  
-              >
+                    >
                 {paymentMethods?.map((method:any) => (
                   <MenuItem key={method.id} value={method.code}>
                     {method.description}
@@ -2239,9 +2305,20 @@ return(
                     }
                     )
                    } 
-        
-            
-          <Stack spacing={.5}>
+         <Paper
+          sx={{
+            p:1,
+            mb:1,
+          }}
+        >
+          <Grid
+           container
+           spacing={1}
+           columnSpacing={4}
+           alignItems={'flex-start'}
+          >
+            <Grid item xs={12} sm={7}>
+            <Stack spacing={.5}>
          <Typography variant="body2">
               Document Note
             </Typography>
@@ -2252,7 +2329,107 @@ return(
                 value={documentNote}
                 onChange={(e)=>setDocumentNote(e.target.value)}
                 placeholder='Enter any note to be displayed in the document'/>
-          </Stack>         
+          </Stack>        
+            </Grid>
+            <Grid item xs={12} sm={5}>
+            <Stack spacing={.5}>
+         <Typography variant="body2">
+              Attachment
+            </Typography>
+             <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+             >
+              <div {...getRootProps({className: 'dropzone'})}>
+            <input {...getInputProps()} />
+             <Button
+               variant='text'
+               startIcon={<Upload/>}  
+               sx={{
+                alignSelf:'flex-start',
+               }}
+              >
+                Upload File 
+              </Button>
+             </div>
+               {
+                attachmentFiles.length > 0 && (
+                  <>
+             <Divider flexItem orientation='vertical'/>
+             <Button
+            onClick={handleAttachmentClick}
+            startIcon={<AttachFile fontSize='small' color='inherit'/>}
+            size='small'
+             >
+              <Typography color={'white'}>
+                {
+                  attachmentFiles?.length
+                }
+              </Typography>
+             </Button>
+             <Popover
+                id={attachmentId}
+                open={openAttachmentList}
+                anchorEl={attachmentAnchorEl}
+                onClose={handleAttachmentClose}
+                anchorOrigin={{
+                  vertical: 'bottom',
+                  horizontal: 'left',
+                }}
+         >
+        <Box
+          sx={{
+            p:1,
+            display:'flex',
+            flexDirection:"column",
+            gap:1,
+            width:400
+          }}
+        >
+          {
+            attachmentFiles?.map((file,index)=>(
+               <Stack>
+                 <Stack
+              direction={'row'}
+              alignItems={'center'}
+              justifyContent={'space-between'}
+            >
+             <Stack>
+             <Typography variant='body2'>
+                {
+                  file?.name
+                }
+              </Typography>
+              <Typography variant='body2'>
+                {
+                  formatFileSize(file?.size)
+                }
+              </Typography>
+             </Stack>
+              <IconButton 
+              size='small'
+              onClick={()=>{
+                removeAttachmentFile(index)
+              }}
+              >
+                <Delete fontSize='small'/>
+              </IconButton>
+            </Stack>
+            <Divider/>
+               </Stack>
+            ))
+          }
+        </Box>
+              </Popover>
+                  </>
+                )
+               }
+             </Stack>
+          </Stack>        
+            </Grid>
+          </Grid>
+        </Paper>
              </Box>
           </Grid>
           <Grid item xs={12} sm={5}>
@@ -2312,11 +2489,11 @@ return(
                 >
                   <Typography variant='body2'>
                     {
-                      mutation.isPending?'Saving':'Save'
+                      (mutation.isPending || attachmentMutation.isPending) ?'Saving':'Save'
                     }
                   </Typography>
                   {
-                    mutation.isPending&&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                    (mutation.isPending || mutation.isPending || attachmentMutation.isPending) &&(<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
                 <Button 
@@ -2355,6 +2532,17 @@ return(
           />
          ) 
       }
+       { 
+               attachmentNotificationSnackbarOpen &&(
+                <CustomAlert
+                open={attachmentNotificationSnackbarOpen}
+                handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
+                severity={attachmentNotificationSeverity}
+                errorMessage={attachmentMutation.error?.message as string}
+                successMessage={`Attachment Added Successfully`}
+                />
+               ) 
+            }
      </> 
         )
        }

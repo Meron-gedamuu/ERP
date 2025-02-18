@@ -10,6 +10,8 @@ interface IPriceData {
    relation?:string,
    conversion?:string,
    description:string,
+   valueExtnCode?:string
+   valueCode?:string,
 }
 export const PriceContext = createContext({
     priceData:[] as IPriceData[],
@@ -20,7 +22,6 @@ export const PriceContext = createContext({
 })
 export default function PriceProvider({children}:{children:React.ReactNode}){
     const [priceData,setPriceData] = React.useState<IPriceData[]>([])
-    console.log(priceData)
     const handlePriceDataAddition = (data:IPriceData)=>{
         setPriceData([...priceData,data])
     }

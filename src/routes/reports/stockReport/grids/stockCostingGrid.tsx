@@ -90,17 +90,8 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
     { key:'pref',name:'Category',width:150},
   ];
   const [columnsWithoutWac,setColumnsWithoutWac] = useState(initialColumnWithoutWac)
-  console.log(columnsWithoutWac)
-  const [columns2,setColumns2] = useState(initialColumns2)
   const [columnGroupingModel,setColumnGroupingModel] = useState<GridColumnGroupingModel>([])
-  const summaryRows = useMemo((): readonly SummaryRow[] => {
-    return [
-      {
-        id: 'total_0',
-        totalCount: data.length,
-      }
-    ];
-  }, [data]);
+  
   useEffect(()=>{
     if(Array.isArray(data) && data?.length>0){
       const firstEl = data[0]
@@ -116,28 +107,12 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
           })
       } as GridColDef
     ))
-    const storeColumns2 =  storeInfo?.map((info:any,index:number)=>(
-      {
-         key:`store-${index +1}`,
-         name:info?.storeName,
-        resizable:true,
-         renderCell:(({row})=>{
-          const balance = row?.storeInfo?.find((i:any)=>i?.store === info?.store)
-          return (
-            <div>
-              {
-                `${balance?.balance} ${row?.uom} ${balance?.conversion?.length>0 ? `(${balance.conversion?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining!==0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`).join(',')})` : ''}`
-              }
-            </div>
-          )
-        })
-    } as ColumnOrColumnGroup<any>
-  ))
-    const totalColumn  =    {
+ 
+    const totalColumn  =  {
       field:`totalBalance`,
       // width:200,
       flex:1,
-      headerName:'Total',
+      headerName:'Total Balance',
      valueGetter:((_,row)=>{
        const totalBalance = row?.storeInfo?.reduce((acc:number,cv:any)=>acc + cv?.balance,0)
        const rawTotalBalanceConverted = row?.storeInfo?.reduce((acc:any[],cv:any)=>{
@@ -147,33 +122,28 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
       return `${totalBalance} ${row?.uom} ${mergedTotalBalanceConverted?.length>0 ? `(${mergedTotalBalanceConverted?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining!==0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`).join(',')})`:''}`
      })
  } as GridColDef
- const totalColumn2  =    {
-  key:`totalBalance`,
-  name:'Total',
-  resizable:true,
- renderCell:(({row})=>{
-   const totalBalance = row?.storeInfo?.reduce((acc:number,cv:any)=>acc + cv?.balance,0)
-   const rawTotalBalanceConverted = row?.storeInfo?.reduce((acc:any[],cv:any)=>{
-    return acc.concat(cv?.conversion)
-  },[])
-  const mergedTotalBalanceConverted = MergeConversionData(rawTotalBalanceConverted as IConversionData[])
-  return (
-    <div>
-      {
-        `${totalBalance} ${row?.uom} ${mergedTotalBalanceConverted?.length>0 ? `(${mergedTotalBalanceConverted?.map((conv:any)=>`${conv?.balance} ${conv?.uom?.toLowerCase()} ${conv?.remaining!==0 ? `and ${conv?.remaining} ${conv?.defaultUomDescription?.toLowerCase()}`:''}`).join(',')})`:''}`
-      }
-    </div>
-  )
- })
-} as ColumnOrColumnGroup<any>
-  const newColumns = [...storeColumns,totalColumn]
-  const newColumns2 = [...storeColumns2,totalColumn2]
+ const wacColumn = {
+  field:'wac',
+  headerName:'Unit Value'
+ } as GridColDef
+ const totalWacColumn = {
+  field:'totalWac',
+  headerName:'Total Value',
+  valueGetter:((_,row)=>{
+    const totalBalance = row?.storeInfo?.reduce((acc:number,cv:any)=>acc + cv?.balance,0)
+    let value = 0
+    if(row?.wac){
+      value = Number(row?.wac)
+    }
+    const totalValue = value * totalBalance
+    return totalValue
+  })
+ } as GridColDef
+ let newColumns:GridColDef[] = [...storeColumns,totalColumn]
+ if(includeWac){
+  newColumns = [...newColumns,wacColumn,totalWacColumn]
+ }
   setColumnsWithoutWac(initialColumnWithoutWac.concat(newColumns))
-  setColumns2([...initialColumns2,{
-    name:'Balance',
-     key:'balance',
-    children:newColumns2
-  }])
   const storeFileds = storeInfo?.map((_:any,index:number)=>({field:`store-${index +1}`,}))
   setColumnGroupingModel([
   {
@@ -181,7 +151,12 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
     description:'',
     children:[...storeFileds,{field:'totalBalance'}],
     headerAlign:'center',
-
+  },
+  {
+    groupId:'Valuation',
+    description:'',
+    children:[{field:'wac'},{field:'totalWac'}],
+    headerAlign:'center',
   }
   ])
   }

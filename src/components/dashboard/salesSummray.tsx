@@ -1,12 +1,11 @@
 import Box from '@mui/material/Box'
-import { Grid, Paper, Typography, useTheme,CircularProgress } from '@mui/material';
+import {Typography,CircularProgress } from '@mui/material';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 // import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import { BarChart } from '@mui/x-charts/BarChart';
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
 interface SalesSummaryProps {
@@ -14,25 +13,29 @@ interface SalesSummaryProps {
   title:string,
   store:string,
   branch:string,
+  transactionType:string,
 }
 export default function SalesSummary(props:SalesSummaryProps){
-  const {store,branch,dDef,title} = props
-  const smallScreen = useSmallScreen()
+  const {store,branch,dDef,title,transactionType} = props
   const [selectedCriterion,setSelectedCriterion] = useState<'weekly'|'monthly'|'yearly'>('weekly')
   const handleClick = (criterion:typeof selectedCriterion)=>{
     setSelectedCriterion(criterion)
   }
   const {data:salesData,isLoading} = useQuery({
     queryKey:['sales_dashboard_data',selectedCriterion,store,branch,dDef],
-    queryFn:()=>salesAndPurchase(store,branch,dDef,selectedCriterion),
+    queryFn:()=>salesAndPurchase({
+      store,
+      type:selectedCriterion,
+      documentDef:dDef,
+      transactionType,
+      branch,
+    }),
     enabled:Boolean(branch),
   })
-  const xLabels = salesData?.map((data:any)=>data?.name)
-  const mainData = salesData?.map((data:any)=>data?.total)
+  const xLabels = salesData ? salesData.map((data:any)=>data?.name) : []
+  const mainData = salesData ? salesData.map((data:any)=>data?.total) : []
     return (
         <>
-        
-        
         <KpiCardContainer
          title={title}
          cardActionButton={
@@ -67,13 +70,13 @@ export default function SalesSummary(props:SalesSummaryProps){
                     Array.isArray(salesData)&&salesData?.reduce((acc,cv)=>(acc+cv?.total),0)>0?(
               <BarChart
               sx={{p:2,}}
-              // width={700}
               height={300}
               series={[
                 { data: mainData, label: 'Total', id: 'totalId' },
               ]}
               xAxis={[{ data: xLabels, scaleType: 'band' }]}
-              
+              grid={{horizontal:true}}
+              borderRadius={10}
             />
                     ):
                     (

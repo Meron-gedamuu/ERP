@@ -20,9 +20,10 @@ return outputArr
 export const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
  const  sampleDocuments = userDocuments?.filter((d:any)=>d?.voucherDefinition !== '102')?.map((d:any)=>({
   name:d?.name,
-  voucherDef:d?.voucherDefinition
+  voucherDef:d?.voucherDefinition,
+  isLineitem:d?.isLineitem
 }))
-const groupedDocuments = groupByModule(userDocuments);
+const groupedDocuments = groupByModule(userDocuments?.filter((d:any)=>d?.voucherDefinition !== '102'));
 export  {
   sampleDocuments,
   groupedDocuments

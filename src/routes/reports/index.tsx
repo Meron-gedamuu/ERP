@@ -145,7 +145,7 @@ export default function ReportCenter(){
         sm={9}
         sx={{
           overflowY:'auto',
-          height:'calc(100vh - 88px)',
+          height:'calc(100vh - 108px)',
         }}
         >
           <Card>

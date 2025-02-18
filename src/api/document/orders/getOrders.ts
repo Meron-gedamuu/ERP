@@ -1,5 +1,5 @@
 import axios from 'axios'
-import BASE_URL from '../apiConfig'
+import BASE_URL from '../../apiConfig'
 interface queryDataType {
     code?:string,
     issuedDate?:string,

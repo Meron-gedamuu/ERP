@@ -1,4 +1,4 @@
-import { Stack, TableContainer,Table,TableHead,TableBody,TableRow,TableCell,IconButton,Button, DialogContent, Dialog, DialogTitle, tableCellClasses,} from "@mui/material"
+import { Stack, TableContainer,Table,TableHead,TableBody,TableRow,TableCell,IconButton,Button, DialogContent, Dialog, DialogTitle, tableCellClasses, CircularProgress, Alert,} from "@mui/material"
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CloseIcon from '@mui/icons-material/Close'
 import PriceForm from "./priceForm"
@@ -7,6 +7,10 @@ import { PaperComponent } from "../../v/documentPrepareForm"
 import { styled as styled2 } from '@mui/material/styles';
 import DeleteIcon from '@mui/icons-material/Delete'
 import { PriceContext } from "./priceContext"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import deleteValueExtn from "../../../api/Warehouse/item/deleteValueExtn"
+import useReactRouterQuery from "../../../Utils/hooks/useQuery"
+import CustomAlert from "../../../components/common/alert"
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     padding:7,
@@ -21,7 +25,6 @@ const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   },
 }));
 const StyledTableRow = styled2(TableRow)(({ theme }) => ({
-  // borderBottom:'1px solid #757674',
   '&:last-child td, &:last-child th': {
   },
 }))
@@ -32,10 +35,13 @@ interface IPriceListProps {
 }
 export default function PriceList(props:IPriceListProps){
     const {formulationData,conversionData,relationData} = props
-    const {handleRemovePriceData,priceData} = useContext(PriceContext)
+    const {priceData} = useContext(PriceContext)
     const [openPriceForm,setOpenPriceForm] = useState(false)
     const [priceMode,setPriceMode] = useState<'EDIT'|'CREATE'>('CREATE')
     const [priceToUpdate,setPriceToUpdate] = useState();
+    const query = useReactRouterQuery();
+    const itemCode = query.get('selectedItem')!
+    const queryClient = useQueryClient();  
     const handlePriceRowClick = (e:React.MouseEvent<HTMLTableRowElement>,dataToUpdate:any)=>{
         if(e.detail===1){
             return;
@@ -44,6 +50,23 @@ export default function PriceList(props:IPriceListProps){
         setOpenPriceForm(true)
         setPriceToUpdate(dataToUpdate)
       }
+   const extnDeleteMutation = useMutation({ 
+    mutationFn:deleteValueExtn,
+    mutationKey:['delete_value_extn'],
+    onSuccess:()=>{
+      queryClient.invalidateQueries({
+        predicate:(query)=>(
+            query.queryKey[0] === 'item_detail' && query.queryKey[1] === itemCode
+        )
+    })
+    },
+   
+   })
+   const handleValueExtnDeletion = (extnCode:string)=>{
+     extnDeleteMutation.mutate({
+      extnCode,
+     })
+   }
     return (
         <Stack
         spacing={1}
@@ -61,6 +84,15 @@ export default function PriceList(props:IPriceListProps){
         >
           New Value
         </Button>
+          {
+            extnDeleteMutation.isError && (
+              <Alert severity="error">
+                {
+                  extnDeleteMutation?.error.message
+                }
+              </Alert>
+            )
+          }
           <TableContainer>
           <Table
           size='small'
@@ -116,14 +148,23 @@ export default function PriceList(props:IPriceListProps){
                       <StyledTableCell>
                       <IconButton
                       size='small'
-                      onClick={()=>{
-                        handleRemovePriceData(data?.id)
-                      }}
+                      onClick={()=>handleValueExtnDeletion(data?.valueCode as string)}
                       >
+                        {
+                          extnDeleteMutation.isPending ? (
+                            <CircularProgress
+                              size={'20px'}
+                            />
+                          ):
+                          (
+                     
                         <DeleteIcon
                         fontSize='small'
                         color='error'
                         />
+                       
+                          )
+                        }
                       </IconButton>
                     </StyledTableCell>
                   </StyledTableRow>
@@ -152,6 +193,7 @@ export default function PriceList(props:IPriceListProps){
            </DialogContent>
        </Dialog>
       }
+        
         </Stack>
     )
 }

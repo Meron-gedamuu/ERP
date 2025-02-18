@@ -13,7 +13,7 @@ import parse from "autosuggest-highlight/parse";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import { useQuery } from "@tanstack/react-query";
 import { Today, Tune } from "@mui/icons-material";
-import getOrderDetail from "../../api/document/getOrderDetail";
+import getOrderDetail from "../../api/document/orders/getOrderDetail";
 import dayjs from "dayjs";
 import { useReactToPrint } from "react-to-print";
 import { BranchContext } from "../../components/context/branchContext";
@@ -52,13 +52,9 @@ const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     stringify: (option:any) => option.name + option.PhoneNumber
   });
   const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-  const {activeBranch}  = useContext(BranchContext)
+  const {activeBranch,companyDetail,userDetail}  = useContext(BranchContext)
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
-  const {data:userDetail,isLoading:userDetailLoading} = useQuery({
-    queryKey:['userDetail'],
-    queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
-  })
   const {data:consignees} = useQuery({
     queryKey:['consignees'],
     queryFn:()=>getConsigneesForDocumentBrowser({
@@ -66,21 +62,21 @@ const handleDateCriterialChange = (e:SelectChangeEvent)=>{
       })
   })
   const {data:lineItemDetail,isLoading,refetch,isRefetching} = useQuery({
-    queryKey:['lineitem_detail',],
+    queryKey:['lineitem_detail',branch],
     queryFn:()=>getOrderDetail({
         orderCode:code,
         startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
         endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
         isVoid:0,
         customer:consignee?.OrganizationCode,
-        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.at(0)?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
-
-    })
+        branch:branch?.length>0?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+    }),
+    enabled:branch?.length > 0
 })
 useEffect(()=>{
-  if(Array.isArray(userDetail?.at(0)?.organizationunitdefinition) && userDetail?.at(0)?.organizationunitdefinition?.length>0){
-    setBranch(userDetail?.at(0)?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
-    if(userDetail?.at(0)?.organizationunitdefinition?.length>1){
+  if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
+    setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+    if(userDetail?.organizationunitdefinition?.length>1){
       setBranchSelectionOff(false)
     }
   }
@@ -123,7 +119,9 @@ useEffect(()=>{
    }}
    >
     <Typography textAlign={'center'}>
-        Sami Frame
+        {
+          companyDetail?.name
+        }
     </Typography>
     <Typography variant="h5">
         General Order Report
@@ -278,7 +276,7 @@ useEffect(()=>{
      sx={{
         display:'flex',
         flexDirection:'column',
-        position: 'absolute' as 'absolute',
+        position: 'absolute',
         right:2,
         width: 400,
         bgcolor: 'background.paper',
@@ -348,7 +346,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
           onInputChange={(event, newInputValue) => {
               setBranchInputValue(newInputValue);
             }}
-          options={userDetail?.at(0)?.organizationunitdefinition?userDetail?.at(0)?.organizationunitdefinition:[]}
+          options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
           getOptionLabel={(option:any)=>option?.branchdesc}
           renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
           renderOption={(props, option, { inputValue })=>{

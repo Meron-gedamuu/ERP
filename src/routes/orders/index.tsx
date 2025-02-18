@@ -14,7 +14,6 @@ import { useReactToPrint } from "react-to-print";
 import { useNavigate } from "react-router-dom";
 import { DrawerHeader } from "../root";
 import { useMutation, useQuery,useQueryClient} from "@tanstack/react-query";
-import getOrders from "../../api/document/getOrders";
 import useDate from "../../Utils/useDate";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import getUsers from "../../api/User/getUsersForLogin";
@@ -36,7 +35,6 @@ import { randomId } from "@mui/x-data-grid-generator";
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import SaveIcon from '@mui/icons-material/Save';
-import completeOrder from "../../api/document/completeOrder";
 import CustomAlert from "../../components/common/alert";
 import { styled } from '@mui/material/styles';
 import getLookups from "../../api/common/getLookups";
@@ -50,8 +48,11 @@ import OrderReport from "./orderReport";
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from "../../components/context/branchContext";
 import getUserDetail from "../../api/User/getUserDetail";
+import { StyledDataGrid } from "../../components/common/styledDataGrid";
+import getOrders from "../../api/document/orders/getOrders";
+import completeOrder from "../../api/document/orders/completeOrder";
 const date = dayjs()
-const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
+const StyledDataGrid2 = styled(DataGrid)(({ theme }) => ({
   '& .row-style--PREPARED': {
     color:'#0182E1',
   },
@@ -75,14 +76,17 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
 const columns: GridColDef[] = [
     { field: 'voucherCode', headerName: 'Order Code', width: 150 },
     { field: 'IssuedDate', headerName: 'Issue Date', width: 150,
-      valueGetter:((params)=>{
-        const date = new Date(params.row.IssuedDate).toUTCString().split(' ').slice(0, 4).join(' ');
-        return date
-      })
+       valueGetter:((_,row)=>{
+           const date = new Date(row?.IssuedDate);
+           return date
+         }),
+         valueFormatter:(value)=>{
+           return dayjs.utc(value).format('ddd DD MMM YYYY HH:mm:ss')
+         }  
       },
       { field: 'deliveryDate', headerName: 'Delivery Date', width: 150,
-      valueGetter:((params)=>{
-        const date = new Date(params.row.orderInfo?.deliverd_date ? params.row.orderInfo?.deliverd_date : params.row.orderInfo?.maturityDate).toUTCString().split(' ').slice(0, 4).join(' ');
+      valueGetter:((_,row)=>{
+        const date = new Date(row.orderInfo?.deliverd_date ? row.orderInfo?.deliverd_date : row.orderInfo?.maturityDate).toUTCString().split(' ').slice(0, 4).join(' ');
         // return `${date.toDateString()} ${date.toTimeString()}`
         return date
       })
@@ -92,14 +96,14 @@ const columns: GridColDef[] = [
     {field:'consigneeTelephone',headerName:'Phone Number',width:150},
     { field: 'LastObjectStateDesc', headerName: 'Status', width: 100 },
     {field:'advance',headerName:'Paid Amount',width:150,type:'number',
-      valueGetter:((params)=>{
-        const advance = params.row.orderInfo.amountPaid
+      valueGetter:((_,row)=>{
+        const advance = row.orderInfo.amountPaid
         return advance
       })
       },
     {field:'remaining',headerName:'Remaining',width:150,type:'number',
-      valueGetter:((params)=>{
-      const remaining = params.row.orderInfo.grandTotal - params.row.orderInfo.amountPaid
+      valueGetter:((_,row)=>{
+      const remaining = row.orderInfo.grandTotal - row.orderInfo.amountPaid
       return remaining
       })
     },
@@ -530,7 +534,7 @@ const onlyOnePaymentRowLeft = paymentRows?.length === 1
       <Box
       sx={{height:'100vh'}}
       >
-      <StyledDataGrid
+      <StyledDataGrid2
        columns={columns}
        rows={orders?orders:[]}
        disableRowSelectionOnClick
@@ -796,7 +800,7 @@ const onlyOnePaymentRowLeft = paymentRows?.length === 1
       >
         <Box
         sx={{
-          position: 'absolute' as 'absolute',
+          position: 'absolute',
           left: 100,
           width: '85%',
           bgcolor: 'background.paper',
