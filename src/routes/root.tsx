@@ -3,24 +3,18 @@ import { styled, useTheme, Theme, CSSObject } from '@mui/material/styles';
 import MuiDrawer from '@mui/material/Drawer';
 import MuiAppBar, { AppBarProps as MuiAppBarProps } from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
-import CssBaseline from '@mui/material/CssBaseline';
 import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useLocation,Outlet, NavLink, useNavigate} from 'react-router-dom';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
+import { useLocation,Outlet, useNavigate, NavLink} from 'react-router-dom';
 import Logout from '@mui/icons-material/Logout';
-import PasswordIcon from '@mui/icons-material/Password';
 import sideNavs from '../Utils/sideNavigations';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import Collapse from '@mui/material/Collapse';
-import PasswordChangeForm from '../components/changePasswordForm';
-import DefaultDrawer   from '@mui/material/Drawer' 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
+import { Autocomplete, Avatar, Button, CircularProgress, Divider, List, ListItemButton, ListItemText, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import parse from 'autosuggest-highlight/parse';
@@ -31,11 +25,17 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments } from '../Utils/sampleDocuments';
-import { SettingsOutlined } from '@mui/icons-material';
+import {SettingsOutlined } from '@mui/icons-material';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import getGreeting from '../Utils/getGreetings';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
+import Badge, { badgeClasses } from '@mui/material/Badge';
+import {socket} from '../api/socket'
+import dayjs from 'dayjs';
+import getNotifications from '../api/Warehouse/notification/getNotifications';
+import NotificationContent from '../components/common/notificationContent';
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
   open:false,
@@ -109,7 +109,12 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
     }),
   }),
 );
-
+const NotificationBadge = styled(Badge)`
+  & .${badgeClasses.badge} {
+    top: -12px;
+    right: -6px;
+  }
+`;
 export default function Root() {
   const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail} = useContext(BranchContext)
   const {data:companyInfo,isLoading} = useQuery({
@@ -121,6 +126,13 @@ export default function Root() {
     queryKey:['userDetail'],
     queryFn:()=>getUserDetail({userCode:localStorage.getItem('code') as string}),
     enabled:!userDetailContext
+  })
+  const {data:notifications,isFetching:notificationsLoading} = useQuery({
+    queryKey:['get_notifications'],
+    queryFn:()=>getNotifications({
+      user:localStorage.getItem('code') as string
+    }),
+    enabled:Boolean(localStorage.getItem('code'))
   })
   const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
@@ -172,9 +184,19 @@ export default function Root() {
   mutationKey:['logout'],
   mutationFn:logout
  })
-
 const navigate = useNavigate()
-const [openDrawer,setOPenDrawer] = React.useState(false)
+const [notificationAnchorEl, setNotificationAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+
+const handleNotificationClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setNotificationAnchorEl(event.currentTarget);
+};
+
+const handleNotificationClose = () => {
+  setNotificationAnchorEl(null);
+};
+
+const openNotification = Boolean(notificationAnchorEl);
+const notificationId = openNotification ? 'notification-popover' : undefined;
 React.useEffect(()=>{
   if(Array.isArray(userDetailContext?.organizationunitdefinition) && userDetailContext?.organizationunitdefinition?.length>0){
     setBranch(userDetailContext?.organizationunitdefinition[0])
@@ -190,9 +212,13 @@ React.useEffect(()=>{
   if(Array.isArray(userDetail) && userDetail?.length > 0){
     if(setUserDetail){
       setUserDetail(userDetail?.at(0))
+      // if(socket.connected){
+        console.log(socket.id)
+        socket.emit('register',userDetail?.at(0)?.usercode)
+      // }
     }
    }
-},[userDetail])
+},[userDetail,socket])
 React.useEffect(()=>{
   if(branch?.code){
     if(setActiveBranch){
@@ -207,6 +233,12 @@ React.useEffect(()=>{
     }
   }
 },[companyInfo])
+React.useEffect(()=>{
+  socket.connect();
+  if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+    Notification.requestPermission()
+  }
+},[])
   return (
   <>
     <Box sx={{ display: 'flex',}}>
@@ -312,9 +344,51 @@ React.useEffect(()=>{
               </Box>
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                  <Box sx={{display:'flex',alignItems:'center',gap:1}}>
+                 <IconButton
+                  sx={{
+                    color:'white'
+                  }}
+                  onClick={handleNotificationClick}
+                  >
+                    <NotificationsNoneIcon  color='inherit' />
+                    <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+                </IconButton>
+                <Popover
+                  id={notificationId}
+                  open={openNotification}
+                  anchorEl={notificationAnchorEl}
+                  onClose={handleNotificationClose}
+                  anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'left',
+                  }}
+                  slotProps={{
+                    paper:{
+                      sx:{
+                        borderRadius:'8px',
+                        height:'calc(100vh - 100px)',
+                        width:340,  
+                        display:'flex',
+                        flexDirection:'column',
+                        p:1,
+                      }
+                    }
+                  }}
+                >
+                  <Typography
+                    variant='h6'
+                  >
+                    Notifications
+                  </Typography>
+               <NotificationContent
+                 notifications={notifications}
+                 isLoading = {notificationsLoading}
+                 onClose={handleNotificationClose}
+               />
+              </Popover>
                 <Tooltip
                 title="Settings"
-                placement='left'
+                placement='bottom'
                 >
                 <IconButton
                 onClick={()=>navigate('/settings')}

@@ -19,6 +19,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import AuthLayout from './components/layout/authLayout';
 import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
+import registerServiceWorker from './registerServiceWorker';
 const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -80,6 +81,10 @@ const router = createBrowserRouter(
         {
           path:'document/:title/:documentCode?/edit',
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
+        },
+        {
+          path:'document/:title/:documentCode?/reference',
+          element:<AuthLayout><MainDocumentForm mode='REFERENCE'/></AuthLayout>
         },
         {
           path:'document/:title/:documentCode?/editNL',
@@ -239,8 +244,8 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     </Suspense>
     </GlobalProvider>
     </ThemeProvider>
-    
    </LocalizationProvider>
    </QueryClientProvider>
   </React.StrictMode>,
 )
+registerServiceWorker();

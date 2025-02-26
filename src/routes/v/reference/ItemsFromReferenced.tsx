@@ -590,6 +590,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                                 referencedDocumentCode:selected?.voucher,
                                 taxId:`${selected?.tax}`,
                                 imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
+                                maxQty:selected?.qtyDue,
                                 serialData:(Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length>0) ? 
                                             selected?.serial_definition?.map((s:any)=>(
                                                 {

@@ -1,6 +1,6 @@
-import {Grid,Box,Divider, Alert, Avatar,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover} from '@mui/material'
+import {Grid,Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
-import React, { forwardRef, useState } from 'react'
+import React, { forwardRef, useEffect, useState } from 'react'
 import {useTheme} from '@mui/material/styles'
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -9,15 +9,13 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import convertToWords from '../../Utils/towords'
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
-import { useReactToPrint } from 'react-to-print';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
-import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
@@ -25,31 +23,29 @@ import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader } from '../../routes/root';
-import {NavLink, useLocation } from 'react-router-dom';
+import {NavLink} from 'react-router-dom';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import getDocumentStates from '../../api/document/getDocumentStateList';
 import { BranchContext } from '../context/branchContext';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../api/common/getConfigurationSetting';
-import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import TaxEnums from '../../Utils/taxEnums';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
-import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, UploadFile } from '@mui/icons-material';
+import { AttachFile, DeleteOutlineOutlined, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
-import PreviewHeader from '../common/previewHeader';
-// import Html2Pdf from 'js-html2pdf';
+import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
+import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
+import saveDocument from '../../api/document/saveDocument';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
     color: theme.palette.common.white,
     padding:7,
     fontSize:13,
-    // fontSize:'.8rem'
     
   },
   [`&.${tableCellClasses.body}`]: {
@@ -58,22 +54,9 @@ const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   },
 }));
 const StyledTableRow = styled2(TableRow)(({ theme }) => ({
-  // borderBottom:'1px solid #757674',
   '&:last-child td, &:last-child th': {
   },
 }))
-function getWaterMarkImage(isIssued:boolean,isVoid:boolean,isDraft:boolean){
-  let path = ''
-  if(isDraft){
-    return path = '/resources/draft.jpg'
-  }
-  if(isVoid) {
-    return path = '/resources/Void.jpg'
-  }
-  else if(!isIssued){
-    return path = '/resources/NotValid.jpg'
-  }
-}
 
 export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
@@ -168,10 +151,36 @@ interface previewProps {
     const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
     const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
+    const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>()
+    const queryClient = useQueryClient();
     const {data:documentAttachmentInfo,isFetching} = useQuery({
       queryKey:['document_info',documentCode,origin],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
+    })
+    const {data:documentReferenceInfo} = useQuery({
+      queryKey:['reference_info',documentCode],
+      queryFn:()=>getDocumentReferenceInfo(documentCode),
+      enabled:Boolean(documentCode)
+    })
+    const [directReferenceEligiableDocuments,setDirectReferenceEligiableDocuments] = React.useState<{
+      name:string,
+      documentDef:number,
+    }[]>([])
+    const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail} = useQuery({
+      queryKey:['lineitem_history',documentCode],
+      queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${dId!}`),
+      enabled:false
+    })
+    const addDocumentMutation = useMutation({
+      //networkMode:'always',
+      mutationFn:saveDocument ,
+      onSuccess:()=> {
+        queryClient.invalidateQueries({
+          predicate:(query)=>
+            query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
+        })
+      }, 
     })
     const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
     const [generatingPdf,setGeneratingPdf] = useState(false)
@@ -271,6 +280,24 @@ interface previewProps {
     const handlePdfClose = () => {
       setPdfAnchorEl(null);
     };
+    const [createAnchorEl, setCreateAnchorEl] = React.useState<null | HTMLElement>(null);
+    const openCreate = Boolean(createAnchorEl);
+    const createId = openCreate ? 'create-popover' : undefined
+    const handleCreateClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setCreateAnchorEl(event.currentTarget);
+    };
+    const handleCreateClose = () => {
+      setCreateAnchorEl(null);
+    };
+    const [referenceAnchorEl, setReferenceAnchorEl] = React.useState<null | HTMLElement>(null);
+    const openReference = Boolean(referenceAnchorEl);
+    const referenceId = openReference ? 'reference-popover' : undefined
+    const handleReferenceClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      setReferenceAnchorEl(event.currentTarget);
+    };
+    const handleReferenceClose = () => {
+      setReferenceAnchorEl(null);
+    };
       const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
       const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
         setAttachmentAnchorEl(event.currentTarget);
@@ -284,6 +311,98 @@ interface previewProps {
   const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
+   React.useEffect(()=>{
+    const userDocumentDefs = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
+    if(Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0) {
+      const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
+      const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
+      if(directReferenceEligiable?.length > 0) {
+        setDirectReferenceEligiableDocuments(
+          directReferenceEligiable?.map((directReference:any)=>(
+            {
+              name:directReference?.name,
+              documentDef:directReference?.voucherDefinition
+            }
+          ))
+        )
+      }
+    }
+   },[documentReferenceInfo])
+   
+   useEffect(()=>{
+      if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0) {
+          const vData:any = {
+            branch:activeBranch,
+            voucher_data:{
+              code:null,
+              referredVoucherDefn:null,
+              referencedDocumentCode:documentCode,
+              voucherDefinition:documentDefTobeRefered,
+              consignee:documentAttachmentInfo?.voucher_data?.consignee,
+              IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+              dueDate:null,
+              year:dayjs().get('year'),
+              month:dayjs().get('month')+1,
+              date:dayjs().get('date'),
+              IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
+              IsVoid:'False',
+              grandTotal:documentAttachmentInfo?.voucher_data?.grandTotal,,
+              period:null,
+              remark:'',
+              type:'LKUP000000853',
+              latestObj:"OSD000000043" 
+            },
+            dateExtension:null,
+            line_item_data:referenceLineItemDetails.map((row:any)=>(
+              {
+                article:row.article,
+                unitAmt:row?.unitAmt||0,
+                quantity:row.qtyDue,
+                UOM:row.uomCode,
+                totalAmount:(row?.totalAmount)||0,
+                taxableAmount:row.totalAmount||0,
+                taxAmount:row?.taxAmount||0,
+                calculatedCost:0,
+                tax:row.tax,
+                referringLineitemCode:row?.code,
+                serial_data:row?.serialData ?
+                row.serial_definition?.map((s:any)=>(
+                  {
+                    serialDefinition:s.serialDefinition,
+                    number:s.number,
+                    remark:s.remark
+                  }
+                ))
+                :
+                null,
+                referencedLineitemCode : null,
+                referencedDocumentCode : null,
+                life_span:null,
+                remark:'',
+              }
+            )),
+            activity_data: {
+              orgUnitDef:activeBranch,
+              device: null,
+              user:localStorage.getItem('code'),
+              activitiyDefinition:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition},
+          voucher_value_data: {
+            discount: 0,
+            subTotal:subTotal,
+            additionalCharge: 0,
+        },
+        tax_transaction_data : groupByTaxId(lineItemRows),
+        store_taransaction_data: {
+          source: documentAttachmentInfo?.store_taransaction_data?.source,
+          destination:documentAttachmentInfo?.store_taransaction_data?.destination,
+          hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
+        },
+        // advancePayment:
+        voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
+        voucher_term:termsDescription?createTermsObject(termsDescription):null
+          }
+      }
+   },[referenceLineItemDetails])
     return(
       <Box
       sx={{
@@ -622,8 +741,6 @@ interface previewProps {
                       color:theme.palette.primary.main
                     }
                   }}
-                  id="pdf-button"
-                  aria-controls={open ? 'pdf-menu' : undefined}
                   >
                     <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
                     <Typography variant="body2">
@@ -697,6 +814,146 @@ interface previewProps {
               </Button>
             </Popover>
             <Divider orientation="vertical" variant="middle" flexItem />
+              {/* {
+                instantEligiableDocuments?.length > 0 && (
+                  <>
+              <Button
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
+              }
+            }}
+            endIcon={<ArrowDropDownIcon/>}
+            onClick={handleCreateClick}
+            >
+              Create
+            </Button>
+            <Popover
+               id={createId}
+               open={openCreate}
+               anchorEl={createAnchorEl}
+               onClose={handleCreateClose}
+               anchorOrigin={{
+                 vertical: 'bottom',
+                 horizontal: 'left',
+               }}
+               slotProps={{
+                paper:{
+                  sx:{
+                    p:1,
+                  }
+                }
+               }}
+            >
+             <Button
+               sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:1,
+                '&:hover':{
+                  color:theme.palette.primary.main
+                }
+               }}
+               variant='text'
+               color='inherit'
+               fullWidth
+               size='small'
+               onClick={()=>{
+                handleCreateClose();
+               }}
+              >
+                Instant Store Issue
+              </Button>
+            </Popover>
+                  </>
+                )
+              }
+            <Divider orientation='vertical' flexItem/> */}
+             {
+              directReferenceEligiableDocuments?.length > 0 && (
+                <>
+            <Button
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
+              }
+            }}
+            endIcon={<ArrowDropDownIcon/>}
+            onClick={handleReferenceClick}
+            >
+              Reference
+            </Button>
+            <Popover
+               id={referenceId}
+               open={openReference}
+               anchorEl={referenceAnchorEl}
+               onClose={handleReferenceClose}
+               anchorOrigin={{
+                 vertical: 'bottom',
+                 horizontal: 'left',
+               }}
+               slotProps={{
+                paper:{
+                  sx:{
+                    p:1,
+                  }
+                }
+               }}
+            >
+              {
+                directReferenceEligiableDocuments?.map((directRef)=>(
+                <Stack
+                 spacing={.5}
+                >
+                  <Typography
+                    variant='body2'
+                  >
+                     {
+                      directRef?.name
+                     }
+                  </Typography>
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={1}
+                  >
+                    <Button
+                      variant='text'
+                      size='small'
+                      onClick={()=>{
+                        setDocumentDefTobeRefered(directRef?.documentDef)
+                        getLineItemDetail()
+                      }}
+                      disabled={lineItemDetailLoading}
+                    >
+                      Instant
+                    </Button>
+                    <Button
+                    variant='text'
+                    size='small'
+                    onClick={()=>{
+                    const title = directRef?.name
+                    navigate(`/document/${title}/${documentCode}/reference`)
+                    handleReferenceClose();
+                  }}
+                    >
+                      Update
+                    </Button>
+                  </Stack>
+                  <Divider/>
+                </Stack>
+                ))
+              }
+            </Popover>
+                </>
+              )
+             }
             </Box>
             <Divider/>
             <Box

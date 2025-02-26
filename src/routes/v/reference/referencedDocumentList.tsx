@@ -323,7 +323,6 @@ useEffect(()=>{
                                                   removeFromSelected(lineItem?.code)
                                                   return;
                                               }
-                                              
                                               handleLineitemSelection(
                                                   {
                                                       ...lineItem,

@@ -178,9 +178,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const [isVoid,setIsVoid] = React.useState(false)
   const {title} = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
-  console.log(sampleDocuments)
   const dId = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  console.log(title)
   const userAllowedActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code,setCode] = React.useState('')

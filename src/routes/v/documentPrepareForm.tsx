@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -86,6 +86,7 @@ export interface ROW {
   id:string
   description:string,
   Qty:string,
+  maxQty?:number,
   referencedLineitem?:string;
   referencedDocumentCode?:string;
   unitAmnt:string
@@ -238,7 +239,7 @@ export interface PaymentRow  {
   remark?:string
 }
 
-export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
+export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
   const [period,setPeriod] = React.useState('')
@@ -314,11 +315,17 @@ const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
 const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
+const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
   queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
   enabled:enablePaymentOption
+})
+const {data:dateExtns,} = useQuery({
+  queryKey:['dateExtns'],
+  queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
+  enabled:enableDocumentDateExpiry,
 })
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
   {
@@ -462,6 +469,8 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 })
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
+const [documentExpiryDate,setDocumentExpiryDate] = React.useState<Dayjs|null>(date.add(3,'day'))
+const [reserveItemsInStore,setReserveItemsInstore] = React.useState(false)
 const [openBatchControl,setOpenBatchControl] = React.useState(false)
 const [lineItemRowId,setLineItemRowId] = React.useState('')
 const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
@@ -598,14 +607,15 @@ const initialRowState = [
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
 console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && mode==='EDIT')) || []  // this are items in the main line
+const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
 //  which are refered from other documents
-const referencedDocumentCodes = Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
+const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
+
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history',referencedDocumentCodes],
-    queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`,mode==='EDIT'),
+    queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
     enabled:Boolean(referencedDocumentCodes)
   })
    const getReferedLineitemDetail = (code:string)=>{
@@ -627,7 +637,6 @@ const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
   }
   if(uom){
     if(Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0){
-      console.log('is this code runing ')
       const converted = itemBalance?.conversion?.find((conv:any)=>conv?.uomCode === uom)
       if(converted){
         stockBalance = converted?.balance + currentQty
@@ -691,13 +700,11 @@ if(itemsFromReferenced?.length === 0){
   setLineItemRows(initialRowState)
   return;
 }
-console.log(itemsFromReferenced)
 const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
   return  {
     ...item,
     placeHolder:'click to select an item',
-    // unitPrice: valueIsTaxInclusive ? (Number(item?.unitAmnt)/(1 + item?.unitAmnt/100))|| 0 : Number(item?.unitAmnt)||0,
     unitPrice:valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(item?.unitAmnt)/(1 + taxValue/100)) : Number(item?.unitAmnt),
     taxableAmount:0,
     taxAmount:valueType==='NotApplicable'?0:
@@ -1339,6 +1346,16 @@ const handleVSave = async ()=>{
   if(!itemsAreFromReference){
     setReferedDocumentDef('');
   }
+  const dateExtension:{
+    type:string,
+    date:string,
+  }[] = []
+  if(documentExpiryDate && enableDocumentDateExpiry){
+    dateExtension.push({
+      type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill'),
+      date:documentExpiryDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+    })
+  }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   const vData:any = {
@@ -1362,6 +1379,7 @@ const handleVSave = async ()=>{
       type:paymentRows?.length >0 ? paymentRows[0]?.method  : 'LKUP000000853',
       latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
     },
+    dateExtension:dateExtension?.length>0 ? dateExtension : null,
     line_item_data:lineItemRows.map(row=>(
       {
         article:row.itemCode,
@@ -1411,7 +1429,7 @@ tax_transaction_data : groupByTaxId(lineItemRows),
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
-  hasEffet: isStoreMoving ? "True" : "False",
+  hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
 },
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
@@ -1503,6 +1521,47 @@ React.useEffect(()=>{
     localStorage.setItem('referedItems',JSON.stringify(idMatchedItems))
   }
 },[rferedLineItemDetails,lineItemRows])
+React.useEffect(()=>{
+  if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
+    if(mode === 'REFERENCE' && referencedLineItems?.length === 0){
+      handleAddItemsFromReference(
+        documentCode as string,
+        rferedLineItemDetails?.map((selected:any)=>{
+          return   {
+              id:randomId(),
+              Qty:selected?.qtyDue,
+              description:selected?.name,
+              unitAmnt:selected?.unitAmt,
+              itemCategory:selected?.category,
+              itemCode:selected?.article,
+              uomCode:selected?.uomCode,
+              uomDesc:selected?.uom,
+              referencedLineitem:selected?.code,
+              // referringLineitemCode:selected?.referringLineitemCode,
+              referencedDocumentCode:selected?.voucher,
+              taxId:`${selected?.tax}`,
+              imageUrl: selected?.url ? selected?.url : '',
+              maxQty:selected?.qtyDue,
+              serialData:(Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length>0) ? 
+                          selected?.serial_definition?.map((s:any)=>(
+                              {
+                                  id:randomId(),
+                                  serialDefCode:s?.serialDefinition,
+                                  isMandatory: s?.isMandantory,
+                                  description: s?.description,
+                                  serialNumber: s?.number,
+                                  remark:s?.remark||''
+                              }
+                          )) 
+                          :
+                          null
+          }
+      }
+  )
+      )
+    }
+  }
+},[rferedLineItemDetails,mode,documentCode,handleAddItemsFromReference])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!row?.itemCode)
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
@@ -1683,7 +1742,7 @@ React.useEffect(()=>{
  setExtenssionValidationErrors(extenssionError)
  },[voucherExtenssions,documentSettings])
  React.useEffect(()=>{
-  if(documentCode && mode === 'EDIT'){
+  if(documentCode && mode !== 'CREATE'){
   const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
   const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
@@ -1693,7 +1752,7 @@ React.useEffect(()=>{
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
-  if(providedReferedDocumentCode){
+  if(providedReferedDocumentCode && mode === 'EDIT'){
     setReferedDocumentDef(providedReferedDocumentCode)
   }
   const providedPeriod = documentInfo?.period
@@ -1723,10 +1782,11 @@ React.useEffect(()=>{
         taxableAmount:ltData?.taxableAmount,
         taxAmount:ltData?.taxAmount,
         totalAmount:ltData?.totalAmount,
-        taxValue:TaxEnums[ltData?.tax as 1||2||3||4],
+        taxValue:TaxEnums[ltData?.tax as 1|2|3|4],
         taxId:`${ltData?.tax}`,
         taxDescription:ltData?.taxType,
         balanceOnSourceStore:0,
+        // maxQty:mode === 'REFERENCE' ? String(ltData?.quantity) : undefined,
         imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
         serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
             {
@@ -1749,7 +1809,7 @@ React.useEffect(()=>{
         }
     )
   })
-  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0){
+  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')){
     setBatchRows(
       providedLineItems?.map((lineitem:any)=>(
         {
@@ -1806,7 +1866,9 @@ React.useEffect(()=>{
   if(provIdedThirdConsignee){
     setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
   }
-  setLineItemRows(providedLineItems)
+  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')) {
+    setLineItemRows(providedLineItems)
+  }
   return;
   }
   setVoucherExtenssions(
@@ -2572,7 +2634,7 @@ return(
             </Typography>
             <TextField
            fullWidth
-           defaultValue={mode==='CREATE'?documentSettings?.voucher_code:documentCode}
+           defaultValue={mode === 'EDIT' ? documentCode : documentSettings?.voucher_code}
            InputProps={{
              readOnly: true,
            }}
@@ -2581,7 +2643,7 @@ return(
             <Stack
             spacing={.5}
             >
-                <Typography variant="body2">
+              <Typography variant="body2">
               Date
             </Typography>
             <DatePicker
@@ -2607,6 +2669,22 @@ return(
                 </Stack>
               )
             }
+             {
+              enableDocumentDateExpiry && (
+                <Stack
+                spacing={.5}
+                >
+                <Typography variant="body2">
+                  Document Expiry Date
+                </Typography>
+                <DatePicker
+               sx={{width:'100%'}}
+               value={documentExpiryDate}
+               onChange={(newValue)=>setDocumentExpiryDate(newValue)} 
+               />
+                </Stack>
+              )
+             }
               {
                 enableSourceStore&&(
                   <Stack
@@ -2671,7 +2749,7 @@ return(
             Item Table
           </Typography>
         </Paper>
-        <Box sx={{backgroundColor:'white',p:1,}}>
+        <Box sx={{backgroundColor:'white',p:1,display:'flex',flexDirection:'column'}}>
         <TableContainer>
           <Table size="small">
             <TableHead>
@@ -3036,19 +3114,21 @@ return(
                 </StyledTableCell>
                 <StyledTableCell >
                   <TableTextField
-                  // inputProps={{
-                  //   min:1
-                  // }}
                   name={`Qty`}
                   onChange={(e)=>{
                     const value = e.target.value
                     const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                    handleRowChange(row.id,'Qty',sanitizedValue)
+                    handleRowChange(row.id,'Qty',!row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
                   }}
                   value={row?.Qty}
                   type="number"
                   InputProps={{
-                  readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode
+                  // readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode,
+                  readOnly:!row?.itemCode,
+
+                  }}
+                  inputProps={{
+                    max:row.maxQty ? row.maxQty : undefined
                   }}
                   />
                   {
@@ -3722,6 +3802,15 @@ return(
             )
            }
         </Box> 
+        <Box
+          sx={{
+            p:1,
+            backgroundColor:'#f8f9f9',
+            alignSelf:'flex-start',
+          }}
+        >
+        <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>setReserveItemsInstore(e.target.checked)} />} label="Reserve Inventory for this document ?" />
+        </Box>
         </Box>
         </Box>
         <Box>

@@ -1,5 +1,4 @@
-import { Box, Divider, Grid, Paper, Table, TableBody, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
-import TableCell, { tableCellClasses } from '@mui/material/TableCell';
+import { Box, Divider, Grid, Paper, Typography } from "@mui/material";
 import Stack from "@mui/material/Stack";
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -16,7 +15,6 @@ import useReactRouterQuery from "../../Utils/hooks/useQuery";
 import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from "../../Utils/hooks/useScrollEnd";
-import { DrawerHeader } from "../root";
 const ReportNav = styled(List)<{ component?: React.ElementType }>({
     '& .MuiListItemButton-root': {
       paddingLeft: 24,
@@ -80,9 +78,6 @@ export default function ReportCenter(){
         <Typography
         variant="h5"
         textAlign={'center'}
-        sx={{
-            // mt:2,
-        }}
         >
             Reports Center
         </Typography>
