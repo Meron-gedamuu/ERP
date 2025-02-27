@@ -187,7 +187,31 @@ export const StyledTableRow = styled(TableRow)(({ theme }) => ({
   '&:last-child td, &:last-child th': {
   },
 }));
-// const queryClient = new QueryClient()
+export function groupByTaxId(
+  items: {
+    taxId:number,
+    totalAmount:number,
+    taxAmount:number,
+  }[]
+) : 
+{taxType:number,taxableAmount:number,taxAmount:number}[] 
+{
+    const taxTransactionInfo:{taxType:number,taxableAmount:number,taxAmount:number}[] = []
+      items?.forEach((item)=>{
+        const existingIndex = taxTransactionInfo?.findIndex((info)=>info?.taxType === Number(item?.taxId))
+        const existingData = taxTransactionInfo?.find((info)=>info?.taxType === Number(item?.taxId))
+        if(existingIndex !== -1 && existingData) { 
+          taxTransactionInfo?.splice(existingIndex,1,{...existingData,taxableAmount:item?.totalAmount as number + existingData?.taxableAmount,taxAmount:item?.taxAmount as number + existingData?.taxAmount})
+          return;
+        }
+        taxTransactionInfo.push({
+          taxType:Number(item?.taxId),
+          taxableAmount:item?.totalAmount as number,
+          taxAmount:item?.taxAmount as number
+        })
+      })
+    return taxTransactionInfo
+}
 function checkMandatorySerialFields(serials:any[]){
   let mandatoriesAreFilled = false
   serials.forEach((s:any)=>{
@@ -414,7 +438,8 @@ const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const handleGoBack = ()=>{
   const path = mode === 'CREATE' ? `/document/${title}/view?dateCriteria=daily` : `/document/${title}/view?dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
-  navigate(path)
+  // navigate(path)
+  navigate(-1)
  }
  const [consignee,setConsignee] = React.useState<any>(null)
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
@@ -574,7 +599,7 @@ const handleAddSerialInformation = (serialInfo:any)=>{
 
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 const documentName = title?.replace(/-/g, ' ')
-const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
+const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : mode === 'REFERENCE' ? `Reference | ${documentCode} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
     document.title = doucmentTitle
   },[doucmentTitle])
@@ -614,7 +639,7 @@ const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
   const {data:rferedLineItemDetails} = useQuery({
-    queryKey:['lineitem_history',referencedDocumentCodes],
+    queryKey:['lineitem_history2',referencedDocumentCodes],
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
     enabled:Boolean(referencedDocumentCodes)
   })
@@ -715,18 +740,18 @@ const items = itemsFromReferenced?.map((item:any)=>{
   }
 })
 setLineItemRows(items)
-setReferedDocumentDef(referedDocumentDef)
+if(mode){
+  setReferedDocumentDef(referedDocumentDef)
+}
 }
 const [showUnitPrice,setShowUnitPrice] = React.useState({
   id:'all',
   status:true,
 });
 const [discountanchorEl, setDiscountAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-
 const handleDicountdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setDiscountAnchorEl(event.currentTarget);
 };
-
 const handleDiscountClose = () => {
   setDiscountAnchorEl(null);
 };
@@ -1155,7 +1180,7 @@ const handleAttachmentUpload = (documentCode:string)=>{
 }
 const addDocumentMutation = useMutation({
   //networkMode:'always',
-  mutationFn:mode === 'CREATE' ? saveV : updateDocument,
+  mutationFn:mode === 'EDIT' ? updateDocument : saveV,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
     handleAttachmentUpload(documentCode)
@@ -1165,8 +1190,14 @@ const addDocumentMutation = useMutation({
       predicate:(query)=>
         query.queryKey[0] === 'document_list'
     })
+    if(mode === 'REFERENCE') {
+      queryClient.invalidateQueries({
+        predicate:(query)=>
+          query.queryKey[0] === 'lineitem_history2' && query.queryKey[1] === documentCode
+      })
+    }
     localStorage.removeItem('referedItems')
-    if(mode === 'EDIT' && !enableAttachment) {
+    if(mode !== 'EDIT' && !enableAttachment) {
       navigate(-1)
     }
     if(enableAttachment) {
@@ -1290,24 +1321,6 @@ const createTermsObject = (termsDescriptionData:any)=>{
   }
   return termValues
 }
-function groupByTaxId(items: ROW[]): {taxType:number,taxableAmount:number,taxAmount:number}[] {
-    const taxTransactionInfo:{taxType:number,taxableAmount:number,taxAmount:number}[] = []
-      items?.forEach((item)=>{
-        const existingIndex = taxTransactionInfo?.findIndex((info)=>info?.taxType === Number(item?.taxId))
-        const existingData = taxTransactionInfo?.find((info)=>info?.taxType === Number(item?.taxId))
-        if(existingIndex !== -1 && existingData) { 
-          taxTransactionInfo?.splice(existingIndex,1,{...existingData,taxableAmount:item?.totalAmount as number + existingData?.taxableAmount,taxAmount:item?.taxAmount as number + existingData?.taxAmount})
-          return;
-        }
-        taxTransactionInfo.push({
-          taxType:Number(item?.taxId),
-          taxableAmount:item?.totalAmount as number,
-          taxAmount:item?.taxAmount as number
-        })
-      })
-    return taxTransactionInfo
-}
-
 const handleVSave = async ()=>{
   if(addDocumentMutation.isPending || attachmentMutation.isPending){
     return
@@ -1352,7 +1365,7 @@ const handleVSave = async ()=>{
   }[] = []
   if(documentExpiryDate && enableDocumentDateExpiry){
     dateExtension.push({
-      type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill'),
+      type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill')?.code,
       date:documentExpiryDate.format('YYYY-MM-DD HH:mm:ss.SSS')
     })
   }
@@ -1361,7 +1374,7 @@ const handleVSave = async ()=>{
   const vData:any = {
     branch:activeBranch,
     voucher_data:{
-      code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+      code:mode!=='EDIT'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
       referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
       referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
       voucherDefinition:Number(dId),
@@ -1425,7 +1438,15 @@ const handleVSave = async ()=>{
     subTotal:subTotal,
     additionalCharge: 0,
 },
-tax_transaction_data : groupByTaxId(lineItemRows),
+tax_transaction_data : groupByTaxId(
+  lineItemRows?.map((row)=>(
+    {
+      taxId:Number(row?.taxId),
+      taxAmount:Number(row?.taxAmount,),
+      totalAmount:Number(row?.totalAmount)
+    }
+  ))
+),
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
@@ -1524,8 +1545,9 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
     if(mode === 'REFERENCE' && referencedLineItems?.length === 0){
+      console.log('this effect is running')
       handleAddItemsFromReference(
-        documentCode as string,
+        documentInfo?.voucher_data?.voucherDefinition as string,
         rferedLineItemDetails?.map((selected:any)=>{
           return   {
               id:randomId(),
@@ -1561,7 +1583,7 @@ React.useEffect(()=>{
       )
     }
   }
-},[rferedLineItemDetails,mode,documentCode,handleAddItemsFromReference])
+},[rferedLineItemDetails,mode,documentCode,documentInfo])
 React.useEffect(()=>{
   const invalidItemName = lineItemRows?.some((row)=>!row?.itemCode)
   const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
@@ -4745,6 +4767,9 @@ return(
           onClose={()=>{
             setShowAttachment(false)
             setDocumentToPreview('')
+            if(mode !== 'CREATE'){
+              navigate(-1)
+            }
           }}
         >
           <DrawerHeader/>
@@ -4778,7 +4803,13 @@ return(
           )
          }
         <IconButton
-          onClick={()=>setShowAttachment(false)}
+          onClick={()=>{
+            setShowAttachment(false)
+            setDocumentToPreview('')
+            if(mode !== 'CREATE'){
+              navigate(-1)
+            }
+          }}
         >
           <CloseIcon 
           color='error'/>

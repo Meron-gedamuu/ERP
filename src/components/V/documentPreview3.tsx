@@ -40,6 +40,8 @@ import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
 import saveDocument from '../../api/document/saveDocument';
+import { groupByTaxId } from '../../routes/v/documentPrepareForm';
+import CustomAlert from '../common/alert';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -153,6 +155,12 @@ interface previewProps {
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>()
     const queryClient = useQueryClient();
+      const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
+      const [instantNotificationSeverity,setInstantNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+      const handleInstantNotificationSnackbarClose = ()=>{
+        setInstantNotificationSnackbarOpen(false)
+      }
+    
     const {data:documentAttachmentInfo,isFetching} = useQuery({
       queryKey:['document_info',documentCode,origin],
       queryFn:()=>getDocumentInfoByCode(documentCode),
@@ -169,18 +177,27 @@ interface previewProps {
     }[]>([])
     const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail} = useQuery({
       queryKey:['lineitem_history',documentCode],
-      queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${dId!}`),
-      enabled:false
+      queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${documentDefTobeRefered}`),
+      enabled:false,
+      staleTime:0,
     })
     const addDocumentMutation = useMutation({
       //networkMode:'always',
       mutationFn:saveDocument ,
       onSuccess:()=> {
+        setInstantNotficationSeverity('success')
         queryClient.invalidateQueries({
           predicate:(query)=>
             query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
         })
       }, 
+      onError:()=>{
+        setInstantNotficationSeverity('error')
+      },
+      onSettled:()=>{
+        setInstantNotificationSnackbarOpen(true)
+        setDocumentDefTobeRefered(undefined)
+      }
     })
     const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
     const [generatingPdf,setGeneratingPdf] = useState(false)
@@ -328,81 +345,141 @@ interface previewProps {
       }
     }
    },[documentReferenceInfo])
-   
    useEffect(()=>{
-      if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0) {
-          const vData:any = {
-            branch:activeBranch,
-            voucher_data:{
-              code:null,
-              referredVoucherDefn:null,
-              referencedDocumentCode:documentCode,
-              voucherDefinition:documentDefTobeRefered,
-              consignee:documentAttachmentInfo?.voucher_data?.consignee,
-              IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
-              dueDate:null,
-              year:dayjs().get('year'),
-              month:dayjs().get('month')+1,
-              date:dayjs().get('date'),
-              IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
-              IsVoid:'False',
-              grandTotal:documentAttachmentInfo?.voucher_data?.grandTotal,,
-              period:null,
+    if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
+      const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
+      const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
+      const vData:any = {
+          branch:activeBranch,
+          voucher_data:{
+            code:null,
+            referredVoucherDefn:null,
+            referencedDocumentCode:documentCode,
+            voucherDefinition:documentDefTobeRefered,
+            consignee:documentAttachmentInfo?.voucher_data?.consignee,
+            IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+            dueDate:null,
+            year:dayjs().get('year'),
+            month:dayjs().get('month')+1,
+            date:dayjs().get('date'),
+            // IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
+            IsVoid:'False',
+            grandTotal:subTotal + totalTaxAmount,
+            period:null,
+            remark:'',
+            type:'LKUP000000853',
+            latestObj:"OSD000000043" 
+          },
+          dateExtension:null,
+          line_item_data:referenceLineItemDetails.map((row:any)=>(
+            {
+              article:row.article,
+              unitAmt:row?.unitAmt||0,
+              quantity:row.qtyDue,
+              UOM:row.uomCode,
+              totalAmount:(row?.totalAmount)||0,
+              taxableAmount:row.totalAmount||0,
+              taxAmount:row?.taxAmount||0,
+              calculatedCost:0,
+              tax:row.tax,
+              referringLineitemCode:row?.code,
+              serial_data:row?.serialData ?
+              row.serial_definition?.map((s:any)=>(
+                {
+                  serialDefinition:s.serialDefinition,
+                  number:s.number,
+                  remark:s.remark
+                }
+              ))
+              :
+              null,
+              referencedLineitemCode : null,
+              referencedDocumentCode : null,
+              life_span:null,
               remark:'',
-              type:'LKUP000000853',
-              latestObj:"OSD000000043" 
-            },
-            dateExtension:null,
-            line_item_data:referenceLineItemDetails.map((row:any)=>(
-              {
-                article:row.article,
-                unitAmt:row?.unitAmt||0,
-                quantity:row.qtyDue,
-                UOM:row.uomCode,
-                totalAmount:(row?.totalAmount)||0,
-                taxableAmount:row.totalAmount||0,
-                taxAmount:row?.taxAmount||0,
-                calculatedCost:0,
-                tax:row.tax,
-                referringLineitemCode:row?.code,
-                serial_data:row?.serialData ?
-                row.serial_definition?.map((s:any)=>(
-                  {
-                    serialDefinition:s.serialDefinition,
-                    number:s.number,
-                    remark:s.remark
-                  }
-                ))
-                :
-                null,
-                referencedLineitemCode : null,
-                referencedDocumentCode : null,
-                life_span:null,
-                remark:'',
-              }
-            )),
-            activity_data: {
-              orgUnitDef:activeBranch,
-              device: null,
-              user:localStorage.getItem('code'),
-              activitiyDefinition:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition},
-          voucher_value_data: {
-            discount: 0,
-            subTotal:subTotal,
-            additionalCharge: 0,
-        },
-        tax_transaction_data : groupByTaxId(lineItemRows),
-        store_taransaction_data: {
-          source: documentAttachmentInfo?.store_taransaction_data?.source,
-          destination:documentAttachmentInfo?.store_taransaction_data?.destination,
-          hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
-        },
-        // advancePayment:
-        voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
-        voucher_term:termsDescription?createTermsObject(termsDescription):null
+            }
+          )),
+          activity_data: {
+            orgUnitDef:activeBranch,
+            device: null,
+            user:localStorage.getItem('code'),
+            // activitiyDefinition:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition},
+        voucher_value_data: {
+          discount: 0,
+          subTotal,
+          additionalCharge: 0,
+      },
+      tax_transaction_data : groupByTaxId(
+        referenceLineItemDetails?.map((lineitems:any)=>(
+          {
+            taxId:lineitems?.tax,
+            taxAmount:lineitems?.taxAmount,
+            totalAmount:lineitems?.totalAmount,
           }
+        ))
+      ),
+      store_taransaction_data: {
+        source: documentAttachmentInfo?.store_taransaction_data?.source,
+        destination:documentAttachmentInfo?.store_taransaction_data?.destination,
+        // hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
+      },
+      // advancePayment:
+      voucher_extension_transaction_data:documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
+      documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
+        {
+          voucherExtension:ext?.voucherExtension,
+          number:ext?.number
+        }
+      )) : null,
+      voucher_term:documentAttachmentInfo?.voucher_term?.length > 0 ? 
+                   documentAttachmentInfo?.voucher_term?.map((term:any)=>(
+                    {
+                      term:term?.term,
+                      value:term?.value,
+                    }
+                   ))
+                   : null
+        }
       }
-   },[referenceLineItemDetails])
+      const otherConsignee:any[] = []
+      if(documentAttachmentInfo?.first_consignee){
+        otherConsignee.push(
+          { 
+          requiredGSL:documentAttachmentInfo?.first_consignee?.requiredGslCode,
+          consignee:documentAttachmentInfo?.first_consignee?.code,
+        }  
+        )
+      }
+      if(documentAttachmentInfo?.second_consignee){
+        otherConsignee.push(
+          { 
+          requiredGSL:documentAttachmentInfo?.second_consignee?.requiredGslCode,
+          consignee:documentAttachmentInfo?.second_consignee?.code
+        }  
+        )
+      }
+      if(documentAttachmentInfo?.third_consignee){
+        otherConsignee.push(
+          { 
+          requiredGSL:documentAttachmentInfo?.third_consignee?.requiredGslCode,
+          consignee:documentAttachmentInfo?.third_consignee?.code
+        }  
+        )
+      }
+      if(otherConsignee?.length > 0){
+        vData.otherConsignee = otherConsignee
+       }
+  vData.iscinema = 'False'
+  vData.objectType = "CoMP000000129"
+  handleReferenceClose();
+  addDocumentMutation.mutate(vData);
+  }
+},[referenceLineItemDetails])
+React.useEffect(()=>{
+  if(documentDefTobeRefered){
+    getLineItemDetail();
+  }
+},[documentDefTobeRefered])
     return(
       <Box
       sx={{
@@ -875,20 +952,27 @@ interface previewProps {
              {
               directReferenceEligiableDocuments?.length > 0 && (
                 <>
-            <Button
-            size="small"
-            variant="text"
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
-              }
-            }}
-            endIcon={<ArrowDropDownIcon/>}
-            onClick={handleReferenceClick}
-            >
-              Reference
-            </Button>
+             {
+              addDocumentMutation.isPending ? (
+                <CircularProgress/>
+              ):
+              (
+                <Button
+                size="small"
+                variant="text"
+                sx={{
+                  display:'flex',alignItems:'center',gap:.4,color:'#535252',
+                  '&:hover':{
+                    color:theme.palette.primary.main
+                  }
+                }}
+                endIcon={<ArrowDropDownIcon/>}
+                onClick={handleReferenceClick}
+                >
+                  Reference
+                </Button>
+              )
+             }
             <Popover
                id={referenceId}
                open={openReference}
@@ -928,7 +1012,6 @@ interface previewProps {
                       size='small'
                       onClick={()=>{
                         setDocumentDefTobeRefered(directRef?.documentDef)
-                        getLineItemDetail()
                       }}
                       disabled={lineItemDetailLoading}
                     >
@@ -1023,8 +1106,25 @@ interface previewProps {
        close={()=>setOpenDocumentHistory(false)}
        />
         </Drawer>
-        {pdfUrl && (
-        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)}
+        {
+        pdfUrl && (
+        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
+        }
+         { 
+               instantNotificationSnackBarOpen &&(
+                <CustomAlert
+                open={instantNotificationSnackBarOpen}
+                handleSnackBarClose = {handleInstantNotificationSnackbarClose}
+                severity={instantNotificationSeverity}
+                errorMessage={addDocumentMutation.error?.message as string}
+                successMessage={`Document Created Successfully`}
+                position={{
+                  veritcal:'bottom',
+                  horizontal:'right'
+                }}
+                />
+               ) 
+            }
       </Box>  
       )
 }
@@ -1711,7 +1811,7 @@ size='small'
         )
       }
         </Box>
-      
+       
       </Box>     
   )
 
