@@ -1,28 +1,15 @@
 import { Typography,IconButton, Divider, Modal,FormControl,Select,InputLabel,useTheme,MenuItem, SelectChangeEvent, TextField, Autocomplete, createFilterOptions, Button, TableContainer, Table, TableHead, TableRow, TableCell, TableBody, CircularProgress, Grid } from "@mui/material";
 import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
-import Close from "@mui/icons-material/Close";
-import Print from "@mui/icons-material/Print";
-import FilterAlt from "@mui/icons-material/FilterAlt";
 import { useContext, useEffect, useRef, useState } from "react";
-import { DatePicker } from "@mui/x-date-pickers";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 // import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import { useQuery } from "@tanstack/react-query";
-import { Today, Tune } from "@mui/icons-material";
-import dayjs from "dayjs";
-import { useReactToPrint } from "react-to-print";
 import { BranchContext } from "../../../components/context/branchContext";
-import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigneesForDocumentBrowser";
-import getUserDetail from "../../../api/User/getUserDetail";
-import getOrderDetail from "../../../api/document/orders/getOrderDetail";
 import getReferenceReport from "../../../api/report/general report/getreferenceReport";
-import { sampleDocuments, userDocuments } from "../../../Utils/sampleDocuments";
+import {userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";
-interface OrderReportProps {
-    onClose:()=>void
-}
 export default function ReferenceReport(){
 // const {onClose} = props
 const theme = useTheme()

@@ -236,7 +236,15 @@ React.useEffect(()=>{
     Notification.requestPermission()
   }
   socket.on('notification',(message)=>{
-    console.log('notification recieved',message)
+    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({
+        type: "NEW_MESSAGE",
+        payload: {
+          title:'New Document Prepared',
+          body:message?.contentEn
+        },
+      });
+    }
   })
   return ()=>{
     socket.off('notification')
@@ -375,6 +383,7 @@ React.useEffect(()=>{
                         display:'flex',
                         flexDirection:'column',
                         p:1,
+                        gap:1,
                       }
                     }
                   }}
@@ -384,6 +393,7 @@ React.useEffect(()=>{
                   >
                     Notifications
                   </Typography>
+               <Divider/>
                <NotificationContent
                  notifications={notifications}
                  isLoading = {notificationsLoading}

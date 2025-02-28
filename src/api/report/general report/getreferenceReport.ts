@@ -7,7 +7,7 @@ interface queryData {
 }
 async function getReferenceReport(query:queryData){
 const {relationalStates,voucherDefinition,branch} = query
-let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}`
+let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}&referringVoucherDefn=336,122`
 // if(orderCode) {
 //     url = `${url}&code=${orderCode||''}`
 // }

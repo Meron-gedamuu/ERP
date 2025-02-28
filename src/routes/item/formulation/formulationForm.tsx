@@ -1,4 +1,4 @@
-import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, FormControlLabel, Checkbox, CircularProgress } from "@mui/material";
+import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, FormControlLabel, Checkbox, CircularProgress, Skeleton } from "@mui/material";
 import Close from '@mui/icons-material/Close'
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import { StyledTableCell, StyledTableRow } from "../itemDetail";
@@ -18,6 +18,7 @@ import AddIcon from '@mui/icons-material/Add'
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import { IFormulationData } from "../itemForm";
 import updateFormulation from "../../../api/menu/updateFormulation";
+import getLookups from "../../../api/common/getLookups";
 export interface IRawMaterialsRow {
     id:string,
     itemCode:string,
@@ -29,6 +30,8 @@ export interface IRawMaterialsRow {
     totalCost:number,
     // imageUrl:string,
     itemCategory:string,
+    conversionUomCodes:string[],
+    formulationCode?:string
 }
 interface IFormulationFormProps {
     onClose:()=>void,
@@ -48,13 +51,14 @@ export default function FormulationForm(props:IFormulationFormProps){
         qty:1,
         unitCost:0,
         totalCost:0,
-        // imageUrl:'',
+        conversionUomCodes:[],
     }
     const [description,setDescription] = useState('')
     const [portion,setPortion] = useState('1')
     const [remark,setRemark] = useState('')
     const {mediumScreen} = useSmallScreen()
     const [rawMaterials,setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
+    console.log(rawMaterials)
     const [item,setItem] = useState<any>(null)
     const [itemInputValue,setItemInputValue] = useState('')
     const onlyOneItemLeft = rawMaterials?.length === 1
@@ -62,6 +66,22 @@ export default function FormulationForm(props:IFormulationFormProps){
     const theme = useTheme();
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const emptyRowsExist = rawMaterials?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
+    const [availableUoms,setAvailableUoms] = useState<
+      {
+        uomCode:string,
+        uomDesc:string,
+        isDefault:boolean,
+      }[]
+    >([])
+    // const {data:uomConversionDefn,isLoading:conversionLoading} = useQuery({
+    //   queryKey:['conversionDefn',item],
+    //   queryFn:()=>getConversionDefn(item?.ArticleCode),
+    //   enabled:Boolean(item)
+    // })
+    const {data:uoms,isLoading:uomsLoading} = useQuery({
+      queryKey:['units2'],
+      queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+    })
     const {data:items} = useQuery({
         queryKey:['allItems',activeBranch],
         queryFn:()=>getItems({branch:activeBranch}),
@@ -152,11 +172,28 @@ export default function FormulationForm(props:IFormulationFormProps){
             setRawMaterials(formulationToUpdate.rawMaterials)
         }
     },[mode,formulationToUpdate])
+    // useEffect(()=>{
+    //   if(Array.isArray(uomConversionDefn) && uomConversionDefn?.length > 0){
+    //       const conversionUoms = uomConversionDefn?.map((conv:any)=>(
+    //         {
+    //           uomCode:conv?.fromUOM,
+    //           uomDesc:conv?.description,
+    //           isDefault:false
+    //         }
+    //       ))
+    //       const defaultUom = [{
+    //         uomCode:uomConversionDefn[0]?.defaultUom,
+    //         uomDesc:uomConversionDefn[0]?.defaultUomDescription,
+    //         isDefault:true
+    //       }]
+    //       setAvailableUoms(conversionUoms.concat(defaultUom))
+    //   }
+    // },[uomConversionDefn])
     return (
       <Stack
        spacing={1}
        sx={{
-        width:mediumScreen ? '100vw' : 800,
+        width:mediumScreen ? '100vw' : 900,
         p:1,
         height:'calc(100vh - 50px)'
        }}
@@ -169,11 +206,12 @@ export default function FormulationForm(props:IFormulationFormProps){
             formulationCode:formulationToUpdate?.id,
             productDescription:description,
             remark,
-            items:rawMaterials,
+            items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode})),
             prodctCost:totalCost,
             portion:Number(portion),
           }
         )
+        onClose();
         return;
        }
        onSave({
@@ -247,7 +285,7 @@ export default function FormulationForm(props:IFormulationFormProps){
                 </StyledTableCell>
                  <StyledTableCell
                   sx={{
-                    width:'15$'
+                    width:'15%'
                   }}
                   >
                    UOM    
@@ -428,7 +466,6 @@ export default function FormulationForm(props:IFormulationFormProps){
                 </StyledTableCell>
                 <StyledTableCell >
                   <TableTextField
-                 
                   name={`Qty`}
                   onChange={(e)=>{
                     handleRowChange(row.id,'qty',Math.abs(Number(e.target.value)).toString())
@@ -441,11 +478,121 @@ export default function FormulationForm(props:IFormulationFormProps){
                   />
                 
                 </StyledTableCell>
-                    <StyledTableCell>
+                    {/* <StyledTableCell>
                      {
                         row?.uomDesc
                      }
-                  </StyledTableCell>
+                  </StyledTableCell> */}
+                    <StyledTableCell>
+                   
+                   <>
+                   {
+                      !row?.uomDesc
+                      ?
+                     (
+                       <>
+                       {
+                         (uomsLoading && item?.rowId === row?.id) ? (
+                           <Skeleton variant='text' width={'100%'} animation="wave"/>
+                         ):
+                         (
+                           <Autocomplete
+                           loading={uomsLoading}
+                          //  defaultValue={uoms?.find((uom)=>uom?.isDefault)}
+                           disableClearable
+                           onChange={(e,newValue:any)=>{
+                             // setItem({...newValue,rowId:row.id})
+                             setRowItemDetail(
+                               row?.id,
+                               {
+                                 name:'uomCode',
+                                 value:newValue?.code,
+                               },
+                               {
+                                 name:'uomDesc',
+                                 value:newValue?.description,
+                               },
+                               )
+                               
+                           }}
+                         
+                           disabled={!row?.itemCode}
+                           options={uoms}
+                           getOptionLabel={(option:any)=>option?.description}
+                           renderInput={(params) => <TableTextField {...params} placeholder='Uom'/>}
+                           popupIcon={null}
+                           renderOption={(props, option, { inputValue })=>{
+                             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                             const descriptionParts = parse(option.description, descriptionMatches);
+                             return (
+                               <Box component='li' sx={{display:"flex"}} {...props} >
+                                  <li style={{flexGrow:1}}>
+                                 <div>
+                                   {descriptionParts?.map((part:any, index:number) => (
+                                     <span
+                                       key={index}
+                                       style={{
+                                         fontWeight: part.highlight ? 700 : 400,
+                                         color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                       }}
+                                     >
+                                       {part.text.toLowerCase()}
+                                     </span>
+                                   ))}
+                                 </div>
+                               </li>
+                               </Box>
+                              
+                             );
+                           }}
+                           />
+                         )
+                       }
+                       </>
+                     )
+                      :
+                      (
+                        <Stack
+                        spacing={1}
+                        >
+                          <Typography
+                           variant='body2'
+                           sx={{
+                             cursor:'pointer'
+                           }}
+                           onClick={()=>{
+                            setRowItemDetail(
+                             row?.id,
+                             {
+                               name:'uomDesc',
+                               value:'',
+                             },
+                           )
+                           }}
+                           >
+                            {
+                              row.uomDesc
+                            }
+                           </Typography>
+                           {/* {
+                            row?.conversionUomCodes?.length > 1 && (
+                              <Typography
+                              variant='caption'
+                              sx={{
+                               color:theme.palette.primary.main
+                              }}
+                              >
+                               Other Units of measurments are available for selection
+                              </Typography>
+                            )
+                           } */}
+                        </Stack>
+                      )
+                   }
+                   </>
+                 
+           
+             </StyledTableCell>
                
                       <StyledTableCell>
                       <TableTextField

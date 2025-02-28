@@ -359,8 +359,8 @@ interface previewProps {
           branch:activeBranch,
           voucher_data:{
             code:null,
-            referredVoucherDefn:null,
-            referencedDocumentCode:documentCode,
+            referredVoucherDefn:dId,
+            referencedDocumentCode:[documentCode],
             voucherDefinition:documentDefTobeRefered,
             consignee:documentAttachmentInfo?.voucher_data?.consignee,
             IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),

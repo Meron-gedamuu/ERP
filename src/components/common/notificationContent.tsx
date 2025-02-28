@@ -2,11 +2,21 @@ import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import { Button, CircularProgress } from "@mui/material";
+import { sampleDocuments } from "../../Utils/sampleDocuments";
 export default function NotificationContent(props:{notifications:any,isLoading:boolean,onClose:()=>void}){
     const {notifications,isLoading,onClose} = props
+    const navigate = useNavigate();
+    const handleNotificationNavigation = (type:string,reference:string,document:string,date:string)=>{
+        if(type === "WorkFlow"){
+          const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == reference)
+          if(documentDetail?.name){
+            navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${document}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+          }
+        }
+    }
     return (
         <>
           {
@@ -33,10 +43,12 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
                             notifications?.map((notification)=>(
                                <Stack
                                 spacing={1}
+                                key={notification?.code}
                                >
                                 <Button
                                 onClick={()=>{
-                                    onClose();
+                                    onClose();  
+                                    handleNotificationNavigation(notification?.typeDescription,notification?.reference,notification?.document,notification?.createdAt)
                                 }}
                                 variant="text"
                                 size="small"

@@ -25,15 +25,12 @@ import getStores from '../../api/Warehouse/store/getStores';
 import { BranchContext } from '../../components/context/branchContext';
 import { drawerStateContext, drawerWidth } from '../root';
 import ImageUploader from './imageUploader';
-import getOrganizationDef from '../../api/User/getOrganizationDef';
-import getLookups from '../../api/common/getLookups';
 import Collapse from '@mui/material/Collapse';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import FormulationList from './formulation/formulationList';
 import { IRawMaterialsRow } from './formulation/formulationForm';
 import RelationList from './relation/relationList';
-import PriceList from './price/priceList';
 import UomConversionList from './uomConversion/uomConversionList';
 import StockBegnnings from './stockBeggnings';
 import ItemStockLevel from './stockLevel';
@@ -43,8 +40,6 @@ const access = JSON.parse(localStorage.getItem('access') as string)
 const hasItemBalanceAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const hasItemStockLevelAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
 const hasItemUomConversionAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
-// const icon = <CheckBoxOutlineBlankIcon fontSize="small" />;
-// const checkedIcon = <CheckBoxIcon fontSize="small" />;
 export interface InventoryInfo {
   id:string;
   storeCode:string;
@@ -81,6 +76,22 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
+function constructCategory(categories:any[] = []){
+  const output:any[] = []
+  categories?.forEach((cat:any)=>{
+    let parentDescription = 'Orphan Category'
+    if(cat.parent){
+      const parentDetail = categories.find((category:any)=>category.code === cat?.parent)
+      if(parentDetail){
+        parentDescription = parentDetail?.description
+      }
+      output.push(
+        {...cat,parentDesc:parentDescription}
+      )
+    }
+  })
+  return output
+}
 const queryClient = new QueryClient()
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -102,7 +113,8 @@ export interface IFormulationData  {
   totalCost:number,
   rawMaterials:IRawMaterialsRow[],
   remark?:string,
-  portion:number
+  portion:number,
+  formulationCode?:string
 }
 export default function ItemForm(props:ItemFormProps){
   const {mode,reference} = props
@@ -125,15 +137,7 @@ export default function ItemForm(props:ItemFormProps){
     queryFn:()=>getArticleInfo(activeBranch,reference),
     enabled:Boolean(activeBranch)
   })
-  const {data:uoms,isFetching: uomLoading} = useQuery({
-    queryKey:['units'],
-    queryFn:()=>getLookups('Unit of Measurement','CoMP000000003')
-})
-
-  const {data:branches,isFetching:branchesLoading} = useQuery({
-    queryKey:['branches'],
-    queryFn:()=>getOrganizationDef('LKUP000000491')
-  })
+  const [uoms,setUoms] = React.useState([])
   const {data:ItemDetail,isLoading:itemDetailLoading} = useQuery({
     queryKey:['item_detail',code],
     queryFn:()=>getItemDetail(code as string),
@@ -379,7 +383,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedStates = ItemDetail?.object_state?.map((os:any)=>os?.objectStateDefinition)
       const providedTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === itemBasicInfo?.taxCode)
       const providedBranchCodes = ItemDetail?.org?.map((o:any)=>o?.organizationUnitDefinition)
-      const providedBranches = branches?.filter((branch:any)=>providedBranchCodes?.includes(branch?.code))
+      const providedBranches = itemInfo?.branch?.filter((branch:any)=>providedBranchCodes?.includes(branch?.code))
       const providedUomConversions = ItemDetail?.conversion_definition
       const providedStockLevels = ItemDetail?.stock_level
       const providedSerialDefs = ItemDetail?.serial_definition
@@ -403,7 +407,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   itemName:rawMaterial?.article,
                   qty:rawMaterial?.quantity,
                   unitCost:rawMaterial?.unitCost,
-                  totalCost:rawMaterial?.unitCost * rawMaterial?.quantity
+                  totalCost:rawMaterial?.unitCost * rawMaterial?.quantity,
+                  formulationCode:rawMaterial?.code, 
                 }
               ))
             }
@@ -498,7 +503,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       setFactor(providedTimeFactor?.factor)
     }
     }
-  },[ItemDetail,mode,itemInfo,branches,uoms])
+  },[ItemDetail,mode,itemInfo,uoms])
 
   React.useEffect(()=>{
     if(Array.isArray(stores) && stores.length>0 ){
@@ -533,6 +538,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   if(mode === 'CREATE'){
     setItemCode(providedCode)
   }
+  if(Array.isArray(itemInfo?.lookup_by_type) && itemInfo?.lookup_by_type?.length>0){
+    setUoms(itemInfo?.lookup_by_type)
+  }
   },[itemInfo])
   React.useEffect(()=>{
     if(uom === null) {
@@ -563,19 +571,16 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           setSelctedStates([firstEl?.code])
         }
       }
-    }
-  },[itemInfo])
-  React.useEffect(()=>{
-    if(Array.isArray(branches) && branches?.length > 0) {
-      const selectedBranch = branches?.find((branch:any)=>branch?.code === activeBranch)
-      if(selectedBranch){
-        setBranch([...branch,selectedBranch])
+      if(Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
+        const selectedBranch = itemInfo?.branch?.find((branch:any)=>branch?.code === activeBranch)
+        if(selectedBranch){
+          setBranch([...branch,selectedBranch])
+        }
       }
     }
-  },[branches,activeBranch])
+  },[itemInfo])
     return (
        <Stack
-        
        >
        <Box
         sx={{
@@ -585,7 +590,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         }}
         >
           {
-            itemInfoLoading || itemDetailLoading || uomLoading || branchesLoading ? (
+            itemInfoLoading || itemDetailLoading ? (
               
                 <Box
                 sx={{
@@ -751,7 +756,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Unit
                     </Typography>
                     <Autocomplete
-                      loading={uomLoading}
                       value={uom}
                       onChange={(event: any, newValue: any) => {
                         setUom(newValue);
@@ -796,8 +800,20 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Category
                     </Typography>
                     <Autocomplete
-                          options={itemInfo?
-                            filterItemData(itemInfo,'category'):[]}
+                    // options={userDocuments ? userDocuments.sort((a:any, b:any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
+                          options={
+                          itemInfo?
+                          constructCategory(filterItemData(itemInfo,'category'))?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
+                          :
+                          []
+                        }
+                          groupBy={(option)=>option?.parentDesc}
+                          renderGroup={(params) => (
+                            <div key={params.key} style={{marginLeft:'8px'}}>
+                              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                              <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
+                            </div>
+                          )}
                           value={category}
                           onChange={(event: any, newValue: any) => {
                             setCategory(newValue);
@@ -886,7 +902,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   <Autocomplete
                     multiple
                     disableClearable
-                    loading={branchesLoading}
                     disableCloseOnSelect
                     value={branch}
                     onChange={(event: any, newValue: any) => {
@@ -896,7 +911,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                     onInputChange={(event, newInputValue) => {
                     setBranchInputValue(newInputValue);
                     }}
-                    options={branches?branches:[]}
+                    options={itemInfo?.branch ? itemInfo?.branch : []}
                     getOptionLabel={(option:any)=>option?.description}
                     renderInput={(params) => <TextField {...params} size='small'/>}
                     renderOption={(props, option, { inputValue,selected })=>{
