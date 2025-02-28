@@ -1,4 +1,4 @@
-import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, FormControlLabel, Checkbox } from "@mui/material";
+import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, FormControlLabel, Checkbox, CircularProgress } from "@mui/material";
 import Close from '@mui/icons-material/Close'
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import { StyledTableCell, StyledTableRow } from "../itemDetail";
@@ -11,12 +11,13 @@ import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import {
     randomId,
    } from '@mui/x-data-grid-generator';
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import getItems from "../../../api/Warehouse/item/getItems";
 import { BranchContext } from "../../../components/context/branchContext";
 import AddIcon from '@mui/icons-material/Add'
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import { IFormulationData } from "../itemForm";
+import updateFormulation from "../../../api/menu/updateFormulation";
 export interface IRawMaterialsRow {
     id:string,
     itemCode:string,
@@ -50,6 +51,7 @@ export default function FormulationForm(props:IFormulationFormProps){
         // imageUrl:'',
     }
     const [description,setDescription] = useState('')
+    const [portion,setPortion] = useState('1')
     const [remark,setRemark] = useState('')
     const {mediumScreen} = useSmallScreen()
     const [rawMaterials,setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
@@ -133,11 +135,16 @@ export default function FormulationForm(props:IFormulationFormProps){
         setDescription('')
         setRemark('')
         setRawMaterials([initialRowState])
+        setPortion('1');
     }
     const handleClose = ()=>{
         clearData();
         onClose();
     }
+    const formulationMutation = useMutation({
+      mutationKey:['update_formulation'],
+      mutationFn:updateFormulation,
+    })
     useEffect(()=>{
         if(mode === 'EDIT' && formulationToUpdate){
             setDescription(formulationToUpdate.description)
@@ -156,13 +163,28 @@ export default function FormulationForm(props:IFormulationFormProps){
        component={'form'}
        onSubmit={(e)=>{
         e.preventDefault();
-        onSave({
-          id: (mode === 'EDIT' && formulationToUpdate) ? formulationToUpdate?.id : randomId(),
-          description,
-          remark,
-          rawMaterials,
-          totalCost
-      })
+       if(mode === 'EDIT') {
+        formulationMutation.mutate(
+          {
+            formulationCode:formulationToUpdate?.id,
+            productDescription:description,
+            remark,
+            items:rawMaterials,
+            prodctCost:totalCost,
+            portion:Number(portion),
+          }
+        )
+        return;
+       }
+       onSave({
+        // id: (mode === 'EDIT' && formulationToUpdate) ? formulationToUpdate?.id : randomId(),
+        id:randomId(),
+        description,
+        remark,
+        rawMaterials,
+        totalCost,
+        portion:Number(portion),
+    })
       onClose();
        }}
       >
@@ -195,6 +217,12 @@ export default function FormulationForm(props:IFormulationFormProps){
         onChange={(e)=>setDescription(e.target.value)}
         required
       />  
+      <TextField
+      placeholder="Portion"
+      value={portion}
+      onChange={(e)=>setPortion(e.target.value)}
+      required
+      />
        <Stack
          spacing={1}
          sx={{
@@ -400,9 +428,7 @@ export default function FormulationForm(props:IFormulationFormProps){
                 </StyledTableCell>
                 <StyledTableCell >
                   <TableTextField
-                  inputProps={{
-                    min:1
-                  }}
+                 
                   name={`Qty`}
                   onChange={(e)=>{
                     handleRowChange(row.id,'qty',Math.abs(Number(e.target.value)).toString())
@@ -552,7 +578,7 @@ export default function FormulationForm(props:IFormulationFormProps){
                 size="small"  variant="contained"
                 type="submit"
                 sx={{display:'flex',alignItems:'center',gap:.5}}
-                // disabled = {isError}
+                disabled = {formulationMutation.isPending}
                 >
                   <Typography variant='body2'>
                     {
@@ -560,7 +586,7 @@ export default function FormulationForm(props:IFormulationFormProps){
                     }
                   </Typography>
                   {
-                    // mutation.isPending&&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                    formulationMutation.isPending&&(<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
               

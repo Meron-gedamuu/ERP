@@ -212,13 +212,10 @@ React.useEffect(()=>{
   if(Array.isArray(userDetail) && userDetail?.length > 0){
     if(setUserDetail){
       setUserDetail(userDetail?.at(0))
-      // if(socket.connected){
-        console.log(socket.id)
-        socket.emit('register',userDetail?.at(0)?.usercode)
-      // }
     }
+    socket.emit('register',userDetail?.at(0)?.usercode)
    }
-},[userDetail,socket])
+},[userDetail,setUserDetail])
 React.useEffect(()=>{
   if(branch?.code){
     if(setActiveBranch){
@@ -237,6 +234,13 @@ React.useEffect(()=>{
   socket.connect();
   if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
     Notification.requestPermission()
+  }
+  socket.on('notification',(message)=>{
+    console.log('notification recieved',message)
+  })
+  return ()=>{
+    socket.off('notification')
+    socket.disconnect();
   }
 },[])
   return (

@@ -101,7 +101,8 @@ export interface IFormulationData  {
   description:string,
   totalCost:number,
   rawMaterials:IRawMaterialsRow[],
-  remark?:string
+  remark?:string,
+  portion:number
 }
 export default function ItemForm(props:ItemFormProps){
   const {mode,reference} = props
@@ -394,6 +395,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               id:formula?.formulationCode,
               description:formula?.productDescription,
               totalCost:formula?.prodctCost,
+              portion:formula?.portion||1,
               rawMaterials:formula?.items?.map((rawMaterial:any)=>(
                 {
                   id:rawMaterial?.article,

@@ -180,7 +180,9 @@ interface previewProps {
       queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${documentDefTobeRefered}`),
       enabled:false,
       staleTime:0,
+      
     })
+    console.log(referenceLineItemDetails)
     const addDocumentMutation = useMutation({
       //networkMode:'always',
       mutationFn:saveDocument ,
@@ -333,9 +335,12 @@ interface previewProps {
     if(Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0) {
       const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
       const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
+      const uniqueDirectReferenceEligiable = Array.from(
+      new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
+      .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
       if(directReferenceEligiable?.length > 0) {
         setDirectReferenceEligiableDocuments(
-          directReferenceEligiable?.map((directReference:any)=>(
+          uniqueDirectReferenceEligiable?.map((directReference:any)=>(
             {
               name:directReference?.name,
               documentDef:directReference?.voucherDefinition
@@ -346,6 +351,7 @@ interface previewProps {
     }
    },[documentReferenceInfo])
    useEffect(()=>{
+    console.log('is this runing')
     if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
       const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
       const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
@@ -382,7 +388,7 @@ interface previewProps {
               taxAmount:row?.taxAmount||0,
               calculatedCost:0,
               tax:row.tax,
-              referringLineitemCode:row?.code,
+              referringLineitemCode:null,
               serial_data:row?.serialData ?
               row.serial_definition?.map((s:any)=>(
                 {
@@ -393,8 +399,8 @@ interface previewProps {
               ))
               :
               null,
-              referencedLineitemCode : null,
-              referencedDocumentCode : null,
+              referencedLineitemCode : row?.code,
+              referencedDocumentCode : documentCode,
               life_span:null,
               remark:'',
             }
@@ -404,6 +410,7 @@ interface previewProps {
             device: null,
             user:localStorage.getItem('code'),
             // activitiyDefinition:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition},
+        },
         voucher_value_data: {
           discount: 0,
           subTotal,
@@ -439,7 +446,6 @@ interface previewProps {
                     }
                    ))
                    : null
-        }
       }
       const otherConsignee:any[] = []
       if(documentAttachmentInfo?.first_consignee){
@@ -474,7 +480,7 @@ interface previewProps {
   handleReferenceClose();
   addDocumentMutation.mutate(vData);
   }
-},[referenceLineItemDetails])
+},[referenceLineItemDetails,documentDefTobeRefered])
 React.useEffect(()=>{
   if(documentDefTobeRefered){
     getLineItemDetail();
@@ -994,6 +1000,7 @@ React.useEffect(()=>{
                 directReferenceEligiableDocuments?.map((directRef)=>(
                 <Stack
                  spacing={.5}
+                 key={directRef?.documentDef}
                 >
                   <Typography
                     variant='body2'
@@ -1285,7 +1292,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                    onClick={()=>{
                                    updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
                                    }}
-                                   key={ref as string}
+                                   key={ref?.code as string}
                                    >
                                      {
                                        `${ref?.code}`
@@ -1308,7 +1315,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             {
                              [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
                                   <Typography
-                                   variant='body2'
+                                   variant='caption'
                                    sx={{
                                    cursor:'pointer',
                                    color:'#2E84CC'
@@ -1316,7 +1323,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                    onClick={()=>{
                                    updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
                                    }}
-                                   key={ref as string}
+                                   key={ref?.code as string}
                                    >
                                      {
                                        `${ref?.code}`
