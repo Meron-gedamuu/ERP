@@ -182,7 +182,6 @@ interface previewProps {
       staleTime:0,
       
     })
-    console.log(referenceLineItemDetails)
     const addDocumentMutation = useMutation({
       //networkMode:'always',
       mutationFn:saveDocument ,

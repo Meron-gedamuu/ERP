@@ -25,7 +25,7 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments } from '../Utils/sampleDocuments';
-import {SettingsOutlined } from '@mui/icons-material';
+import {DoneAll, SettingsOutlined } from '@mui/icons-material';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import getGreeting from '../Utils/getGreetings';
@@ -236,6 +236,7 @@ React.useEffect(()=>{
     Notification.requestPermission()
   }
   socket.on('notification',(message)=>{
+    console.log('message recieved',message)
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({
         type: "NEW_MESSAGE",
@@ -388,11 +389,22 @@ React.useEffect(()=>{
                     }
                   }}
                 >
-                  <Typography
+               <Stack
+                direction={'row'}
+                alignItems={'center'}
+                justifyContent={'space-between'}
+               >
+                   <Typography
                     variant='h6'
                   >
                     Notifications
                   </Typography>
+                  <Tooltip title="Mark all as seen">
+                    <IconButton>
+                      <DoneAll/>
+                    </IconButton>
+                  </Tooltip>
+               </Stack>
                <Divider/>
                <NotificationContent
                  notifications={notifications}

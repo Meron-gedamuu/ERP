@@ -340,6 +340,7 @@ const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
 const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
 const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
+const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -635,7 +636,11 @@ const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineite
 const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
 //  which are refered from other documents
 const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
-
+const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
+   dDef:string,
+   code:string,
+   issueDate:string,
+}|undefined>() // save information of a document that is just saved for navigation and other purposes
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
   const {data:rferedLineItemDetails} = useQuery({
@@ -1183,6 +1188,11 @@ const addDocumentMutation = useMutation({
   mutationFn:mode === 'EDIT' ? updateDocument : saveV,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
+    setSavedDocumentDetail({
+      dDef: data?.data?.data?.voucher_data?.voucherDefinition,
+      code: data?.data?.data?.voucher_data?.code,
+      issueDate:data?.data?.data?.voucher_data?.IssuedDate
+    })
     handleAttachmentUpload(documentCode)
     clearDocumentFields()
     setNotficationSeverity('success')
@@ -1197,11 +1207,15 @@ const addDocumentMutation = useMutation({
       })
     }
     localStorage.removeItem('referedItems')
-    if(mode !== 'EDIT' && !enableAttachment) {
-      navigate(-1)
-    }
     if(enableAttachment) {
       setDocumentToPreview(documentCode)
+    }
+    if(mode !== 'CREATE' && !enableAttachment) {
+      const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
+      const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
+      const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
+      navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+      setSavedDocumentDetail(undefined)
     }
   },
   onError:()=>{
@@ -1390,7 +1404,7 @@ const handleVSave = async ()=>{
       period:null,
       remark:'',
       type:paymentRows?.length >0 ? paymentRows[0]?.method  : 'LKUP000000853',
-      latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
+      latestObj:mode !== 'EDIT' ? "OSD000000043" : "OSD000000051",
     },
     dateExtension:dateExtension?.length>0 ? dateExtension : null,
     line_item_data:lineItemRows.map(row=>(
@@ -1428,7 +1442,7 @@ const handleVSave = async ()=>{
       orgUnitDef:activeBranch,
       device: null,
       user:localStorage.getItem('code'),
-      activitiyDefinition:mode === 'CREATE'?
+      activitiyDefinition:mode !== 'EDIT'?
           documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition
           :documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition
           ,
@@ -1774,6 +1788,7 @@ React.useEffect(()=>{
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
+  const dateExtn = documentInfo?.date_extension
   if(providedReferedDocumentCode && mode === 'EDIT'){
     setReferedDocumentDef(providedReferedDocumentCode)
   }
@@ -1872,6 +1887,12 @@ React.useEffect(()=>{
 }
   if(prodIdedNote){
     setDocumentNote(prodIdedNote)
+  }
+  if(Array.isArray(dateExtn) && dateExtn?.length > 0) {
+    const providedDocumentExpiryDate = dateExtn?.find((dExtn:any)=>dExtn?.description === 'Valid Untill')
+    if(providedDocumentExpiryDate){
+      setDocumentExpiryDate(dayjs(providedDocumentExpiryDate?.date))
+    }
   }
   if(prodIdedConsignee){
     setConsignee(prodIdedConsignee)
@@ -2708,8 +2729,8 @@ return(
               )
              }
               {
-                enableSourceStore&&(
-                  <Stack
+            (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && (
+            <Stack
             spacing={.5}
             >
             <Typography variant="body2">
@@ -2730,11 +2751,11 @@ return(
                 )
               }
               {
-                enableDestinationStore&&(
+                (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && (
                   <Stack
                   spacing={.5}
                   >
-                    <Typography variant="body2">
+                  <Typography variant="body2">
                    Destination Store
                  </Typography>
                  <Autocomplete
@@ -3824,15 +3845,19 @@ return(
             )
            }
         </Box> 
-        <Box
-          sx={{
-            p:1,
-            backgroundColor:'#f8f9f9',
-            alignSelf:'flex-start',
-          }}
-        >
-        <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>setReserveItemsInstore(e.target.checked)} />} label="Reserve Inventory for this document ?" />
-        </Box>
+         {
+          enableItemReservation && (
+            <Box
+            sx={{
+              p:1,
+              backgroundColor:'#f8f9f9',
+              alignSelf:'flex-start',
+            }}
+          >
+          <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>setReserveItemsInstore(e.target.checked)} />} label="Reserve Inventory for this document ?" />
+          </Box>
+          )
+         }
         </Box>
         </Box>
         <Box>
@@ -4807,7 +4832,13 @@ return(
             setShowAttachment(false)
             setDocumentToPreview('')
             if(mode !== 'CREATE'){
-              navigate(-1)
+              if(savedDocumentDetail){
+              const {dDef,code,issueDate} = savedDocumentDetail
+              const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef === dDef)
+              const date = dayjs(issueDate).format('YYYY-MM-DD')
+              navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${code}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+              setSavedDocumentDetail(undefined)
+              }
             }
           }}
         >

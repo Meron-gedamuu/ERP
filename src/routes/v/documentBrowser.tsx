@@ -65,7 +65,7 @@ export default function DocumentBrowser() {
   const documentType = query.get('type')
   const queryClient = useQueryClient();
   const [columns,setColumns] = React.useState<GridColDef[]>([])
-  const mutation = useMutation({
+  const stateUpdateMutation = useMutation({
     mutationFn:updateVoucherState,
     onSuccess:()=>{
       setNotficationSeverity('success')
@@ -80,6 +80,10 @@ export default function DocumentBrowser() {
         predicate:(query)=>(
           query.queryKey[0] === 'document_info'
         )
+      })
+      queryClient.invalidateQueries({
+        predicate:(query)=>
+          query.queryKey[0] === 'reference_info'
       })
     },
     onError:()=>{
@@ -120,7 +124,7 @@ export default function DocumentBrowser() {
 const {activeBranch,userDetail}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
 const [branchInputValue,setBranchInputValue] = React.useState('')
-const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen')?true:false)
+const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen') ? true:false)
 const handlePreviewClose = ()=>{
   setShowDocumentDetail(false)
   removePrams('detailOpen')
@@ -153,7 +157,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       activitiyDefinition:activityData.activityDef,
       orgUnitDef:activeBranch
     }
-    if(mutation.isPending){
+    if(stateUpdateMutation.isPending){
       return
     }
     if(selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')){
@@ -172,7 +176,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       handleDocumentEdit(title!,selectedRow!,(Array.isArray((selectedDocument?.refering) && selectedDocument?.refering?.length>0) ? selectedDocument?.refering?.every((ref:any)=>ref?.isvoid):true))
       return;
     }
-    mutation.mutate(updateData)
+    stateUpdateMutation.mutate(updateData)
   }
   const [isIssued,setIsissued] = React.useState(true)
   const [isVoid,setIsVoid] = React.useState(false)
@@ -298,7 +302,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       activitiyDefinition:os.activityDefinition,
       orgUnitDef:activeBranch,
     }
-    mutation.mutate(updateData)
+    stateUpdateMutation.mutate(updateData)
   }
 
    const {data:activityPrevilages} = useQuery({
@@ -367,6 +371,12 @@ const [userInputValue,setUserInputValue] = React.useState('')
       })))
     }
   },[fieldFormat])
+  React.useEffect(()=>{
+    const detailOpen = query.get('detailOpen')
+    if(detailOpen){
+      setShowDocumentDetail(true)
+    }
+  },[query])
   return (
     <Stack>
         {
@@ -511,8 +521,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 }}
                 onRowDoubleClick={(params)=>{
                   setIsVoid(params.row.IsVoid)
-                  setIsissued(params.row.IsIssued)
                   setShowDocumentDetail(true)
+                  setIsissued(params.row.IsIssued)
                   addSearchParam('detailOpen',`${true}`)
                   addSearchParam('selectedDocument',`${params.row.voucherCode}`)
                 }}
@@ -529,7 +539,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 rowSelectionModel={rowSelectionModel}
                 rows={documents ? documents : []}
                 columns={columns}  
-                loading={isLoading || isRefetching || mutation.isPending}
+                loading={isLoading || isRefetching || stateUpdateMutation.isPending}
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
@@ -927,7 +937,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       origin={'documentBrowser'}
                       activities={activityPrevilages}
                       handleActivityUpdate={handleObjectstateClick}
-                      activityUpdatePending = {mutation.isPending}
+                      activityUpdatePending = {stateUpdateMutation.isPending}
                       />
                     ):
                     (
@@ -937,7 +947,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       origin={'documentBrowser'}
                       activities={activityPrevilages}
                       handleActivityUpdate={handleObjectstateClick}
-                      activityUpdatePending = {mutation.isPending}
+                      activityUpdatePending = {stateUpdateMutation.isPending}
                       />
                     )
                    }
@@ -953,7 +963,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   open={notificationSnackbarOpen}
                   handleSnackBarClose = {handleNotificationSnackbarClose}
                   severity={notificationSeverity}
-                  errorMessage={mutation.error?.message as string}
+                  errorMessage={stateUpdateMutation.error?.message as string}
                   />
                  )
                 }
