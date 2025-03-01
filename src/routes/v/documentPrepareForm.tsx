@@ -438,10 +438,10 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const handleGoBack = ()=>{
-  const path = mode === 'CREATE' ? `/document/${title}/view?dateCriteria=daily` : `/document/${title}/view?dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
-  // navigate(path)
-  navigate(-1)
- }
+  const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=L`
+  // navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+  navigate(path)
+}
  const [consignee,setConsignee] = React.useState<any>(null)
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')

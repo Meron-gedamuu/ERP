@@ -166,7 +166,7 @@ interface previewProps {
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
-    const {data:documentReferenceInfo} = useQuery({
+    const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
       queryKey:['reference_info',documentCode],
       queryFn:()=>getDocumentReferenceInfo(documentCode),
       enabled:Boolean(documentCode)
@@ -337,7 +337,7 @@ interface previewProps {
       const uniqueDirectReferenceEligiable = Array.from(
       new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
       .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
-      if(directReferenceEligiable?.length > 0) {
+      if(directReferenceEligiable?.length > 0){
         setDirectReferenceEligiableDocuments(
           uniqueDirectReferenceEligiable?.map((directReference:any)=>(
             {
@@ -348,9 +348,8 @@ interface previewProps {
         )
       }
     }
-   },[documentReferenceInfo])
+   },[documentReferenceInfo,documentCode])
    useEffect(()=>{
-    console.log('is this runing')
     if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
       const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
       const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
@@ -958,9 +957,10 @@ React.useEffect(()=>{
               directReferenceEligiableDocuments?.length > 0 && (
                 <>
              {
-              addDocumentMutation.isPending ? (
+              (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
                 <CircularProgress/>
-              ):
+                )
+              :
               (
                 <Button
                 size="small"

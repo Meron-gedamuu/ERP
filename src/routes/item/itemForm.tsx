@@ -297,12 +297,14 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         {
           description:fd?.description,
           totalCost:fd?.totalCost,
+          portion:fd.portion,
           item:fd?.rawMaterials?.map((rm)=>(
             {
               article:rm.itemCode,
               quantity:rm?.qty,
               unitCost:rm?.unitCost,
-              totalCost:rm?.totalCost
+              totalCost:rm?.totalCost,
+              UOM:rm?.uomCode,
             }
           ))
         }
@@ -404,11 +406,13 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                 {
                   id:rawMaterial?.article,
                   itemCode:rawMaterial?.article,
-                  itemName:rawMaterial?.article,
+                  itemName:rawMaterial?.articleName,
                   qty:rawMaterial?.quantity,
                   unitCost:rawMaterial?.unitCost,
                   totalCost:rawMaterial?.unitCost * rawMaterial?.quantity,
                   formulationCode:rawMaterial?.code, 
+                  uomCode:rawMaterial?.uom,
+                  uomDesc:rawMaterial?.uomDesc||'',
                 }
               ))
             }

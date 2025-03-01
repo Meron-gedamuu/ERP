@@ -19,6 +19,8 @@ import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import { IFormulationData } from "../itemForm";
 import updateFormulation from "../../../api/menu/updateFormulation";
 import getLookups from "../../../api/common/getLookups";
+import createFormulation from "../../../api/menu/createFormulation";
+import { useParams } from "react-router";
 export interface IRawMaterialsRow {
     id:string,
     itemCode:string,
@@ -41,6 +43,7 @@ interface IFormulationFormProps {
 }
 export default function FormulationForm(props:IFormulationFormProps){
     const {onClose,onSave,mode,formulationToUpdate} = props
+    const {code:ArticleCode} = useParams()
     const initialRowState: IRawMaterialsRow = {
         id:randomId(),
         itemCode:'',
@@ -58,7 +61,6 @@ export default function FormulationForm(props:IFormulationFormProps){
     const [remark,setRemark] = useState('')
     const {mediumScreen} = useSmallScreen()
     const [rawMaterials,setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
-    console.log(rawMaterials)
     const [item,setItem] = useState<any>(null)
     const [itemInputValue,setItemInputValue] = useState('')
     const onlyOneItemLeft = rawMaterials?.length === 1
@@ -73,11 +75,6 @@ export default function FormulationForm(props:IFormulationFormProps){
         isDefault:boolean,
       }[]
     >([])
-    // const {data:uomConversionDefn,isLoading:conversionLoading} = useQuery({
-    //   queryKey:['conversionDefn',item],
-    //   queryFn:()=>getConversionDefn(item?.ArticleCode),
-    //   enabled:Boolean(item)
-    // })
     const {data:uoms,isLoading:uomsLoading} = useQuery({
       queryKey:['units2'],
       queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
@@ -163,7 +160,20 @@ export default function FormulationForm(props:IFormulationFormProps){
     }
     const formulationMutation = useMutation({
       mutationKey:['update_formulation'],
-      mutationFn:updateFormulation,
+      mutationFn:formulationToUpdate ? updateFormulation : createFormulation,
+      onSuccess:(data,variables,context)=>{
+        if(ArticleCode){
+        //   onSave({
+        //     id:randomId(),
+        //     description,
+        //     remark,
+        //     rawMaterials,
+        //     totalCost,
+        //     portion:Number(portion),
+        // })
+          onClose();
+        }
+      }
     })
     useEffect(()=>{
         if(mode === 'EDIT' && formulationToUpdate){
@@ -200,22 +210,24 @@ export default function FormulationForm(props:IFormulationFormProps){
        component={'form'}
        onSubmit={(e)=>{
         e.preventDefault();
-       if(mode === 'EDIT') {
-        formulationMutation.mutate(
-          {
-            formulationCode:formulationToUpdate?.id,
-            productDescription:description,
-            remark,
-            items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode})),
-            prodctCost:totalCost,
-            portion:Number(portion),
-          }
-        )
-        onClose();
+       if(ArticleCode) {
+        const payload:any =  {
+          productDescription:description,
+          remark,
+          items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode})),
+          prodctCost:totalCost,
+          portion:Number(portion),
+        }
+        if(formulationToUpdate){
+          payload.formulationCode = formulationToUpdate?.id
+        }
+        if(!formulationToUpdate){
+          payload.productCode = ArticleCode
+        }
+        formulationMutation.mutate(payload)
         return;
        }
        onSave({
-        // id: (mode === 'EDIT' && formulationToUpdate) ? formulationToUpdate?.id : randomId(),
         id:randomId(),
         description,
         remark,

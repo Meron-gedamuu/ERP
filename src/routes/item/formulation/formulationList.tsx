@@ -57,14 +57,14 @@ const handleRemoveFormulationData = (id:string)=>{
               Total Cost
             </TableCell>
             <TableCell>
-             Remark
+             Portion
             </TableCell>
             <TableCell/>
           </TableRow>
         </TableHead>
         <TableBody>
            {
-            formulationData?.map((data:any,index:number)=>(
+            formulationData?.map((data,index:number)=>(
               <TableRow
                onClick = {(e)=>handleFormulationRowClick(e,data)}
                key={data?.id}
@@ -86,7 +86,7 @@ const handleRemoveFormulationData = (id:string)=>{
                 </TableCell>
                 <TableCell>
                   {
-                    data?.remark
+                    data?.portion
                   }
                 </TableCell>
                   <TableCell>
