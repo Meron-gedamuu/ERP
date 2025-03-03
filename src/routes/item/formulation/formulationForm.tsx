@@ -214,7 +214,7 @@ export default function FormulationForm(props:IFormulationFormProps){
         const payload:any =  {
           productDescription:description,
           remark,
-          items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode})),
+          items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode,uom:material?.uomCode})),
           prodctCost:totalCost,
           portion:Number(portion),
         }
@@ -480,10 +480,9 @@ export default function FormulationForm(props:IFormulationFormProps){
                   <TableTextField
                   name={`Qty`}
                   onChange={(e)=>{
-                    handleRowChange(row.id,'qty',Math.abs(Number(e.target.value)).toString())
+                    handleRowChange(row.id,'qty',e.target.value)
                   }}
                   value={row?.qty}
-                  type="number"
                   InputProps={{
                   readOnly:!row?.itemCode
                   }}
@@ -707,7 +706,7 @@ export default function FormulationForm(props:IFormulationFormProps){
             sx={{
               position: 'fixed',
               bottom: 0,
-              left: `calc(100vw - 800px)`,
+              left: `calc(100vw - 900px)`,
               right: 0,
               m: 0,
               p: 2,

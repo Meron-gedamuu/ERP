@@ -42,6 +42,7 @@ import getLineItemReferenceHistory from '../../api/document/getLineItemReference
 import saveDocument from '../../api/document/saveDocument';
 import { groupByTaxId } from '../../routes/v/documentPrepareForm';
 import CustomAlert from '../common/alert';
+import uploadAttachment from '../../api/common/uploadAttachment';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -213,22 +214,44 @@ interface previewProps {
      const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const [attachmentHovered,setAttachmentHovered] = useState(true)
-  const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
-  const openAttachments = (acceptedImages:any) => {
-    const newFiles = acceptedImages.map((file:any,index:number) => file);
-    setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
-  };
   // remove selected images
-  const removeAttachmentFile = (index:number) => {
-    const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
-    setAttachmentFiles(remainingAttachments);
-    if(remainingAttachments.length === 0){
-      handleAttachmentClose();
+    const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
+    const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+    const handleAttachmentNotificationSnackbarClose = ()=>{
+      setAttachmentNotificationSnackbarOpen(false)
     }
   
+  const attachmentMutation  = useMutation({
+    mutationFn:uploadAttachment,
+    mutationKey:['upload_attachment'],
+    onSuccess:()=>{
+      setAttachmentNotficationSeverity('success')
+      queryClient.invalidateQueries({
+        predicate:(query)=>(
+          query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+        )
+      })
+    },
+    onError:()=>{
+        setAttachmentNotficationSeverity('error');
+    },
+    onSettled:()=>{
+      setAttachmentNotificationSnackbarOpen(true)
+    },
+  })
+  const handleAttachmentUpload = (attachmentFiles:File[])=>{
+      handleAttachmentClose();
+      const formData = new FormData()
+      formData.append('code',documentCode)
+      attachmentFiles?.forEach((file)=>{
+        formData.append('image',file)
+      })
+      if(attachmentFiles?.length > 0 && documentCode){
+        attachmentMutation.mutateAsync(formData)
+      }
   }
    const onDrop = (acceptedFiles:any) => {
-       openAttachments(acceptedFiles);
+       handleAttachmentUpload(acceptedFiles)
      };
       //image dropzone initialization
       const { getRootProps, getInputProps} = useDropzone({
@@ -533,19 +556,30 @@ React.useEffect(()=>{
                 direction={'row'}
                 alignItems={'center'}
                 >
-               {
-                Array.isArray(documentAttachmentInfo?.attachment) && documentAttachmentInfo?.attachment?.length>0 && (
                   <>
-                     <Button
-                  variant='text'
-                  size="small"
-                  startIcon={<AttachFile/>}
-                  onClick={handleAttachmentClick}
-                >
-                  {
-                    `${documentAttachmentInfo?.attachment?.length} File`
-                  }
-                </Button>
+                 {
+                  attachmentMutation.isPending ? (
+                    <CircularProgress/>
+                  ):
+                  (
+                    <Button
+                    variant='text'
+                    size="small"
+                    startIcon={<AttachFile/>}
+                    onClick={handleAttachmentClick}
+                  >
+                    {
+                      documentAttachmentInfo?.attachment?.length > 0 && (
+                        <span>
+                        {
+                          `${documentAttachmentInfo?.attachment?.length} File`
+                        }
+                      </span>
+                      )
+                    }
+                  </Button>
+                  )
+                 }
                 <Popover
                 id={attachmentId}
                 open={openAttachmentList}
@@ -604,6 +638,7 @@ React.useEffect(()=>{
                      onMouseLeave = {()=>{
                        setAttachmentHovered(false)
                      }}
+                     key={att?.code}
                     >
                     <NavLink
                        to={att?.url}
@@ -642,7 +677,11 @@ React.useEffect(()=>{
                     </Stack>
                     ))
                   }
-                  <Divider/>
+                  {
+                    documentAttachmentInfo?.attachment?.length > 0 && (
+                      <Divider/>
+                    )
+                  }
                   <Box
                    sx={{
                     alignSelf:'center'
@@ -665,8 +704,6 @@ React.useEffect(()=>{
                   </Stack>
               </Popover>
                   </>
-                )
-               }
               {
                 !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
                 <>
@@ -895,64 +932,6 @@ React.useEffect(()=>{
               </Button>
             </Popover>
             <Divider orientation="vertical" variant="middle" flexItem />
-              {/* {
-                instantEligiableDocuments?.length > 0 && (
-                  <>
-              <Button
-            size="small"
-            variant="text"
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
-              }
-            }}
-            endIcon={<ArrowDropDownIcon/>}
-            onClick={handleCreateClick}
-            >
-              Create
-            </Button>
-            <Popover
-               id={createId}
-               open={openCreate}
-               anchorEl={createAnchorEl}
-               onClose={handleCreateClose}
-               anchorOrigin={{
-                 vertical: 'bottom',
-                 horizontal: 'left',
-               }}
-               slotProps={{
-                paper:{
-                  sx:{
-                    p:1,
-                  }
-                }
-               }}
-            >
-             <Button
-               sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-               }}
-               variant='text'
-               color='inherit'
-               fullWidth
-               size='small'
-               onClick={()=>{
-                handleCreateClose();
-               }}
-              >
-                Instant Store Issue
-              </Button>
-            </Popover>
-                  </>
-                )
-              }
-            <Divider orientation='vertical' flexItem/> */}
              {
               directReferenceEligiableDocuments?.length > 0 && (
                 <>
@@ -1131,6 +1110,21 @@ React.useEffect(()=>{
                 />
                ) 
             }
+             { 
+                attachmentNotificationSnackbarOpen &&(
+                 <CustomAlert
+                 open={attachmentNotificationSnackbarOpen}
+                 handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
+                 severity={attachmentNotificationSeverity}
+                 errorMessage={attachmentMutation.error?.message as string}
+                 successMessage={`Attachment Added Successfully`}
+                 position={{
+                  veritcal:'bottom',
+                  horizontal:'right'
+                }}
+                 />
+                ) 
+             }
       </Box>  
       )
 }
@@ -1817,7 +1811,6 @@ size='small'
         )
       }
         </Box>
-       
       </Box>     
   )
 

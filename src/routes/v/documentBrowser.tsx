@@ -71,7 +71,6 @@ export default function DocumentBrowser() {
       setNotficationSeverity('success')
       setRowSelectionModel([])
       queryClient.invalidateQueries({
-        // queryKey:['document_list',dId,query,fromDate,toDate],
         predicate:(query)=>(
           query.queryKey[0] === 'document_list'
         )
