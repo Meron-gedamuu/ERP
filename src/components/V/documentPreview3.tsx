@@ -389,7 +389,6 @@ interface previewProps {
             year:dayjs().get('year'),
             month:dayjs().get('month')+1,
             date:dayjs().get('date'),
-            // IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
             IsVoid:'False',
             grandTotal:subTotal + totalTaxAmount,
             period:null,
@@ -430,7 +429,6 @@ interface previewProps {
             orgUnitDef:activeBranch,
             device: null,
             user:localStorage.getItem('code'),
-            // activitiyDefinition:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition},
         },
         voucher_value_data: {
           discount: 0,
@@ -449,9 +447,7 @@ interface previewProps {
       store_taransaction_data: {
         source: documentAttachmentInfo?.store_taransaction_data?.source,
         destination:documentAttachmentInfo?.store_taransaction_data?.destination,
-        // hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
       },
-      // advancePayment:
       voucher_extension_transaction_data:documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
       documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
         {
@@ -1000,7 +996,7 @@ React.useEffect(()=>{
                       }}
                       disabled={lineItemDetailLoading}
                     >
-                      Instant
+                      Full
                     </Button>
                     <Button
                     variant='text'
@@ -1011,7 +1007,7 @@ React.useEffect(()=>{
                     handleReferenceClose();
                   }}
                     >
-                      Update
+                      Partial
                     </Button>
                   </Stack>
                   <Divider/>

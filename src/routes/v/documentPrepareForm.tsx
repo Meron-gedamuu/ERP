@@ -80,6 +80,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
+import { updateRow } from 'ka-table/actionCreators';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -417,7 +418,6 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
   const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
   const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
   let updatedRow:any = {}
-  
   if(rowIndexToUpdate !== -1 && rowToUpdate){
    updatedRow = {...rowToUpdate,[name]:value}
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
@@ -745,9 +745,7 @@ const items = itemsFromReferenced?.map((item:any)=>{
   }
 })
 setLineItemRows(items)
-if(mode){
-  setReferedDocumentDef(referedDocumentDef)
-}
+setReferedDocumentDef(referedDocumentDef)
 }
 const [showUnitPrice,setShowUnitPrice] = React.useState({
   id:'all',
@@ -998,6 +996,15 @@ React.useEffect(()=>{
     setLineItemRows(lineItemDetail as ROW[])
   }
 },[multipleItemDetails])
+React.useEffect(()=>{
+  if(enablePaymentOption){
+  const stateCopy = [...paymentRows]
+  const firstEl = stateCopy[0]
+  const updatedRow = {...firstEl,amount:String(total)}
+  stateCopy.splice(0,1,updatedRow)
+  setPaymentRows(stateCopy)
+  }
+},[total])
 // React.useEffect(()=>{
 //   const taxes = itemInfo?.tax_by_catagory
 //   if(Array.isArray(taxes)&&taxes?.length>0){
@@ -1787,10 +1794,10 @@ React.useEffect(()=>{
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
-  const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
+  const providedReferedDocumentDef = documentInfo?.referredVoucherDefn
   const dateExtn = documentInfo?.date_extension
-  if(providedReferedDocumentCode && mode === 'EDIT'){
-    setReferedDocumentDef(providedReferedDocumentCode)
+  if(providedReferedDocumentDef && (mode === 'EDIT' || mode === 'REFERENCE')){
+    setReferedDocumentDef(providedReferedDocumentDef)
   }
   const providedPeriod = documentInfo?.period
   if(providedPeriod){
@@ -1823,7 +1830,7 @@ React.useEffect(()=>{
         taxId:`${ltData?.tax}`,
         taxDescription:ltData?.taxType,
         balanceOnSourceStore:0,
-        // maxQty:mode === 'REFERENCE' ? String(ltData?.quantity) : undefined,
+        maxQty:(mode === 'EDIT' && ltData?.referencedDocumentCode) ? (ltData?.referencedDocumentCode?.qtyDue||0 + ltData?.quantity) : null,
         imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
         serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
             {
@@ -3925,12 +3932,15 @@ return(
                      <TableTextField
                      name="method"
                       fullWidth
-                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'method',e.target.value)}
+                      onChange={(e)=>{
+                        handlePaymentRowChange(paymentRow.id,'method',e.target.value)
+                        console.log(e.target.value)
+                      }}
                       select
                       value={paymentRow.method}  
               >
                 {paymentMethods?.map((method:any) => (
-                  <MenuItem key={method.id} value={method.code}>
+                  <MenuItem key={method.code} value={method.code}>
                     {method.description}
                   </MenuItem>
                 ))}
