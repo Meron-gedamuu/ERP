@@ -2,15 +2,34 @@ import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { NavLink, useNavigate } from "react-router-dom";
+import {useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import { Button, CircularProgress } from "@mui/material";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
-import {useMutation, useQueryClient } from "@tanstack/react-query";
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import updateSeen from "../../api/Warehouse/notification/updateSeen";
+import { useState } from "react";
+import Tab from '@mui/material/Tab';
+import TabContext from '@mui/lab/TabContext';
+import TabList from '@mui/lab/TabList';
+import TabPanel from '@mui/lab/TabPanel';
+import getNotifications from "../../api/Warehouse/notification/getNotifications";
 export default function NotificationContent(props:{notifications:any,isLoading:boolean,onClose:()=>void}){
     const {notifications,isLoading,onClose} = props
     const queryClient = useQueryClient();
+    const [value, setValue] = useState('1');
+    const {data:seenNotifications,isFetching:notificationsLoading} = useQuery({
+      queryKey:['get_seen_notifications'],
+      queryFn:()=>getNotifications({
+        user:localStorage.getItem('code') as string,
+        seen:true,
+      }),
+      enabled:Boolean(localStorage.getItem('code'))
+    })
+    const handleChange = (event: React.SyntheticEvent, newValue: string) => {
+      setValue(newValue);
+    };
+
     const notificationMutation = useMutation({
       mutationFn:updateSeen,
       mutationKey:['update_notification_seen'],
@@ -35,7 +54,15 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
     }
     return (
         <>
-          {
+          <TabContext value={value}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <TabList onChange={handleChange} aria-label="lab API tabs example">
+            <Tab label="New" value="1" />
+            <Tab label="Seen" value="2" />
+          </TabList>
+        </Box>
+        <TabPanel value="1">
+        {
             isLoading ? (
                 <Box
                 sx={{
@@ -85,7 +112,7 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
                                     }}
                                     variant='caption'
                                   >
-                                    {dayjs().format(notification?.createdAt)}
+                                    {dayjs(notification?.createdAt).format('YYYY-MM-DD HH:mm:ss')}
                                   </Typography>
                                 </Stack>
                                </Button>
@@ -113,6 +140,76 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
                 </>
             )
          }
+        </TabPanel>
+        <TabPanel value="2">
+        {
+            notificationsLoading ? (
+                <Box
+                sx={{
+                 position:'absolute',
+                 top: '50%',
+                 left: '50%',
+                 transform: 'translate(-50%, -50%)',
+                }}
+               >
+                 <CircularProgress/>
+               </Box>
+            ):
+            (
+                <>
+                 {
+                    Array.isArray(seenNotifications) && seenNotifications?.length > 0 ?
+                    (
+                        <>
+                         {
+                            seenNotifications?.map((notification)=>(
+                               <Stack
+                                spacing={1}
+                                key={notification?.code}
+                               >
+                                <Button
+                                onClick={()=>{
+                                    onClose();  
+                                    handleNotificationNavigation(notification?.typeDescription,notification?.reference,notification?.document,notification?.createdAt,notification?.code)
+                                }}
+                                variant="text"
+                                size="small"
+                                sx={{
+                                    textAlign:'left',
+                                    color:'#464747'
+                                }}
+                               >
+                                <Stack>
+                                  <Typography>
+                                  {
+                                    notification?.contentEn
+                                  }
+                                  </Typography>
+                                  <Typography
+                                    sx={{
+                                      alignSelf:'flex-end'
+                                    }}
+                                    variant='caption'
+                                  >
+                                    {dayjs(notification?.createdAt).format('YYYY-MM-DD HH:mm:ss')}
+                                  </Typography>
+                                </Stack>
+                               </Button>
+                               <Divider/>
+                               </Stack>
+                            ))
+                         }
+                        </>
+                    ):
+                    (
+                       null
+                    )
+                 }
+                </>
+            )
+         }
+        </TabPanel>
+      </TabContext>
         </>
     )
 }

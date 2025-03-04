@@ -17,6 +17,7 @@ import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
 import { StyledTableRow,StyledTableCell } from '../../../v/documentPrepareForm';
+import DocumentPreview3 from '../../../../components/V/documentPreview3';
   function Row(props:any) {
   const { row,documentData,store,expanded,totalInfo} = props;
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -76,16 +77,14 @@ import { StyledTableRow,StyledTableCell } from '../../../v/documentPrepareForm';
           onClose={handlePreviewClose}
           >
             <DrawerHeader/>
-            <DocumentPreview2
+            <DocumentPreview3
                handlePreviewClose={()=>{
                 handlePreviewClose();
                 removePrams('detailOpen')
                 removePrams('selectedDocument')
                 removePrams('binCardItem')
             }}   
-            
-            providedDocumentName={selectedRow?.documentName}
-            providedDocumentCode={selectedRow?.documentDef as string}
+            providedDocumentDef={selectedRow?.documentDef as string}
             origin='binCard'
             />
           </Drawer>

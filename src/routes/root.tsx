@@ -24,7 +24,7 @@ import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
-import { groupedDocuments } from '../Utils/sampleDocuments';
+import { groupedDocuments, sampleDocuments } from '../Utils/sampleDocuments';
 import {DoneAll, SettingsOutlined } from '@mui/icons-material';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
@@ -237,12 +237,15 @@ React.useEffect(()=>{
   }
   socket.on('notification',(message)=>{
     console.log('message recieved',message)
+    const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == message?.reference)
+    const date = message?.createdAt
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({
         type: "NEW_MESSAGE",
         payload: {
-          title:'New Document Prepared',
-          body:message?.contentEn
+          title:`New ${documentDetail?.name}  Prepared`,
+          body:message?.contentEn,
+          url:`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${message?.document}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`
         },
       });
     }
@@ -385,6 +388,7 @@ React.useEffect(()=>{
                         flexDirection:'column',
                         p:1,
                         gap:1,
+                        position:'relative'
                       }
                     }
                   }}
@@ -399,11 +403,11 @@ React.useEffect(()=>{
                   >
                     Notifications
                   </Typography>
-                  <Tooltip title="Mark all as seen">
+                  {/* <Tooltip title="Mark all as seen">
                     <IconButton>
                       <DoneAll/>
                     </IconButton>
-                  </Tooltip>
+                  </Tooltip> */}
                </Stack>
                <Divider/>
                <NotificationContent

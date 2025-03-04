@@ -2,10 +2,9 @@ import { Box, Divider, Grid, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
 import getDocumentStates from "../../api/document/getDocumentStateList";
-import { useParams } from "react-router-dom";
-import { sampleDocuments } from "../../Utils/sampleDocuments";
 interface IFooterProps {
-    activity_data:any[]
+    activity_data:any[],
+    documentDef:string
 }
 function removeDuplicates(activityHistory:any[]) {
     const uniqueCodes:any = {};
@@ -21,12 +20,10 @@ function removeDuplicates(activityHistory:any[]) {
     return result;
   }
 const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
-    const {activity_data} = props
-    const {title:documentTitle} = useParams()
-    const dId = sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+    const {activity_data,documentDef} = props
     const {data:documetnSates} = useQuery({
-        queryKey:['document_states',dId],
-        queryFn:()=>getDocumentStates(String(dId))
+        queryKey:['document_states',documentDef],
+        queryFn:()=>getDocumentStates(String(documentDef))
        })
      
     const getIsManualStates = ()=>{

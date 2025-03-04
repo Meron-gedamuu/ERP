@@ -129,7 +129,7 @@ interface previewProps {
   localData?:any;
   activities?:any;
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
-  providedDocumentName?:string,
+  providedDocumentDef?:string,
   providedDocumentCode?:string,
   origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference',
   activityUpdatePending?:boolean
@@ -142,8 +142,8 @@ interface previewProps {
       localData,
       activities,
       handleActivityUpdate,
-      providedDocumentCode,
-      activityUpdatePending
+      providedDocumentDef,
+      activityUpdatePending,
     } = props
     const theme = useTheme()
     const {title:documentTitle} = useParams()   
@@ -151,7 +151,7 @@ interface previewProps {
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
-    const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+    const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
     const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>()
@@ -1069,6 +1069,7 @@ React.useEffect(()=>{
                <PreviewFooterComponent
                  activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
                  ref={footerRef}
+                 documentDef={dId}
                />
               </Box>
               </Paper>

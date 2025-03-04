@@ -461,7 +461,7 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
     const name = e.target.name;
     setTerms({
         ...terms,
-        [name]:value
+        [name]:value,
     })
     }
 const [documentNote,setDocumentNote] = React.useState('')
@@ -1935,14 +1935,13 @@ React.useEffect(()=>{
 }
 const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
 const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) 
-if(defaultSourceStore && enableSourceStore && dId!==121){
+if(defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId!==121){
   setSourceStore(defaultSourceStore)
 }
-if(defaultDestinationStore && enableDestinationStore && dId!==121){
+if(defaultDestinationStore && (enableDestinationStore||(enableItemReservation && reserveItemsInStore)) && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
-
-},[documentCode,documentInfo,documentSettings,mode])
+},[documentCode,documentInfo,documentSettings,mode,reserveItemsInStore])
 
 // React.useEffect(()=>{
 //   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
