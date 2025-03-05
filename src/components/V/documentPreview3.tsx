@@ -43,6 +43,7 @@ import saveDocument from '../../api/document/saveDocument';
 import { groupByTaxId } from '../../routes/v/documentPrepareForm';
 import CustomAlert from '../common/alert';
 import uploadAttachment from '../../api/common/uploadAttachment';
+import HideSourceIcon from '@mui/icons-material/HideSource';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -206,12 +207,13 @@ interface previewProps {
     const componentRef = React.useRef<null|HTMLElement>(null)
     const mainContentRef = React.useRef<null|HTMLElement>(null)
     const footerRef = React.useRef<null|HTMLElement>(null)
+    const [showAmountInfo,setShowAmountInfo] = React.useState(false);
     const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
       queryKey:['configuration_settings',dId],
       queryFn:()=>getConfiguration({reference:String(dId)}),
       enabled:Boolean(activeBranch)
      })
-     const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
+  const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const [attachmentHovered,setAttachmentHovered] = useState(true)
   // remove selected images
@@ -928,6 +930,14 @@ React.useEffect(()=>{
               </Button>
             </Popover>
             <Divider orientation="vertical" variant="middle" flexItem />
+            <Tooltip title="Hide Amount Information">
+            <IconButton
+              onClick={()=>setShowAmountInfo(!showAmountInfo)}
+            >
+               <HideSourceIcon/>
+            </IconButton>
+            </Tooltip>
+            <Divider orientation="vertical" variant="middle" flexItem />
              {
               directReferenceEligiableDocuments?.length > 0 && (
                 <>
@@ -1063,8 +1073,9 @@ React.useEffect(()=>{
                companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
-               printValues={printValues}
+               printValues={showAmountInfo ? printValues : 'None'}
                ref={mainContentRef}
+               showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
                />
                <PreviewFooterComponent
                  activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
@@ -1126,16 +1137,18 @@ React.useEffect(()=>{
       )
 }
 interface IPreviewBodyProps {
- printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
+    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
+    showGrandTotalInfo?:boolean
 }
 export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   const {
     printValues,
     documentAttachment,
     companyInfo,
+    showGrandTotalInfo
   } = props
   const theme = useTheme()
   const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
@@ -1562,7 +1575,7 @@ size='small'
  justifyContent={'space-between'}
 >
 {
-      !(printValues === 'None') && documentAttachment?.voucher_data?.grandTotal>0 &&(
+      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
         <Box sx={{mt:1}}>
         <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
   {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
@@ -1577,7 +1590,7 @@ size='small'
 <Table size='small'>
   <TableBody>
    {
-    !(printValues === 'None') && (
+    (printValues !== 'None' || showGrandTotalInfo) && (
       <StyledTableRow>
       <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
       <StyledTableCell>
@@ -1589,7 +1602,7 @@ size='small'
     )
    }
    {
-    !(printValues === 'None') && (
+    (printValues !== 'None' || showGrandTotalInfo) && (
       <>
      {
       documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.map((tax:any)=>(
@@ -1617,7 +1630,7 @@ size='small'
     )
    }
    {
-    !(printValues === 'None') && (
+    (printValues !== 'None' || showGrandTotalInfo) && (
       <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
       <StyledTableCell >Total</StyledTableCell>
       <StyledTableCell/>

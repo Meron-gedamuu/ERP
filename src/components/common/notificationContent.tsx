@@ -7,19 +7,19 @@ import dayjs from "dayjs";
 import { Button, CircularProgress } from "@mui/material";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import updateSeen from "../../api/Warehouse/notification/updateSeen";
+import updateSeen from "../../api/notification/updateSeen";
 import { useState } from "react";
 import Tab from '@mui/material/Tab';
 import TabContext from '@mui/lab/TabContext';
 import TabList from '@mui/lab/TabList';
 import TabPanel from '@mui/lab/TabPanel';
-import getNotifications from "../../api/Warehouse/notification/getNotifications";
+import getNotifications from "../../api/notification/getNotifications";
 export default function NotificationContent(props:{notifications:any,isLoading:boolean,onClose:()=>void}){
     const {notifications,isLoading,onClose} = props
     const queryClient = useQueryClient();
     const [value, setValue] = useState('1');
     const {data:seenNotifications,isFetching:notificationsLoading} = useQuery({
-      queryKey:['get_seen_notifications'],
+      queryKey:['get_seen_notifications',value],
       queryFn:()=>getNotifications({
         user:localStorage.getItem('code') as string,
         seen:true,

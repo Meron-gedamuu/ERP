@@ -1,14 +1,14 @@
 import axios from 'axios'
-import BASE_URL from '../../apiConfig'
+import BASE_URL from '../apiConfig'
 interface IArgs {
     user:string,
     seen?:boolean,
 }
 async function getNotifications(args:IArgs){
 const {user,seen} = args
-let url = `${BASE_URL}notification/${user}`
+let url = `${BASE_URL}notification/${user}?seen=false`
 if(seen){
-    url = `${url}?seen=true`
+    url = `${BASE_URL}notification/${user}?seen=true`
 }
 try {
     const {data} = await axios.get(

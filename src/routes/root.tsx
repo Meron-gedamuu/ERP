@@ -34,7 +34,7 @@ import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import Badge, { badgeClasses } from '@mui/material/Badge';
 import {socket} from '../api/socket'
 import dayjs from 'dayjs';
-import getNotifications from '../api/Warehouse/notification/getNotifications';
+import getNotifications from '../api/notification/getNotifications';
 import NotificationContent from '../components/common/notificationContent';
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({

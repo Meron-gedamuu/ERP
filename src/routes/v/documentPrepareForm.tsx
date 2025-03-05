@@ -1888,7 +1888,7 @@ React.useEffect(()=>{
   if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
     setTerms(
         documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.value
+          ...acc, [cv?.term]:cv?.value
         }),{})
       )
 }
