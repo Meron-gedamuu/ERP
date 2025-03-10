@@ -8,31 +8,31 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import convertToWords from '../../Utils/towords'
+import convertToWords from '../../../Utils/towords'
 import { useQuery } from '@tanstack/react-query';
-import formatToBirr from '../../Utils/formatInBirr';
+import formatToBirr from '../../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import { useReactToPrint } from 'react-to-print';
-import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import getConsigneesForDocumentBrowser from '../../../api/consignees/getConsigneesForDocumentBrowser';
+import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
-import { DrawerHeader } from '../../routes/root';
+import { DrawerHeader } from '../../../routes/root';
 import {useLocation } from 'react-router-dom';
-import { sampleDocuments } from '../../Utils/sampleDocuments';
+import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import getDocumentStates from '../../api/document/getDocumentStateList';
-import InitializeDocument from '../../api/document/initializeDocument';
-import { BranchContext } from '../context/branchContext';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import getDocumentStates from '../../../api/document/getDocumentStateList';
+import InitializeDocument from '../../../api/document/initializeDocument';
+import { BranchContext } from '../../context/branchContext';
+import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {

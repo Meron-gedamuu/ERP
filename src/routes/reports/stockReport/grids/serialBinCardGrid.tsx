@@ -11,7 +11,7 @@ import {Box,CircularProgress,Drawer,IconButton} from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { DrawerHeader } from '../../../root';
-import DocumentPreview2 from '../../../../components/V/documentPreview2';
+import DocumentPreview2 from '../../../../components/V/preview/documentPreview2';
 import { useSearchParams } from 'react-router-dom';
 import { FadingBalls } from 'react-cssfx-loading';
   function Row(props:any) {

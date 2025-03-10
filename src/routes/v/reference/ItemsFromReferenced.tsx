@@ -25,7 +25,7 @@ import { DrawerHeader } from "../../root";
 import ReferencedDocumentList from "./referencedDocumentList";
 import ReadMoreIcon from '@mui/icons-material/ReadMore';
 import LaunchIcon from '@mui/icons-material/Launch';
-import DocumentPreview2 from "../../../components/V/documentPreview2";
+import DocumentPreview2 from "../../../components/V/preview/documentPreview2";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
     references:any,
@@ -194,7 +194,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
   })
     const removeFromSelected = (code:string)=>{
         const itemIndex = selectedItems.findIndex((selected:any)=>selected.code === code)
-        let currentStateCopy = [...selectedItems]
+        const currentStateCopy = [...selectedItems]
         currentStateCopy.splice(itemIndex,1)
         setSelectedItems(currentStateCopy)
     }

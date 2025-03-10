@@ -11,13 +11,13 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
-import DocumentPreview2 from '../../../../components/V/documentPreview2';
+import DocumentPreview2 from '../../../../components/V/preview/documentPreview2';
 import { FadingBalls } from 'react-cssfx-loading';
 import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
 import { StyledTableRow,StyledTableCell } from '../../../v/documentPrepareForm';
-import DocumentPreview3 from '../../../../components/V/documentPreview3';
+import DocumentPreview3 from '../../../../components/V/preview/documentPreview3';
   function Row(props:any) {
   const { row,documentData,store,expanded,totalInfo} = props;
   const [previewOpen,setPreviewOpen] = React.useState(false)
@@ -109,7 +109,7 @@ import DocumentPreview3 from '../../../../components/V/documentPreview3';
           <TableCell>{totalInfo?.balance}</TableCell>
         </TableRow>
         <StyledTableRow>
-          <StyledTableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={7}>
+        <StyledTableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={7}>
             <Collapse in={open===row?.code} timeout="auto" unmountOnExit>
               <Box sx={{ margin: 1,display:'flex',flexDirection:'column'}}>
                 <Table size="small" aria-label="transaction-table">
@@ -121,8 +121,8 @@ import DocumentPreview3 from '../../../../components/V/documentPreview3';
                       <StyledTableCell >Document Name</StyledTableCell>
                       <StyledTableCell>Date</StyledTableCell>
                       <StyledTableCell>Unit Amount</StyledTableCell>
-                      <StyledTableCell >Debit Quantity</StyledTableCell>
-                      <StyledTableCell >Credit Quantity</StyledTableCell>
+                      <StyledTableCell >Qty In</StyledTableCell>
+                      <StyledTableCell >Qty Out</StyledTableCell>
                       <StyledTableCell >Balance</StyledTableCell>
                     </StyledTableRow>
                   </TableHead>
@@ -284,8 +284,8 @@ export default function BCGrid({data,loading,selectedStore,defaultExpanded}:{dat
                    <TableCell>Code</TableCell>
                    <TableCell>Name</TableCell>
                    <TableCell >UOM</TableCell>
-                   <TableCell >Debit Qty</TableCell>
-                   <TableCell >Credit Qty</TableCell>
+                   <TableCell >Qty In</TableCell>
+                   <TableCell >Qty Out</TableCell>
                    <TableCell >Balance</TableCell>
                  </TableRow>
    

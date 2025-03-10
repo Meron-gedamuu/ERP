@@ -84,7 +84,7 @@ export default function BinCardReport(){
           })
           
           const {data:binCardData,isFetching,refetch} = useQuery({
-            queryKey:['bin_card',query],
+            queryKey:['bin_card',query,store],
             queryFn:()=>getBinCardReport({
               store:store?.code as string,
               article:item?.ArticleCode as string,

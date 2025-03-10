@@ -52,12 +52,13 @@ import EmployeeForm from '../employee/employeeForm';
 import utc from 'dayjs/plugin/utc'
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import PreviewFooterComponent from '../../components/V/footerComponent';
-import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
+import PreviewFooterComponent from '../../components/V/preview/footerComponent';
+import {PdfModal} from '../../components/V/preview/documentPreview3';
+import PreviewBody  from '../../components/V/preview/previewBody';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
-import { DataGridProps, GridCellEditStopParams, gridClasses, GridColDef, GridRowId, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
+import { DataGridProps, gridClasses, GridColDef, GridRowId, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
 import { StyledTableCell, StyledTableRow } from './documentPrepareForm';
@@ -65,6 +66,7 @@ import { useDropzone } from 'react-dropzone';
 import { AttachFile, Delete, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
+import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -136,7 +138,7 @@ const columns:GridColDef[] = [
         width:150
     },
     {
-        field:'date',
+        field:'IssuedDate',
         headerName:'Date',
         width:150
 
@@ -147,16 +149,16 @@ const columns:GridColDef[] = [
         width:150,
     },
     {
-        field:'user',
+        field:'userName',
         headerName:'User',
         width:150
     },
     {
-        field:'vat',
-        headerName:'VAT'
+        field:'taxAmount',
+        headerName:'Tax Amount'
     },
     {
-        field:'total',
+        field:'grandTotal',
         headerName:'Total Amount',
     },
     {
@@ -326,6 +328,7 @@ const [referedDocument,setReferedDocument] = React.useState('')
 const handleReferedDocumentChange = (event: SelectChangeEvent) => {
     setReferedDocument(event.target.value as string);
   };
+
 const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
 const [referenceDocBranch,setReferenceDocBranch] = React.useState<any|null>([])
 const [referenceDocBranchInputValue,setReferenceDocBranchInputValue] = React.useState('')
@@ -429,7 +432,24 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
   }
  }
 const [showPreview,setShowPreview] = React.useState(false)
+const [fromDate,setFromDate] = React.useState(dayjs())
+const [toDate,setToDate] = React.useState(dayjs())
+const [documentStates,setDocumentStates] = React.useState<any[]>([])
  // change handler functions and states  bellow
+  const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
+     queryKey:['document_list',referedDocument],
+     queryFn:() => getReferencedDocumentList({
+       voucherDefinition:referedDocument,
+       relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
+       startDate:fromDate?.format('YYYY-MM-DD') !== 'Invalid Date'? fromDate?.format('YYYY-MM-DD'):undefined,
+       endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
+      //  consignee:consignee?.code,
+       branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
+       referringVoucherDefn:Number(dId) ,
+     }),
+     enabled:Boolean(referedDocument),
+     refetchOnWindowFocus:false,
+   })
  const handleGoBack = ()=>{
   const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
   navigate(path)
@@ -1042,6 +1062,16 @@ React.useEffect(()=>{
     setReferedDocument(documentReferences?.at(0)?.referenceObject)
   }
 },[documentReferences])
+React.useEffect(()=>{
+  if(Array.isArray(documentReferences) && documentReferences?.length > 0){
+    if(referedDocument){
+      const referedDocumentDetail = documentReferences?.find((ref:any)=>ref?.referenceObject === referedDocument)
+      if(referedDocumentDetail){
+        setDocumentStates(referedDocumentDetail?.states)
+      }
+    }
+  }
+},[documentReferences,referedDocument])
 return(
       <Box
       sx={{
@@ -1797,12 +1827,18 @@ return(
                      alignItems={'center'}
                      spacing={1}
                     >
-                    <StyledDatePicker/>
+                    <StyledDatePicker
+                     value={fromDate}
+                     onChange={newValue=>setFromDate(newValue)}
+                    />
                      <Typography>
                         -
                      </Typography>
-                     <StyledDatePicker/>
-                    </Stack>
+                     <StyledDatePicker
+                       value={toDate}
+                       onChange={newValue=>setToDate(newValue)}
+                     />
+                    </Stack>  
                     </Stack>
                 <Stack
                   spacing={.5}
@@ -1859,7 +1895,10 @@ return(
                 >
                 <Button
                  size='small'
-                 onClick={handleReferenceDocFilterClose}
+                 onClick={()=>{
+                  refetchDocumentsToRefer()
+                  handleReferenceDocFilterClose()
+                 }}
                 >
                     Apply Filter
                 </Button>
@@ -1886,9 +1925,10 @@ return(
                 <Box sx={{backgroundColor:'white',p:1,}}>
                   <StyledDataGrid
                     density='compact'
-                    rows={sampleData}
+                    rows={documentsToRefer?.reference_data ? documentsToRefer?.reference_data : []}
                     columns={columns}
-                    // getRowId={(row)=>row?.code}
+                    getRowId={(row)=>row?.code}
+                    loading = {documentsToReferLoading}
                     hideFooter
                     disableRowSelectionOnClick
                     apiRef={apiRef}
@@ -2715,6 +2755,7 @@ return(
           <PreviewFooterComponent
             activity_data={documentAttachmentInfo?.activity_data}
             ref={footerRef}
+            documentDef={dId}
           />
            {
      pdfUrl && (

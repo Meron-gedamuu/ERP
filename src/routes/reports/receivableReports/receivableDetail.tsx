@@ -50,7 +50,7 @@ const Row = (props:RowProps)=>{
           </TableCell>
           <TableCell>
             {
-                row?.balance
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(Math.abs(row?.balance))
             }
           </TableCell>
         </TableRow>
@@ -101,12 +101,12 @@ const Row = (props:RowProps)=>{
                                     </StyledTableCell>
                                     <StyledTableCell>
                                         {
-                                          transaction?.amount
+                                          new Intl.NumberFormat('en-Us',{maximumFractionDigits:4}).format(Math.abs(transaction?.amount))
                                         }
                                     </StyledTableCell>
                                     <StyledTableCell>
                                         {
-                                          transaction?.openBalance
+                                          new Intl.NumberFormat('en-Us',{maximumFractionDigits:4}).format(Math.abs(transaction?.openBalance))
                                         }
                                     </StyledTableCell>
                                     
@@ -186,7 +186,7 @@ export default function ARPDetailReport(props:IARPDetailReportProps){
       }}
       filterOptions = {consigneeFilterOptions}
       onChange={(e,newValue)=>setConsignee(newValue)}
-      getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+      getOptionLabel={(option:any)=> `${option.name}`}
       renderOption={(props, option, { inputValue })=>{
         const nameMatches = match(option.name, inputValue, { insideWords: true });
         const nameParts = parse(option.name, nameMatches);

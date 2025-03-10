@@ -27,6 +27,7 @@ const handleRemoveFormulationData = (id:string)=>{
     setFormulationFormMode('EDIT')
     setOpenFormulationForm(true)
     setFormulationToUpdate(dataToUpdate)
+    console.log(dataToUpdate)
   }
   const updateFormulationData = (data:IFormulationData)=>{
     const {id} = data

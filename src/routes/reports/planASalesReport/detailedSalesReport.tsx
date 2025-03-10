@@ -17,7 +17,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { FadingBalls } from 'react-cssfx-loading'
 import * as XLSX from 'xlsx';
 import { DrawerHeader } from '../../root';
-import DocumentPreview2 from '../../../components/V/documentPreview2';
+import DocumentPreview2 from '../../../components/V/preview/documentPreview2';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {

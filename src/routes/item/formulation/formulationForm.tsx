@@ -30,7 +30,6 @@ export interface IRawMaterialsRow {
     qty:number,
     unitCost:number,
     totalCost:number,
-    // imageUrl:string,
     itemCategory:string,
     conversionUomCodes:string[],
     formulationCode?:string
@@ -43,6 +42,7 @@ interface IFormulationFormProps {
 }
 export default function FormulationForm(props:IFormulationFormProps){
     const {onClose,onSave,mode,formulationToUpdate} = props
+    console.log(formulationToUpdate)
     const {code:ArticleCode} = useParams()
     const initialRowState: IRawMaterialsRow = {
         id:randomId(),
@@ -162,15 +162,30 @@ export default function FormulationForm(props:IFormulationFormProps){
       mutationKey:['update_formulation'],
       mutationFn:formulationToUpdate ? updateFormulation : createFormulation,
       onSuccess:(data,variables,context)=>{
+        const formulationData = data[0]
         if(ArticleCode){
-        //   onSave({
-        //     id:randomId(),
-        //     description,
-        //     remark,
-        //     rawMaterials,
-        //     totalCost,
-        //     portion:Number(portion),
-        // })
+          onSave({
+            id:formulationData?.formulationCode,
+            description:formulationData?.productDescription,
+            remark:'',
+            rawMaterials:formulationData?.items?.map((item:any)=>(
+              {
+                id:item?.code,
+                itemCode:item?.article,
+                itemName:item?.articleName,
+                uomCode:item?.uom,
+                uomDesc:item?.uomDescription,
+                qty:item?.quantity,
+                unitCost:item?.unitCost,
+                totalCost:item?.totalCost,
+                itemCategory:'',
+                conversionUomCodes:[],
+                formulationCode:item?.code
+              }
+            )),
+            totalCost:formulationData?.prodctCost,
+            portion:formulationData?.portion,
+        })
           onClose();
         }
       }
@@ -217,13 +232,14 @@ export default function FormulationForm(props:IFormulationFormProps){
           items:rawMaterials?.map((material)=>({...material,code:material?.formulationCode,uom:material?.uomCode})),
           prodctCost:totalCost,
           portion:Number(portion),
+          product:ArticleCode,
         }
         if(formulationToUpdate){
           payload.formulationCode = formulationToUpdate?.id
         }
-        if(!formulationToUpdate){
-          payload.productCode = ArticleCode
-        }
+        // if(!formulationToUpdate){
+        //   payload.productCode = ArticleCode
+        // }
         formulationMutation.mutate(payload)
         return;
        }

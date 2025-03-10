@@ -29,15 +29,15 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
-import DocumentPreview2 from '../../components/V/documentPreview2';
+import DocumentPreview2 from '../../components/V/preview/documentPreview2';
 import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumentDef';
 import utc from 'dayjs/plugin/utc'
 import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import ReactDataGrid from 'react-data-grid'
-import DocumentPreview3 from '../../components/V/documentPreview3';
+import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-import NonLineitemPreview from '../../components/V/nonLineItemPreview';
+import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
 dayjs.extend(utc)
 // Grid columns
 const initialColumns: GridColDef[] = [

@@ -115,7 +115,7 @@ export default function AgingSummaryReport(props:IAgingSummaryProps){
       }}
       filterOptions = {consigneeFilterOptions}
       onChange={(e,newValue)=>setConsignee(newValue)}
-      getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+      getOptionLabel={(option:any)=> `${option.name}`}
       renderOption={(props, option, { inputValue })=>{
       const nameMatches = match(option.name, inputValue, { insideWords: true });
       const nameParts = parse(option.name, nameMatches);

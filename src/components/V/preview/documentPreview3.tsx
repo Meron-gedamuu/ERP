@@ -1,66 +1,43 @@
-import {Grid,Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover} from '@mui/material'
+import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
-import React, { forwardRef, useEffect, useState } from 'react'
+import React, {useEffect, useState } from 'react'
 import {useTheme} from '@mui/material/styles'
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell, { tableCellClasses } from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import convertToWords from '../../Utils/towords'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import formatToBirr from '../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
-import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
-import { DrawerHeader } from '../../routes/root';
+import { DrawerHeader, drawerWidth } from '../../../routes/root';
 import {NavLink} from 'react-router-dom';
-import { sampleDocuments } from '../../Utils/sampleDocuments';
+import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import { BranchContext } from '../context/branchContext';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
-import getConfiguration from '../../api/common/getConfigurationSetting';
-import TaxEnums from '../../Utils/taxEnums';
+import { BranchContext } from '../../context/branchContext';
+import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
-import { AttachFile, DeleteOutlineOutlined, Upload } from '@mui/icons-material';
+import { AttachFile, DeleteOutlineOutlined, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
-import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
-import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
-import saveDocument from '../../api/document/saveDocument';
-import { groupByTaxId } from '../../routes/v/documentPrepareForm';
-import CustomAlert from '../common/alert';
-import uploadAttachment from '../../api/common/uploadAttachment';
+import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
+import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
+import saveDocument from '../../../api/document/saveDocument';
+import { groupByTaxId } from '../../../routes/v/documentPrepareForm';
+import CustomAlert from '../../common/alert';
+import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
-const StyledTableCell = styled2(TableCell)(({ theme }) => ({
-  [`&.${tableCellClasses.head}`]: {
-    backgroundColor: 'rgb(60 61 58)',
-    color: theme.palette.common.white,
-    padding:7,
-    fontSize:13,
-    
-  },
-  [`&.${tableCellClasses.body}`]: {
-    fontSize: 12,
-    border: "1px solid rgba(224, 224, 224, 1)"
-  },
-}));
-const StyledTableRow = styled2(TableRow)(({ theme }) => ({
-  '&:last-child td, &:last-child th': {
-  },
-}))
+import PreviewBody from './previewBody';
+import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
+import TaxEnums from '../../../Utils/taxEnums';
+import { randomId } from '@mui/x-data-grid-generator';
 
 export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
@@ -152,6 +129,8 @@ interface previewProps {
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
+    const [sourceStoreCode,setSourceStoreCode] = useState('')
+    const [lineItems,setLineitems] = React.useState<SubsitutionRow[]>([])
     const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
     const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
@@ -203,17 +182,25 @@ interface previewProps {
       }
     })
     const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
-    const [generatingPdf,setGeneratingPdf] = useState(false)
+    const [generatingPdf,setGeneratingPdf] = React.useState(false)
     const componentRef = React.useRef<null|HTMLElement>(null)
     const mainContentRef = React.useRef<null|HTMLElement>(null)
     const footerRef = React.useRef<null|HTMLElement>(null)
-    const [showAmountInfo,setShowAmountInfo] = React.useState(false);
+    const [showAmountInfo,setShowAmountInfo] = React.useState(true);
+    const [showSubstitutionModal,setShowSubstitutionModal] = React.useState(false);
     const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
       queryKey:['configuration_settings',dId],
       queryFn:()=>getConfiguration({reference:String(dId)}),
       enabled:Boolean(activeBranch)
      })
   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
+  const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+  const enableFlexibleTax = configuration?.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+  const enableUomConversion = configuration?.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
+  const enableLineitemExtenssion = configuration?.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
+  const stockBalanceViewOption = configuration?.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
+  const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const [attachmentHovered,setAttachmentHovered] = useState(true)
   // remove selected images
@@ -322,15 +309,6 @@ interface previewProps {
     };
     const handlePdfClose = () => {
       setPdfAnchorEl(null);
-    };
-    const [createAnchorEl, setCreateAnchorEl] = React.useState<null | HTMLElement>(null);
-    const openCreate = Boolean(createAnchorEl);
-    const createId = openCreate ? 'create-popover' : undefined
-    const handleCreateClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setCreateAnchorEl(event.currentTarget);
-    };
-    const handleCreateClose = () => {
-      setCreateAnchorEl(null);
     };
     const [referenceAnchorEl, setReferenceAnchorEl] = React.useState<null | HTMLElement>(null);
     const openReference = Boolean(referenceAnchorEl);
@@ -505,6 +483,64 @@ React.useEffect(()=>{
     getLineItemDetail();
   }
 },[documentDefTobeRefered])
+React.useEffect(()=>{
+  if(documentAttachmentInfo){
+    const providedLineitems = documentAttachmentInfo?.line_item_data
+    const sourceStore = documentAttachmentInfo?.store_taransaction_data?.source||''
+    setSourceStoreCode(sourceStore)
+    if(Array.isArray(providedLineitems) && providedLineitems?.length > 0){
+      const structuredLineitems = providedLineitems?.map((ltData:any)=>{
+         const defaultUomCode =  ltData?.conversion ? ltData?.conversion.defaultUom:ltData?.UOM
+         const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM):[]
+         const conversionUomCodes = conversionUomCodes1?.length>0 ? [...conversionUomCodes1,defaultUomCode] : []
+         return (
+           {
+             id:randomId(),
+             code:ltData?.lineItemCode,
+             description:ltData?.remark ? ltData?.remark : ltData?.articleName,
+             Qty:`${ltData?.quantity}`,
+             qtyToEdit:ltData?.quantity,
+             unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
+             unitPrice:ltData?.unitAmt,
+             placeHolder:'click to select an item',
+             itemCategory:ltData?.category,
+             itemCode:ltData?.articleCode,
+             uomCode:ltData?.UOM,
+             uomDesc:ltData?.unit,
+             taxableAmount:ltData?.taxableAmount,
+             taxAmount:ltData?.taxAmount,
+             totalAmount:ltData?.totalAmount,
+             taxValue:TaxEnums[ltData?.tax as 1|2|3|4],
+             taxId:`${ltData?.tax}`,
+             taxDescription:ltData?.taxType,
+             balanceOnSourceStore:0,
+             maxQty:undefined,
+             imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
+             serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
+                 {
+                   id:randomId(),
+                   serialDefCode:s?.serialDefinition,
+                   isMandatory: s?.isMandantory,
+                   description: s?.description,
+                   serialNumber: s?.number,
+                   remark:s?.remark||'',
+                   productionDate:s?.prodDate,
+                   expairyDate:s?.expiryDate,
+                 }
+               ))
+               :null,
+             referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
+             referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+             referringLineitemCode:ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
+             defaultUomCode,
+             conversionUomCodes,
+             }
+         )
+       }) 
+       setLineitems(structuredLineitems)
+    }
+  }
+},[documentAttachmentInfo])
     return(
       <Box
       sx={{
@@ -847,8 +883,9 @@ React.useEffect(()=>{
                   <CircularProgress/>
                 ):
                 (
-                  <Button
-                  onClick={handlePdfClick}
+                  <ButtonGroup>
+                    <Button
+                  onClick={()=>generatePDF(true)}
                   size="small"
                   variant="text"
                   sx={{
@@ -860,10 +897,16 @@ React.useEffect(()=>{
                   >
                     <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
                     <Typography variant="body2">
-                      Print/PDF
+                      Print
                     </Typography>
-                    <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
                   </Button>
+                  <IconButton
+                  onClick={handlePdfClick}
+                  color='primary'
+                  >
+                  <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+                  </IconButton>
+                  </ButtonGroup>
                 )
               }
             <Popover
@@ -884,28 +927,7 @@ React.useEffect(()=>{
                 }
                }}
             >
-             <Button
-               sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-               }}
-               variant='text'
-               color='inherit'
-               fullWidth
-               onClick={()=>{
-                handlePdfClose();
-                generatePDF(true)
-               }}
-              >
-              <PrintIcon fontSize='small' sx={{fontSize:'1rem'}}/>
-              <Typography variant='body2'>
-                Print
-              </Typography>
-              </Button>
+           
               <Button
                sx={{
                 display:'flex',
@@ -935,6 +957,14 @@ React.useEffect(()=>{
               onClick={()=>setShowAmountInfo(!showAmountInfo)}
             >
                <HideSourceIcon/>
+            </IconButton>
+            </Tooltip>
+            <Divider orientation="vertical" variant="middle" flexItem />
+            <Tooltip title="Substitute items">
+            <IconButton
+              onClick={()=>setShowSubstitutionModal(true)}
+            >
+               <SwapHoriz/>
             </IconButton>
             </Tooltip>
             <Divider orientation="vertical" variant="middle" flexItem />
@@ -1031,7 +1061,9 @@ React.useEffect(()=>{
             </Box>
             <Divider/>
             <Box
-            sx={{p:2}}
+            sx={{
+              p:1
+            }}
             >
             <Paper>
               <Box 
@@ -1133,697 +1165,41 @@ React.useEffect(()=>{
                  />
                 ) 
              }
+      <Modal
+        open={showSubstitutionModal}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            left: mediumScreen ? 2 : 150,
+            // width: mediumScreen ? '100%' : '60%',
+            bgcolor: 'background.paper',
+            p: 2,
+            pl:3,
+            pr:8,
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+            width:mediumScreen ? '100%' : `calc(100vw - ${drawerWidth}px)`
+            }}
+        >
+          <SubstitutionArea
+           onClose={()=>setShowSubstitutionModal(false)}
+           lineItems={lineItems}
+           valueIsTaxInclusive={valueIsTaxInclusive}
+           valueType={valueType}
+           enableFlexibleTax={enableFlexibleTax}
+           enableUomConversion={enableUomConversion}
+           enableLineitemExtenssion = {enableLineitemExtenssion}
+           valueRule={valueRule}
+           stockBalanceViewOption={stockBalanceViewOption}
+           dId={dId}
+           sourceStore={sourceStoreCode}
+          />
+        </Box>    
+      </Modal>
       </Box>  
       )
 }
-interface IPreviewBodyProps {
-    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
-    documentAttachment:any,
-    companyInfo:any,
-    isFromPreparation:boolean,
-    showGrandTotalInfo?:boolean
-}
-export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
-  const {
-    printValues,
-    documentAttachment,
-    companyInfo,
-    showGrandTotalInfo
-  } = props
-  const theme = useTheme()
-  const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
-  const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
-  const query = useReactRouterQuery()
-  const binCardItem = query?.get('binCardItem')
-  const navigate = useNavigate();
-  const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
-        const documentType = isLineitem ? 'L' : 'NL'
-        const searchParams = new URLSearchParams(location.search);
-        searchParams.set(key, value);
-        navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
-    };
-  return (
-    <Box sx={{
-      display:'flex',
-      flexDirection:'column',
-      p:2,
-      mt:1.5,
-      gap:2,
-      }}
-      ref={ref}
-      >
-        <Box
-         sx={{
-          flexGrow:1,
-         
-        }}
-         >
-        <Stack
-        spacing={1}
-        >
-        <Stack
-        direction={'row'}
-        justifyContent={'space-between'}
-        spacing={1}
-        >
-        <Stack>
-        <Typography fontWeight={'bold'}>
-            {companyInfo?.name}
-            
-            </Typography>
-            <Typography variant='body2'>
-            {companyInfo?.TIN}
-            
-            </Typography>
-            <Typography variant='body2'>
-            { companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}
-            
-            </Typography>
-           {
-            companyInfo?.PhoneNumber && (
-              <Typography variant='body2'>
-              Tel:{companyInfo?.PhoneNumber}
-              </Typography>
-            )
-           }
-        </Stack>
-        {/* <img
-          src='/logo_small.png'
-          height={100}
-          width={100}
-          style={{
-            objectFit:'contain'
-          }}
-        /> */}
-        </Stack>
-       <Divider
-       sx={{
-        "&::before, &::after": {
-          border: "solid #0A2A49",
-          borderWidth:'thin'
-        },
-      }}
-       >
-       <Typography variant='h6'>
-                {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
-           </Typography>
-       </Divider>
-          <Stack
-           direction={'row'}
-           justifyContent={'space-between'}
-          >
-            <Box>
-        <Stack spacing={.5}>
-         <Typography variant='body2'>
-             <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
-           </Typography>
-           <Typography variant='body2'>
-           <span style={{fontWeight:'bold'}}>Date </span>
-                {
-                 dayjs(documentAttachment?.voucher_data?.IssuedDate).format('DD/MM/YYYY')
-                }
-            </Typography>
-            {
-                    Boolean(documentAttachment?.store_taransaction_data?.source)&&
-                     (
-                        <Typography variant='body2'>
-                          <span style={{fontWeight:'bold'}}>Source </span>
-                          {
-                            `${`${documentAttachment?.store_taransaction_data?.sourceName}`}`
-                          }
-                        </Typography>
-                     
-                    )
-                   }
-                 {
-                    documentAttachment?.store_taransaction_data?.destination&&(
-                     
-                      <Typography  variant='body2'>
-                      <span style={{fontWeight:'bold'}}>Destination </span>
-                      {
-                      `${documentAttachment?.store_taransaction_data?.destinationName}`
-                      }
-                    </Typography>
-                     
-                    )
-                  }
-              
-         </Stack>
-          <Stack 
-                   spacing={1}
-                   direction={'row'}
-                   alignItems={'center'}
-                   sx={{
-                    mt:1,
-                   }}
-                   >
-                    {
-                     documentAttachment?.referening?.length>0&&(
-                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                          <Typography variant='body2' fontWeight={'bold'}>
-                            References: 
-                       </Typography>
-                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                            {
-                             [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                                  <Typography
-                                   variant='body2'
-                                   sx={{
-                                   cursor:'pointer',
-                                   color:'#2E84CC'
-                                   }}
-                                   onClick={()=>{
-                                   updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
-                                   }}
-                                   key={ref?.code as string}
-                                   >
-                                     {
-                                       `${ref?.code}`
-                                     }
-                               </Typography>
-                             ))
-                            }
-                       </Stack>
-                       </Stack>
-                    
-                     )
-                    }
-                     {
-                     documentAttachment?.referedBy?.length>0&&(
-                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                          <Typography variant='body2' fontWeight={'bold'}>
-                            Refered by : 
-                       </Typography>
-                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                            {
-                             [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
-                                  <Typography
-                                   variant='caption'
-                                   sx={{
-                                   cursor:'pointer',
-                                   color:'#2E84CC'
-                                   }}
-                                   onClick={()=>{
-                                   updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
-                                   }}
-                                   key={ref?.code as string}
-                                   >
-                                     {
-                                       `${ref?.code}`
-                                     }
-                               </Typography>
-                             ))
-                            }
-                       </Stack>
-                       </Stack>
-                     )
-                    }
-                   </Stack>
-            </Box>
-              {
-                (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
-                  <Box
-                
-                 >
-                     <Stack>
-                       <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
-                     {
-                       documentAttachment?.voucher_data?.main_consignee && (
-                         <>
-                          <Typography fontWeight={'bold'} variant='body2'>
-                             {
-                               `${documentAttachment?.voucher_data?.main_consignee?.gslName} : ${documentAttachment?.voucher_data?.main_consignee?.name}`
-                             }
-                         </Typography>
-                          {/* {
-                         documentAttachment?.voucher_data?.main_consignee?.name&&(
-                           <>
-                             <Typography variant='body2'>
-                             <span style={{fontWeight:'bold'}}>Name </span>
-                             {
-                             documentAttachment?.voucher_data?.main_consignee?.name
-                             }
-                         </Typography>
-                           </>
-                         )
-                          } */}
-                         {
-                           documentAttachment?.voucher_data?.main_consignee?.idNumber&&(
-                             <>
-                                <Typography variant='body2'>
-                                <span style={{fontWeight:'bold'}}>Tin </span>
-                                {
-                                documentAttachment?.voucher_data?.main_consignee?.idNumber
-                                }
-                            </Typography>
-                             </>
-                           )
-                         }
-                         {
-                           documentAttachment?.voucher_data?.main_consignee?.Address&&(
-                             <Typography variant='body2'>
-                             <span style={{fontWeight:'bold'}}>Phone </span>
-                             {
-                                 documentAttachment?.voucher_data?.main_consignee?.Address
-                             }
-                         </Typography>
-                           )
-                         }
-                         </>
-                       )
-                     }
-                    </Box>
-                    <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-                     {
-                       documentAttachment?.voucher_data?.first_consignee&&(
-                         <>
-                          <Typography variant="body2" fontWeight={'bold'}>
-                             {
-                               documentAttachment?.voucher_data?.first_consignee?.gslName
-                             }
-                         </Typography>
-                          {
-                         documentAttachment?.voucher_data?.first_consignee.name&&(
-                           <>
-                             <Typography variant="body2" >
-                             {documentAttachment?.voucher_data?.first_consignee.name}
-                         </Typography>
-                           </>
-                         )
-                          }
-                       
-                         </>
-                       )
-                     }
-                    </Box>
-                     </Stack>
-                 </Box>
-                )
-              }
-             {
-              Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
-                <Box>
-              <Stack
-                spacing={.5}
-                >
-                  <Typography
-                  variant='body2'
-                  fontWeight={'bold'}
-                  >
-                    Additional Info
-                  </Typography>
-                  <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-                 {
-                                  
-                                  (
-                                    <>
-                                    {
-                                       
-                                       documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
-                                        <Typography variant="body2">
-                                        {`${ext?.name}: ${ext.number}`}
-                                    </Typography>
-                                      ))
-                                    
-                                    }
-                                    </>
-                                  )
-                                }
-                 </Box>
-                </Stack>
-              
-          </Box>
-              )
-             }
-          </Stack>     
-
-        </Stack>
-        
-  <Stack
-  >
-<TableContainer sx={{width:'100%',mt:1}}>
-<Table
-size='small'
->
-  <TableHead>
-    <TableRow>
-      <StyledTableCell >#</StyledTableCell>
-      <StyledTableCell >Description</StyledTableCell>
-      <StyledTableCell  align='center'>Qty</StyledTableCell>
-      {
-        !(printValues === 'None') && (
-          <StyledTableCell align='center'>Unit Amount</StyledTableCell>
-        )
-      }
-         {
-        !(printValues === 'None') && (
-          <StyledTableCell align='center'>Tax Amount</StyledTableCell>
-        )
-      }
-      {
-        !(printValues === 'None') && (
-          <StyledTableCell align='center'>Total Amount</StyledTableCell>
-        )
-      }
-    </TableRow>
-  </TableHead>
-  <TableBody>
-    {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
-      <StyledTableRow
-        key={lt?.lineItemCode}
-        sx={{
-          backgroundColor:binCardItem === lt?.articleCode ? 'yellow' : ''
-        }}
-      >
-        <StyledTableCell component="th" scope="row">
-          {index+1}
-        </StyledTableCell>
-        <StyledTableCell >
-          <Stack spacing={.5}>
-          <Typography variant='caption'>
-          {lt?.remark ? lt?.remark : lt?.articleName}
-          </Typography>
-            {
-             Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
-               <Typography variant='caption'>
-              {
-                `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
-              }
-            </Typography> 
-             )
-            }
-          </Stack>
-        </StyledTableCell>
-        <StyledTableCell align='center'>
-         <Stack
-         spacing={.2}
-         >
-          <Typography
-          variant='caption'
-          >
-          {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
-          </Typography>
-           {
-            lt?.conversion && (
-              <Typography
-              variant='caption'
-              textTransform={'lowercase'}
-            >
-              {
-                `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-              }
-            </Typography>
-            )
-           }
-         </Stack>
-        </StyledTableCell>
-         {
-          !(printValues === 'None') && (
-            <StyledTableCell align='center'>{
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
-            }
-            </StyledTableCell>
-          )
-         }
-          {
-          !(printValues === 'None') && (
-            <StyledTableCell align='center'>{
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
-            }
-            </StyledTableCell>
-          )
-         }
-         {
-          !(printValues === 'None') && (
-            <StyledTableCell align='center'>{
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
-            }
-            </StyledTableCell>
-          )
-         }
-      </StyledTableRow>
-      
-    ))}
-    
-  </TableBody>
-</Table>
-</TableContainer>
-
-<Stack
- direction={'row'}
- alignItems={'center'}
- justifyContent={'space-between'}
->
-{
-      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
-        <Box sx={{mt:1}}>
-        <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
-  {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
-  </Typography>
-        </Box>
-      )
-     }
-<Box sx={{mt:1,}}>
-  <Stack
-  spacing={2}
-  >
-<Table size='small'>
-  <TableBody>
-   {
-    (printValues !== 'None' || showGrandTotalInfo) && (
-      <StyledTableRow>
-      <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
-      <StyledTableCell>
-        {
-          formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
-        }
-      </StyledTableCell>
-    </StyledTableRow>
-    )
-   }
-   {
-    (printValues !== 'None' || showGrandTotalInfo) && (
-      <>
-     {
-      documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.map((tax:any)=>(
-        <StyledTableRow key={tax?.taxType}>
-        <StyledTableCell>
-           {
-            `Tax [${TaxEnums[tax?.taxType as 1|2|3|4]}%]`
-           }
-          </StyledTableCell>
-        <StyledTableCell >
-          {
-          formatToBirr(tax?.taxableAmount)
-          }
-        </StyledTableCell>
-        <StyledTableCell >
-          {
-        formatToBirr(tax?.taxAmount)
-  
-          }
-        </StyledTableCell>
-      </StyledTableRow>
-      ))
-     }
-     </>
-    )
-   }
-   {
-    (printValues !== 'None' || showGrandTotalInfo) && (
-      <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
-      <StyledTableCell >Total</StyledTableCell>
-      <StyledTableCell/>
-      <StyledTableCell>
-        {
-          formatToBirr(documentAttachment?.voucher_data?.grandTotal)
-        }
-      </StyledTableCell>
-    </StyledTableRow>
-    )
-   }
-  
-  </TableBody>
-</Table>
-   {
-    (Zamount && DepositAmount) && (
-      <Stack
-      direction={'row'}
-      alignItems={'center'}
-      spacing={1}
-      sx={{
-        backgroundColor:'#CEEAF9',
-        p:.5
-      }}
-      >
-        <Typography variant='body2'>
-           {
-            `GT - Z =  ${(documentAttachment?.voucher_data?.grandTotal - Number(Zamount)).toFixed(3)}`
-           }
-        </Typography>
-        <Typography variant='body2'>
-           {
-            `GT - Deposit =  ${(documentAttachment?.voucher_data?.grandTotal - Number(DepositAmount)).toFixed(3)}`
-           }
-        </Typography>
-      </Stack>
-    )
-   }
-   
-  </Stack>
-</Box>
-</Stack>
-{
- Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && (
-  <Stack
-  sx={{
-    my:2,
-    width:300,
-  }}
-  >
-  <Grid
-  container
-  spacing={1}
-  >
-    <Grid
-    item
-    xs={12}
-    sm={6}
-    >
-    <Typography
-      fontWeight={'bold'}
-    >
-    Withhold Amount
-  </Typography>
-    </Grid>
-    <Grid
-    item
-    xs={12}
-    sm={6}
-    >
-     <Typography
-      fontWeight={'bold'}
-     >
-        {
-          formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount)
-        }
-  </Typography>
-    </Grid>
-  </Grid>
-  <Grid
-  container
-  spacing={1}
-  >
-    <Grid
-    item
-    xs={12}
-    sm={6}
-    >
-    <Typography
-     fontWeight={'bold'}
-    >
-    Net Payment
-  </Typography>
-    </Grid>
-    <Grid
-    item
-    xs={12}
-    sm={6}
-    >
-     <Typography
-      fontWeight={'bold'}
-     >
-       {
-          formatToBirr((documentAttachment?.voucher_data?.grandTotal) - (documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount))
-        }
-  </Typography>
-    </Grid>
-  </Grid>
- 
-  </Stack>
- )
-}
-{
-    Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
-      <Stack
-      alignSelf={'flex-end'}
-      sx={{
-        mt:2,
-      }}
-      >
-        <Typography
-        variant='body2'
-        fontWeight={'bold'}
-        >
-        Payment Methods
-      </Typography>
-        {
-          documentAttachment?.payment_info?.map((paymentInfo:any)=>(
-            <Typography
-            variant='body2'
-            >
-              {
-                `${paymentInfo?.description} : ${paymentInfo?.amount}`
-              }
-            </Typography>
-          ))
-        }
-      </Stack>
-    )
-  }
-  </Stack>
-       {
-        Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
-        && (
-          <Box sx={{
-            mt:4,
-            display:'flex',
-            flexDirection:'column',
-            gap:2
-            }}>
-           <Stack>
-            {
-              documentAttachment?.voucher_term?.map((term:any)=>(
-                <Typography variant='body2' fontWeight={'bold'}>
-                {
-                `${term?.description} : ${term?.value}`
-                }
-              </Typography>
-              ))
-            }
-           </Stack>
-             <Stack
-             spacing={.5}
-             >
-             <Typography            >
-              Please don't hesitate to contact us if you have any questions about the terms stated above.
-            </Typography>
-            <Typography>
-              Best Regards !
-            </Typography>
-             </Stack>
-            
-          </Box>
-        )
-       }
-        {
-        documentAttachment?.voucher_note_data?.note && ( 
-          <Box sx={{mt:3}}>
-            <Typography >
-               Note:  
-            </Typography>
-            <Typography sx={{ml:1}}>
-              {
-                documentAttachment?.voucher_note_data?.note
-              }
-            </Typography>
-            </Box>
-        )
-      }
-        </Box>
-      </Box>     
-  )
-
-})
 
 export default DocumentPreview2

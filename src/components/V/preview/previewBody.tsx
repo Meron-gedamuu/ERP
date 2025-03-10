@@ -1,0 +1,732 @@
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import convertToWords from '../../../Utils/towords'
+import formatToBirr from '../../../Utils/formatInBirr';
+import  {forwardRef} from 'react'
+import {Grid,Box,Divider, useTheme, Stack, Typography} from '@mui/material'
+import TaxEnums from '../../../Utils/taxEnums';
+import TableCell, { tableCellClasses } from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import { styled as styled2 } from '@mui/material/styles';
+import useReactRouterQuery from '../../../Utils/hooks/useQuery';
+import { useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
+import { sampleDocuments } from '../../../Utils/sampleDocuments';
+const StyledTableCell = styled2(TableCell)(({ theme }) => ({
+  [`&.${tableCellClasses.head}`]: {
+    backgroundColor: 'rgb(60 61 58)',
+    color: theme.palette.common.white,
+    padding:7,
+    fontSize:13,
+    
+  },
+  [`&.${tableCellClasses.body}`]: {
+    fontSize: 12,
+    border: "1px solid rgba(224, 224, 224, 1)"
+  },
+}));
+const StyledTableRow = styled2(TableRow)(({ theme }) => ({
+  '&:last-child td, &:last-child th': {
+  },
+}))
+interface IPreviewBodyProps {
+    printValues:'None'|'UnitAmountOnly'|'SubtotalOnly'
+    documentAttachment:any,
+    companyInfo:any,
+    isFromPreparation:boolean,
+    showGrandTotalInfo?:boolean
+}
+const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
+    const {
+      printValues,
+      documentAttachment,
+      companyInfo,
+      showGrandTotalInfo
+    } = props
+    const theme = useTheme()
+    const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
+    const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
+    const query = useReactRouterQuery()
+    const binCardItem = query?.get('binCardItem')
+    const navigate = useNavigate();
+    const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
+          const documentType = isLineitem ? 'L' : 'NL'
+          const searchParams = new URLSearchParams(location.search);
+          searchParams.set(key, value);
+          navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
+      };
+    return (
+      <Box sx={{
+        display:'flex',
+        flexDirection:'column',
+        p:1,
+        gap:2,
+        mt:1,
+        }}
+        ref={ref}
+        >
+          <Box
+           sx={{
+            flexGrow:1,
+           
+          }}
+           >
+          <Stack
+          spacing={1}
+          >
+          <Stack
+          direction={'row'}
+          justifyContent={'space-between'}
+          spacing={1}
+          >
+          <Stack>
+          <Typography fontWeight={'bold'}>
+              {companyInfo?.name}
+              
+              </Typography>
+              <Typography variant='body2'>
+              {companyInfo?.TIN}
+              
+              </Typography>
+              <Typography variant='body2'>
+              { companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}
+              
+              </Typography>
+             {
+              companyInfo?.PhoneNumber && (
+                <Typography variant='body2'>
+                Tel:{companyInfo?.PhoneNumber}
+                </Typography>
+              )
+             }
+          </Stack>
+          {/* <img
+            src='/logo_small.png'
+            height={100}
+            width={100}
+            style={{
+              objectFit:'contain'
+            }}
+          /> */}
+          </Stack>
+         <Divider
+         sx={{
+          "&::before, &::after": {
+            border: "solid #0A2A49",
+            borderWidth:'thin'
+          },
+        }}
+         >
+         <Typography variant='h6'>
+                  {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
+             </Typography>
+         </Divider>
+            <Stack
+             direction={'row'}
+             justifyContent={'space-between'}
+            >
+              <Box>
+          <Stack spacing={.5}>
+           <Typography variant='body2'>
+               <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
+             </Typography>
+             <Typography variant='body2'>
+             <span style={{fontWeight:'bold'}}>Date </span>
+                  {
+                   dayjs(documentAttachment?.voucher_data?.IssuedDate).format('DD/MM/YYYY')
+                  }
+              </Typography>
+              {
+                      Boolean(documentAttachment?.store_taransaction_data?.source)&&
+                       (
+                          <Typography variant='body2'>
+                            <span style={{fontWeight:'bold'}}>Source </span>
+                            {
+                              `${`${documentAttachment?.store_taransaction_data?.sourceName}`}`
+                            }
+                          </Typography>
+                       
+                      )
+                     }
+                   {
+                      documentAttachment?.store_taransaction_data?.destination&&(
+                       
+                        <Typography  variant='body2'>
+                        <span style={{fontWeight:'bold'}}>Destination </span>
+                        {
+                        `${documentAttachment?.store_taransaction_data?.destinationName}`
+                        }
+                      </Typography>
+                       
+                      )
+                    }
+                
+           </Stack>
+            <Stack 
+                     spacing={1}
+                     direction={'row'}
+                     alignItems={'center'}
+                     sx={{
+                      mt:1,
+                     }}
+                     >
+                      {
+                       documentAttachment?.referening?.length>0&&(
+                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                            <Typography variant='body2' fontWeight={'bold'}>
+                              References: 
+                         </Typography>
+                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                              {
+                               [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
+                                    <Typography
+                                     variant='body2'
+                                     sx={{
+                                     cursor:'pointer',
+                                     color:'#2E84CC'
+                                     }}
+                                     onClick={()=>{
+                                     updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
+                                     }}
+                                     key={ref?.code as string}
+                                     >
+                                       {
+                                         `${ref?.code}`
+                                       }
+                                 </Typography>
+                               ))
+                              }
+                         </Stack>
+                         </Stack>
+                      
+                       )
+                      }
+                       {
+                       documentAttachment?.referedBy?.length>0&&(
+                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                            <Typography variant='body2' fontWeight={'bold'}>
+                              Refered by : 
+                         </Typography>
+                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                              {
+                               [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                                    <Typography
+                                     variant='caption'
+                                     sx={{
+                                     cursor:'pointer',
+                                     color:'#2E84CC'
+                                     }}
+                                     onClick={()=>{
+                                     updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                                     }}
+                                     key={ref?.code as string}
+                                     >
+                                       {
+                                         `${ref?.code}`
+                                       }
+                                 </Typography>
+                               ))
+                              }
+                         </Stack>
+                         </Stack>
+                       )
+                      }
+                     </Stack>
+              </Box>
+                {
+                  (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
+                    <Box
+                  
+                   >
+                       <Stack>
+                         <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+                       {
+                         documentAttachment?.voucher_data?.main_consignee && (
+                           <>
+                            <Typography fontWeight={'bold'} variant='body2'>
+                               {
+                                 `${documentAttachment?.voucher_data?.main_consignee?.gslName} : ${documentAttachment?.voucher_data?.main_consignee?.name}`
+                               }
+                           </Typography>
+                            {/* {
+                           documentAttachment?.voucher_data?.main_consignee?.name&&(
+                             <>
+                               <Typography variant='body2'>
+                               <span style={{fontWeight:'bold'}}>Name </span>
+                               {
+                               documentAttachment?.voucher_data?.main_consignee?.name
+                               }
+                           </Typography>
+                             </>
+                           )
+                            } */}
+                           {
+                             documentAttachment?.voucher_data?.main_consignee?.idNumber&&(
+                               <>
+                                  <Typography variant='body2'>
+                                  <span style={{fontWeight:'bold'}}>Tin </span>
+                                  {
+                                  documentAttachment?.voucher_data?.main_consignee?.idNumber
+                                  }
+                              </Typography>
+                               </>
+                             )
+                           }
+                           {
+                             documentAttachment?.voucher_data?.main_consignee?.Address&&(
+                               <Typography variant='body2'>
+                               <span style={{fontWeight:'bold'}}>Phone </span>
+                               {
+                                   documentAttachment?.voucher_data?.main_consignee?.Address
+                               }
+                           </Typography>
+                             )
+                           }
+                           </>
+                         )
+                       }
+                      </Box>
+                      <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+                       {
+                         documentAttachment?.voucher_data?.first_consignee&&(
+                           <>
+                            <Typography variant="body2" fontWeight={'bold'}>
+                               {
+                                 documentAttachment?.voucher_data?.first_consignee?.gslName
+                               }
+                           </Typography>
+                            {
+                           documentAttachment?.voucher_data?.first_consignee.name&&(
+                             <>
+                               <Typography variant="body2" >
+                               {documentAttachment?.voucher_data?.first_consignee.name}
+                           </Typography>
+                             </>
+                           )
+                            }
+                         
+                           </>
+                         )
+                       }
+                      </Box>
+                       </Stack>
+                   </Box>
+                  )
+                }
+               {
+                Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
+                  <Box>
+                <Stack
+                  spacing={.5}
+                  >
+                    <Typography
+                    variant='body2'
+                    fontWeight={'bold'}
+                    >
+                      Additional Info
+                    </Typography>
+                    <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+                   {
+                                    
+                                    (
+                                      <>
+                                      {
+                                         
+                                         documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
+                                          <Typography variant="body2">
+                                          {`${ext?.name}: ${ext.number}`}
+                                      </Typography>
+                                        ))
+                                      
+                                      }
+                                      </>
+                                    )
+                                  }
+                   </Box>
+                  </Stack>
+                
+            </Box>
+                )
+               }
+            </Stack>     
+  
+          </Stack>
+          
+    <Stack
+    >
+  <TableContainer sx={{width:'100%',mt:1}}>
+  <Table
+  size='small'
+  >
+    <TableHead>
+      <TableRow>
+        <StyledTableCell >#</StyledTableCell>
+        <StyledTableCell >Description</StyledTableCell>
+        <StyledTableCell  align='center'>Qty</StyledTableCell>
+        {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>Unit Amount</StyledTableCell>
+          )
+        }
+           {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>Tax Amount</StyledTableCell>
+          )
+        }
+        {
+          !(printValues === 'None') && (
+            <StyledTableCell align='center'>Total Amount</StyledTableCell>
+          )
+        }
+      </TableRow>
+    </TableHead>
+    <TableBody>
+      {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
+        <StyledTableRow
+          key={lt?.lineItemCode}
+          sx={{
+            backgroundColor:binCardItem === lt?.articleCode ? 'yellow' : ''
+          }}
+        >
+          <StyledTableCell component="th" scope="row">
+            {index+1}
+          </StyledTableCell>
+          <StyledTableCell >
+            <Stack spacing={.5}>
+            <Typography variant='caption'>
+            {lt?.remark ? lt?.remark : lt?.articleName}
+            </Typography>
+              {
+               Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
+                 <Typography variant='caption'>
+                {
+                  `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+                }
+              </Typography> 
+               )
+              }
+            </Stack>
+          </StyledTableCell>
+          <StyledTableCell align='center'>
+           <Stack
+           spacing={.2}
+           >
+            <Typography
+            variant='caption'
+            >
+            {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+            </Typography>
+             {
+              lt?.conversion && (
+                <Typography
+                variant='caption'
+                textTransform={'lowercase'}
+              >
+                {
+                  `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+                }
+              </Typography>
+              )
+             }
+           </Stack>
+          </StyledTableCell>
+           {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
+              }
+              </StyledTableCell>
+            )
+           }
+            {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
+              }
+              </StyledTableCell>
+            )
+           }
+           {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
+              }
+              </StyledTableCell>
+            )
+           }
+        </StyledTableRow>
+        
+      ))}
+      
+    </TableBody>
+  </Table>
+  </TableContainer>
+  
+  <Stack
+   direction={'row'}
+   alignItems={'center'}
+   justifyContent={'space-between'}
+  >
+  {
+        (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
+          <Box sx={{mt:1}}>
+          <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
+    {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
+    </Typography>
+          </Box>
+        )
+       }
+  <Box sx={{mt:1,}}>
+    <Stack
+    spacing={2}
+    >
+  <Table size='small'>
+    <TableBody>
+     {
+      (printValues !== 'None' || showGrandTotalInfo) && (
+        <StyledTableRow>
+        <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_value_data?.subTotal)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
+      )
+     }
+     {
+      (printValues !== 'None' || showGrandTotalInfo) && (
+        <>
+       {
+        documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.map((tax:any)=>(
+          <StyledTableRow key={tax?.taxType}>
+          <StyledTableCell>
+             {
+              `Tax [${TaxEnums[tax?.taxType as 1|2|3|4]}%]`
+             }
+            </StyledTableCell>
+          <StyledTableCell >
+            {
+            formatToBirr(tax?.taxableAmount)
+            }
+          </StyledTableCell>
+          <StyledTableCell >
+            {
+          formatToBirr(tax?.taxAmount)
+    
+            }
+          </StyledTableCell>
+        </StyledTableRow>
+        ))
+       }
+       </>
+      )
+     }
+     {
+      (printValues !== 'None' || showGrandTotalInfo) && (
+        <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
+        <StyledTableCell >Total</StyledTableCell>
+        <StyledTableCell/>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_data?.grandTotal)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
+      )
+     }
+    
+    </TableBody>
+  </Table>
+     {
+      (Zamount && DepositAmount) && (
+        <Stack
+        direction={'row'}
+        alignItems={'center'}
+        spacing={1}
+        sx={{
+          backgroundColor:'#CEEAF9',
+          p:.5
+        }}
+        >
+          <Typography variant='body2'>
+             {
+              `GT - Z =  ${(documentAttachment?.voucher_data?.grandTotal - Number(Zamount)).toFixed(3)}`
+             }
+          </Typography>
+          <Typography variant='body2'>
+             {
+              `GT - Deposit =  ${(documentAttachment?.voucher_data?.grandTotal - Number(DepositAmount)).toFixed(3)}`
+             }
+          </Typography>
+        </Stack>
+      )
+     }
+     
+    </Stack>
+  </Box>
+  </Stack>
+  {
+   Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && (
+    <Stack
+    sx={{
+      my:2,
+      width:300,
+    }}
+    >
+    <Grid
+    container
+    spacing={1}
+    >
+      <Grid
+      item
+      xs={12}
+      sm={6}
+      >
+      <Typography
+        fontWeight={'bold'}
+      >
+      Withhold Amount
+    </Typography>
+      </Grid>
+      <Grid
+      item
+      xs={12}
+      sm={6}
+      >
+       <Typography
+        fontWeight={'bold'}
+       >
+          {
+            formatToBirr(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount)
+          }
+    </Typography>
+      </Grid>
+    </Grid>
+    <Grid
+    container
+    spacing={1}
+    >
+      <Grid
+      item
+      xs={12}
+      sm={6}
+      >
+      <Typography
+       fontWeight={'bold'}
+      >
+      Net Payment
+    </Typography>
+      </Grid>
+      <Grid
+      item
+      xs={12}
+      sm={6}
+      >
+       <Typography
+        fontWeight={'bold'}
+       >
+         {
+            formatToBirr((documentAttachment?.voucher_data?.grandTotal) - (documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.at(0)?.taxAmount))
+          }
+    </Typography>
+      </Grid>
+    </Grid>
+   
+    </Stack>
+   )
+  }
+  {
+      Array.isArray(documentAttachment?.payment_info) && documentAttachment?.payment_info?.length > 0 && (
+        <Stack
+        alignSelf={'flex-end'}
+        sx={{
+          mt:2,
+        }}
+        >
+          <Typography
+          variant='body2'
+          fontWeight={'bold'}
+          >
+          Payment Methods
+        </Typography>
+          {
+            documentAttachment?.payment_info?.map((paymentInfo:any)=>(
+              <Typography
+              variant='body2'
+              >
+                {
+                  `${paymentInfo?.description} : ${paymentInfo?.amount}`
+                }
+                {
+                  paymentInfo?.depositRef && (
+                    <Typography variant='caption' color={'primary'}>
+                    {
+                      ` (${paymentInfo?.depositRef})`
+                    }
+                  </Typography>
+                  )
+                }
+              </Typography>
+            ))
+          }
+        </Stack>
+      )
+    }
+    </Stack>
+         {
+          Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
+          && (
+            <Box sx={{
+              mt:4,
+              display:'flex',
+              flexDirection:'column',
+              gap:2
+              }}>
+             <Stack>
+              {
+                documentAttachment?.voucher_term?.map((term:any)=>(
+                  <Typography variant='body2' fontWeight={'bold'}>
+                  {
+                  `${term?.description} : ${term?.value}`
+                  }
+                </Typography>
+                ))
+              }
+             </Stack>
+               <Stack
+               spacing={.5}
+               >
+               <Typography            >
+                Please don't hesitate to contact us if you have any questions about the terms stated above.
+              </Typography>
+              <Typography>
+                Best Regards !
+              </Typography>
+               </Stack>
+              
+            </Box>
+          )
+         }
+          {
+          documentAttachment?.voucher_note_data?.note && ( 
+            <Box sx={{mt:3}}>
+              <Typography >
+                 Note:  
+              </Typography>
+              <Typography sx={{ml:1}}>
+                {
+                  documentAttachment?.voucher_note_data?.note
+                }
+              </Typography>
+              </Box>
+          )
+        }
+          </Box>
+        </Box>     
+    )
+  
+  })
+  export default PreviewBody

@@ -8,43 +8,43 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import convertToWords from '../../Utils/towords'
+import convertToWords from '../../../Utils/towords'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import formatToBirr from '../../Utils/formatInBirr';
+import formatToBirr from '../../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import { useReactToPrint } from 'react-to-print';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs, { Dayjs } from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
-import { DrawerHeader } from '../../routes/root';
+import { DrawerHeader } from '../../../routes/root';
 import {useLocation } from 'react-router-dom';
-import { sampleDocuments } from '../../Utils/sampleDocuments';
+import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import getDocumentStates from '../../api/document/getDocumentStateList';
-import { BranchContext } from '../context/branchContext';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
-import getConfiguration from '../../api/common/getConfigurationSetting';
+import getDocumentStates from '../../../api/document/getDocumentStateList';
+import { BranchContext } from '../../context/branchContext';
+import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import PaidIcon from '@mui/icons-material/Paid';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import SaveIcon from '@mui/icons-material/Save';
 import AddIcon from '@mui/icons-material/Add';
-import TaxEnums from '../../Utils/taxEnums';
+import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
-import { PaymentRow, TableTextField } from '../../routes/orders/orderForm';
+import { PaymentRow, TableTextField } from '../../../routes/orders/orderForm';
 import { DatePicker } from '@mui/x-date-pickers';
-import getLookups from '../../api/common/getLookups';
-import CustomAlert from '../common/alert';
-import completeOrder from '../../api/document/orders/completeOrder';
+import getLookups from '../../../api/common/getLookups';
+import CustomAlert from '../../common/alert';
+import completeOrder from '../../../api/document/orders/completeOrder';
 const date = dayjs()
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
@@ -1660,11 +1660,9 @@ size='small'
           },
         }}
         />
-        {/* <PrintFooter> */}
-        <Typography variant='body2' textAlign={'right'}>
+        {/* <Typography variant='body2' textAlign={'right'}>
           powered by <span style={{fontWeight:'bold'}}>4loop</span> : 4loopictsolutions@gmail.com
-           </Typography>
-          {/* </PrintFooter>         */}
+           </Typography> */}
         </Box>
           )
         }

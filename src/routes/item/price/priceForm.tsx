@@ -286,8 +286,8 @@ useEffect(()=>{
             getOptionLabel={(option:any)=>option?.fromUOMDescription}
             renderInput={(params) => <TextField {...params} label="UOM"/>}
             renderOption={(props, option, { inputValue })=>{
-            const descriptionMatches = match(option.fromUOM, inputValue, { insideWords: true });
-            const descriptionParts = parse(option.fromUOM, descriptionMatches);
+            const descriptionMatches = match(option.fromUOMDescription, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.fromUOMDescription, descriptionMatches);
             return (
                 <Box component='li' sx={{display:"flex"}} {...props} >
               <li style={{flexGrow:1}}>

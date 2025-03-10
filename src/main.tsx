@@ -46,7 +46,7 @@ const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
 const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
-const Preview4  = React.lazy(()=>import( './components/V/documentPreview4'))
+const Preview4  = React.lazy(()=>import( './components/V/preview/documentPreview4'))
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false

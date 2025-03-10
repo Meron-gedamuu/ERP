@@ -1,7 +1,7 @@
 import { Box, Divider, Grid, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
-import getDocumentStates from "../../api/document/getDocumentStateList";
+import getDocumentStates from "../../../api/document/getDocumentStateList";
 interface IFooterProps {
     activity_data:any[],
     documentDef:string
@@ -113,9 +113,9 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
       },
     }}
     />
-    <Typography variant='body2' textAlign={'right'}>
+    {/* <Typography variant='body2' textAlign={'right'}>
       powered by <span style={{fontWeight:'bold'}}>4loop</span> : contact@4loopes.com
-       </Typography>
+       </Typography> */}
     </Box>
   )
 })

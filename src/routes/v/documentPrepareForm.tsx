@@ -55,7 +55,7 @@ import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-d
 import TaxEnums from '../../Utils/taxEnums';
 import BatchPredictionIcon from '@mui/icons-material/BatchPrediction';
 import BatchControl from './batchControl';
-import DocumentPreview from '../../components/V/documentPreview';
+import DocumentPreview from '../../components/V/preview/documentPreview';
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
@@ -68,8 +68,8 @@ import utc from 'dayjs/plugin/utc'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import PreviewFooterComponent from '../../components/V/footerComponent';
-import { PdfModal, PreviewBody } from '../../components/V/documentPreview3';
+import PreviewFooterComponent from '../../components/V/preview/footerComponent';
+import { PdfModal} from '../../components/V/preview/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
@@ -81,6 +81,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import { updateRow } from 'ka-table/actionCreators';
+import PreviewBody from '../../components/V/preview/previewBody';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -644,9 +645,9 @@ const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
   const {data:rferedLineItemDetails} = useQuery({
-    queryKey:['lineitem_history2',referencedDocumentCodes],
+    queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
-    enabled:Boolean(referencedDocumentCodes)
+    enabled:Boolean(referencedDocumentCodes) && Boolean(activeBranch)
   })
    const getReferedLineitemDetail = (code:string)=>{
     const lineitem = lineItemRows?.find((item)=>item.referencedLineitem === code)
@@ -727,6 +728,7 @@ const handleLineItemAdd = ()=>{
 }
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
 if(itemsFromReferenced?.length === 0){
+  console.log('is this peice of code running')
   setLineItemRows(initialRowState)
   return;
 }
@@ -1565,7 +1567,7 @@ React.useEffect(()=>{
 },[rferedLineItemDetails,lineItemRows])
 React.useEffect(()=>{
   if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
-    if(mode === 'REFERENCE' && referencedLineItems?.length === 0){
+    if(mode === 'REFERENCE'){
       console.log('this effect is running')
       handleAddItemsFromReference(
         documentInfo?.voucher_data?.voucherDefinition as string,
@@ -1711,7 +1713,6 @@ React.useEffect(()=>{
 },[consignee,lineItemRows,documentNote])
 React.useEffect(()=>{
   setLineItemRows(initialRowState)
-
 },[activeBranch])
 React.useEffect(()=>{
   const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
@@ -1943,43 +1944,27 @@ setDestinationStore(defaultDestinationStore)
 }
 },[documentCode,documentInfo,documentSettings,mode,reserveItemsInStore])
 
-// React.useEffect(()=>{
-//   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
-//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
-//   if(amountPaid <= 0 && enablePaymentOption) {
-//     handlePaymentValidationErrors({
-//       name:'amountPaidIsZero',
-//       errorDescription:'Amount in payment option can not be zero'
-//     })
-//     return;
-//   }
-//   if(amountPaid > 0) {
-//     const currentEroorStateCopy = [...paymentvalidationErros]
-//     const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountPaidIsZero')
-//     if(advanceErrorIndex !== -1){
-//     currentEroorStateCopy.splice(advanceErrorIndex,1)
-//     setPaymentValidationErrors(currentEroorStateCopy)
-//      if(!amountIsDifferent){
-//       return;
-//      }
-//     }
-//     if(amountIsDifferent && enablePaymentOption){
-//       handlePaymentValidationErrors({
-//         name:'amountIsDifferent',
-//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-//       })
-//     }
-//     else {
-//       const currentEroorStateCopy = [...paymentvalidationErros]
-//       const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
-//       if(advanceErrorIndex !== -1){
-//       currentEroorStateCopy.splice(advanceErrorIndex,1)
-//       setPaymentValidationErrors(currentEroorStateCopy)
-//       }
-//     }
-//   }
+React.useEffect(()=>{
+  const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
+  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
+    if(amountIsDifferent && enablePaymentOption){
+      setPaymentValidationErrors(
+        [{
+        name:'amountIsDifferent',
+        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+      }]
+    )
+    }
+    else {
+      const currentEroorStateCopy = [...paymentvalidationErros]
+      const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
+      if(advanceErrorIndex !== -1){
+      currentEroorStateCopy.splice(advanceErrorIndex,1)
+      setPaymentValidationErrors(currentEroorStateCopy)
+      }
+    }
 
-// },[paymentRows,total])
+},[paymentRows,total])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
@@ -2011,7 +1996,6 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber){
     const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === item?.ArticleCode)
-    console.log(itemDetail)
     if(itemDetail){
       const mandatorySerialExists = itemDetail?.serial_definition?.some((serial:any)=>serial?.isMandantory)
       if(mandatorySerialExists){
@@ -3624,7 +3608,7 @@ return(
           </Typography>
         </Button>
         {
-          Array.isArray(documentReferences)&&documentReferences?.length>0&&(
+          (Array.isArray(documentReferences)&&documentReferences?.length>0 && mode !== 'REFERENCE') &&(
         <Button 
         disableRipple
         id="addRowMenuOpen"
@@ -4865,6 +4849,7 @@ return(
           <PreviewFooterComponent
             activity_data={documentAttachmentInfo?.activity_data}
             ref={footerRef}
+            documentDef={dId}
           />
            {
      pdfUrl && (

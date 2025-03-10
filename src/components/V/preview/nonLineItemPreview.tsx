@@ -8,32 +8,32 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import convertToWords from '../../Utils/towords'
-import { useQuery } from '@tanstack/react-query';
-import formatToBirr from '../../Utils/formatInBirr';
+import convertToWords from '../../../Utils/towords'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import formatToBirr from '../../../Utils/formatInBirr';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import { useReactToPrint } from 'react-to-print';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import styled from '@emotion/styled';
 import { styled as styled2 } from '@mui/material/styles';
 import dayjs from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
-import { DrawerHeader } from '../../routes/root';
+import { DrawerHeader } from '../../../routes/root';
 import {NavLink, useLocation } from 'react-router-dom';
-import { sampleDocuments } from '../../Utils/sampleDocuments';
+import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import getDocumentStates from '../../api/document/getDocumentStateList';
-import { BranchContext } from '../context/branchContext';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
-import getConfiguration from '../../api/common/getConfigurationSetting';
+import getDocumentStates from '../../../api/document/getDocumentStateList';
+import { BranchContext } from '../../context/branchContext';
+import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
+import getConfiguration from '../../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
-import TaxEnums from '../../Utils/taxEnums';
+import TaxEnums from '../../../Utils/taxEnums';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
@@ -41,7 +41,9 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, UploadFile } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
-import PreviewHeader from '../common/previewHeader';
+import PreviewHeader from '../../common/previewHeader';
+import uploadAttachment from '../../../api/common/uploadAttachment';
+import CustomAlert from '../../common/alert';
 // import Html2Pdf from 'js-html2pdf';
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -186,31 +188,6 @@ interface previewProps {
      const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const [attachmentHovered,setAttachmentHovered] = useState(true)
-  const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
-  const openAttachments = (acceptedImages:any) => {
-    const newFiles = acceptedImages.map((file:any,index:number) => file);
-    setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
-  };
-  // remove selected images
-  const removeAttachmentFile = (index:number) => {
-    const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
-    setAttachmentFiles(remainingAttachments);
-    if(remainingAttachments.length === 0){
-      handleAttachmentClose();
-    }
-  
-  }
-   const onDrop = (acceptedFiles:any) => {
-       openAttachments(acceptedFiles);
-     };
-      //image dropzone initialization
-      const { getRootProps, getInputProps} = useDropzone({
-       onDrop,
-       accept:{
-         "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
-       },
-     })
- 
     const generatePDF = async (isPrint:boolean) => {
       setGeneratingPdf(true)
       const doc = new jsPDF("p", "mm", paperSize);
@@ -284,6 +261,52 @@ interface previewProps {
   const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
+   const queryClient = useQueryClient();
+  const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleAttachmentNotificationSnackbarClose = ()=>{
+    setAttachmentNotificationSnackbarOpen(false)
+  }
+     const attachmentMutation  = useMutation({
+       mutationFn:uploadAttachment,
+       mutationKey:['upload_attachment'],
+       onSuccess:()=>{
+         setAttachmentNotficationSeverity('success')
+         queryClient.invalidateQueries({
+           predicate:(query)=>(
+             query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+           )
+         })
+       },
+       onError:()=>{
+           setAttachmentNotficationSeverity('error');
+       },
+       onSettled:()=>{
+         setAttachmentNotificationSnackbarOpen(true)
+       },
+     })
+     const handleAttachmentUpload = (attachmentFiles:File[])=>{
+         handleAttachmentClose();
+         const formData = new FormData()
+         formData.append('code',documentCode)
+         attachmentFiles?.forEach((file)=>{
+           formData.append('image',file)
+         })
+         if(attachmentFiles?.length > 0 && documentCode){
+           attachmentMutation.mutateAsync(formData)
+         }
+     }
+      const onDrop = (acceptedFiles:any) => {
+          handleAttachmentUpload(acceptedFiles)
+        };
+         //image dropzone initialization
+         const { getRootProps, getInputProps} = useDropzone({
+          onDrop,
+          accept:{
+            "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
+          },
+        })
+   
     return(
       <Box
       sx={{
@@ -333,19 +356,30 @@ interface previewProps {
                 direction={'row'}
                 alignItems={'center'}
                 >
-                   {
-                Array.isArray(documentAttachmentInfo?.attachment) && documentAttachmentInfo?.attachment?.length>0 && (
-                  <>
-                     <Button
-                  variant='text'
-                  size="small"
-                  startIcon={<AttachFile/>}
-                  onClick={handleAttachmentClick}
-                >
-                  {
-                    `${documentAttachmentInfo?.attachment?.length} File`
-                  }
-                </Button>
+                    <>
+                 {
+                  attachmentMutation.isPending ? (
+                    <CircularProgress/>
+                  ):
+                  (
+                    <Button
+                    variant='text'
+                    size="small"
+                    startIcon={<AttachFile/>}
+                    onClick={handleAttachmentClick}
+                  >
+                    {
+                      documentAttachmentInfo?.attachment?.length > 0 && (
+                        <span>
+                        {
+                          `${documentAttachmentInfo?.attachment?.length} File`
+                        }
+                      </span>
+                      )
+                    }
+                  </Button>
+                  )
+                 }
                 <Popover
                 id={attachmentId}
                 open={openAttachmentList}
@@ -404,6 +438,7 @@ interface previewProps {
                      onMouseLeave = {()=>{
                        setAttachmentHovered(false)
                      }}
+                     key={att?.code}
                     >
                     <NavLink
                        to={att?.url}
@@ -442,7 +477,11 @@ interface previewProps {
                     </Stack>
                     ))
                   }
-                  <Divider/>
+                  {
+                    documentAttachmentInfo?.attachment?.length > 0 && (
+                      <Divider/>
+                    )
+                  }
                   <Box
                    sx={{
                     alignSelf:'center'
@@ -465,8 +504,6 @@ interface previewProps {
                   </Stack>
               </Popover>
                   </>
-                )
-               }
               {
                 !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
                 <>
@@ -748,6 +785,7 @@ interface previewProps {
                <PreviewFooterComponent
                  activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
                  ref={footerRef}
+                 documentDef={dId}
                />
               </Box>
               </Paper>
@@ -768,6 +806,21 @@ interface previewProps {
         </Drawer>
         {pdfUrl && (
         <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)}
+          { 
+                        attachmentNotificationSnackbarOpen &&(
+                         <CustomAlert
+                         open={attachmentNotificationSnackbarOpen}
+                         handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
+                         severity={attachmentNotificationSeverity}
+                         errorMessage={attachmentMutation.error?.message as string}
+                         successMessage={`Attachment Added Successfully`}
+                         position={{
+                          veritcal:'bottom',
+                          horizontal:'right'
+                        }}
+                         />
+                        ) 
+                     }
       </Box>  
       )
 }

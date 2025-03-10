@@ -76,7 +76,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
-function constructCategory(categories:any[] = []){
+export function constructCategory(categories:any[] = []){
   const output:any[] = []
   categories?.forEach((cat:any)=>{
     let parentDescription = 'Orphan Category'
@@ -292,7 +292,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         formData.append('image',image?.file)
       })
     }
-    if(formulationData.length > 0) {
+    if(formulationData.length > 0 && mode === 'CREATE') {
       formData.append('formulation',JSON.stringify(formulationData?.map((fd)=>(
         {
           description:fd?.description,
@@ -412,7 +412,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   totalCost:rawMaterial?.unitCost * rawMaterial?.quantity,
                   formulationCode:rawMaterial?.code, 
                   uomCode:rawMaterial?.uom,
-                  uomDesc:rawMaterial?.uomDesc||'',
+                  uomDesc:rawMaterial?.uomDescription||'',
                 }
               ))
             }

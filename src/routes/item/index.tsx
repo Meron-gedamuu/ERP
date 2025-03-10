@@ -26,6 +26,7 @@ import ItemDetail from './itemDetail';
 import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
+import { constructCategory } from './itemForm';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
@@ -576,11 +577,18 @@ document.title = `Items | For Loop Inventory`
                         <Autocomplete
                             options={
                               categories?
-                              categories.filter((obj:any, index:any, self:any) =>
-                              index === self.findIndex((t:any) => t.description === obj.description))
+                              constructCategory( categories.filter((obj:any, index:any, self:any) =>
+                                index === self.findIndex((t:any) => t.description === obj.description)))
                               :
                               []
                             }
+                            groupBy={(option)=>option?.parentDesc}
+                            renderGroup={(params) => (
+                              <div key={params.key} style={{marginLeft:'8px'}}>
+                                <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                                <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
+                              </div>
+                            )}
                             value={category}
                             onChange={handlecategoryChange}
                             inputValue={categoryInputValue}
