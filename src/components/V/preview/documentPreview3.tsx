@@ -250,7 +250,7 @@ interface previewProps {
        },
      })
  
-    const generatePDF = async (isPrint:boolean) => {
+    const generatePDF = async (isPrint:boolean) => {``
       setGeneratingPdf(true)
       const doc = new jsPDF("p", "mm", paperSize);
       const pageHeight = doc.internal.pageSize.height;

@@ -103,7 +103,18 @@ function ItemDetailCard(props:CardProps){
        </Typography>
    </Box>
     </NavLink>
-   <Box
+  <NavLink 
+    to={`/category`}
+    style={()=>
+      (
+       {
+         textDecoration:'none',
+         color:'inherit'
+        }
+      )
+     }
+  >
+  <Box
    sx={{
      display:'flex',
      alignItems:'center',
@@ -119,6 +130,18 @@ function ItemDetailCard(props:CardProps){
          }
        </Typography>
    </Box>
+  </NavLink>
+   <NavLink
+      to={`/items`}
+      style={()=>
+        (
+         {
+           textDecoration:'none',
+           color:'inherit'
+          }
+        )
+       }
+   >
    <Box
    sx={{
      display:'flex',
@@ -135,7 +158,7 @@ function ItemDetailCard(props:CardProps){
          }
        </Typography>
    </Box>
- 
+   </NavLink>
   </>
     </KpiCardContainer>
   )

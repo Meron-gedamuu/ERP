@@ -147,7 +147,7 @@ export default function ProfitTable(props:profitTableProps){
                     }
                    </Typography>
             <Typography  variant="h5" sx={{pl:2,alignSelf:'center'}}>
-                    Item Profit - Loss Report
+                    Gross Profit Report
                    </Typography>
                    <Typography variant="body2" sx={{alignSelf:'center'}}>
                     {

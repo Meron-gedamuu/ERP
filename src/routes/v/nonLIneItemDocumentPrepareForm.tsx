@@ -825,7 +825,6 @@ const handleVSave = async ()=>{
 },
 
 tax_transaction_data : [],
-
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
@@ -1922,7 +1921,7 @@ return(
                    Clear Applied Amount
                  </Button>
                 </Paper>
-                <Box sx={{backgroundColor:'white',p:1,}}>
+                <Box sx={{backgroundColor:'white',p:1,height:250,}}>
                   <StyledDataGrid
                     density='compact'
                     rows={documentsToRefer?.reference_data ? documentsToRefer?.reference_data : []}

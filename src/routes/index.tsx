@@ -84,7 +84,7 @@ export default function Index(){
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       '106,108',
-      store?.code,
+      // store?.code,
       activeBranch
       ),
       enabled:Boolean(store) && Boolean(activeBranch),

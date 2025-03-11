@@ -881,14 +881,14 @@ const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
 const [showAttachment,setShowAttachment] = React.useState(false)
-const {data:documentAttachmentInfo,isFetching,isSuccess:previewSuccess} = useQuery({
+const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
   queryKey:['document_info',documentToPreview,enableAttachment],
   queryFn:()=>getDocumentInfoByCode(documentToPreview),
   enabled:Boolean(documentToPreview) && enableAttachment
 })
 React.useEffect(()=>{
   if(previewSuccess){
-    setShowAttachment(true)
+    setShowAttachment(true);
   }
 },[previewSuccess])
 React.useEffect(()=>{
@@ -1167,6 +1167,8 @@ const clearDocumentFields = ()=>{
     setThirdConsignee(null)
     setFourthConsignee(null)
     setShowValidationErrors(false)
+    setAttachmentFiles([]);
+    setReserveItemsInstore(false);
 }
 const attachmentMutation  = useMutation({
   mutationFn:uploadAttachment,
@@ -4145,7 +4147,8 @@ return(
              >
               <div {...getRootProps({className: 'dropzone'})}>
             <input {...getInputProps()} />
-             <Button
+           <Stack>
+           <Button
                variant='text'
                startIcon={<UploadIcon/>}  
                sx={{
@@ -4154,6 +4157,16 @@ return(
               >
                 Upload File 
               </Button>
+               {
+                mode === 'EDIT' && Array.isArray(documentInfo?.attachment) && documentInfo?.attachment?.length>0 &&(
+                  <Typography variant='caption' color={'primary'}>
+                   {
+                    `${documentInfo?.attachment?.length} File is Previously uploaded`
+                   }
+                </Typography>
+                )
+               }
+           </Stack>
              </div>
                {
                 attachmentFiles.length > 0 && (
@@ -4685,7 +4698,6 @@ return(
          anchor="right"
          open={showPreview}
          onClose={()=>setShowPreview(false)}
-         
          >
            <DrawerHeader/>
            <DocumentPreview
@@ -4825,13 +4837,7 @@ return(
             setShowAttachment(false)
             setDocumentToPreview('')
             if(mode !== 'CREATE'){
-              if(savedDocumentDetail){
-              const {dDef,code,issueDate} = savedDocumentDetail
-              const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef === dDef)
-              const date = dayjs(issueDate).format('YYYY-MM-DD')
-              navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${code}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-              setSavedDocumentDetail(undefined)
-              }
+              navigate(-1)
             }
           }}
         >

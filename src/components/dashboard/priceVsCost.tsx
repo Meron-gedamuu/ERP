@@ -35,7 +35,7 @@ export default function TotalPriceVsCost(props:PriceVsCostProps){
     return (
      <>
       <KpiCardContainer
-       title="Item Profit"
+       title="Gross Profit"
        cardActionButton={
         <Tooltip title="See in details">
         <IconButton
@@ -68,6 +68,19 @@ export default function TotalPriceVsCost(props:PriceVsCostProps){
         <Typography  variant="h5" sx={{color:theme.palette.primary.main}}>
             {
               isLoading ? <Skeleton/> : formatToBirr(profitSummary?.cost)
+            }
+        </Typography>
+       </Stack>
+       </Box>
+       <Divider/>
+       <Box sx={{p:1,display:'flex',alignItems:'center',gap:1,flexDirection:'column'}}>
+       <Stack spacing={1}>
+       <Typography sx={{alignSelf:'center'}}>
+            Total Profit
+        </Typography>
+        <Typography  variant="h5" sx={{color:theme.palette.primary.main}}>
+            {
+              isLoading ? <Skeleton/> : formatToBirr(profitSummary?.profit)
             }
         </Typography>
        </Stack>

@@ -63,7 +63,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         flexDirection:'column',
         p:1,
         gap:2,
-        mt:1,
+        mt:2,
         }}
         ref={ref}
         >

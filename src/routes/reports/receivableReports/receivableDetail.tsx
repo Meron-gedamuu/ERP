@@ -15,6 +15,7 @@ import { DatePicker } from "@mui/x-date-pickers"
 import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import { FadingBalls } from "react-cssfx-loading"
+import useReactRouterQuery from "../../../Utils/hooks/useQuery"
 
 interface RowProps {
     rowData:any
@@ -134,6 +135,9 @@ export default function ARPDetailReport(props:IARPDetailReportProps){
     const formattedDate = date?.format('MMMM DD, YYYY')
     const theme = useTheme();
     const [consignee,setConsignee] = React.useState<any>(null)
+    const query = useReactRouterQuery();
+    const providedConsignee = query.get('consignee')
+    console.log(providedConsignee)
     const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
      const consigneeFilterOptions = createFilterOptions({
         stringify: (option:any) => option.name + option.OrganizationCode
@@ -146,15 +150,23 @@ export default function ARPDetailReport(props:IARPDetailReportProps){
         }),
         // enabled:open,
     })
-
+console.log(consignees)
     const {data:arpDetail,isFetching:arpLoading,refetch} = useQuery({
-      queryKey:['ARPDetail',date,type],
+      queryKey:['ARPDetail',date,type,consignee],
       queryFn:()=>getARPDetailReport({
         type,
         date:dayjs(date).format('YYYY-MM-DD'),
         consignee:consignee?.OrganizationCode,
       })
     })
+    React.useEffect(()=>{
+      if(providedConsignee){
+        const consigneeDetail = consignees?.find((con:any)=>con?.OrganizationCode === providedConsignee)
+        if(consigneeDetail){
+          setConsignee(consigneeDetail)
+        }
+      }
+    },[providedConsignee,consignees])
     return (
       <Stack
         spacing={1}

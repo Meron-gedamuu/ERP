@@ -10,6 +10,7 @@ import getConsigneesForDocumentBrowser from "../../../api/consignees/getConsigne
 import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import getAgingSummaryReport from "../../../api/report/payableAndReceivable/getAgingSummaryReport"
+import { useNavigate } from "react-router-dom"
 const columns:GridColDef[] = [
     {
         field:'consignee',
@@ -68,6 +69,7 @@ export default function AgingSummaryReport(props:IAgingSummaryProps){
     const formattedDate = date?.format('MMMM DD, YYYY')
     const [consignee,setConsignee] = useState<any>(null)
     const [consigneeInputValue,setConsigneeInputValue] = useState('')
+    const navigate = useNavigate();
      const consigneeFilterOptions = createFilterOptions({
         stringify: (option:any) => option.name + option.OrganizationCode
       });
@@ -202,6 +204,9 @@ export default function AgingSummaryReport(props:IAgingSummaryProps){
           hideFooter
           disableRowSelectionOnClick
           loading={agingLoaidng}
+          onRowDoubleClick={({row})=>{
+            navigate(`/reports/${type==='receivable'?'receivableDetail':'payableDetail'}?consignee=${row?.consignee}`)
+          }}
         />
         </Box>
        </Stack>
