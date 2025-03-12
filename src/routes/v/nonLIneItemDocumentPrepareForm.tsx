@@ -67,6 +67,7 @@ import { AttachFile, Delete, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
+import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -144,7 +145,7 @@ const columns:GridColDef[] = [
 
     },
     {
-        field:'consignee',
+        field:'Name',
         headerName:'Consignee',
         width:150,
     },
@@ -161,14 +162,14 @@ const columns:GridColDef[] = [
         field:'grandTotal',
         headerName:'Total Amount',
     },
-    {
-      field:'wh',
-      headerName:'WH/Income Tax'
-    },
-    {
-      field:'netAmnt',
-      headerName:'Net Amnt'
-    },
+    // {
+    //   field:'otherTaxAmt',
+    //   headerName:'WH/Income Tax'
+    // },
+    // {
+    //   field:'netAmnt',
+    //   headerName:'Net Amnt'
+    // },
     { 
         field:'amountDue',
         headerName:'Amount Due',
@@ -435,21 +436,6 @@ const [showPreview,setShowPreview] = React.useState(false)
 const [fromDate,setFromDate] = React.useState(dayjs())
 const [toDate,setToDate] = React.useState(dayjs())
 const [documentStates,setDocumentStates] = React.useState<any[]>([])
- // change handler functions and states  bellow
-  const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
-     queryKey:['document_list',referedDocument],
-     queryFn:() => getReferencedDocumentList({
-       voucherDefinition:referedDocument,
-       relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
-       startDate:fromDate?.format('YYYY-MM-DD') !== 'Invalid Date'? fromDate?.format('YYYY-MM-DD'):undefined,
-       endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
-      //  consignee:consignee?.code,
-       branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
-       referringVoucherDefn:Number(dId) ,
-     }),
-     enabled:Boolean(referedDocument),
-     refetchOnWindowFocus:false,
-   })
  const handleGoBack = ()=>{
   const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
   navigate(path)
@@ -474,6 +460,20 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
         [name]:value
     })
     }
+    const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
+      queryKey:['document_list',referedDocument,consignee],
+      queryFn:() => getNonlineitemReferences({
+        voucherDefinition:referedDocument,
+        relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
+        startDate:fromDate?.format('YYYY-MM-DD') !== 'Invalid Date'? fromDate?.format('YYYY-MM-DD'):undefined,
+        endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
+        consignee:consignee?.code,
+        branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
+        referringVoucherDefn:Number(dId) ,
+      }),
+      enabled:Boolean(referedDocument),
+      refetchOnWindowFocus:false,
+    })
 const [documentNote,setDocumentNote] = React.useState('')
 const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
 const openAttachments = (acceptedImages:any) => {
@@ -1924,7 +1924,7 @@ return(
                 <Box sx={{backgroundColor:'white',p:1,height:250,}}>
                   <StyledDataGrid
                     density='compact'
-                    rows={documentsToRefer?.reference_data ? documentsToRefer?.reference_data : []}
+                    rows={documentsToRefer||[]}
                     columns={columns}
                     getRowId={(row)=>row?.code}
                     loading = {documentsToReferLoading}

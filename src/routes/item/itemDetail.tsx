@@ -98,7 +98,7 @@ const [value, setValue] = React.useState(0);
 const handleChange = (event: React.SyntheticEvent, newValue: number) => {
   setValue(newValue);
 };
-const {userDetail,activeBranch}  = React.useContext(BranchContext)
+const {activeBranch}  = React.useContext(BranchContext)
 const {data:stores} = useQuery({
   queryKey:['store',activeBranch],
   // queryFn:()=>getStores(userDetail?.organizationunitdefinition?.map((orgDef:any)=>orgDef?.code).join(',')),
@@ -194,7 +194,7 @@ const removeImage = (index:number) => {
          <IconButton
          size="small"
          onClick={()=>{
-          navigate(reference === 1 ? `/items/editItem/${ItemDetail?.article_info?.code}` : `/products/editProduct/${ItemDetail?.article_info?.code}`)
+          navigate(reference === 1 ? `/items/editItem/${itemCode}` : `/products/editProduct/${itemCode}`)
          }}
          >
             <EditOutlinedIcon

@@ -27,12 +27,10 @@ interface ISubstitutionItemsTable {
     valueRule:string,
     sourceStore:string,
     dId:string,
-    sourceLineItemDetail:SubsitutionRow,
+    sourceLineItemDetail:ComputedLineItem,
     stockBalanceViewOption:string,
-    addToComputedLineitems:(lineitem:ComputedLineItem)=>void,
-    removeFromComputedLineItems:(lineItemId:string)=>void,
-    checkInComputedLineitems:(lineitemId:string)=>boolean,
-    updateComputedLineItems:(lineitem:ComputedLineItem)=>void,
+    addToComputedLineitems:(lineitems:ComputedLineItem[])=>void,
+    handleQtyChange:(lineitemCode:string,qtyToReplae:string)=>void,
 }
 const initialRowState = [
   {
@@ -71,10 +69,8 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
         stockBalanceViewOption,
         sourceLineItemDetail: lineitem,
         addToComputedLineitems,
-        removeFromComputedLineItems,
-        checkInComputedLineitems,
-        updateComputedLineItems,
-        
+        handleQtyChange,
+
     } = props
     const theme = useTheme();
     const {activeBranch} = React.useContext(BranchContext)
@@ -87,7 +83,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
           status:true,
         });
         const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-        const [replacingItems,setReplacingItems] = React.useState<ROW[]>(initialRowState)
+        const [replacingItems,setReplacingItems] = React.useState<ComputedLineItem[]>(initialRowState)
         const [item,setItem] = React.useState<any>(null)
         const [itemInputValue,setItemInputValue] = React.useState('')
         const onlyOneItemLeft = replacingItems?.length === 1
@@ -98,7 +94,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
         }
         setItem(null);
         setReplacingItems(replacingItems.filter((row:any)=>row.id !== id))
-        removeFromComputedLineItems(id)
+        // removeFromComputedLineItems(id)
         }
         const resetRow = (rowId:string)=>{
             const rowsCopy = [...replacingItems]
@@ -130,7 +126,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
               }
              rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
              setReplacingItems(rowsCopy)
-            removeFromComputedLineItems(rowId)
+            // removeFromComputedLineItems(rowId)
             }
            }
         const handleLineItemAdd = ()=>{
@@ -189,11 +185,11 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                  updatedRow = {...rowToUpdate,[name]:value,unitPrice:calculatedUnitPrice,taxAmount:parseFloat(taxAmount.toFixed(3)),totalAmount:parseFloat(totalAmount.toFixed(3))}
                  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
                  setReplacingItems(rowsCopy)
-                 if(checkInComputedLineitems(rowId)){
-                    updateComputedLineItems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
-                    return;
-                }
-                addToComputedLineitems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
+                //  if(checkInComputedLineitems(rowId)){
+                //     updateComputedLineItems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
+                //     return;
+                // }
+                // addToComputedLineitems({...updatedRow,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
                }
         
            }
@@ -210,11 +206,11 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
               }
             rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
             setReplacingItems(rowsCopy)
-            if(checkInComputedLineitems(rowId)){
-                updateComputedLineItems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
-                return;
-            }
-            addToComputedLineitems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
+            // if(checkInComputedLineitems(rowId)){
+            //     updateComputedLineItems({...updatedRow,id:rowId,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
+            //     return;
+            // }
+            // addToComputedLineitems({...updatedRow,replacement:{replacedLineitem:lineitem?.code,quantity:updatedRow?.Qty}})
           }
       const {data:items} = useQuery({
                 queryFn:()=>getItems({branch:activeBranch}),
@@ -325,17 +321,19 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
         </StyledTableCell>
         <StyledTableCell>
             {
-                lineitem?.Qty
+                lineitem?.qtyToEdit
             }
         </StyledTableCell>
         <StyledTableCell>
           <TableTextField
            placeholder="Enter qty to be replaced"
            size="small"
+           value={lineitem.qtyToReplace}
            onChange={(e)=>{
             const value = e.target.value
             const sanitizedValue = value.replace(/[^0-9.]/g, '');
-            // handleRowChange(row.id,'Qty',!row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+            const qtyToReplace = Number(sanitizedValue) > Number(lineitem?.qtyToEdit) ? String(lineitem?.qtyToEdit) : sanitizedValue
+            handleQtyChange(lineitem?.code as string, qtyToReplace)
           }}
           />
         </StyledTableCell>
@@ -344,6 +342,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
              onClick={()=>{
                 setOpenCollapse(!openCollapse)
              }}
+             disabled = {lineitem.qtyToReplace === '0'}
             >
               {
                 openCollapse ? <KeyboardArrowUp/> : <KeyboardArrowDown/>
@@ -1151,7 +1150,16 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                         </TableBody>
                       </Table>
                     </TableContainer>
-            <Button
+             <Stack
+               direction={'row'}
+               alignItems={'center'}
+               spacing={1}
+               sx={{
+                alignSelf:'flex-end'
+              }}
+
+             >
+               <Button
               size="small"
               onClick={handleLineItemAdd}
               sx={{
@@ -1160,6 +1168,17 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
             >
                 New Row
             </Button>
+            <Button
+              size="small"
+              onClick={()=>{
+                addToComputedLineitems(replacingItems?.filter((rl)=>rl.itemCode).map((ri)=>({...ri,replacement:{replacedLineitem:lineitem?.code as string,quantity:ri?.Qty}})))
+                setOpenCollapse(false)
+              }}
+              disabled={lineitem.qtyToReplace === '0' || replacingItems.every((rl)=> !rl.itemCode)}
+              >
+                Done
+            </Button>
+             </Stack>
           </Stack>
         </Collapse>
           </TableCell>

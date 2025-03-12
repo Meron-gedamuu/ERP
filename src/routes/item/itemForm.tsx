@@ -139,14 +139,13 @@ export default function ItemForm(props:ItemFormProps){
   })
   const [uoms,setUoms] = React.useState([])
   const {data:ItemDetail,isLoading:itemDetailLoading} = useQuery({
-    queryKey:['item_detail',code],
+    queryKey:['item_detail',code,activeBranch],
     queryFn:()=>getItemDetail(code as string),
     enabled:Boolean(code)
 })
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
 const [stockLevelRow,setStockLevelRow] = React.useState<StockLeveRow[]>([])
-
 const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
 [  {
   id:randomId(),

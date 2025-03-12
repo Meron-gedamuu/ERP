@@ -35,7 +35,7 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
-import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
+import SubstitutionArea, { ComputedLineItem, SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
 
@@ -155,6 +155,8 @@ interface previewProps {
     const [directReferenceEligiableDocuments,setDirectReferenceEligiableDocuments] = React.useState<{
       name:string,
       documentDef:number,
+      isLineitem:boolean,
+      isFullAllowed:boolean,
     }[]>([])
     const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail} = useQuery({
       queryKey:['lineitem_history',documentCode],
@@ -168,6 +170,7 @@ interface previewProps {
       mutationFn:saveDocument ,
       onSuccess:()=> {
         setInstantNotficationSeverity('success')
+        setShowSubstitutionModal(false)
         queryClient.invalidateQueries({
           predicate:(query)=>
             query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
@@ -345,13 +348,106 @@ interface previewProps {
           uniqueDirectReferenceEligiable?.map((directReference:any)=>(
             {
               name:directReference?.name,
-              documentDef:directReference?.voucherDefinition
+              documentDef:directReference?.voucherDefinition,
+              isLineitem:directReference?.isLineitem,
+              isFullAllowed:directReference?.isFullAllowed,
             }
           ))
         )
       }
     }
    },[documentReferenceInfo,documentCode])
+   const getDocumentDetailsForSubstitution = ()=>{
+    const vData:any = {
+        branch:activeBranch,
+        voucher_data:{
+          code:documentCode,
+          referredVoucherDefn:null,
+          referencedDocumentCode:null,
+          voucherDefinition:dId,
+          consignee:documentAttachmentInfo?.voucher_data?.consignee,
+          IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+          dueDate:null,
+          year:dayjs().get('year'),
+          month:dayjs().get('month')+1,
+          date:dayjs().get('date'),
+          IsVoid:'False',
+          period:null,
+          remark:'',
+          type:'LKUP000000853',
+          latestObj:"OSD000000043" 
+        },
+        dateExtension:null,
+        activity_data: {
+          orgUnitDef:activeBranch,
+          device: null,
+          user:localStorage.getItem('code'),
+      },
+      voucher_value_data: {
+        discount: 0,
+        additionalCharge: 0,
+    },
+    tax_transaction_data : groupByTaxId(
+      referenceLineItemDetails?.map((lineitems:any)=>(
+        {
+          taxId:lineitems?.tax,
+          taxAmount:lineitems?.taxAmount,
+          totalAmount:lineitems?.totalAmount,
+        }
+      ))
+    ),
+    store_taransaction_data: {
+      source: documentAttachmentInfo?.store_taransaction_data?.source,
+      destination:documentAttachmentInfo?.store_taransaction_data?.destination,
+    },
+    voucher_extension_transaction_data:documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
+    documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
+      {
+        voucherExtension:ext?.voucherExtension,
+        number:ext?.number
+      }
+    )) : null,
+    voucher_term:documentAttachmentInfo?.voucher_term?.length > 0 ? 
+                 documentAttachmentInfo?.voucher_term?.map((term:any)=>(
+                  {
+                    term:term?.term,
+                    value:term?.value,
+                  }
+                 ))
+                 : null
+    }
+    const otherConsignee:any[] = []
+    if(documentAttachmentInfo?.first_consignee){
+      otherConsignee.push(
+        { 
+        requiredGSL:documentAttachmentInfo?.first_consignee?.requiredGslCode,
+        consignee:documentAttachmentInfo?.first_consignee?.code,
+      }  
+      )
+    }
+    if(documentAttachmentInfo?.second_consignee){
+      otherConsignee.push(
+        { 
+        requiredGSL:documentAttachmentInfo?.second_consignee?.requiredGslCode,
+        consignee:documentAttachmentInfo?.second_consignee?.code
+      }  
+      )
+    }
+    if(documentAttachmentInfo?.third_consignee){
+      otherConsignee.push(
+        { 
+        requiredGSL:documentAttachmentInfo?.third_consignee?.requiredGslCode,
+        consignee:documentAttachmentInfo?.third_consignee?.code
+      }  
+      )
+    }
+    if(otherConsignee?.length > 0){
+      vData.otherConsignee = otherConsignee
+     }
+vData.iscinema = 'False'
+vData.objectType = "CoMP000000129"
+return vData
+}
    useEffect(()=>{
     if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
       const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
@@ -500,6 +596,7 @@ React.useEffect(()=>{
              description:ltData?.remark ? ltData?.remark : ltData?.articleName,
              Qty:`${ltData?.quantity}`,
              qtyToEdit:ltData?.quantity,
+             qtyToReplace:`0`,
              unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
              unitPrice:ltData?.unitAmt,
              placeHolder:'click to select an item',
@@ -1034,7 +1131,7 @@ React.useEffect(()=>{
                       onClick={()=>{
                         setDocumentDefTobeRefered(directRef?.documentDef)
                       }}
-                      disabled={lineItemDetailLoading}
+                      disabled={lineItemDetailLoading || !directRef?.isFullAllowed}
                     >
                       Full
                     </Button>
@@ -1195,6 +1292,8 @@ React.useEffect(()=>{
            stockBalanceViewOption={stockBalanceViewOption}
            dId={dId}
            sourceStore={sourceStoreCode}
+           documentCode = {documentCode}
+           getDocumentDetails={getDocumentDetailsForSubstitution}
           />
         </Box>    
       </Modal>

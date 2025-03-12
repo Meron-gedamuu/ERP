@@ -79,15 +79,14 @@ export default function Index(){
     enabled:Boolean(store) && Boolean(activeBranch)
   })
   const {data:salesbyChildCat,refetch:refetchSalesByCategory,isRefetching,isInitialLoading} = useQuery({
-    queryKey:['salesByChildCategory',store,activeBranch],
+    queryKey:['salesByChildCategory',activeBranch],
     queryFn:()=>salesByChildCategory(
       dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
       dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
       '106,108',
-      // store?.code,
       activeBranch
       ),
-      enabled:Boolean(store) && Boolean(activeBranch),
+      enabled:Boolean(activeBranch),
       refetchOnWindowFocus:false
   })
   const {data:todayLowBalance,isLoading:lowBalanceLoading} = useQuery({

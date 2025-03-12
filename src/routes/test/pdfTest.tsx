@@ -1,37 +1,34 @@
-import * as React from 'react';
-import { styled } from '@mui/material/styles';
-import Box from '@mui/material/Box';
-import Paper from '@mui/material/Paper';
-import Grid from '@mui/material/Grid';
+import { Stack } from "@mui/material";
+import { useEffect, useState } from "react";
 
-const Item = styled(Paper)(({ theme }) => ({
-  backgroundColor: '#fff',
-  ...theme.typography.body2,
-  padding: theme.spacing(1),
-  textAlign: 'center',
-  color: theme.palette.text.secondary,
-  ...theme.applyStyles('dark', {
-    backgroundColor: '#1A2027',
-  }),
-}));
-
-export default function FullWidthGrid() {
-  return (
-    <Box sx={{ flexGrow: 1,width:800}}>
-      <Grid container spacing={2}>
-        <Grid item xs={6} md={8}>
-          <Item>xs=6 md=8</Item>
-        </Grid>
-        <Grid item xs={6} md={4}>
-          <Item>xs=6 md=4</Item>
-        </Grid>
-        <Grid item xs={6} md={4}>
-          <Item>xs=6 md=4</Item>
-        </Grid>
-        <Grid item xs={6} md={8}>
-          <Item>xs=6 md=8</Item>
-        </Grid>
-      </Grid>
-    </Box>
-  );
+export default function TestParent(){
+  const [count,setCount] = useState([1,2,3,4])
+  useEffect(()=>{console.log('parent rendering')},[])
+ return (
+    <Stack spacing={1}>
+      {
+        count.map((item)=>(
+          <Child 
+          key={item}
+          increment={(value:number)=>setCount([...count,value])}
+          defaultValue={item}
+          />
+        ))
+      }
+    </Stack>
+ )
+}
+function Child(props:{increment:(value:number)=>void,defaultValue:number}){
+  const {increment,defaultValue} = props
+  useEffect(()=>{console.log('child rendering')},[])
+  return(
+    <button
+     onClick={()=>increment(defaultValue+1)}
+     style={{
+      alignSelf:'center'
+     }}
+    >
+      {defaultValue}
+    </button>
+  )
 }

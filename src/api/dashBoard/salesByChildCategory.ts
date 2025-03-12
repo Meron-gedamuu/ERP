@@ -1,9 +1,9 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
-async function salesByChildCategory(startDate?:string,endDate?:string,documentDef?:string,store?:string,branch?:string){
+async function salesByChildCategory(startDate?:string,endDate?:string,documentDef?:string,branch?:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}article/dashboard/articleSummarizedByChildCategory?voucherDefinition=${documentDef}&startDate=${startDate}&endDate=${endDate}&store=${store}&branch=${branch}`
+        `${BASE_URL}article/dashboard/articleSummarizedByChildCategory?voucherDefinition=${documentDef}&startDate=${startDate}&endDate=${endDate}&branch=${branch}`
     )
     return data
 } catch (error:any) {

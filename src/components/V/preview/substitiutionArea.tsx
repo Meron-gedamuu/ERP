@@ -1,18 +1,22 @@
 import { Close,} from "@mui/icons-material";
-import {Divider, IconButton, Table, TableBody, TableContainer, TableHead,Typography } from "@mui/material";
+import {Button, Divider, IconButton, Table, TableBody, TableContainer, TableHead,Typography } from "@mui/material";
 import Stack from "@mui/material/Stack";
 import { ROW, StyledTableCell, StyledTableRow, } from "../../../routes/v/documentPrepareForm";
 import * as React from 'react'
 import SubstitutingItemsTable from "./substitutingItemsTable";
-import {create} from 'zustand'
+import updateDocument from "../../../api/document/updateDocumentByCode";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import CustomAlert from "../../common/alert";
+// import {create} from 'zustand'
 export interface SubsitutionRow extends ROW {
-   code:string,
+   code?:string,
 }
 export interface ComputedLineItem extends SubsitutionRow {
   replacement?:{
     replacedLineitem:string,
     quantity:string,
-  }
+  },
+  qtyToReplace?:string,
 }
 interface ISubstitutionArea {
     onClose:()=>void,
@@ -25,77 +29,107 @@ interface ISubstitutionArea {
     valueRule:string,
     sourceStore:string,
     dId:string,
-    stockBalanceViewOption:string
+    stockBalanceViewOption:string,
+    getDocumentDetails:()=>any,
+    documentCode:string,
 }
-interface ComputedLineItemState {
-  computedLineItems:ComputedLineItem[], //this holds lineitems after substitution
-  addToComputedLineitems:(lineitem:ComputedLineItem)=>void,
-  updateComputedLineItems:(lineitem:ComputedLineItem)=>void,
-  removeFromComputedLineItems:(lineitemId:string)=>void,
-  isLineitemExists:(lineitemId:string)=>boolean,
-}
-export const useStore = (initialData:ComputedLineItem[])=>create<ComputedLineItemState>((set,get)=>({
-  computedLineItems:initialData,
-  addToComputedLineitems:(lineitem)=>set((state)=>({computedLineItems:[...state.computedLineItems,lineitem]})),
-  updateComputedLineItems:(lineitem)=>set((state)=>{
-    const index = state.computedLineItems?.findIndex((computed)=>computed?.id === lineitem?.id)
-    const copy = [...state.computedLineItems]
-    if(index !== -1){
-      copy.splice(index,1,lineitem)
-    }
-    return {computedLineItems:copy}
-  }),
-  removeFromComputedLineItems:(lineitemId)=>set((state)=>({computedLineItems:state.computedLineItems.filter((computed)=>computed.id !== lineitemId)})),
-  isLineitemExists:(lineitemId)=>{
-    const {computedLineItems} = get();
-    return computedLineItems.some((lineitem)=>lineitem.id === lineitemId)
-  }
-}))
 export default function SubstitutionArea(props:ISubstitutionArea){
     const {
     onClose,lineItems: sourceLineItems,valueType,valueIsTaxInclusive,enableFlexibleTax,
     enableUomConversion,enableLineitemExtenssion,valueRule,dId,
-    sourceStore,stockBalanceViewOption,
+    sourceStore,stockBalanceViewOption,getDocumentDetails,documentCode
     }
      = props 
   const [computedLineItems,setComputedLineItems] = React.useState<ComputedLineItem[]>(sourceLineItems) // this holds lineitems after substitution
-  console.log(computedLineItems)
-  const addToComputedLineitems = (lineItem:ComputedLineItem)=>{
-     setComputedLineItems([...computedLineItems,lineItem])
+  const addToComputedLineitems = (lineitems:ComputedLineItem[])=>{
+    const lineitemIds = computedLineItems?.map((l)=>l?.id)
+    const filteredLineitems = lineitems.filter((lineitem)=>!lineitemIds.includes(lineitem?.id)) 
+    setComputedLineItems(computedLineItems.concat(filteredLineitems))
   }
-  const updateComputedLineItems = (lineItem:ComputedLineItem)=>{
-    const index = computedLineItems?.findIndex((computed)=>computed?.id === lineItem?.id)
-    const copy = [...computedLineItems]
-    if(index !== -1){
-      copy.splice(index,1,lineItem) 
+  const handleQtyChange = (lineitemCode:string,qtyToReplace:string)=>{
+    const lineitemDetail = computedLineItems?.find((cl)=>cl?.code === lineitemCode)
+    const lineitemIndex = computedLineItems?.findIndex((cl)=>cl?.code === lineitemCode)
+    if(lineitemDetail){
+      const copy = [...computedLineItems]
+      copy.splice(lineitemIndex,1,{...lineitemDetail,qtyToReplace:qtyToReplace,Qty:String(Number(lineitemDetail.Qty) - Number(qtyToReplace))})
+      setComputedLineItems(copy)
     }
-    setComputedLineItems(copy)
- }
-  const removeFromComputedLineItems = (lineitemId:string)=>{
-    setComputedLineItems(computedLineItems.filter((computedLineitem)=>computedLineitem.id !== lineitemId))
   }
-  const checkInComputedLineitems = (lineitemId:string)=>{
-    const index = computedLineItems?.findIndex((computedLineItem)=>computedLineItem.id === lineitemId)
-    return index !== -1
+    const [substitutionNotificationSnackBarOpen,setSubstitutionNotificationSnackbarOpen] = React.useState(false)
+    const [substitutionNotificationSeverity,setSubstitutionNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+    const handleSubstitutionNotificationSnackbarClose = ()=>{
+      setSubstitutionNotificationSnackbarOpen(false)
+    }
+  const queryClient = useQueryClient();
+   const updateDocumentMutation = useMutation({
+        mutationFn:updateDocument ,
+        mutationKey:['item_subsitution'],
+        onSuccess:()=> {
+          queryClient.invalidateQueries({
+            predicate:(query)=>
+              query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+          })
+          setSubstitutionNotficationSeverity('success')
+          onClose();
+        }, 
+        onError:()=>{
+          setSubstitutionNotficationSeverity('error')
+        },
+        onSettled:()=>{
+          setSubstitutionNotificationSnackbarOpen(true)
+        }
+      })
+  const handleItemSubstitiution = (lineitems:ComputedLineItem[])=>{
+     const vData = getDocumentDetails()
+     if(lineitems.length > 0 && Boolean(vData)) {
+      const validQtyItems = lineitems?.filter((lineitem)=> Number(lineitem.Qty) > 0 ) // filter items with qty 0
+      const totalTaxAmount = validQtyItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
+      const subTotal = validQtyItems?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
+      vData.voucher_data.grandTotal = totalTaxAmount + subTotal
+      vData.voucher_value_data.subTotal = subTotal
+      vData.line_item_data = validQtyItems.map(row=>(
+        {
+          article:row.itemCode,
+          code:row?.code||null,
+          unitAmt:row?.unitPrice||0,
+          quantity:row.Qty,
+          UOM:row.uomCode,
+          totalAmount:(row?.totalAmount)||0,
+          taxableAmount:row.totalAmount||0,
+          taxAmount:row?.taxAmount||0,
+          calculatedCost:0,
+          tax:row.taxId,
+          referringLineitemCode:null,
+          serial_data:row?.serialData ?
+          row.serialData?.map((s:any)=>(
+            {
+              serialDefinition:s.serialDefCode,
+              number:s.serialNumber,
+              remark:s.remark
+            }
+          ))
+          :
+          null,
+          referencedLineitemCode : null,
+          referencedDocumentCode : null,
+          life_span:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718') ? {
+            prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
+            expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
+          }:null,
+          remark:enableLineitemExtenssion ? row?.description : '',
+          replacement:row?.replacement ? [row?.replacement]:null,
+        }
+      ))
+    updateDocumentMutation.mutate(vData)
+     }
   }
-  // React.useEffect(()=>{
-  //   if(Array.isArray(sourceLineItems) && sourceLineItems?.length > 0) {
-  //     const constructedLineItems : typeof replacingItems = []
-  //     sourceLineItems.forEach((lineitem)=>{
-  //       replacingItems.push({
-  //         sourceLineitemCode:lineitem?.code,
-  //         lineitems:initialRowState
-  //       })
-  //     })
-  //     setReplacingItems(constructedLineItems)
-  //   }
-  // },[sourceLineItems])
     return (
         <Stack
          spacing={1}
          sx={{
             overflowY:'auto',
             height:'90vh',
+            position:'relative',
          }}
         >
         <Stack
@@ -111,7 +145,11 @@ export default function SubstitutionArea(props:ISubstitutionArea){
         </IconButton>
         </Stack>
         <Divider/>
-        <TableContainer>
+        <TableContainer
+         sx={{
+          height:'calc(90vh - 110px)'
+         }}
+        >
             <Table>
             <TableHead>
                 <StyledTableRow>
@@ -146,9 +184,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
                         valueType={valueType}
                         key={lineitem.code}
                         addToComputedLineitems={addToComputedLineitems}
-                        removeFromComputedLineItems={removeFromComputedLineItems}
-                        updateComputedLineItems={updateComputedLineItems}
-                        checkInComputedLineitems={checkInComputedLineitems}
+                        handleQtyChange={handleQtyChange}
                        />
                        </React.Fragment>
                     ))
@@ -156,6 +192,54 @@ export default function SubstitutionArea(props:ISubstitutionArea){
             </TableBody>
             </Table>
         </TableContainer>
+        <Stack
+         sx={{
+          background:'#f1efef',
+          p:1,
+          position:'absolute',
+          bottom:0,
+          width:'100%'
+         }}
+        >
+        <Stack
+          direction={'row'}
+          alignItems={'center'}
+          spacing={1}
+          sx={{
+            alignSelf:'flex-end'
+          }}
+        >
+        <Button
+         size="small"
+         variant="text"
+         onClick={onClose}
+        >
+            Cancel
+         </Button>
+        <Button
+          size="small"
+          onClick={()=>handleItemSubstitiution(computedLineItems)}
+          disabled={updateDocumentMutation.isPending}
+        >
+            Save
+          </Button>
+        </Stack>
+        </Stack>
+         { 
+                       substitutionNotificationSnackBarOpen &&(
+                        <CustomAlert
+                        open={substitutionNotificationSnackBarOpen}
+                        handleSnackBarClose = {handleSubstitutionNotificationSnackbarClose}
+                        severity={substitutionNotificationSeverity}
+                        errorMessage={updateDocumentMutation.error?.message as string}
+                        successMessage={`Items Substituted Successfully`}
+                        position={{
+                          veritcal:'bottom',
+                          horizontal:'right'
+                        }}
+                        />
+                       ) 
+                    }
         </Stack>
     )
 }
