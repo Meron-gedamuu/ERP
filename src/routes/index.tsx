@@ -171,11 +171,11 @@ export default function Index(){
                 branchSalesData={branchSalesData}
                 isLoading = {branchSalesDataLoading}
               />
-            {/* <OrderInfo
+            <OrderInfo
              loading={loading}
              orderSummary={orderSummary}
              startDate={fromDate ? fromDate.format('YYYY-MM-DD') : undefined}
-             /> */}
+             />
              <PayableAndReceivableSummary/>
             <Grid container spacing={1}> 
               {/* <Grid 

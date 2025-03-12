@@ -261,17 +261,22 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
     unsavedRows: {},
     rowsBeforeChange: {},
   });
-  console.log(unsavedChangesRef)
+
   const processRowUpdate = React.useCallback<
     NonNullable<DataGridProps['processRowUpdate']>
   >((newRow, oldRow) => {
-    const rowId = newRow.id;
-
+    const rowId = newRow.code;
     unsavedChangesRef.current.unsavedRows[rowId] = newRow;
     if (!unsavedChangesRef.current.rowsBeforeChange[rowId]) {
       unsavedChangesRef.current.rowsBeforeChange[rowId] = oldRow;
     }
+    // let selectedTotal = 0;
+    // const keys = Object.keys(unsavedChangesRef.current.unsavedRows);
+    // keys.forEach((key)=>{
+    //   selectedTotal = unsavedChangesRef.current.unsavedRows[key].payment
+    // })
     setHasUnsavedRows(true);
+    // setAmount(`${selectedTotal}`)
     return newRow;
   }, []);
   const discardChanges = React.useCallback(() => {
@@ -823,12 +828,22 @@ const handleVSave = async ()=>{
     subTotal:0,
     additionalCharge: 0,
 },
-
 tax_transaction_data : [],
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
+ const nonLineItemReference:{code:string,amount:number}[] = []
+ const keys = Object.keys(unsavedChangesRef?.current?.unsavedRows)
+ if(keys?.length>0){
+   keys.forEach((key)=>{
+    nonLineItemReference.push({
+      code:unsavedChangesRef?.current?.unsavedRows[key]?.code,
+      amount:unsavedChangesRef?.current?.unsavedRows[key]?.payment,
+    })
+   })
+ }
+ vData.nonLineItemReference = nonLineItemReference
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
  )
@@ -1071,6 +1086,21 @@ React.useEffect(()=>{
     }
   }
 },[documentReferences,referedDocument])
+React.useEffect(()=>{
+  if(documentsToReferLoading && hasUnsavedRows){
+    discardChanges();
+  }
+},[documentsToReferLoading,hasUnsavedRows])
+// React.useEffect(()=>{
+//   if(unsavedChangesRef.current){
+//     let selectedTotal = 0;
+//     const keys = Object.keys(unsavedChangesRef.current.unsavedRows);
+//     keys.forEach((key)=>{
+//       selectedTotal = unsavedChangesRef.current.unsavedRows[key].payment
+//     })
+//     setAmount(`${selectedTotal}`);
+//   }
+// },[unsavedChangesRef])
 return(
       <Box
       sx={{
@@ -1951,13 +1981,13 @@ return(
                       },
                     }}
                     getRowClassName={getRowClassName}
-                    initialState={{
-                      columns:{
-                        columnVisibilityModel:{
-                          user:false
-                        }
-                      }
-                    }}
+                    // initialState={{
+                    //   columns:{
+                    //     columnVisibilityModel:{
+                    //       user:false
+                    //     }
+                    //   }
+                    // }}
                   />
                 </Box>
                 </Box>
