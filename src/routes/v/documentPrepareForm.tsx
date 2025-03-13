@@ -352,8 +352,9 @@ const {data:paymentMethods,} = useQuery({
 const {data:dateExtns,} = useQuery({
   queryKey:['dateExtns'],
   queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
-  enabled:enableDocumentDateExpiry,
+  enabled:enableDocumentDateExpiry||enablePaymentOption,
 })
+const [paymentDate,setPaymentDate] = React.useState(dayjs())
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
   {
     id:randomId(),
@@ -1394,6 +1395,12 @@ const handleVSave = async ()=>{
       date:documentExpiryDate.format('YYYY-MM-DD HH:mm:ss.SSS')
     })
   }
+  if(enablePaymentOption && paymentDate){
+    dateExtension.push({
+      type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
+      date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+    })
+  }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   const vData:any = {
@@ -1936,6 +1943,9 @@ React.useEffect(()=>{
         }),{})
       )
 }
+
+},[documentCode,documentInfo,documentSettings,mode])
+React.useEffect(()=>{
 const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
 const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) 
 if(defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId!==121){
@@ -1944,8 +1954,7 @@ if(defaultSourceStore && (enableSourceStore || (enableItemReservation && reserve
 if(defaultDestinationStore && (enableDestinationStore||(enableItemReservation && reserveItemsInStore)) && dId!==121){
 setDestinationStore(defaultDestinationStore)
 }
-},[documentCode,documentInfo,documentSettings,mode,reserveItemsInStore])
-
+},[documentSettings,reserveItemsInStore])
 React.useEffect(()=>{
   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
@@ -3878,6 +3887,14 @@ return(
                     p:1,
                    }}
                  >
+                 <DatePicker
+                  label="Payment Date"
+                  sx={{
+                    width:300,
+                  }}
+                  value={paymentDate}
+                  onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
+                 />
                  <TableContainer
                      sx={{
                       background:'white'

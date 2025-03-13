@@ -4,21 +4,19 @@ interface queryData {
     relationalStates:string;
     voucherDefinition:string;
     branch?:string;
+    referingDocumentDefs?:string,
+    startDate?:string,
+    endDate?:string,
 }
 async function getReferenceReport(query:queryData){
-const {relationalStates,voucherDefinition,branch} = query
-let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}&referringVoucherDefn=336,122`
-// if(orderCode) {
-//     url = `${url}&code=${orderCode||''}`
-// }
-// if(startDate&&!endDate) url = `${url}&startDate=${startDate}&endDate=${startDate}`
-// if(startDate&&endDate) url= `${url}&endDate=${endDate}&startDate=${startDate}`
-// if(typeof isVoid === 'number') {
-//     url = `${url}&isVoid=${isVoid}`
-// }
-// if(customer) {
-// url = `${url}&consignee=${customer}`
-// }
+const {relationalStates,voucherDefinition,branch,referingDocumentDefs,startDate,endDate} = query
+let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}`
+if(referingDocumentDefs){
+    url = `${url}&referringVoucherDefn=${referingDocumentDefs}`
+}
+if(startDate && endDate){
+    url = `${url}&startDate=${startDate}&endDate=${endDate}`
+}
 if(branch) url = `${url}&branch=${branch}`
 try {
     const {data} = await axios.get(

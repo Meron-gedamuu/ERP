@@ -1,12 +1,23 @@
-import { Close,} from "@mui/icons-material";
-import {Button, Divider, IconButton, Table, TableBody, TableContainer, TableHead,Typography } from "@mui/material";
+import { Close, KeyboardArrowDown, KeyboardArrowUp,} from "@mui/icons-material";
+import {Button,Fade, Collapse, Divider, IconButton, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead,Tooltip,Typography, Paper, CircularProgress, useTheme } from "@mui/material";
 import Stack from "@mui/material/Stack";
-import { ROW, StyledTableCell, StyledTableRow, } from "../../../routes/v/documentPrepareForm";
+import { groupByTaxId, PaymentRow, ROW, StyledTableCell, StyledTableRow, TableTextField, } from "../../../routes/v/documentPrepareForm";
 import * as React from 'react'
 import SubstitutingItemsTable from "./substitutingItemsTable";
 import updateDocument from "../../../api/document/updateDocumentByCode";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import CustomAlert from "../../common/alert";
+import { randomId } from "@mui/x-data-grid-generator";
+import DoDisturbOnOutlined from "@mui/icons-material/DoDisturbOnOutlined";
+import getLookups from "../../../api/common/getLookups";
+import HighlightOffOutlined from "@mui/icons-material/HighlightOffOutlined";
+import Add from "@mui/icons-material/Add";
+import TrapFocus from '@mui/material/Unstable_TrapFocus';
+import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
+import { drawerWidth } from "../../../routes/root";
+import { DatePicker } from "@mui/x-date-pickers";
+import dayjs,{Dayjs} from "dayjs";
+
 // import {create} from 'zustand'
 export interface SubsitutionRow extends ROW {
    code?:string,
@@ -32,14 +43,17 @@ interface ISubstitutionArea {
     stockBalanceViewOption:string,
     getDocumentDetails:()=>any,
     documentCode:string,
+    enablePaymentOption:boolean,
 }
 export default function SubstitutionArea(props:ISubstitutionArea){
     const {
     onClose,lineItems: sourceLineItems,valueType,valueIsTaxInclusive,enableFlexibleTax,
     enableUomConversion,enableLineitemExtenssion,valueRule,dId,
-    sourceStore,stockBalanceViewOption,getDocumentDetails,documentCode
+    sourceStore,stockBalanceViewOption,getDocumentDetails,documentCode,enablePaymentOption
     }
      = props 
+  const theme = useTheme();
+  const {mediumScreen} = useSmallScreen();
   const [computedLineItems,setComputedLineItems] = React.useState<ComputedLineItem[]>(sourceLineItems) // this holds lineitems after substitution
   const addToComputedLineitems = (lineitems:ComputedLineItem[])=>{
     const lineitemIds = computedLineItems?.map((l)=>l?.id)
@@ -60,6 +74,66 @@ export default function SubstitutionArea(props:ISubstitutionArea){
     const handleSubstitutionNotificationSnackbarClose = ()=>{
       setSubstitutionNotificationSnackbarOpen(false)
     }
+  const {data:paymentMethods,} = useQuery({
+    queryKey:['paymentMethods'],
+    queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
+    enabled:enablePaymentOption
+  })
+  const [paymentDate,setPaymentDate] = React.useState(dayjs())
+  const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
+    {
+      id:randomId(),
+      method:'LKUP000000508',
+      amount:'0',
+      referenceNumber:'',
+      remark:'',
+    }
+  ])
+  const onlyOnePaymentRowLeft = paymentRows?.length === 1
+  const handlePaymentRowRemove = (id:string)=>{
+  if(onlyOnePaymentRowLeft){
+    return;
+  }
+  setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
+  }
+  const handlePaymentRowAdd = ()=>{
+    setPaymentRows([...paymentRows,{
+      id:randomId(),
+      method:'LKUP000000508',
+      amount:'0',
+      referenceNumber:'',
+      remark:'',
+    }])
+    // setValue(null)
+  }
+  const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+    let updatedRow:any = {}
+    if(rowIndexToUpdate !== -1 && rowToUpdate){
+     updatedRow = {...rowToUpdate,[name]:value}
+     rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+     setPaymentRows(rowsCopy)
+    }
+   }
+   const resetPaymentRow = (rowId:string,)=>{
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+    let updatedRow:any = {}
+    if(rowIndexToUpdate !== -1 && rowToUpdate){
+       updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+     rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+     setPaymentRows(rowsCopy)
+    }
+   }
+   const {data:dateExtns,} = useQuery({
+     queryKey:['dateExtns'],
+     queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
+     enabled:enablePaymentOption,
+   })
+  const [expandPaymentSection,setExpandPaymentSection] = React.useState(false)
   const queryClient = useQueryClient();
    const updateDocumentMutation = useMutation({
         mutationFn:updateDocument ,
@@ -87,6 +161,25 @@ export default function SubstitutionArea(props:ISubstitutionArea){
       const subTotal = validQtyItems?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
       vData.voucher_data.grandTotal = totalTaxAmount + subTotal
       vData.voucher_value_data.subTotal = subTotal
+      const dateExtension:{
+        type:string,
+        date:string,
+      }[] = []
+      if(enablePaymentOption && paymentDate){
+        dateExtension.push({
+          type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
+          date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+        })
+      } 
+      vData.tax_transaction_data =  groupByTaxId(
+        validQtyItems?.map((lineitems:any)=>(
+          {
+            taxId:lineitems?.taxId,
+            taxAmount:lineitems?.taxAmount,
+            totalAmount:lineitems?.totalAmount,
+          }
+        ))
+      ),
       vData.line_item_data = validQtyItems.map(row=>(
         {
           article:row.itemCode,
@@ -120,6 +213,18 @@ export default function SubstitutionArea(props:ISubstitutionArea){
           replacement:row?.replacement ? [row?.replacement]:null,
         }
       ))
+     if(enablePaymentOption){
+      vData.advancePayment = vData.advancePayment?.concat(
+        paymentRows.map((paymentRow)=>(
+          {
+            paymentMethod:paymentRow.method,
+            amount:Number(paymentRow.amount),
+            depositRef:paymentRow.referenceNumber,
+            remark:paymentRow.remark,
+          }
+        ))
+      )
+     }
     updateDocumentMutation.mutate(vData)
      }
   }
@@ -128,7 +233,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
          spacing={1}
          sx={{
             overflowY:'auto',
-            height:'90vh',
+            height:'calc(100vh - 100px)',
             position:'relative',
          }}
         >
@@ -145,12 +250,11 @@ export default function SubstitutionArea(props:ISubstitutionArea){
         </IconButton>
         </Stack>
         <Divider/>
-        <TableContainer
-         sx={{
-          height:'calc(90vh - 110px)'
-         }}
+        <Stack 
+        spacing={1}
         >
-            <Table>
+        <TableContainer>
+            <Table size="small">
             <TableHead>
                 <StyledTableRow>
                   <StyledTableCell>
@@ -192,7 +296,192 @@ export default function SubstitutionArea(props:ISubstitutionArea){
             </TableBody>
             </Table>
         </TableContainer>
-        <Stack
+           {
+            enablePaymentOption && (
+              <>
+          <Stack
+          direction={'row'}
+          alignItems={'center'}
+          justifyContent={'space-between'}
+          sx={{
+            p:1,
+            background:'#fbf9f9'
+          }}
+        >
+        <Typography variant="body2">
+          Payment Methods
+        </Typography>
+        <IconButton 
+        size="small"
+        onClick={()=>setExpandPaymentSection(!expandPaymentSection)}
+        >
+          {
+            expandPaymentSection ? <KeyboardArrowUp/> : <KeyboardArrowDown/>
+          }
+        </IconButton>
+       
+        </Stack>
+        <Collapse unmountOnExit in={expandPaymentSection}>
+         <Stack 
+         spacing={1}
+         >
+           <DatePicker
+              label="Payment Date"
+              sx={{
+                width:300,
+              }}
+              value={paymentDate}
+              onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
+              />
+         <TableContainer
+                sx={{
+                background:'white'
+                }}
+            >
+            <Table size="small">
+            <TableHead>
+        <StyledTableRow>
+          <StyledTableCell
+          sx={{width:'35%'}}
+          >
+            Payment Method
+          </StyledTableCell>
+          <StyledTableCell
+          sx={{width:'20%'}}
+          >
+            Amount
+          </StyledTableCell>
+          <StyledTableCell 
+          sx={{width:'30%'}}
+          >
+            Reference 
+          </StyledTableCell>
+          <StyledTableCell
+          //  align="right"
+          sx={{width:'15%'}}
+          >
+            Remark
+          </StyledTableCell>
+        </StyledTableRow>
+      </TableHead>
+      <TableBody>
+        {
+          paymentRows?.map((paymentRow)=>(
+            <StyledTableRow key={paymentRow.id}>
+            <StyledTableCell>
+            <TableTextField
+            name="method"
+            fullWidth
+            onChange={(e)=>{
+              handlePaymentRowChange(paymentRow.id,'method',e.target.value)
+              console.log(e.target.value)
+            }}
+            select
+            value={paymentRow.method}  
+    >
+      {paymentMethods?.map((method:any) => (
+        <MenuItem key={method.code} value={method.code}>
+          {method.description}
+        </MenuItem>
+      ))}
+    </TableTextField>
+            </StyledTableCell>
+            <StyledTableCell>
+            <TableTextField 
+              fullWidth 
+              value={paymentRow.amount}
+              onChange={(e)=>{
+              const value = e.target.value
+              const sanitizedValue = value.replace(/[^0-9.]/g, '');
+              handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
+            }}
+              name="amount"
+              placeholder='Amount'
+              />
+            </StyledTableCell>
+            <StyledTableCell>
+            <TableTextField
+              value={paymentRow.referenceNumber} 
+              onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
+              disabled={paymentRow.method === 'LKUP000000508'}
+              fullWidth
+              placeholder="Reference Number"
+              name="referenceNumber"
+              />
+            </StyledTableCell>
+            <StyledTableCell>
+            <TableTextField 
+            value={paymentRow.remark} 
+            onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
+            placeholder="Remark"
+            name="remark"
+            />
+            </StyledTableCell>
+            <TableCell>
+            <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+            <Tooltip
+            title={onlyOnePaymentRowLeft?"":"Remove"}
+            arrow={false}
+            placement="right-end"
+            >
+            <IconButton
+            onClick={()=>{
+              handlePaymentRowRemove(paymentRow?.id)
+            }}
+          >
+              <DoDisturbOnOutlined sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+            </IconButton>
+          </Tooltip>
+          <Tooltip
+          title={"Clear"}
+          arrow={false}
+          placement="right-end"
+          >
+          <IconButton
+          onClick={()=>{
+            resetPaymentRow(paymentRow?.id)
+          }}
+          >
+              <HighlightOffOutlined sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+            </IconButton>
+          </Tooltip>
+            </Stack>
+          </TableCell>
+          </StyledTableRow>
+          ))
+        }
+      </TableBody>
+            </Table>
+      </TableContainer>
+      <Button
+          size="small"
+          disableRipple
+          onClick={handlePaymentRowAdd}
+          sx={{
+            backgroundColor:'#f9f9fb',
+            color:'#212529',
+            display:'flex',
+            alignItems:'center',
+            gap:.5,
+            alignSelf:'flex-end',
+            '&:hover':{
+              backgroundColor:'#f9f9fb',
+              color:'#212529',
+            }
+          }}
+  >
+        <Add color="primary" fontSize="small"/>
+        <Typography variant="body2">
+          Add
+        </Typography>
+        </Button>
+         </Stack>
+        </Collapse>
+              </>
+            )
+           }
+        </Stack>
+        {/* <Stack
          sx={{
           background:'#f1efef',
           p:1,
@@ -224,7 +513,75 @@ export default function SubstitutionArea(props:ISubstitutionArea){
             Save
           </Button>
         </Stack>
-        </Stack>
+        </Stack> */}
+         <TrapFocus open disableAutoFocus disableEnforceFocus>
+                <Fade appear={false} in={true}>
+                  <Paper
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Cookie banner"
+                    square
+                    variant="outlined"
+                    tabIndex={-1}
+                    sx={{
+                      position: 'fixed',
+                      bottom: 0,
+                      left: mediumScreen ? 2 : 150,
+                      right: 0,
+                      m: 0,
+                      p: 2,
+                      borderWidth: 0,
+                      borderTopWidth: 1,
+                      height:80,
+                      width:mediumScreen ? '100%' : `calc(100vw - ${drawerWidth}px)`
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      gap={2}
+                    >
+                      <Stack
+                        gap={2}
+                        direction={{
+                          xs: 'row-reverse',
+                          sm: 'row',
+                        }}
+                        sx={{
+                          flexShrink: 0,
+                          alignSelf: { xs: 'flex-end', sm: 'center' },
+                        }}
+                      >
+                        <Button 
+                        size="small"  variant="contained"
+                        onClick={()=>handleItemSubstitiution(computedLineItems)}
+                        sx={{display:'flex',alignItems:'center',gap:.5}}
+                        >
+                          <Typography variant='body2'>
+                            {
+                              updateDocumentMutation.isPending  ? 'Saving':'Save'
+                            }
+                          </Typography>
+                          {
+                            updateDocumentMutation.isPending &&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                          }
+                        </Button>
+                      
+                        <Button
+                        sx={{
+                          color:'black'
+                        }}
+                        variant="text" size="small" 
+                        onClick={onClose}
+                        >
+                          Cancel
+                        </Button>
+                      </Stack>
+                   
+                    </Stack>
+                  </Paper>
+                </Fade>
+              </TrapFocus>
          { 
                        substitutionNotificationSnackBarOpen &&(
                         <CustomAlert

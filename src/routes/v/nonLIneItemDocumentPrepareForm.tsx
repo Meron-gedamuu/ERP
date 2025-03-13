@@ -472,9 +472,9 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
         relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
         startDate:fromDate?.format('YYYY-MM-DD') !== 'Invalid Date'? fromDate?.format('YYYY-MM-DD'):undefined,
         endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
-        consignee:consignee?.code,
+        // consignee:consignee?.code,
         branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
-        referringVoucherDefn:Number(dId) ,
+        referringVoucherDefn:Number(dId)
       }),
       enabled:Boolean(referedDocument),
       refetchOnWindowFocus:false,

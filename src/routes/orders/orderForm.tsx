@@ -861,15 +861,13 @@ const mutation = useMutation({
                   <Box
                   sx={{display:'flex',alignItems:'center',gap:1}}
                   >
-                   <Box
+                   {/* <Box
                    sx={{
                        width:40,
-                     // p:.2,
-                     
                    }}
                    >
                    <img width={'100%'} src="/ykLogo.jpg" style={{objectFit:'contain'}} />
-                   </Box>
+                   </Box> */}
                     <Typography variant="caption" fontSize={'.8rem'} fontWeight={'bold'}>
                      {row?.frameBaseName}
                    </Typography>
@@ -891,7 +889,7 @@ const mutation = useMutation({
                  
                  sx={{
                    backgroundColor:'#fbfafa',
-                   ml:'41px'
+                  //  ml:'41px'
                  }}
                  value={row.description}
                  />

@@ -178,7 +178,7 @@ export default function Index(){
              />
              <PayableAndReceivableSummary/>
             <Grid container spacing={1}> 
-              {/* <Grid 
+              <Grid 
                 item 
                 md={6} 
                 sm={12}
@@ -188,8 +188,8 @@ export default function Index(){
               loading={loading}
               data = {orderSummary}
               />
-            </Grid> */}
-            {/* <Grid 
+            </Grid>
+            <Grid 
             item 
             md={6} 
             sm={12}
@@ -199,7 +199,7 @@ export default function Index(){
              loading={loading}
              paymentInfo={orderSummary?.paymentmethod_info}
              />
-            </Grid> */}
+            </Grid>
               <Grid item xs={12} sm={6}>
               <SalesSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales'/>
               </Grid>

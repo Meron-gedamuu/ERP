@@ -24,6 +24,9 @@ if(consignee){
 if(user){
     url=`${url}&user=${user}`
 }   
+if(Number(referringVoucherDefn) === 141){
+url=`${url}&type=LKUP000000508`
+}
 if(relationalStates){
     url=`${url}&relationalStates=${relationalStates}`
 }

@@ -148,7 +148,7 @@ interface previewProps {
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })
     const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
-      queryKey:['reference_info',documentCode],
+      queryKey:['reference_info',documentCode,dId],
       queryFn:()=>getDocumentReferenceInfo(documentCode),
       enabled:Boolean(documentCode)
     })
@@ -205,6 +205,8 @@ interface previewProps {
   const stockBalanceViewOption = configuration?.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
   const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
+  const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+
   const [attachmentHovered,setAttachmentHovered] = useState(true)
   // remove selected images
     const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
@@ -375,27 +377,19 @@ interface previewProps {
           period:null,
           remark:'',
           type:'LKUP000000853',
-          latestObj:"OSD000000043" 
+          latestObj:activities?.activity?.find((ra:any)=>ra?.ADdescription ==='Substitute')?.objectstateCode||''
         },
         dateExtension:null,
         activity_data: {
           orgUnitDef:activeBranch,
           device: null,
           user:localStorage.getItem('code'),
+          activitiyDefinition:activities?.activity?.find((ra:any)=>ra?.ADdescription ==='Substitute')?.activityDefinition,
       },
       voucher_value_data: {
         discount: 0,
         additionalCharge: 0,
     },
-    tax_transaction_data : groupByTaxId(
-      referenceLineItemDetails?.map((lineitems:any)=>(
-        {
-          taxId:lineitems?.tax,
-          taxAmount:lineitems?.taxAmount,
-          totalAmount:lineitems?.totalAmount,
-        }
-      ))
-    ),
     store_taransaction_data: {
       source: documentAttachmentInfo?.store_taransaction_data?.source,
       destination:documentAttachmentInfo?.store_taransaction_data?.destination,
@@ -444,6 +438,17 @@ interface previewProps {
     if(otherConsignee?.length > 0){
       vData.otherConsignee = otherConsignee
      }
+     const providedPaymentMethodDetail = documentAttachmentInfo?.payment_info
+ if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0){
+    vData.advancePayment = providedPaymentMethodDetail.map((paymentRow:any)=>(
+      {
+        paymentMethod:paymentRow.paymentMethod,
+        amount:Number(paymentRow.amount),
+        depositRef:paymentRow.depositRef||'',
+        remark:paymentRow.remark,
+      }
+    ))
+  }
 vData.iscinema = 'False'
 vData.objectType = "CoMP000000129"
 return vData
@@ -836,7 +841,7 @@ React.useEffect(()=>{
               </Popover>
                   </>
               {
-                !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.length>0 && (
+                !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription !=='Substitute'&& ra?.ADdescription !=='Edit')?.length>0 && (
                 <>
                 {
                   activityUpdatePending ? (
@@ -880,7 +885,7 @@ React.useEffect(()=>{
                 }}
                 >
                 {
-                  activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
+                  activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription !=='Substitute'&& ra?.ADdescription !=='Edit')?.map((os:any)=>(
                     <MenuItem 
                     key={os.activityDefinition} 
                     onClick={()=>{
@@ -1057,7 +1062,10 @@ React.useEffect(()=>{
             </IconButton>
             </Tooltip>
             <Divider orientation="vertical" variant="middle" flexItem />
-            <Tooltip title="Substitute items">
+             {
+              activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
+                <>
+              <Tooltip title="Substitute items">
             <IconButton
               onClick={()=>setShowSubstitutionModal(true)}
             >
@@ -1065,6 +1073,9 @@ React.useEffect(()=>{
             </IconButton>
             </Tooltip>
             <Divider orientation="vertical" variant="middle" flexItem />
+                </>
+              )
+            }
              {
               directReferenceEligiableDocuments?.length > 0 && (
                 <>
@@ -1294,6 +1305,7 @@ React.useEffect(()=>{
            sourceStore={sourceStoreCode}
            documentCode = {documentCode}
            getDocumentDetails={getDocumentDetailsForSubstitution}
+           enablePaymentOption={enablePaymentOption}
           />
         </Box>    
       </Modal>

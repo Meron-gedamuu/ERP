@@ -100,7 +100,7 @@ export default function DocumentReportFilter(props:any){
         queryKey:['item',activeBranch],
         queryFn:()=>getArticleInfo(activeBranch,1),
       })
-      const queryData = {component:'CoMP000000060',reference:"2"}
+      const queryData = {component:'CoMP000000060',reference:"1"}
       const {data:categories} = useQuery({
         queryKey:['category',queryData],
         queryFn:()=>getCategories(queryData),

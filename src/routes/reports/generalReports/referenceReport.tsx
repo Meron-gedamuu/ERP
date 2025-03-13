@@ -10,14 +10,26 @@ import { BranchContext } from "../../../components/context/branchContext";
 import getReferenceReport from "../../../api/report/general report/getreferenceReport";
 import {userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";
+import { DatePicker } from "@mui/x-date-pickers";
+import dayjs,{Dayjs} from "dayjs";
 export default function ReferenceReport(){
 // const {onClose} = props
 const theme = useTheme()
 const [openFilter,setOpenFilter] = useState(false)
 const [code,setCode] = useState('')
 const componentRef = useRef(null)
+const [startDate,setStartDate] = useState(dayjs())
+const [endDate,setEndDate] = useState(dayjs())
 const [documentDef,setDocumentDef] = useState<any>(null)
 const [documentDefInputValue,setDocumentDefInputValue] = useState('')
+const [referingDocumentDefs,setReferingDocumentDefs] = useState<any>([])
+const [referingDocumentDefInputValue,setReferingDocumentDefInputValue] = useState('')
+const handleReferingDocumentDefChange = (e:any,newvalue:any)=>{
+  setReferingDocumentDefs(newvalue)
+}
+const handleReferingDocumentDefInputChange = (e:any,newvalue:any)=>{
+  setReferingDocumentDefInputValue(newvalue)
+}
   const [consignee,setConsignee] = useState<any>(null)
   const [consigneeInputValue,setConsigneeInputValue] = useState('')
   const handleConsigneeChange = (e:any,newValue:any)=>{
@@ -30,7 +42,7 @@ const [documentDefInputValue,setDocumentDefInputValue] = useState('')
     stringify: (option:any) => option.name + option.PhoneNumber
   });
   const [branchSelectionOff,setBranchSelectionOff] = useState(true)
-  const {activeBranch,companyDetail,userDetail}  = useContext(BranchContext)
+  const {activeBranch,userDetail}  = useContext(BranchContext)
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
 const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQuery({
@@ -38,7 +50,10 @@ const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQu
   queryFn:()=>getReferenceReport({
     relationalStates:'OSD000000043',
     branch:branch?.length > 0 ? branch.map((b:any)=>b?.code).join(',') : undefined,
-    voucherDefinition:documentDef?.voucherDefinition
+    voucherDefinition:documentDef?.voucherDefinition,
+    referingDocumentDefs:referingDocumentDefs?.map((def:any)=>def?.voucherDefinition)?.join(','),
+    startDate:startDate.format('YYYY-MM-DD'),
+    endDate:endDate.format('YYYY-MM-DD')
   }),
   enabled:false
 }
@@ -97,6 +112,30 @@ useEffect(()=>{
     xs={12}
     sm={3}
     >
+       <Autocomplete
+          options={userDocuments ? userDocuments.sort((a:any, b:any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
+          groupBy={(option)=>option?.moduleDescription}
+          renderInput={(params) => <TextField {...params}
+          label={`Refering Document`}/>}
+          multiple
+          value={referingDocumentDefs}
+          inputValue={referingDocumentDefInputValue}
+          onInputChange={handleReferingDocumentDefInputChange}
+          onChange={handleReferingDocumentDefChange}
+          getOptionLabel={(option:any)=> `${option.name}`}
+          renderGroup={(params) => (
+            <div key={params.key} style={{marginLeft:'8px'}}>
+              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+              <ul style={{ paddingLeft: '20px', margin: 0 }}>{params.children}</ul>
+            </div>
+          )}
+        /> 
+    </Grid>
+    <Grid
+    item
+    xs={12}
+    sm={3}
+    >
          <Autocomplete
               multiple
               disabled = {branchSelectionOff}
@@ -138,6 +177,30 @@ useEffect(()=>{
             }}
           />
     </Grid>
+   <Grid
+     item
+     xs={12}
+     sm={3}
+   >
+     <DatePicker
+    slotProps={{textField:{size:'small',fullWidth:true}}}
+    label={"Start Date"}
+    value={startDate}
+    onChange={newValue=>setStartDate(newValue as Dayjs)}
+    />
+   </Grid>
+   <Grid
+     item
+     xs={12}
+     sm={3}
+   >
+    <DatePicker
+    slotProps={{textField:{size:'small',fullWidth:true}}}
+    label={"End Date"}
+    value={endDate}
+    onChange={newValue=>setEndDate(newValue as Dayjs)}
+    />
+   </Grid>
     <Grid
     item
     xs={12}
