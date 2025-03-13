@@ -12,6 +12,7 @@ import {userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs,{Dayjs} from "dayjs";
+import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
 export default function ReferenceReport(){
 // const {onClose} = props
 const theme = useTheme()
@@ -45,6 +46,9 @@ const handleReferingDocumentDefInputChange = (e:any,newvalue:any)=>{
   const {activeBranch,userDetail}  = useContext(BranchContext)
   const [branch,setBranch] = useState<any>([])
   const [branchInputValue,setBranchInputValue] = useState('')
+   const consigneeFilterOptions = createFilterOptions({
+          stringify: (option:any) => option.name + option.code
+        });
 const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQuery({
   queryKey:['get_remaining_reference'],
   queryFn:()=>getReferenceReport({
@@ -58,6 +62,11 @@ const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQu
   enabled:false
 }
 )
+ const {data:consignees,isLoading:consigneesLoading} = useQuery({
+        queryKey:['get_consignees',documentDef],
+        queryFn:()=>getConsigneeOfDocumentDef(Number(documentDef?.voucherDefinition)),
+        enabled:Boolean(documentDef)
+      })
 useEffect(()=>{
   if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
     setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
@@ -177,6 +186,65 @@ useEffect(()=>{
             }}
           />
     </Grid>
+  <Grid
+    item
+    xs={12}
+    sm={3}
+  >
+ <Autocomplete
+          options={consignees?.consignee ? consignees?.consignee :[]}
+          renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'}/>}
+          value={consignee}
+          inputValue={consigneeInputValue}
+          onInputChange={handleConsigneeInputChange}
+          filterOptions = {consigneeFilterOptions}
+          onChange={handleConsigneeChange}
+          getOptionLabel={(option:any)=> `${option?.name}`}
+          renderOption={(props, option, { inputValue })=>{
+            const nameMatches = match(option?.name, inputValue, { insideWords: true });
+            const nameParts = parse(option?.name, nameMatches);
+            const codeMatches = match(option?.code, inputValue, { insideWords: true });
+            const codeParts = parse(option?.code, codeMatches);
+            return (
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                  <li style={{flexGrow:1}}>
+                <div>
+                  {nameParts.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toLowerCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+
+                  <li>
+                <div>
+                  {codeParts.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text}
+                    </span>
+                  ))}
+                </div>
+              </li>
+                
+              </Box>
+              
+            );
+          }}
+        /> 
+  </Grid>
    <Grid
      item
      xs={12}
@@ -279,7 +347,7 @@ useEffect(()=>{
                         </TableCell>
                         <TableCell>
                             {
-                                remaining?.cosignee
+                                remaining?.consigneeName
                             }
                         </TableCell>
                          <TableCell/>  
