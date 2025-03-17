@@ -63,6 +63,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           searchParams.set('type',documentType)
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
+    const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
     return (
       <Box sx={{
         display:'flex',
@@ -194,7 +195,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                      color:'#2E84CC'
                                      }}
                                      onClick={()=>{
-                                     updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                                      if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
+                                        updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                                      }
                                      }}
                                      key={ref?.code as string}
                                      >
@@ -225,7 +228,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                      color:'#2E84CC'
                                      }}
                                      onClick={()=>{
-                                     updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                                      if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
+                                      updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                                     }
                                      }}
                                      key={ref?.code as string}
                                      >

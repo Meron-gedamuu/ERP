@@ -836,6 +836,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     companyInfo,
   } = props
   const theme = useTheme()
+  const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
   const navigate = useNavigate();
   const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
         const documentType = isLineitem ? 'L' : 'NL'
@@ -942,7 +943,9 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                    color:'#2E84CC'
                                    }}
                                    onClick={()=>{
+                                    if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
                                    updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                                    }
                                    }}
                                    key={ref as string}
                                    >
@@ -973,7 +976,9 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                    color:'#2E84CC'
                                    }}
                                    onClick={()=>{
+                                    if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
                                    updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                                    }
                                    }}
                                    key={ref as string}
                                    >
