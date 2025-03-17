@@ -40,6 +40,7 @@ import DocumentPreview3 from '../../../../components/V/preview/documentPreview3'
     setSelectedRow(documentInfo)
     setPreviewOpen(true)
     addSearchParam('detailOpen',`${true}`)
+    addSearchParam('type','L')
     addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
     if(documentInfo?.binCardItem){
       addSearchParam('binCardItem',documentInfo?.binCardItem)

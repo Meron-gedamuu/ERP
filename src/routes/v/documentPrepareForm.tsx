@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -34,16 +34,12 @@ import Alert from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
-import getBalanceOnStore from '../../api/document/getBalance';
-import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-
 import {
   randomId,
  } from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
 import {DrawerHeader, drawerStateContext, drawerWidth } from '../root';
-import ImagePreview from '../../components/image/imagePreview';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
 import StoreIcon from '@mui/icons-material/Store';
@@ -72,15 +68,12 @@ import PreviewFooterComponent from '../../components/V/preview/footerComponent';
 import { PdfModal} from '../../components/V/preview/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
-import formatNumbers from '../../Utils/formatNumbers';
 import UploadIcon from '@mui/icons-material/Upload';
 import { useDropzone } from 'react-dropzone';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { updateRow } from 'ka-table/actionCreators';
 import PreviewBody from '../../components/V/preview/previewBody';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
@@ -264,7 +257,24 @@ export interface PaymentRow  {
   referenceNumber?:string;
   remark?:string
 }
-
+const documentExpirationValueFactorList = [
+  {
+    value:'day',
+    description:'Day'
+  },
+  {
+    value:'week',
+    description:'Week'
+  },
+  {
+    value:'month',
+    description:'Month'
+  },
+  {
+    value:'year',
+    description:'Year'
+  }
+]
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
@@ -343,6 +353,7 @@ const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribu
 const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
 const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
 const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
+const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -498,6 +509,8 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [documentExpiryDate,setDocumentExpiryDate] = React.useState<Dayjs|null>(date.add(3,'day'))
+const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
+const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
 const [reserveItemsInStore,setReserveItemsInstore] = React.useState(false)
 const [openBatchControl,setOpenBatchControl] = React.useState(false)
 const [lineItemRowId,setLineItemRowId] = React.useState('')
@@ -729,9 +742,15 @@ const handleLineItemAdd = ()=>{
 }
 const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
 if(itemsFromReferenced?.length === 0){
-  console.log('is this peice of code running')
   setLineItemRows(initialRowState)
   return;
+}
+const consigneeFromReference = itemsFromReferenced[0]?.consignee
+if(consigneeFromReference){
+  const consigneeDetail = documentSettings?.first_consignee?.consignee?.find((cons:any)=>cons?.code === consigneeFromReference);
+  if(consigneeDetail && !consignee){
+    setConsignee(consigneeDetail)
+  }
 }
 const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
@@ -1389,10 +1408,11 @@ const handleVSave = async ()=>{
     type:string,
     date:string,
   }[] = []
-  if(documentExpiryDate && enableDocumentDateExpiry){
+  if(documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry){
+    const dateValue = dayjs().add(Number(documentExpirationTimeValue),documentExpirationTimeFactor)
     dateExtension.push({
       type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill')?.code,
-      date:documentExpiryDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+      date:dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
     })
   }
   if(enablePaymentOption && paymentDate){
@@ -1804,9 +1824,9 @@ React.useEffect(()=>{
   const prodIdedNote = documentInfo?.voucher_note_data?.note
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedPaymentMethodDetail = documentInfo?.payment_info
-  const providedReferedDocumentDef = documentInfo?.referredVoucherDefn
+  const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
   const dateExtn = documentInfo?.date_extension
-  if(providedReferedDocumentDef && (mode === 'EDIT' || mode === 'REFERENCE')){
+  if(providedReferedDocumentDef){
     setReferedDocumentDef(providedReferedDocumentDef)
   }
   const providedPeriod = documentInfo?.period
@@ -2242,6 +2262,7 @@ return(
                     renderInput={(params) => <TextField {...params}/>
                     }
                     value={consignee}
+                    disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : false}
                     filterOptions = {consigneeFilterOptions}
                     onChange={handleConsigneeChange}
                     inputValue={consigneeInputValue}
@@ -2253,7 +2274,6 @@ return(
                     const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
                     const idNumberParts = parse(option.idNumber, idNumberMatches);
                       return (
-                       
                         <Box component='li' sx={{display:"flex"}} {...props} >
                            <li style={{flexGrow:1}}>
                           <div>
@@ -2713,7 +2733,7 @@ return(
                 </Stack>
               )
             }
-             {
+             {/* {
               enableDocumentDateExpiry && (
                 <Stack
                 spacing={.5}
@@ -2727,6 +2747,65 @@ return(
                onChange={(newValue)=>setDocumentExpiryDate(newValue)} 
                />
                 </Stack>
+              )
+             } */}
+              {
+              enableDocumentDateExpiry && (
+               <Grid
+                container
+                spacing={1}
+               >
+                <Grid
+                 item
+                 xs={12}
+                 sm={6}
+                >
+                   <Stack
+                spacing={.5}
+                >
+                <Typography variant="body2">
+                  Document Expires After
+                </Typography>
+                 <TextField
+                   value={documentExpirationTimeValue}
+                   onChange={(e)=>{
+                   const {value} = e.target
+                   const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                    setDocumentExpirationTimeValue(sanitizedValue)
+                   }}
+                 />
+                </Stack>
+                </Grid>
+                <Grid
+                 item
+                 xs={12}
+                 sm={6}
+                >
+                   <Stack
+                spacing={.5}
+                >
+                <Typography variant="body2">
+                  Time Factor
+                </Typography>
+                <FormControl fullWidth>
+                  <Select
+                  value={documentExpirationTimeFactor}
+                  onChange={(e:SelectChangeEvent)=>setDocumentExpirationTimeFactor(e.target.value as 'day'|'week'|'month'|'year')}
+                  >
+                    {
+                      documentExpirationValueFactorList?.map((factor)=>(
+                        <MenuItem key={factor.value} value={factor?.value}>
+                          {
+                            factor.description
+                          }
+                        </MenuItem>
+                      ))
+                    }
+                  </Select>
+                </FormControl>
+                </Stack>
+                </Grid>
+               </Grid>
               )
              }
               {
@@ -4596,7 +4675,7 @@ return(
           handleAddRowMenuClose()
          }}>Add items in bulk</MenuItem> */}
         {
-          Array.isArray(documentReferences)&&documentReferences?.length>0&&(
+          Array.isArray(documentReferences) && documentReferences?.length > 0 &&(
             <MenuItem 
             sx={{
              p:.7,
@@ -4604,7 +4683,6 @@ return(
              '&:hover':{
                background:theme.palette.primary.main,
                color:'white',
-     
              },
             
             }}

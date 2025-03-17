@@ -57,7 +57,8 @@ const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQu
     voucherDefinition:documentDef?.voucherDefinition,
     referingDocumentDefs:referingDocumentDefs?.map((def:any)=>def?.voucherDefinition)?.join(','),
     startDate:startDate.format('YYYY-MM-DD'),
-    endDate:endDate.format('YYYY-MM-DD')
+    endDate:endDate.format('YYYY-MM-DD'),
+    consignee:consignee?.code,
   }),
   enabled:false
 }

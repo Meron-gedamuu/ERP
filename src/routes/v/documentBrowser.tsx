@@ -483,7 +483,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED')?.filter((ra:any)=>ra.ADdescription!=='Edit')?.map((os:any)=>(
+                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute')?.map((os:any)=>(
                   <MenuItem 
                   key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}
                   sx={{
@@ -563,7 +563,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED')?.map((roleActivity:any)=>(
+                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&&ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute')?.map((roleActivity:any)=>(
                   <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
                     stateCode:roleActivity?.objectstateCode,
                     activityDef:roleActivity?.activityDefinition,

@@ -22,6 +22,12 @@ interface OrderInfoProps {
     const [apiPath,setApiPath] = useState<'createdAtDateInfo'|'advanceAtDate'|'willDeliverAtDate'|'deliveredAtDate'|undefined>()
     const [openOrderDetailByState,setOpenOrderDetailByState] = useState(false)
     const [title,setTitle] = useState('')
+    const access = JSON.parse(localStorage.getItem('access') as string)
+    const receivedAccess = access?.find((acc:any)=>acc.description === 'Order Received')
+    const orderDelivered = access?.find((acc:any)=>acc.description === 'Order Delivered')
+    const orderExpected = access?.find((acc:any)=>acc.description === 'Order Expected')
+    const advanceCollected = access?.find((acc:any)=>acc.description === 'Advance Collected')
+    const remainingSettled = access?.find((acc:any)=>acc.description === 'Remainig Settled')
     return (
     <>
      <KpiCardContainer
@@ -42,197 +48,215 @@ interface OrderInfoProps {
       spacing={1}
       alignItems={'center'}
       >
-        <Grid
-        item 
-        xs={12}
-        sm={6}
-        md={3}
-        justifyItems={'center'}
-        sx={{
-          cursor:'pointer'
-         }}
-         onClick={()=>{
-          setApiPath('createdAtDateInfo')
-          setOpenOrderDetailByState(true)
-          setTitle('Received')
-         }}
-        >
-         <Stack
-         direction={'row'}
-         alignItems={'center'}
-         justifyContent={'space-between'}
-        
-         >
-         <Stack
-        spacing={1}
-        sx={{p:2,}}
-        alignItems={'center'}
-        >
-     
-        <Typography variant="h5"  sx={{color:'#3CACF9',}}>
+         {
+          receivedAccess && (
+            <Grid
+            item 
+            xs={12}
+            sm={6}
+            md={3}
+            justifyItems={'center'}
+            sx={{
+              cursor:'pointer'
+             }}
+             onClick={()=>{
+              setApiPath('createdAtDateInfo')
+              setOpenOrderDetailByState(true)
+              setTitle('Received')
+             }}
+            >
+             <Stack
+             direction={'row'}
+             alignItems={'center'}
+             justifyContent={'space-between'}
+            
+             >
+             <Stack
+            spacing={1}
+            sx={{p:2,}}
+            alignItems={'center'}
+            >
+         
+            <Typography variant="h5"  sx={{color:'#3CACF9',}}>
+              {
+              loading?<Skeleton/>:orderSummary?.order_at_date||0
+              }
+            </Typography>
+            <Box
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5
+            }}
+            >
+            <ArrowCircleUpOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+            <Typography variant="body2" >
+              
+                ORDERS RECEIVED
+            </Typography>
+            </Box>
+            </Stack>
+            <Divider orientation="vertical" flexItem/>
+             </Stack>
+            </Grid>
+          )
+         }
+         {
+          orderDelivered && (
+            <Grid
+            item 
+            xs={12}
+            sm={6}
+            md={3}
+            sx={{
+              cursor:'pointer'
+             }}
+             onClick={()=>{
+              setApiPath('deliveredAtDate')
+              setOpenOrderDetailByState(true)
+              setTitle('Delivered')
+             }}
+            >
+            <Stack
+            direction={'row'}
+            alignItems={'center'}
+            justifyContent={'space-between'}
+            >
+            <Stack
+            spacing={1}
+            sx={{p:2,}}
+            alignItems={'center'}
+            >
+            <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
+              {
+                loading?<Skeleton/>:orderSummary?.deliverd_at_date || 0
+              }
+            </Typography>
+            <Box
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5
+            }}
+            >
+            <CheckCircleOutlineOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+            <Typography variant="body2" >
+              
+                ORDERS DELIVERED
+            </Typography>
+            </Box>
+            
+            </Stack>
+            <Divider orientation="vertical" flexItem/>
+            </Stack>
+            </Grid>
+          )
+         }
+         {
+          orderExpected && (
+            <Grid
+            item 
+            xs={12}
+            sm={6}
+            md={3}
+            sx={{
+              cursor:'pointer'
+             }}
+             onClick={()=>{
+              setApiPath('willDeliverAtDate')
+              setOpenOrderDetailByState(true)
+              setTitle('Delivery Expected')
+             }}
+            >
+            <Stack
+            justifyContent={'space-between'}
+            alignItems={'center'}
+            direction={'row'}
+            >
+               <Stack
+            spacing={1}
+            sx={{p:2,}}
+            alignItems={'center'}
+            >
+            <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
+              {
+                loading?<Skeleton/>:orderSummary?.deliver_at_date || 0
+              }
+            </Typography>
+            <Box
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5
+            }}
+            >
+            <HourglassEmptyOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+            <Typography variant="body2" >
+              
+               DELIVERY EXPECTED
+            </Typography>
+            </Box>
+            
+            </Stack>
+            <Divider orientation="vertical" flexItem/>
+            </Stack>
+            </Grid>
+          )
+         }
           {
-          loading?<Skeleton/>:orderSummary?.order_at_date||0
+            advanceCollected && (
+              <Grid
+              item 
+              xs={12}
+              sm={6}
+              md={3}
+              sx={{
+                cursor:'pointer'
+               }}
+               onClick={()=>{
+                setApiPath('advanceAtDate')
+                setOpenOrderDetailByState(true)
+                setTitle('Advance Collected')
+               }}
+              >
+                <Stack
+                justifyContent={'space-between'}
+                alignItems={'center'}
+                direction={'row'}
+                >
+                <Stack
+              spacing={1}
+              sx={{p:2,}}
+              alignItems={'center'}
+              >
+              <Typography variant="h5"  sx={{color:'#C39BD3',ml:2}}>
+                {
+                  loading?<Skeleton/>:
+                  new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(orderSummary?.advance_at_date||0)
+                }
+              </Typography>
+              <Box
+              sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:.5
+              }}
+              >
+              <CreditScoreOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+              <Typography variant="body2" >
+                
+                  ADVACNCE COLLECTED
+              </Typography>
+              </Box>
+              </Stack>
+              <Divider orientation="vertical" flexItem/>
+                </Stack>
+              </Grid>
+            )
           }
-        </Typography>
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:.5
-        }}
-        >
-        <ArrowCircleUpOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-        <Typography variant="body2" >
-          
-            ORDERS RECEIVED
-        </Typography>
-        </Box>
-        </Stack>
-        <Divider orientation="vertical" flexItem/>
-         </Stack>
-        </Grid>
-        <Grid
-        item 
-        xs={12}
-        sm={6}
-        md={3}
-        sx={{
-          cursor:'pointer'
-         }}
-         onClick={()=>{
-          setApiPath('deliveredAtDate')
-          setOpenOrderDetailByState(true)
-          setTitle('Delivered')
-         }}
-        >
-        <Stack
-        direction={'row'}
-        alignItems={'center'}
-        justifyContent={'space-between'}
-        >
-        <Stack
-        spacing={1}
-        sx={{p:2,}}
-        alignItems={'center'}
-        >
-        <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
           {
-            loading?<Skeleton/>:orderSummary?.deliverd_at_date || 0
-          }
-        </Typography>
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:.5
-        }}
-        >
-        <CheckCircleOutlineOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-        <Typography variant="body2" >
-          
-            ORDERS DELIVERED
-        </Typography>
-        </Box>
-        
-        </Stack>
-        <Divider orientation="vertical" flexItem/>
-        </Stack>
-        </Grid>
-        <Grid
-        item 
-        xs={12}
-        sm={6}
-        md={3}
-        sx={{
-          cursor:'pointer'
-         }}
-         onClick={()=>{
-          setApiPath('willDeliverAtDate')
-          setOpenOrderDetailByState(true)
-          setTitle('Delivery Expected')
-         }}
-        >
-        <Stack
-        justifyContent={'space-between'}
-        alignItems={'center'}
-        direction={'row'}
-        >
-           <Stack
-        spacing={1}
-        sx={{p:2,}}
-        alignItems={'center'}
-        >
-        <Typography variant="h5"  sx={{color:'#FA8B7E',ml:2}}>
-          {
-            loading?<Skeleton/>:orderSummary?.deliver_at_date || 0
-          }
-        </Typography>
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:.5
-        }}
-        >
-        <HourglassEmptyOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-        <Typography variant="body2" >
-          
-           DELIVERY EXPECTED
-        </Typography>
-        </Box>
-        
-        </Stack>
-        <Divider orientation="vertical" flexItem/>
-        </Stack>
-        </Grid>
-        <Grid
-        item 
-        xs={12}
-        sm={6}
-        md={3}
-        sx={{
-          cursor:'pointer'
-         }}
-         onClick={()=>{
-          setApiPath('advanceAtDate')
-          setOpenOrderDetailByState(true)
-          setTitle('Advance Collected')
-         }}
-        >
-          <Stack
-          justifyContent={'space-between'}
-          alignItems={'center'}
-          direction={'row'}
-          >
-          <Stack
-        spacing={1}
-        sx={{p:2,}}
-        alignItems={'center'}
-        >
-        <Typography variant="h5"  sx={{color:'#C39BD3',ml:2}}>
-          {
-            loading?<Skeleton/>:
-            new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(orderSummary?.advance_at_date||0)
-          }
-        </Typography>
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:.5
-        }}
-        >
-        <CreditScoreOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-        <Typography variant="body2" >
-          
-            ADVACNCE COLLECTED
-        </Typography>
-        </Box>
-        </Stack>
-        <Divider orientation="vertical" flexItem/>
-          </Stack>
-        </Grid>
-        <Grid
+            remainingSettled && (
+              <Grid
         item 
         xs={12}
         sm={6}
@@ -264,7 +288,8 @@ interface OrderInfoProps {
         </Box>
         </Stack>
        </Grid>
-       
+            )
+          }
       </Grid>
      </KpiCardContainer>
      <PreviewDialog

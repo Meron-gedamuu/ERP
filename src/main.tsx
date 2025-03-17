@@ -91,6 +91,10 @@ const router = createBrowserRouter(
           element:<AuthLayout><NonLineItemDocumentForm mode='EDIT'/></AuthLayout>
         },
         {
+          path:'document/:title/:documentCode?/referenceNL',
+          element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
+        },
+        {
           path:'stockReports',
           element:<AuthLayout><ReportList/></AuthLayout>
         },

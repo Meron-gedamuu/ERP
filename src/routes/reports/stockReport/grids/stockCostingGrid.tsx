@@ -1,4 +1,4 @@
-import {GridColDef,GridColumnGroupingModel,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
+import {GridColDef,GridColumnGroupingModel,GridToolbar,GridToolbarContainer,GridToolbarExport} from '@mui/x-data-grid';
 import { useNavigate } from 'react-router-dom';
 import useReactRouterQuery from "../../../../Utils/hooks/useQuery"
 import dayjs from 'dayjs';
@@ -191,19 +191,32 @@ export default function StockCostingGrid({data,loading,includeWac}:{data:any,loa
               <StyledDataGrid
             rows={data?data:[]}
             getRowId={(row)=>row.articlecode}
-            // columns={includeWac ? columnsWithWac : columnsWithoutWac}
+            disableColumnFilter
+            disableColumnSelector
+            disableDensitySelector
+         
             columns={columnsWithoutWac}
             density='compact'
             onRowDoubleClick={(params)=>{
               navigate(`/reports/binCard?itemCode=${params?.row?.articlecode}&store=${params?.row?.store}&date=${selectedDate || dayjs().format('YYY-MM-DD')}`)
             }}
-            slots={{
-              toolbar:CustomToolbar
-             }}
-             columnGroupingModel={columnGroupingModel}
-             disableColumnResize={false}
+            slots={{ toolbar: GridToolbar }}
+            slotProps={{
+              toolbar:{
+                  showQuickFilter:true,
+                  printOptions:{
+                      disableToolbarButton:true
+                  },
+                  csvOptions:{
+                      utf8WithBom:true,
+                      fileName:`stock balance list`
+                  }
+              
+              }
+          }}
+        columnGroupingModel={columnGroupingModel}
+        disableColumnResize={false}
           /> 
-         
           </Box>
         //   <ReactDataGrid
         //   rows={data?data:[]}

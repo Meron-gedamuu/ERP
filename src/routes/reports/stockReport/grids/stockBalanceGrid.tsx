@@ -15,7 +15,7 @@ const columns: GridColDef[] = [
 ];
 function CustomToolbar() {
   return (
-    <GridToolbarContainer>
+    <GridToolbarContainer >
       <GridToolbarExport printOptions={{disableToolbarButton:true}} />
     </GridToolbarContainer>
   );
@@ -35,12 +35,14 @@ export default function SBGrid({data,loading}:{data:any,loading:boolean}){
             getRowId={(row)=>row.articlecode}
             columns={columns}
             density='compact'
+           
             slots={{
-              toolbar:CustomToolbar
+              toolbar:CustomToolbar,
              }}
             onRowDoubleClick={(params)=>{
               navigate(`/reports/binCard?itemCode=${params?.row?.articlecode}`)
             }}
+            
       />
       )
     }

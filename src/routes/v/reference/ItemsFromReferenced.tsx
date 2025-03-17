@@ -511,6 +511,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                         getReferedLineitemDetail={isEdit ? getReferedLineitemDetail : undefined}
                         enableAttachment
                         handleAttachmentOpen={handleAttachmentOpen}
+                        gslName={referedDocuments?.consignees?.gslName}
                         />
                       ):
                       (
@@ -589,6 +590,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                                 referringLineitemCode:selected?.referringLineitemCode,
                                 referencedDocumentCode:selected?.voucher,
                                 taxId:`${selected?.tax}`,
+                                consignee:selected?.consignee,
                                 imageUrl:(Array.isArray(selected?.images)&&selected?.images?.length>0) ? selected?.images?.at(0) : '',
                                 maxQty:selected?.qtyDue,
                                 serialData:(Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length>0) ? 
@@ -811,6 +813,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
             isEdit={isEdit}
             getReferedLineitemDetail={isEdit ? getReferedLineitemDetail : undefined}
             enableAttachment = {false}
+            gslName={referedDocuments?.consignees?.gslName}
             />
           )
         }

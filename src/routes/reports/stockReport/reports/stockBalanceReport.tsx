@@ -26,6 +26,7 @@ export default function StockBalanceReport(){
     const withWorth = query.get('withWorth')
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
+    const {activeBranch} = useContext(BranchContext)
     const handleIncludeWacChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       setIncludeWac(event.target.checked);
     };
@@ -80,10 +81,9 @@ export default function StockBalanceReport(){
     const {data:stockBalances,refetch,isFetching} = useQuery({
         queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
-        // enabled:false
+        enabled:Boolean(activeBranch)
    })
 const theme = useTheme()
-const {activeBranch} = useContext(BranchContext)
 const {data:stores} = useQuery({
    queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),

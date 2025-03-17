@@ -49,6 +49,7 @@ export default function Index(){
   const {data:stores} = useQuery({
     queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
+    enabled:Boolean(activeBranch)
   })
   const {data:inventorySummaryData,refetch,isFetching:inventorySummaryFetching} = useQuery({
     queryKey:['inventorySummary',store,activeBranch],
@@ -61,11 +62,11 @@ export default function Index(){
     enabled:Boolean(store) && Boolean(activeBranch)
   })
   const {data:noOfItemsInMinStock} = useQuery({
-    queryKey:['noOfItemsInMinStock'],
+    queryKey:['noOfItemsInMinStock',store],
     queryFn:()=>getNoOfItemsInMinStock({
       store:store?.code
     }),
-    enabled:Boolean(store?.code)
+    enabled:Boolean(store?.code) && Boolean(activeBranch)
   })
   
   const {data:totalInventoryInfo,refetch:refetchTotalInvontryInfo,isFetching:totalInventoryInfofetching} = useQuery({
@@ -112,6 +113,24 @@ export default function Index(){
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')
+  const branchSalesAccess = access?.find((acc:any)=>acc.description === 'Branch Sales')
+  const receivedAccess = access?.find((acc:any)=>acc.description === 'Order Received')
+  const orderDelivered = access?.find((acc:any)=>acc.description === 'Order Delivered')
+  const orderExpected = access?.find((acc:any)=>acc.description === 'Order Expected')
+  const advanceCollected = access?.find((acc:any)=>acc.description === 'Advance Collected')
+  const remainingSettled = access?.find((acc:any)=>acc.description === 'Remainig Settled')
+  const totalReceivableAccess = access?.find((acc:any)=>acc.description === 'Total Receivable')
+  const totalPayableAccess = access?.find((acc:any)=>acc.description === 'Total Payable')
+  const advancePaymentAcess = access?.find((acc:any)=>acc.description === 'Advance Payment')
+  const setttledPaymentAccess = access?.find((acc:any)=>acc.description === 'Settled Payment')
+  const stockSalesAccess = access?.find((acc:any)=>acc.description === 'Stock Sales Payment')
+  const dailyRevenueAccess = access?.find((acc:any)=>acc.description === 'Daily revenue Total')
+  const dailyReceiptsAccess = access?.find((acc:any)=>acc.description === 'Daily Receipts Total')
+  const salesBarAccess = access?.find((acc:any)=>acc.description === 'Sales Bar')
+  const purchaseBarAccess = access?.find((acc:any)=>acc.description === 'Purchase Bar')
+  const salesByCategoryAccess = access?.find((acc:any)=>acc.description === 'Sales By category')
+  const grossProfitAccess = access?.find((acc:any)=>acc.description === 'Gross Profit')
+  const lowStockItemsAccess= access?.find((acc:any)=>acc.description === 'Low Stock Items')
   useEffect(()=>{
     if(Array.isArray(stores) && stores?.length>0){
       const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
@@ -167,18 +186,32 @@ export default function Index(){
              articleInMin = {noOfItemsInMinStock?.article_in_min || 0}
              />
             
-              <BranchSalesSummary
+             {
+              branchSalesAccess && (
+                <BranchSalesSummary
                 branchSalesData={branchSalesData}
                 isLoading = {branchSalesDataLoading}
               />
-            <OrderInfo
-             loading={loading}
-             orderSummary={orderSummary}
-             startDate={fromDate ? fromDate.format('YYYY-MM-DD') : undefined}
-             />
-             <PayableAndReceivableSummary/>
+              )
+             }
+             {
+              (receivedAccess || orderDelivered || orderExpected || remainingSettled || advanceCollected) && (
+                <OrderInfo
+                loading={loading}
+                orderSummary={orderSummary}
+                startDate={fromDate ? fromDate.format('YYYY-MM-DD') : undefined}
+                />
+              )
+             }
+             {
+              (totalReceivableAccess || totalPayableAccess) && (
+                <PayableAndReceivableSummary/>
+              )
+             }
             <Grid container spacing={1}> 
-              <Grid 
+             {
+              (advancePaymentAcess || setttledPaymentAccess || stockSalesAccess || dailyRevenueAccess || dailyReceiptsAccess) && (
+                <Grid 
                 item 
                 md={6} 
                 sm={12}
@@ -189,6 +222,8 @@ export default function Index(){
               data = {orderSummary}
               />
             </Grid>
+              )
+             }
             <Grid 
             item 
             md={6} 
@@ -200,29 +235,49 @@ export default function Index(){
              paymentInfo={orderSummary?.paymentmethod_info}
              />
             </Grid>
-              <Grid item xs={12} sm={6}>
-              <SalesSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales'/>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-          <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126,125' title='Purchase' transactionType='purchase'/>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-          <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-          <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <TotalPriceVsCost 
-            profitData={
+              {
+                salesBarAccess && (
+                  <Grid item xs={12} sm={6}>
+                  <SalesSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales'/>
+                  </Grid>
+                )
+              }
              {
-              branch:activeBranch,
-              startDate:fromDate,
-              endDate:toDate,
-              store:store?.code
+              purchaseBarAccess && (
+                <Grid item xs={12} sm={6}>
+                <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126,125' title='Purchase' transactionType='purchase'/>
+                </Grid>
+              )
              }
-             }/>
-          </Grid>
+           {
+            salesByCategoryAccess && (
+              <Grid item xs={12} sm={6}>
+              <SalesByCategory data={salesbyChildCat} loading={isInitialLoading||isRefetching}/>
+              </Grid>
+            )
+           }
+          {
+            lowStockItemsAccess && (
+              <Grid item xs={12} sm={6}>
+              <MinStockItems data={todayLowBalance} loading={lowBalanceLoading}/>
+              </Grid>
+            )
+          }
+          {
+            grossProfitAccess && (
+              <Grid item xs={12} sm={4}>
+              <TotalPriceVsCost 
+              profitData={
+               {
+                branch:activeBranch,
+                startDate:fromDate,
+                endDate:toDate,
+                store:store?.code
+               }
+               }/>
+            </Grid>
+            )
+          }
             </Grid>
            </Box>
 

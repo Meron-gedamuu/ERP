@@ -138,7 +138,7 @@ export default function InventoryCount(){
             {
                 field: 'article',
                 headerName: 'Item Code',
-                width:150
+                width:150,
             },
             {
                 field: 'name',

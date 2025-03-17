@@ -6,12 +6,22 @@ interface AmountsProps {
 }
 export default function AmountsInformation (props:AmountsProps){
     const {loading,data} = props
+    const access = JSON.parse(localStorage.getItem('access') as string)
+    const advancePaymentAcess = access?.find((acc:any)=>acc.description === 'Advance Payment')
+    const setttledPaymentAccess = access?.find((acc:any)=>acc.description === 'Settled Payment')
+    const stockSalesAccess = access?.find((acc:any)=>acc.description === 'Stock Sales Payment')
+    const dailyRevenueAccess = access?.find((acc:any)=>acc.description === 'Daily revenue Total')
+    const dailyReceiptsAccess = access?.find((acc:any)=>acc.description === 'Daily Receipts Total')
+    
     return (
     <KpiCardContainer
       title="Payment Summary"
     >
     <Box sx={{p:1,display:'flex',flexDirection:'column',gap:1.2}}>
-        <Stack
+         {
+            advancePaymentAcess && (
+                <>
+                  <Stack
         spacing={.5}
         >
         <Stack
@@ -43,7 +53,13 @@ export default function AmountsInformation (props:AmountsProps){
         </Typography>
         </Stack>
         <Divider/>
-        <Stack
+                </>
+            )
+         }
+         {
+            setttledPaymentAccess && (
+                <>
+                 <Stack
         spacing={0}
         >
         <Stack
@@ -75,7 +91,13 @@ export default function AmountsInformation (props:AmountsProps){
         </Typography>
         </Stack>
         <Divider/>
-        <Stack
+                </>
+            )
+         }
+         {
+            stockSalesAccess && (
+                <>
+                 <Stack
         spacing={0}
         >
         <Stack
@@ -107,6 +129,12 @@ export default function AmountsInformation (props:AmountsProps){
         </Typography>
         </Stack>
         <Divider/>
+                </>
+            )
+         }
+        {
+            dailyRevenueAccess && (
+                <>
         <Stack
         direction={'row'}
         alignItems={'center'}
@@ -125,7 +153,13 @@ export default function AmountsInformation (props:AmountsProps){
         </Typography>
         </Stack>
         <Divider/>
-        <Stack
+                </>
+            )
+        }
+        {
+            dailyReceiptsAccess && (
+                <>
+                  <Stack
         direction={'row'}
         alignItems={'center'}
         justifyContent={'space-between'}
@@ -140,6 +174,9 @@ export default function AmountsInformation (props:AmountsProps){
             }
         </Typography>
         </Stack>
+                </>
+            )
+        }
       </Box>
 
     </KpiCardContainer>

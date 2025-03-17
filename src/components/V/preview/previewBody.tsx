@@ -14,6 +14,8 @@ import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
+import relativeTime from 'dayjs/plugin/relativeTime'
+dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     backgroundColor: 'rgb(60 61 58)',
@@ -48,13 +50,17 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const theme = useTheme()
     const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
     const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
+    const documentExpirationDate = documentAttachment?.date_extension?.find((dateValue:any)=>dateValue?.description === "Valid Untill")
+    const paymentDate = documentAttachment?.date_extension?.find((dateValue:any)=>dateValue?.description === "Payment Date")
     const query = useReactRouterQuery()
     const binCardItem = query?.get('binCardItem')
     const navigate = useNavigate();
     const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
           const documentType = isLineitem ? 'L' : 'NL'
+          console.log('wtf',isLineitem)
           const searchParams = new URLSearchParams(location.search);
           searchParams.set(key, value);
+          searchParams.set('type',documentType)
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
     return (
@@ -188,7 +194,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                      color:'#2E84CC'
                                      }}
                                      onClick={()=>{
-                                     updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
+                                     updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
                                      }}
                                      key={ref?.code as string}
                                      >
@@ -384,6 +390,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     </TableHead>
     <TableBody>
       {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
+       <>
         <StyledTableRow
           key={lt?.lineItemCode}
           sx={{
@@ -457,6 +464,26 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
         </StyledTableRow>
+        {/* <TableContainer>
+          <Table
+           size='small'
+          >
+           <TableBody>
+            <TableRow>
+              <TableCell>
+                item name here
+              </TableCell>
+              <TableCell>
+                1
+              </TableCell>
+              <TableCell>
+                100
+              </TableCell>
+            </TableRow>
+           </TableBody>
+          </Table>
+        </TableContainer> */}
+       </>
         
       ))}
       
@@ -656,6 +683,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             documentAttachment?.payment_info?.map((paymentInfo:any)=>(
               <Typography
               variant='body2'
+              textAlign={'center'}
               >
                 {
                   `${paymentInfo?.description} : ${paymentInfo?.amount}`
@@ -672,12 +700,21 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               </Typography>
             ))
           }
+            {
+              paymentDate && (
+                <Typography variant='caption' color={'secondary'}>
+                  {
+                    `Payment Date : ${dayjs(paymentDate?.date).format('YYYY-MM-DD')}`
+                  }
+                </Typography>
+              )
+            }
         </Stack>
       )
     }
     </Stack>
          {
-          Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0
+          ((Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0) || Boolean(documentExpirationDate))
           && (
             <Box sx={{
               mt:4,
@@ -686,6 +723,15 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               gap:2
               }}>
              <Stack>
+              {
+                documentExpirationDate?.date && (
+                  <Typography variant='body2' fontWeight={'bold'}>
+                  {
+                  `Terms of Validity : ${dayjs(documentExpirationDate?.date).from(dayjs(documentAttachment?.voucher_data?.IssuedDate))}`
+                  }
+              </Typography>
+                )
+              }
               {
                 documentAttachment?.voucher_term?.map((term:any)=>(
                   <Typography variant='body2' fontWeight={'bold'}>
@@ -710,6 +756,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             </Box>
           )
          }
+
           {
           documentAttachment?.voucher_note_data?.note && ( 
             <Box sx={{mt:3}}>

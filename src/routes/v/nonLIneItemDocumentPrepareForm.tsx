@@ -239,7 +239,7 @@ export interface PaymentRow  {
   remark?:string
 }
 
-export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'}){
+export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
   const [period,setPeriod] = React.useState('')
@@ -442,7 +442,8 @@ const [fromDate,setFromDate] = React.useState(dayjs())
 const [toDate,setToDate] = React.useState(dayjs())
 const [documentStates,setDocumentStates] = React.useState<any[]>([])
  const handleGoBack = ()=>{
-  const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+  // const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+  const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
   navigate(path)
  }
  const [consignee,setConsignee] = React.useState<any>(null)
@@ -474,7 +475,8 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
         endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
         // consignee:consignee?.code,
         branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
-        referringVoucherDefn:Number(dId)
+        referringVoucherDefn:Number(dId),
+        // code:mode === 'REFERENCE' ? documentCode : undefined
       }),
       enabled:Boolean(referedDocument),
       refetchOnWindowFocus:false,
@@ -537,6 +539,7 @@ const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [amount,setAmount] = React.useState('0')
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
+console.log(referedDocumentDef)
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -580,6 +583,7 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 }
 
 const clearDocumentFields = ()=>{
+  console.log('clearingin on nonlineitem')
      setPaymentRows([
       {
         id:randomId(),
@@ -645,7 +649,7 @@ const handleAttachmentUpload = (documentCode:string)=>{
 }
 const mutation = useMutation({
   //networkMode:'always',
-  mutationFn:mode === 'CREATE' ? saveV : updateDocument,
+  mutationFn:mode === 'EDIT' ? updateDocument : saveV,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
     handleAttachmentUpload(documentCode)
@@ -662,6 +666,12 @@ const mutation = useMutation({
     if(enableAttachment) {
       setDocumentToPreview(documentCode)
     }
+     if(mode !== 'CREATE' && !enableAttachment) {
+          const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
+          const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
+          const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
+          navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+        }
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -811,17 +821,15 @@ const handleVSave = async ()=>{
       period:null,
       remark:'',
       type:'LKUP000000853',
-      latestObj:mode === 'CREATE' ? "OSD000000043" : "OSD000000051",
+      latestObj:mode === 'EDIT' ? "OSD000000051" : "OSD000000043" ,
     },
     line_item_data:[],
     activity_data: {
       orgUnitDef:activeBranch,
       device: null,
       user:localStorage.getItem('code'),
-      activitiyDefinition:mode === 'CREATE'?
-          documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition
-          :documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition
-          ,
+      activitiyDefinition:mode === 'EDIT' ? documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition :
+          documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition,
   },
   voucher_value_data: {
     discount: 0,
@@ -835,13 +843,19 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
  const nonLineItemReference:{code:string,amount:number}[] = []
  const keys = Object.keys(unsavedChangesRef?.current?.unsavedRows)
- if(keys?.length>0){
+ if(keys?.length>0 && mode !== 'REFERENCE'){
    keys.forEach((key)=>{
     nonLineItemReference.push({
       code:unsavedChangesRef?.current?.unsavedRows[key]?.code,
       amount:unsavedChangesRef?.current?.unsavedRows[key]?.payment,
     })
    })
+ }
+ if(mode==='REFERENCE'){
+  nonLineItemReference.push({
+    code:documentCode as string,
+    amount:Number(amount),
+  })
  }
  vData.nonLineItemReference = nonLineItemReference
  if(documentNote)(
@@ -981,7 +995,7 @@ React.useEffect(()=>{
  setExtenssionValidationErrors(extenssionError)
  },[voucherExtenssions,documentSettings])
  React.useEffect(()=>{
-  if(documentCode && mode === 'EDIT'){
+  if(documentCode && mode !== 'CREATE'){
   const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
   const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
   const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
@@ -991,7 +1005,7 @@ React.useEffect(()=>{
   const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
   const providedGrandTotal = documentInfo?.voucher_data?.grandTotal
   const providedPaymentMethodDetail = documentInfo?.payment_info
-  const providedReferedDocumentCode = documentInfo?.referredVoucherDefn
+  const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
   if(providedReferedDocumentCode){
     setReferedDocumentDef(providedReferedDocumentCode)
   }
@@ -1002,7 +1016,7 @@ React.useEffect(()=>{
   const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
     ...acc, [cv?.voucherExtension]:cv?.number
   }),{})
-  if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0){
+  if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0 && mode === 'EDIT'){
     setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail:any)=>({
       id:randomId(),
       method:paymentDetail?.paymentMethod,
@@ -1066,10 +1080,9 @@ setDestinationStore(defaultDestinationStore)
 
 },[documentCode,documentInfo,documentSettings,mode])
 React.useEffect(()=>{
-  if(Boolean(location?.state?.items) || mode === 'EDIT'){
-    return;
+  if(mode === 'CREATE'){
+    clearDocumentFields();
   }
-  clearDocumentFields();
 },[dId])
 React.useEffect(()=>{
   if(Array.isArray(documentReferences) && documentReferences?.length > 0){
@@ -1091,16 +1104,15 @@ React.useEffect(()=>{
     discardChanges();
   }
 },[documentsToReferLoading,hasUnsavedRows])
-// React.useEffect(()=>{
-//   if(unsavedChangesRef.current){
-//     let selectedTotal = 0;
-//     const keys = Object.keys(unsavedChangesRef.current.unsavedRows);
-//     keys.forEach((key)=>{
-//       selectedTotal = unsavedChangesRef.current.unsavedRows[key].payment
-//     })
-//     setAmount(`${selectedTotal}`);
-//   }
-// },[unsavedChangesRef])
+React.useEffect(()=>{
+  if(enablePaymentOption){
+  const stateCopy = [...paymentRows]
+  const firstEl = stateCopy[0]
+  const updatedRow = {...firstEl,amount:String(amount)}
+  stateCopy.splice(0,1,updatedRow)
+  setPaymentRows(stateCopy)
+  }
+},[amount])
 return(
       <Box
       sx={{
@@ -1765,7 +1777,7 @@ return(
         </Grid>
         </Grid>
          {
-            Array.isArray(documentReferences) && documentReferences?.length > 0 && (
+            Array.isArray(documentReferences) && documentReferences?.length > 0 && mode !=='REFERENCE' && (
                 <Box>       
                 <Paper
                 sx={{
@@ -2735,6 +2747,9 @@ return(
           onClose={()=>{
             setShowAttachment(false)
             setDocumentToPreview('')
+            if(mode !== 'CREATE'){
+              navigate(-1)
+            }
           }}
         >
           <DrawerHeader/>
@@ -2768,7 +2783,12 @@ return(
           )
          }
         <IconButton
-          onClick={()=>setShowAttachment(false)}
+          onClick={()=>{
+            setShowAttachment(false)
+            if(mode !== 'CREATE'){
+              navigate(-1)
+            }
+          }}
         >
           <CloseIcon 
           color='error'/>

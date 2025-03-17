@@ -17,6 +17,10 @@ interface InventoryInfoProps {
   activeStore:string,
   articleInMin:number,
 }
+const access = JSON.parse(localStorage.getItem('access') as string)
+const lowStockItemsAccess = access?.find((acc:any)=>acc.description === 'Low Stock Items')
+const categoriesAccess = access?.find((acc:any)=>acc.description === 'Categories')
+const allItemsAccess = access?.find((acc:any)=>acc.description === 'All Items') 
 export default function InventoryInfo(props:InventoryInfoProps){
 const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activeStore,articleInMin} = props
     return(
@@ -40,20 +44,24 @@ const {inventorySummaryData,totalInventoryData,summaryLoading,totalLoading,activ
               activeStore={activeStore}
               />
             </Grid>   
-                <Grid
-                 item 
-                 xs={12} 
-                 md={3.5}
-                 >
-              <ItemDetailCard
-              loading={summaryLoading}
-              activeItems={inventorySummaryData?.active_items||0}
-              inActiveItems={inventorySummaryData?.not_active_items||0}
-              minStockItems={articleInMin}
-              categories={inventorySummaryData?.active_catagories||0}
-              activeStore={activeStore}
-              />
-            </Grid>
+                {
+                  (lowStockItemsAccess || categoriesAccess || allItemsAccess) && (
+                    <Grid
+                    item 
+                    xs={12} 
+                    md={3.5}
+                    >
+                 <ItemDetailCard
+                 loading={summaryLoading}
+                 activeItems={inventorySummaryData?.active_items||0}
+                 inActiveItems={inventorySummaryData?.not_active_items||0}
+                 minStockItems={articleInMin}
+                 categories={inventorySummaryData?.active_catagories||0}
+                 activeStore={activeStore}
+                 />
+               </Grid>
+                  )
+                }
               </Grid>
             
         </>
@@ -75,65 +83,11 @@ function ItemDetailCard(props:CardProps){
       title="Item Details"
     >
       <>
-    <NavLink
-    to={`/reports/minStockLevel?store=${activeStore}`}
-    style={()=>
-    (
-     {
-       textDecoration:'none',
-       color:'inherit'
-      }
-    )
-   }
-    >
-    <Box
-   sx={{
-     display:'flex',
-     alignItems:'center',
-     justifyContent:'space-between'
-   }}
-   >
-      <Typography sx={{fontSize:'1.1rem',}} color={'error'} >
-     Low Stock Items
-       </Typography>
-       <Typography variant="h6">
-         {
-           loading?<Skeleton/>:minStockItems
-         }
-       </Typography>
-   </Box>
-    </NavLink>
-  <NavLink 
-    to={`/category`}
-    style={()=>
-      (
-       {
-         textDecoration:'none',
-         color:'inherit'
-        }
-      )
-     }
-  >
-  <Box
-   sx={{
-     display:'flex',
-     alignItems:'center',
-     justifyContent:'space-between'
-   }}
-   >
-      <Typography sx={{fontSize:'1.1rem',}}>
-     Categories
-       </Typography>
-       <Typography variant="h6" >
-         {
-           loading?<Skeleton/>:categories
-         }
-       </Typography>
-   </Box>
-  </NavLink>
-   <NavLink
-      to={`/items`}
-      style={()=>
+    {
+      lowStockItemsAccess && (
+        <NavLink
+        to={`/reports/minStockLevel?store=${activeStore}`}
+        style={()=>
         (
          {
            textDecoration:'none',
@@ -141,24 +95,90 @@ function ItemDetailCard(props:CardProps){
           }
         )
        }
-   >
-   <Box
-   sx={{
-     display:'flex',
-     alignItems:'center',
-     justifyContent:'space-between'
-   }}
-   >
-      <Typography sx={{fontSize:'1.1rem',}}>
-       All Items
-       </Typography>
-       <Typography variant="h6" >
-         {
-           loading?<Skeleton/>:activeItems
+        >
+        <Box
+       sx={{
+         display:'flex',
+         alignItems:'center',
+         justifyContent:'space-between'
+       }}
+       >
+          <Typography sx={{fontSize:'1.1rem',}} color={'error'} >
+         Low Stock Items
+           </Typography>
+           <Typography variant="h6">
+             {
+               loading?<Skeleton/>:minStockItems
+             }
+           </Typography>
+       </Box>
+        </NavLink>
+      )
+    }
+    {
+      categoriesAccess && (
+        <NavLink 
+        to={`/category`}
+        style={()=>
+          (
+           {
+             textDecoration:'none',
+             color:'inherit'
+            }
+          )
          }
-       </Typography>
-   </Box>
-   </NavLink>
+      >
+      <Box
+       sx={{
+         display:'flex',
+         alignItems:'center',
+         justifyContent:'space-between'
+       }}
+       >
+          <Typography sx={{fontSize:'1.1rem',}}>
+         Categories
+           </Typography>
+           <Typography variant="h6" >
+             {
+               loading?<Skeleton/>:categories
+             }
+           </Typography>
+       </Box>
+      </NavLink>
+      )
+    }
+    {
+      allItemsAccess && (
+        <NavLink
+        to={`/items`}
+        style={()=>
+          (
+           {
+             textDecoration:'none',
+             color:'inherit'
+            }
+          )
+         }
+     >
+     <Box
+     sx={{
+       display:'flex',
+       alignItems:'center',
+       justifyContent:'space-between'
+     }}
+     >
+        <Typography sx={{fontSize:'1.1rem',}}>
+         All Items
+         </Typography>
+         <Typography variant="h6" >
+           {
+             loading?<Skeleton/>:activeItems
+           }
+         </Typography>
+     </Box>
+     </NavLink>
+      )
+    }
   </>
     </KpiCardContainer>
   )
@@ -174,6 +194,10 @@ interface InventoryMovementProps {
 }
 function InventoryMovmentCard(props:InventoryMovementProps){
   const {totalIn,totalOut,stockInHand,totalWorth,summaryLoading,totalLoading,activeStore} = props
+    const access = JSON.parse(localStorage.getItem('access') as string)
+  const totalInAccess = access?.find((acc:any)=>acc.description === 'Total IN')
+  const totalOutAccess = access?.find((acc:any)=>acc.description === 'TOTAL OUT')
+  const inventoryWorthAccess = access?.find((acc:any)=>acc.description === 'Inventory worth')
   return (
   <KpiCardContainer
     title="Inventory Summary"
@@ -182,80 +206,86 @@ function InventoryMovmentCard(props:InventoryMovementProps){
     container
     spacing={1}
     >
-      <Grid
-      item 
-      // sm={6}
-      md={3}
-      xs={6}
-      >
-        <Stack
-        direction={'row'}
-        alignItems={'center'}
-        justifyContent={'space-between'}
-        >
-      <Stack
-      spacing={1}
-      sx={{p:2,}}
-      >
-      <Typography variant="h6" textAlign={'center'} sx={{color:'#3CACF9'}}>
-        {
-        summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalIn)
-        }
-      </Typography>
-      <Box
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        gap:.5
-      }}
-      >
-      <ArrowCircleDownOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-      <Typography variant="body2" >
-        
-          TOTAL IN
-      </Typography>
-      </Box>
-      </Stack>
-      <Divider orientation="vertical" flexItem/>
-        </Stack>
-      </Grid>
-      <Grid
-      item 
-      // sm={6}
-      md={3}
-      xs={6}
-      >
-         <Stack
-        direction={'row'}
-        alignItems={'center'}
-        justifyContent={'space-between'}
-        >
-        <Stack
-      spacing={1}
-      sx={{p:2,}}
-      >
-      <Typography variant="h6" textAlign={'center'} sx={{color:'#FA8B7E'}}>
-        {
-          summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalOut)
-        }
-      </Typography>
-      <Box
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        gap:.5
-      }}
-      >
-      <ArrowCircleUpOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-      <Typography variant="body2" >
-        
-          TOTAL OUT
-      </Typography>
-      </Box>
-      </Stack>
-      <Divider orientation="vertical" flexItem/>
-        </Stack>
-      </Grid>
+      {
+        totalInAccess && (
+          <Grid
+          item 
+          md={3}
+          xs={6}
+          >
+            <Stack
+            direction={'row'}
+            alignItems={'center'}
+            justifyContent={'space-between'}
+            >
+          <Stack
+          spacing={1}
+          sx={{p:2,}}
+          >
+          <Typography variant="h6" textAlign={'center'} sx={{color:'#3CACF9'}}>
+            {
+            summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalIn)
+            }
+          </Typography>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            gap:.5
+          }}
+          >
+          <ArrowCircleDownOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+          <Typography variant="body2" >
+            
+              TOTAL IN
+          </Typography>
+          </Box>
+          </Stack>
+          <Divider orientation="vertical" flexItem/>
+            </Stack>
+          </Grid>
+        )
+      }
+      {
+        totalOutAccess && (
+          <Grid
+          item 
+          md={3}
+          xs={6}
+          >
+             <Stack
+            direction={'row'}
+            alignItems={'center'}
+            justifyContent={'space-between'}
+            >
+            <Stack
+          spacing={1}
+          sx={{p:2,}}
+          >
+          <Typography variant="h6" textAlign={'center'} sx={{color:'#FA8B7E'}}>
+            {
+              summaryLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalOut)
+            }
+          </Typography>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            gap:.5
+          }}
+          >
+          <ArrowCircleUpOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+          <Typography variant="body2" >
+            
+              TOTAL OUT
+          </Typography>
+          </Box>
+          </Stack>
+          <Divider orientation="vertical" flexItem/>
+            </Stack>
+          </Grid>
+        )
+      }
       <Grid
       item 
       md={3}
@@ -300,49 +330,53 @@ function InventoryMovmentCard(props:InventoryMovementProps){
         </Stack>
       </NavLink>
      </Grid>
-     <Grid
-      item 
-      md={3}
-      xs={6}
-      >
-      <NavLink
-        to={`/reports/stockBalance?date=${dayjs().format('YYYY-MM-DD')}&store=${activeStore}&withWorth=yes`}
-        style={{
-          textDecoration:'none',
-          color:'inherit',
-        }}
-      >
+      {
+        inventoryWorthAccess && (
+          <Grid
+          item 
+          md={3}
+          xs={6}
+          >
+          <NavLink
+            to={`/reports/stockBalance?date=${dayjs().format('YYYY-MM-DD')}&store=${activeStore}&withWorth=yes`}
+            style={{
+              textDecoration:'none',
+              color:'inherit',
+            }}
+          >
+             <Stack
+         direction={'row'}
+         alignItems={'center'}
+         justifyContent={'space-between'}
+         >
          <Stack
-     direction={'row'}
-     alignItems={'center'}
-     justifyContent={'space-between'}
-     >
-     <Stack
-      spacing={1}
-      sx={{p:2,}}
-      >
-      <Typography variant="h6" textAlign={'center'} sx={{color:'#58D68D'}}>
-        {
-          totalLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalWorth)
-        }
-      </Typography>
-      <Box
-      sx={{
-        display:'flex',
-        alignItems:'center',
-        gap:.5
-      }}
-      >
-      <PaidOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
-      <Typography variant="body2" >
-        
-          INVENTORY WORTH
-      </Typography>
-      </Box>
-      </Stack>
-     </Stack>
-      </NavLink>  
-      </Grid>
+          spacing={1}
+          sx={{p:2,}}
+          >
+          <Typography variant="h6" textAlign={'center'} sx={{color:'#58D68D'}}>
+            {
+              totalLoading?<Skeleton/>:new Intl.NumberFormat('en-Us',{maximumFractionDigits:2}).format(totalWorth)
+            }
+          </Typography>
+          <Box
+          sx={{
+            display:'flex',
+            alignItems:'center',
+            gap:.5
+          }}
+          >
+          <PaidOutlinedIcon fontSize="small" sx={{fontSize:'1rem'}}/>
+          <Typography variant="body2" >
+            
+              INVENTORY WORTH
+          </Typography>
+          </Box>
+          </Stack>
+         </Stack>
+          </NavLink>  
+          </Grid>
+        )
+      }
     </Grid>
   </KpiCardContainer>
   )

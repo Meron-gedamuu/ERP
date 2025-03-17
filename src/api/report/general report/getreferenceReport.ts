@@ -7,9 +7,10 @@ interface queryData {
     referingDocumentDefs?:string,
     startDate?:string,
     endDate?:string,
+    consignee?:string,
 }
 async function getReferenceReport(query:queryData){
-const {relationalStates,voucherDefinition,branch,referingDocumentDefs,startDate,endDate} = query
+const {relationalStates,voucherDefinition,branch,referingDocumentDefs,startDate,endDate,consignee} = query
 let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}`
 if(referingDocumentDefs){
     url = `${url}&referringVoucherDefn=${referingDocumentDefs}`
@@ -18,6 +19,9 @@ if(startDate && endDate){
     url = `${url}&startDate=${startDate}&endDate=${endDate}`
 }
 if(branch) url = `${url}&branch=${branch}`
+if(consignee){
+    url = `${url}&consignee=${consignee}`
+}
 try {
     const {data} = await axios.get(
         url

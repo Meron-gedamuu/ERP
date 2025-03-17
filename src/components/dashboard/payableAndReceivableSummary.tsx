@@ -44,6 +44,9 @@ export default function PayableAndReceivableSummary(){
     const receivableAgingChartData = receivableAgingSummary? constructChartData(receivableAgingSummary) : [0,0,0,0,0]
     const totalPayable = payableAgingSummary ?  payableAgingSummary?.reduce((acc:number,cv:any)=>acc+cv?.total,0) : 0
     const totalReceivable = receivableAgingSummary ? receivableAgingSummary?.reduce((acc:number,cv:any)=>acc+cv?.total,0) : 0
+      const access = JSON.parse(localStorage.getItem('access') as string)
+      const totalReceivableAccess = access?.find((acc:any)=>acc.description === 'Total Receivable')
+      const totalPayableAccess = access?.find((acc:any)=>acc.description === 'Total Payable')
     return (
      <KpiCardContainer  
         title="Payables & Receivables"
@@ -59,31 +62,39 @@ export default function PayableAndReceivableSummary(){
         // height={200}
         alignItems={'center'}
      >
-    <Grid
-      item
-      xs={12}
-      sm={2}
-    >
-   
-   <PayableAndReceivableCard
-      title="Total Receivable"
-      amount={totalReceivable||0}
-      type="AR" 
-      isLoading={receivableLoading}
-    />
-    </Grid>
-    <Grid
-      item
-      xs={12}
-      sm={2}
-    >
-    <PayableAndReceivableCard
-      title="Total Payable"
-      amount={totalPayable||0}
-      type="AP"
-      isLoading = {payableLoading}
-    />
-    </Grid>
+     {
+      totalReceivableAccess && (
+        <Grid
+        item
+        xs={12}
+        sm={2}
+      >
+     
+     <PayableAndReceivableCard
+        title="Total Receivable"
+        amount={totalReceivable||0}
+        type="AR" 
+        isLoading={receivableLoading}
+      />
+      </Grid>
+      )
+     }
+     {
+      totalPayableAccess && (
+        <Grid
+        item
+        xs={12}
+        sm={2}
+      >
+      <PayableAndReceivableCard
+        title="Total Payable"
+        amount={totalPayable||0}
+        type="AP"
+        isLoading = {payableLoading}
+      />
+      </Grid>
+      )
+     }
     <Grid
       item
       xs={12}

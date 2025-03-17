@@ -18,7 +18,8 @@ interface Props {
     isEdit:boolean,
     getReferedLineitemDetail?:(code: string) => any
     enableAttachment:boolean
-    handleAttachmentOpen?:(documentCode:string,documentDef:string)=>void
+    handleAttachmentOpen?:(documentCode:string,documentDef:string)=>void,
+    gslName?:string,
 }
 export default function ReferencedDocumentList(props:Props){
     const {
@@ -34,7 +35,8 @@ export default function ReferencedDocumentList(props:Props){
         isEdit,
         getReferedLineitemDetail,
         enableAttachment,
-        handleAttachmentOpen
+        handleAttachmentOpen,
+        gslName
         } = props
     const theme = useTheme();
     const [hovered,setHovered] = useState({
@@ -195,6 +197,9 @@ useEffect(()=>{
               </Typography>
               <Typography variant="body2">
                   User: {document?.userName}
+              </Typography>
+              <Typography variant="body2">
+                  {gslName||'Consignee'} : {document?.Name}
               </Typography>
               </Box>
           </Stack>

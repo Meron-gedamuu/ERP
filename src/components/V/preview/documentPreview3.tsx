@@ -38,7 +38,6 @@ import PreviewBody from './previewBody';
 import SubstitutionArea, { ComputedLineItem, SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
-
 export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
   const theme = useTheme();
@@ -135,6 +134,7 @@ interface previewProps {
     const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>()
+    const [userHasViewWorkFlow,setUserHasViewWorkflow] = React.useState(false)
     const queryClient = useQueryClient();
       const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
       const [instantNotificationSeverity,setInstantNotficationSeverity] = React.useState<'error'|'success'|undefined>()
@@ -196,6 +196,7 @@ interface previewProps {
       queryFn:()=>getConfiguration({reference:String(dId)}),
       enabled:Boolean(activeBranch)
      })
+  const [filteredActivities,setFilteredActiviteis] = React.useState<any[]>([])
   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
   const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
@@ -643,6 +644,19 @@ React.useEffect(()=>{
     }
   }
 },[documentAttachmentInfo])
+useEffect(()=>{
+if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
+  const viewWorkflow = activities?.activity.find((ra:any)=> ra?.ADdescription === 'View')
+  if(viewWorkflow){
+    setUserHasViewWorkflow(true)
+  }
+  const activitiesToFilter = [
+      'View','PREPARED','Substitute','Edit'
+  ]
+  const actionableActivities = activities?.activity?.filter((ra:any)=> !activitiesToFilter.includes(ra?.ADdescription))
+  setFilteredActiviteis(actionableActivities)
+}
+},[activities])
     return(
       <Box
       sx={{
@@ -841,7 +855,7 @@ React.useEffect(()=>{
               </Popover>
                   </>
               {
-                !documentAttachmentInfo?.voucher_data?.isVoid && activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription !=='Substitute'&& ra?.ADdescription !=='Edit')?.length>0 && (
+                !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
                 <>
                 {
                   activityUpdatePending ? (
@@ -885,7 +899,7 @@ React.useEffect(()=>{
                 }}
                 >
                 {
-                  activities?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription !=='Substitute'&& ra?.ADdescription !=='Edit')?.map((os:any)=>(
+                  filteredActivities?.map((os:any)=>(
                     <MenuItem 
                     key={os.activityDefinition} 
                     onClick={()=>{
@@ -1053,14 +1067,20 @@ React.useEffect(()=>{
               </Typography>
               </Button>
             </Popover>
-            <Divider orientation="vertical" variant="middle" flexItem />
-            <Tooltip title="Hide Amount Information">
-            <IconButton
-              onClick={()=>setShowAmountInfo(!showAmountInfo)}
-            >
-               <HideSourceIcon/>
-            </IconButton>
-            </Tooltip>
+              {
+                (!userHasViewWorkFlow && origin=='documentBrowser') && (
+                  <>
+                   <Divider orientation="vertical" variant="middle" flexItem />
+                  <Tooltip title="Hide Amount Information">
+                  <IconButton
+                    onClick={()=>setShowAmountInfo(!showAmountInfo)}
+                  >
+                    <HideSourceIcon/>
+                  </IconButton>
+                  </Tooltip>
+                  </>
+                )
+              }
             <Divider orientation="vertical" variant="middle" flexItem />
              {
               activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
@@ -1077,7 +1097,7 @@ React.useEffect(()=>{
               )
             }
              {
-              directReferenceEligiableDocuments?.length > 0 && (
+              (directReferenceEligiableDocuments?.length > 0 && origin === 'documentBrowser') && (
                 <>
              {
               (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
@@ -1151,7 +1171,7 @@ React.useEffect(()=>{
                     size='small'
                     onClick={()=>{
                     const title = directRef?.name
-                    navigate(`/document/${title}/${documentCode}/reference`)
+                    navigate(`/document/${title}/${documentCode}/${directRef?.isLineitem ? 'reference' : 'referenceNL'}`)
                     handleReferenceClose();
                   }}
                     >
@@ -1213,7 +1233,7 @@ React.useEffect(()=>{
                companyInfo={companyDetail} 
                documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
                isFromPreparation={origin === 'documentCreation'}
-               printValues={showAmountInfo ? printValues : 'None'}
+               printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
                ref={mainContentRef}
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
                />

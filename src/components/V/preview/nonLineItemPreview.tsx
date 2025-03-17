@@ -841,6 +841,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         const documentType = isLineitem ? 'L' : 'NL'
         const searchParams = new URLSearchParams(location.search);
         searchParams.set(key, value);
+        searchParams.set('type',documentType);
         navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
     };
   return (
@@ -941,7 +942,7 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                    color:'#2E84CC'
                                    }}
                                    onClick={()=>{
-                                   updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.ref?.isLineitem)
+                                   updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
                                    }}
                                    key={ref as string}
                                    >
