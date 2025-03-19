@@ -1,8 +1,7 @@
 import { useContext, useEffect, useState } from "react"
 import dayjs from 'dayjs'
-import MSLGrid from "../grids/minStockLevelGrid"
 import Box from '@mui/material/Box'
-import {Stack, Autocomplete, useTheme, TextField, Grid, Button} from '@mui/material'
+import {Stack, Autocomplete, useTheme, TextField, Grid, Button, Typography} from '@mui/material'
 import getMinStockLevelReport from "../../../../api/report/stock report/getMinStockLevelReport"
 import { useQuery } from "@tanstack/react-query"
 import useReactRouterQuery from "../../../../Utils/hooks/useQuery"
@@ -11,11 +10,40 @@ import getStores from "../../../../api/Warehouse/store/getStores"
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from "@mui/x-date-pickers"
+import { StyledDataGrid } from "../../../../components/common/styledDataGrid"
+import { GridColDef, GridRowSelectionModel, GridToolbarContainer, GridToolbarExport } from "@mui/x-data-grid"
+import { useNavigate } from "react-router-dom"
+import { sampleDocuments } from "../../../../Utils/sampleDocuments"
 const date = dayjs()
+function CustomToolbar() {
+  return (
+    <GridToolbarContainer>
+      <GridToolbarExport printOptions={{disableToolbarButton:true}} />
+    </GridToolbarContainer>
+  );
+}
+const columns: GridColDef[] = [
+    { field: 'articlecode', headerName: 'Item Code', width: 150,},
+    {field:'articleName',headerName:'Item Name',flex:1},
+    {field:'category',headerName:'Item Category',width:150},
+    {field:'balance',headerName:'Balance',flex:0.5},
+    { field: 'minLevel', headerName: 'Min Level', flex:.5},
+    {
+      field:'difference',
+      headerName:'Difference',
+      width:150,
+      renderCell:(params)=>{
+        const {row} = params
+        return <span style={{color:(row.balance)<(row.minLevel)?'red':'green'}}>{(row.balance)-(row.minLevel)}</span>
+      }
+    }
+  ];
 export default function MinStockLevelReport(){
     const [filterDate,setFilterDate] = useState(date)
     const query = useReactRouterQuery();
     const selectedStore = query.get('store')
+    const navigate = useNavigate();
+    const storeRequest = sampleDocuments?.find((sample:any)=>sample?.voucherDef === '116')
     const [store,setStore] = useState<any>(null)
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
@@ -32,6 +60,26 @@ export default function MinStockLevelReport(){
         // enabled:false
     })
     const theme = useTheme()
+        const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
+        const selectedItems = minStockLevel?.filter((item:any)=>rowSelectionModel?.includes(item?.articlecode))
+        const handleStoreRequestClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+          if(storeRequest){
+            navigate(`/document/${storeRequest?.name.replace(/\s/g, '-')}/new`,{state:{items:selectedItems?.map((item:any)=>(
+              {
+               ...item,
+               description:item?.articleName,
+               Qty: Math.abs(item?.minLevel - item?.balance),
+               itemCategory:item?.prefCode,
+               itemCode: item?.articlecode,
+               uomCode: item?.uom,
+               uomDesc: item?.uomDesc||'',
+               taxValue: item?.taxTypeValue||15,
+               taxId: item?.taxTypeCode||1,
+              }
+            ))}})
+          }
+        };
+    
     const {activeBranch} = useContext(BranchContext)
        const {data:stores} = useQuery({
          queryKey:['store',activeBranch],
@@ -119,6 +167,34 @@ export default function MinStockLevelReport(){
             />
         </Grid>
         <Grid
+          item
+          xs={12}
+          sm={3}
+        >
+          {
+            rowSelectionModel?.length > 0 && storeRequest && (
+              <Button
+              id="min-new-transaction"
+              aria-haspopup="true"
+              onClick={handleStoreRequestClick}
+              sx={{
+                  display:'flex',
+                  alignItems:'center',
+                  justifyContent:'space-between'
+              }}
+              size='small'
+              >
+              
+              <Typography
+              variant='body2'
+              >
+               Store Request
+              </Typography>
+              </Button>
+            )
+          }
+        </Grid>
+        <Grid
         item
         xs={12}
         sm={3}
@@ -132,10 +208,23 @@ export default function MinStockLevelReport(){
         </Grid>
       </Grid>
         <Box sx={{width:'100%' ,mt:1,height:'80vh',background:'white',p:1,}}>
-        <MSLGrid
-        data = {minStockLevel}
-        loading={isFetching}
-        />
+          <StyledDataGrid
+                loading={isFetching}
+                columns={columns}
+                rows={minStockLevel?minStockLevel:[]}
+                density='compact'
+                getRowId={(row)=>row.articlecode}
+                slots={{
+                  toolbar:CustomToolbar
+                 }}
+                 rowSelectionModel={rowSelectionModel}
+                 onRowSelectionModelChange={(newRowSelectionModel) => {  
+                  setRowSelectionModel(newRowSelectionModel);    
+                }}
+                rowSelection
+                checkboxSelection
+                disableRowSelectionOnClick     
+                />
         </Box>
        </Stack>
     )

@@ -143,7 +143,7 @@ interface previewProps {
       }
     
     const {data:documentAttachmentInfo,isFetching} = useQuery({
-      queryKey:['document_info',documentCode,origin],
+      queryKey:['document_info',documentCode,origin,dId],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode) && !(origin==='documentCreation')
     })

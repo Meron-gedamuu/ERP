@@ -79,9 +79,10 @@ export default function ItemList(props:{reference:number}){
             enabled:Boolean(activeBranch)
           })
       const {data:categories} = useQuery({
-          queryKey:['category',categoryQueryData],
+          queryKey:['category',reference],
           queryFn:()=>getCategories(categoryQueryData),
         })
+      
     const {data:uoms,isLoading:uomsLoading} = useQuery({
         queryKey:['uom'],
         queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
@@ -574,53 +575,52 @@ document.title = `Items | For Loop Inventory`
                  md={6}
                  xs={12}
                 >
-                        <Autocomplete
-                            options={
-                              categories?
-                              constructCategory( categories.filter((obj:any, index:any, self:any) =>
-                                index === self.findIndex((t:any) => t.description === obj.description)))
-                              :
-                              []
-                            }
-                            groupBy={(option)=>option?.parentDesc}
-                            renderGroup={(params) => (
-                              <div key={params.key} style={{marginLeft:'8px'}}>
-                                <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
-                                <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
-                              </div>
-                            )}
-                            value={category}
-                            onChange={handlecategoryChange}
-                            inputValue={categoryInputValue}
-                            onInputChange={handlecategoryInputValueChange}
-                            renderInput={(params) => <TextField {...params} label="Category" />}
-                            getOptionLabel={(option:any)=>option?.description}
-                            renderOption={(props, option, { inputValue })=>{
-                              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                              const descriptionParts = parse(option.description, descriptionMatches);
-                              return (
-                               
-                                <Box component='li' sx={{display:"flex"}} {...props} >
-                                   <li style={{flexGrow:1}}>
-                                  <div>
-                                    {descriptionParts?.map((part:any, index:number) => (
-                                      <span
-                                        key={index}
-                                        style={{
-                                          fontWeight: part.highlight ? 700 : 400,
-                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                        }}
-                                      >
-                                        {part.text.toUpperCase()}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </li>
-                                </Box>
-                               
-                              );
-                            }}
-                            />
+                             <Autocomplete
+                              options={
+                                categories ?
+                                constructCategory(categories)?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
+                                :
+                                []
+                              }
+                              groupBy={(option)=>option?.parentDesc}
+                              renderGroup={(params) => (
+                                <div key={params.key} style={{marginLeft:'8px'}}>
+                                  <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                                  <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
+                                </div>
+                              )}
+                              value={category}
+                              onChange={handlecategoryChange}
+                              inputValue={categoryInputValue}
+                              onInputChange={handlecategoryInputValueChange}
+                              renderInput={(params) => <TextField {...params}  label="Category"/>}
+                              getOptionLabel={(option:any)=>option?.description}
+                              renderOption={(props, option, { inputValue })=>{
+                                const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                const descriptionParts = parse(option.description, descriptionMatches);
+                                return (
+                                  
+                                  <Box component='li' sx={{display:"flex"}} {...props} >
+                                      <li style={{flexGrow:1}}>
+                                    <div>
+                                      {descriptionParts?.map((part:any, index:number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text.toLowerCase()}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+                                  </Box>
+                                  
+                                );
+                              }}
+                              />
                 </Grid>
                 </Grid>
                 <div/>

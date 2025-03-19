@@ -658,6 +658,7 @@ const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
 }|undefined>() // save information of a document that is just saved for navigation and other purposes
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
+
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
@@ -886,7 +887,7 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
     store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
     // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (location?.state?.items ? itemsInRowWithoutRefered?.length > 0  : item ? true :false)
+  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
 })
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
@@ -1002,10 +1003,10 @@ React.useEffect(()=>{
         }
         lineItemDetail.push({
           ...existingLineItemDetail,
-          unitAmnt:itemValue,
-          unitPrice:calculatedUnitPrice,
-          totalAmount:totalAmount,
-          taxAmount:taxAmount,
+          unitAmnt:Number(existingLineItemDetail?.unitAmnt)>0 ? existingLineItemDetail?.unitAmnt :itemValue,
+          unitPrice:Number(existingLineItemDetail?.unitPrice) > 0 ? existingLineItemDetail.unitPrice : calculatedUnitPrice,
+          totalAmount:Number(existingLineItemDetail?.totalAmount) > 0 ? existingLineItemDetail.totalAmount : totalAmount,
+          taxAmount:Number(existingLineItemDetail?.taxAmount) > 0 ? existingLineItemDetail?.taxAmount  : taxAmount,
           imageUrl:itemImage?itemImage:'',
           defaultUomCode:defaultUomCode,
           conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
@@ -2001,7 +2002,7 @@ React.useEffect(()=>{
     setLineItemRows(location?.state?.items?.map((item:any)=>({
       id: randomId(),
       description:item?.ArticleName,
-      Qty: 1,
+      Qty: item?.Qty ||1,
       unitAmnt: 0,
       itemCategory:item?.preferenceDesc,
       itemCode: item?.ArticleCode,
@@ -3934,7 +3935,10 @@ return(
               alignSelf:'flex-start',
             }}
           >
-          <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>setReserveItemsInstore(e.target.checked)} />} label="Reserve Inventory for this document ?" />
+          <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>{
+            setReserveItemsInstore(e.target.checked);
+            setItem(null);
+          }} />} label="Reserve Inventory for this document ?" />
           </Box>
           )
          }

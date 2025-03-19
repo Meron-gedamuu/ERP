@@ -803,7 +803,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Category
                     </Typography>
                     <Autocomplete
-                    // options={userDocuments ? userDocuments.sort((a:any, b:any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
                           options={
                           itemInfo?
                           constructCategory(filterItemData(itemInfo,'category'))?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
