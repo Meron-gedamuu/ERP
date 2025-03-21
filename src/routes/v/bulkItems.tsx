@@ -9,12 +9,24 @@ import getCategories from "../../api/Warehouse/category/getCategories";
 import { constructCategory } from "../item/itemForm";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { GridColDef, GridRowSelectionModel } from "@mui/x-data-grid";
+import { GridColDef,GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 interface BulkItemsProps {
-    store:string,
     handleClose:()=>void,
+    handleAddItemsInbulk:(items:{
+      code:string,
+      name:string,
+      qty:number,
+      price:number,
+      uom:string,
+      uomDesc:string,
+      tax:number,
+      taxDesc:string,
+      taxValue:number,
+      category:string,
+    }[]
+  )=>void,
 }
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -26,11 +38,11 @@ const columns: GridColDef[] = [
   const selectedItemsColumns: GridColDef[] = [
     {field:'ArticleName',headerName:'Name',flex:1},
     {field:'uomDesc',headerName:'UOM',flex:0.5},
-    {field:'qty',headerName:'Qty',flex:0.5},  
-    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
+    {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
+    {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {store,handleClose} = props
+    const {handleClose,handleAddItemsInbulk} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setcategory] = useState<any>(null)
@@ -43,6 +55,15 @@ export default function BulkItems(props:BulkItemsProps){
     }
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const [selectedItems,setSelectedItems] = useState<any[]>([])
+    const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+      // Update the rows state with the new data
+      const updatedData = selectedItems.map((row) =>
+        row.ArticleCode === newRow.ArticleCode ? newRow : row
+      );
+      setSelectedItems(updatedData);
+  
+      return newRow; // Return the updated row
+    };
      const {data:categories} = useQuery({
               queryKey:['category',],
               queryFn:()=>getCategories({
@@ -61,6 +82,26 @@ export default function BulkItems(props:BulkItemsProps){
         ),
         enabled:Boolean(activeBranch) && Boolean(category),
       })
+const onContinueClick = ()=>{
+  if(selectedItems.length > 0 ){
+    handleAddItemsInbulk(
+      selectedItems.map((item:any)=>(
+        {
+          code:item?.ArticleCode,
+          name:item?.ArticleName,
+          qty:item?.qty,
+          price:Number(item?.defaultPriceValue),
+          uom:item?.uomCode,
+          uomDesc:item?.uomDesc,
+          tax:item?.taxTypeCode,
+          taxDesc:item?.taxTypeDesc,
+          taxValue:item?.taxTypeValue,
+          category:item?.preferenceDesc,
+        }
+      ))
+    )
+  }
+}
 useEffect(()=>{
   if(rowSelectionModel.length === 0){
     setSelectedItems([])
@@ -68,16 +109,16 @@ useEffect(()=>{
   }
   if(selectedItems.length === 0){
     const selectedItemDetails = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
-    setSelectedItems(selectedItemDetails)
+    setSelectedItems(selectedItemDetails?.map((item:any)=>({...item,qty:1})))
     return;
   }
   if(selectedItems.length > rowSelectionModel.length){
-    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
+    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode))?.map((item:any)=>({...item,qty:1})))
     return;
   }
   const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)
   const newIds = rowSelectionModel.filter((id:any)=>!selectedItemCodes.includes(id)) // fiter items that are not selected already
-  const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))
+  const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1}))
   setSelectedItems([...selectedItems,...newItemDetails])
 },[rowSelectionModel])
     return (
@@ -196,20 +237,37 @@ useEffect(()=>{
                     slotProps={{
                         toolbar:{
                             showQuickFilter:true,
-                           
+                            printOptions: { disableToolbarButton: true },
+                            csvOptions: { disableToolbarButton: true },
                         }
                     }}
-   />
+                 slots={{ toolbar: GridToolbar }}
+               />
                  </Box>
                 </Stack>
                 </Box>
             </Grid>
             {/* selected items grid */}
             <Grid item xs={12} sm={5}>
+             <Stack
+              spacing={1}
+              sx={{p:1,}}
+              >
               <Box
                sx={{
                 backgroundColor:'#f1efef',
+                p:1,
+               }}
+              >
+              <Typography>
+                Selected Items
+              </Typography>
+              </Box>
+              <Box
+               sx={{
+                backgroundColor:'#f8f9f9',
                 height:'calc(98vh - 100px)',
+                p:1,
                }}
               >
              
@@ -222,9 +280,12 @@ useEffect(()=>{
                     rows={selectedItems?selectedItems:[]}
                     getRowId={(row)=>row.ArticleCode}
                     disableRowSelectionOnClick
+                    editMode="row"
+                    processRowUpdate={handleProcessRowUpdate}
                 />
                 
               </Box>
+             </Stack>
             </Grid>
             </Grid>
             
@@ -267,8 +328,10 @@ useEffect(()=>{
                         <Button 
                         size="small"  
                         variant="contained"
-                        onClick={handleClose}
-                        disabled = {false}
+                        onClick={()=>{
+                          onContinueClick();
+                          handleClose();
+                        }}
                         >
                           Continue
                         </Button>

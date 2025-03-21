@@ -1,3 +1,4 @@
+/* eslint-disable no-mixed-spaces-and-tabs */
 import {useTheme } from '@mui/material/styles';
 import Paper from '@mui/material/Paper';
 import Grid from '@mui/material/Grid';
@@ -1033,106 +1034,6 @@ React.useEffect(()=>{
   setPaymentRows(stateCopy)
   }
 },[total])
-// React.useEffect(()=>{
-//   const taxes = itemInfo?.tax_by_catagory
-//   if(Array.isArray(taxes)&&taxes?.length>0){
-//     if(multipleItemDetails?.length === 1) {
-//       const code = multipleItemDetails?.at(0)?.article_info?.code
-//       const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
-//       const itemDetail = multipleItemDetails?.at(0)
-//       const itemValue = itemDetail?.article_info?.value || 0
-//       const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
-//       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-//       const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
-//       const taxAmount = valueType==='NotApplicable' ? 0 :
-//       valueIsTaxInclusive?
-//       (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
-//       :
-//       (itemTaxValue/100)*(Number(itemValue))
-//       const itemImage = itemDetail?.attachment?.at(0)?.url
-//       const defaultItemUomCode = itemDetail?.article_info?.uom||''
-//       const defaultItemUomDescription = itemDetail?.article_info?.description
-//       const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
-//       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
-//       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
-//       const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-//       if(mode === 'EDIT' || itemsAreFromReference) {
-//             setRowItemDetail(
-//               lineitemId,
-//               {name:'imageUrl',value:itemImage?itemImage:''},
-//               {name:'defaultUomCode',value:defaultUomCode},
-//               {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-//               {name:'uomDesc',value:defaultUomDescription},
-//               {name:'uomCode',value:defaultUomCode},
-//               )
-//               return;
-//           }
-//           setRowItemDetail(
-//             lineitemId,
-//             {name:'unitAmnt',value:itemValue},
-//             {name:'unitPrice',value:calculatedUnitPrice},
-//             {name:'totalAmount',value:totalAmount},
-//             {name:'taxAmount',value:taxAmount},
-//             {name:'imageUrl',value:itemImage?itemImage:''},
-//             {name:'defaultUomCode',value:defaultUomCode},
-//             {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-//             {name:'uomDesc',value:defaultUomDescription},
-//             {name:'uomCode',value:defaultUomCode},
-//             )
-//           return;
-//     }
-//     // construt one big array and set it to lineitem rows 
-//     const lineItemDetail:any = []
-//     itemsInRowWithoutRefered?.forEach((i)=>{
-//       const {item:itemCode,id} = i
-//       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === id)
-//       const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)
-//       if(!existingLineItemDetail || !itemDetail) {
-//         return;
-//     }
-//         const itemValue = itemDetail?.article_info?.value || 0
-//         const itemTaxValue = Number(itemDetail?.article_info?.taxAmount)
-//         const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-//         const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
-//         const taxAmount = valueType==='NotApplicable' ? 0 :
-//         valueIsTaxInclusive?
-//         (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
-//         :
-//         (itemTaxValue/100)*(Number(itemValue))
-//         const itemImage = itemDetail?.attachment?.at(0)?.url
-//         const defaultItemUomCode = itemDetail?.article_info?.uom||''
-//         const defaultItemUomDescription = itemDetail?.article_info?.description
-//         const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
-//         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
-//         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
-//         const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-//         if(mode === 'EDIT' || itemsAreFromReference) {
-//           lineItemDetail.push({
-//             ...existingLineItemDetail,
-//             imageUrl:itemImage?itemImage:'',
-//             defaultUomCode:defaultUomCode,
-//             conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
-//             uomDesc:defaultUomDescription,
-//             uomCode:defaultUomCode,
-//             })
-//           return 
-//         }
-//         lineItemDetail.push({
-//           ...existingLineItemDetail,
-//           unitAmnt:itemValue,
-//           unitPrice:calculatedUnitPrice,
-//           totalAmount:totalAmount,
-//           taxAmount:taxAmount,
-//           imageUrl:itemImage?itemImage:'',
-//           defaultUomCode:defaultUomCode,
-//           conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
-//           uomDesc:defaultUomDescription,
-//           uomCode:defaultUomCode
-//         })
-//     })
-//     setLineItemRows(lineItemDetail as ROW[])
-//   }
-// },[itemInfo])
 const getDetailOfItem = (itemCode:string) => {
   if(multipleItemDetailsLoading){
     return;
@@ -1322,24 +1223,59 @@ const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 const handleAddRowMenuClose = () => {
   setAddRowAnchorEl(null);
 };
-//  React.useEffect(()=>{
-//   if(mode === 'CREATE' && !itemsAreFromReference) {
-//     for(let i=0;i<itemsInRow?.length;i++){
-//       const itemPrice = getDetailOfItem(itemsInRow[i].item!)?.data?.value?.find((p:any)=>p.isDefault)?.priceValue
-//       const itemImage = getDetailOfItem(itemsInRow[i].item!)?.data?.attachment?.at(0)?.url
-//       const defaultUomCode = getDetailOfItem(itemsInRow[i].item!)?.data?.article_info?.at(0)?.uom
-//       const conversionUomCodes  = getDetailOfItem(itemsInRow[i].item!)?.data?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)
-//       setRowItemDetail(
-//         itemsInRow[i]?.id,
-//         {name:'unitAmnt',value:valueType === 'Price'&&itemPrice?itemPrice:0},
-//         {name:'imageUrl',value:itemImage?itemImage:''},
-//         {name:'defaultUomCode',value:defaultUomCode},
-//         {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []}
-//         )
-//     }
-//   }
-  
-// },[mode,])
+const handleAddItemsInbulk = (items:{
+  code:string,
+  name:string,
+  qty:number,
+  price:number,
+  uom:string,
+  uomDesc:string,
+  tax:number,
+  taxDesc:string,
+  taxValue:number,
+  category:string,
+}[])=>{
+  const lineItemDetail:any = []
+  items?.forEach((i)=>{
+      const {code,name,qty,uom,uomDesc,tax,taxDesc,price,taxValue,category} = i
+      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(price)/(1+taxValue/100))||0 : Number(price)||0
+      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(price))/(1+(taxValue/100)) :  Number(price)
+      const taxAmount = valueType==='NotApplicable' ? 0 :
+      valueIsTaxInclusive?
+      (Number(price))/(1+(taxValue/100))*(taxValue/100)
+      :
+      (taxValue/100)*(Number(price))
+      const itemImage = ''
+      const defaultItemUomCode = uom||''
+      const defaultItemUomDescription = uomDesc
+      // const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
+      // const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
+      const conversionUomCodes:any[] = []
+      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+      const defaultUomDescription = defaultItemUomDescription
+      lineItemDetail.push({
+        description:name,
+        Qty:qty,
+        qtyToEdit:qty,
+	      itemCategory:category,
+        itemCode:code,
+	      balanceOnSourceStore:0,
+        unitAmnt:price,
+        unitPrice:calculatedUnitPrice,
+        totalAmount:totalAmount,
+        taxAmount:taxAmount,
+        imageUrl:itemImage?itemImage:'',
+        defaultUomCode:defaultUomCode,
+        conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
+        uomDesc:defaultUomDescription,
+        uomCode:defaultUomCode,
+        taxId:tax,
+        taxDescription:taxDesc,
+        taxValue,
+      })
+  })
+  setLineItemRows([...lineItemRows.filter((row)=>row.itemCode)].concat(lineItemDetail))
+}
 //construct extenssion data from form
 const createExtenssionObject = (extenssionDescriptonData:any)=>{
   const extenssionValues = []
@@ -3703,8 +3639,6 @@ return(
             Add New Row
           </Typography>
         </Button>
-        {
-          (Array.isArray(documentReferences)&&documentReferences?.length>0 && mode !== 'REFERENCE') &&(
         <Button 
         disableRipple
         id="addRowMenuOpen"
@@ -3727,9 +3661,6 @@ return(
          >
            <ArrowDropDownIcon fontSize='small'/>
          </Button>
-          )
-        }
-          
           </ButtonGroup>
            {
             valueType!=='NotApplicable' && (
@@ -4625,7 +4556,7 @@ return(
          p: 2,
          height:'98vh'
        }}>
-        <BulkItems store={enableSourceStore?sourceStore?.store:destinationStore?.store} handleClose={()=>setOpenBulkItem(false)}/>
+        <BulkItems handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk}/>
        </Box>
      </Modal>
        }
@@ -4685,7 +4616,7 @@ return(
           handleAddRowMenuClose()
          }}>Add items in bulk</MenuItem>
         {
-          Array.isArray(documentReferences) && documentReferences?.length > 0 &&(
+          (Array.isArray(documentReferences) && documentReferences?.length>0 && mode !== 'REFERENCE') && (
             <MenuItem 
             sx={{
              p:.7,
