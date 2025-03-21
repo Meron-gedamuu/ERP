@@ -1254,6 +1254,7 @@ const handleAddItemsInbulk = (items:{
       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
       const defaultUomDescription = defaultItemUomDescription
       lineItemDetail.push({
+        id:randomId(),
         description:name,
         Qty:qty,
         qtyToEdit:qty,
