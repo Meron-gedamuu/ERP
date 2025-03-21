@@ -231,6 +231,7 @@ useEffect(()=>{
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                         setRowSelectionModel(newRowSelectionModel);    
                     }}
+                    keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection
                     disableRowSelectionOnClick
