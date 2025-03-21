@@ -42,7 +42,6 @@ interface IFormulationFormProps {
 }
 export default function FormulationForm(props:IFormulationFormProps){
     const {onClose,onSave,mode,formulationToUpdate} = props
-    console.log(formulationToUpdate)
     const {code:ArticleCode} = useParams()
     const initialRowState: IRawMaterialsRow = {
         id:randomId(),
@@ -194,7 +193,8 @@ export default function FormulationForm(props:IFormulationFormProps){
         if(mode === 'EDIT' && formulationToUpdate){
             setDescription(formulationToUpdate.description)
             setRemark(formulationToUpdate.remark||'')
-            setRawMaterials(formulationToUpdate.rawMaterials)
+            setRawMaterials(formulationToUpdate.rawMaterials);
+            setPortion(String(formulationToUpdate.portion));
         }
     },[mode,formulationToUpdate])
     // useEffect(()=>{
@@ -233,6 +233,7 @@ export default function FormulationForm(props:IFormulationFormProps){
           prodctCost:totalCost,
           portion:Number(portion),
           product:ArticleCode,
+          reference:ArticleCode,
         }
         if(formulationToUpdate){
           payload.formulationCode = formulationToUpdate?.id

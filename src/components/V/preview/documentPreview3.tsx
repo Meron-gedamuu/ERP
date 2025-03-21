@@ -1068,7 +1068,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               </Button>
             </Popover>
               {
-                (!userHasViewWorkFlow && origin=='documentBrowser') && (
+               false && (!userHasViewWorkFlow && origin=='documentBrowser') && (
                   <>
                    <Divider orientation="vertical" variant="middle" flexItem />
                   <Tooltip title="Hide Amount Information">
@@ -1083,18 +1083,22 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               }
             <Divider orientation="vertical" variant="middle" flexItem />
              {
-              activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
-                <>
-              <Tooltip title="Substitute items">
-            <IconButton
-              onClick={()=>setShowSubstitutionModal(true)}
-            >
-               <SwapHoriz/>
-            </IconButton>
-            </Tooltip>
-            <Divider orientation="vertical" variant="middle" flexItem />
-                </>
-              )
+            
+                false && (
+                  activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
+                    <>
+                  <Tooltip title="Substitute items">
+                <IconButton
+                  onClick={()=>setShowSubstitutionModal(true)}
+                >
+                   <SwapHoriz/>
+                </IconButton>
+                </Tooltip>
+                <Divider orientation="vertical" variant="middle" flexItem />
+                    </>
+                  )
+                )
+             
             }
              {
               (directReferenceEligiableDocuments?.length > 0 && origin === 'documentBrowser') && (

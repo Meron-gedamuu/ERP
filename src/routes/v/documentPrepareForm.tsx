@@ -887,7 +887,8 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
     store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
     // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
+  // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
+  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (location?.state?.items ? itemsInRowWithoutRefered?.length > 0  : item ? true :false)
 })
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
@@ -1003,10 +1004,14 @@ React.useEffect(()=>{
         }
         lineItemDetail.push({
           ...existingLineItemDetail,
-          unitAmnt:Number(existingLineItemDetail?.unitAmnt)>0 ? existingLineItemDetail?.unitAmnt :itemValue,
-          unitPrice:Number(existingLineItemDetail?.unitPrice) > 0 ? existingLineItemDetail.unitPrice : calculatedUnitPrice,
-          totalAmount:Number(existingLineItemDetail?.totalAmount) > 0 ? existingLineItemDetail.totalAmount : totalAmount,
-          taxAmount:Number(existingLineItemDetail?.taxAmount) > 0 ? existingLineItemDetail?.taxAmount  : taxAmount,
+          // unitAmnt:Number(existingLineItemDetail?.unitAmnt)>0 ? existingLineItemDetail?.unitAmnt :itemValue,
+          // unitPrice:Number(existingLineItemDetail?.unitPrice) > 0 ? existingLineItemDetail.unitPrice : calculatedUnitPrice,
+          // totalAmount:Number(existingLineItemDetail?.totalAmount) > 0 ? existingLineItemDetail.totalAmount : totalAmount,
+          // taxAmount:Number(existingLineItemDetail?.taxAmount) > 0 ? existingLineItemDetail?.taxAmount  : taxAmount,
+          unitAmnt:itemValue,
+           unitPrice:calculatedUnitPrice,
+           totalAmount:totalAmount,
+           taxAmount:taxAmount,
           imageUrl:itemImage?itemImage:'',
           defaultUomCode:defaultUomCode,
           conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
@@ -4618,6 +4623,7 @@ return(
          width: '85%',
          bgcolor: 'background.paper',
          p: 2,
+         height:'98vh'
        }}>
         <BulkItems store={enableSourceStore?sourceStore?.store:destinationStore?.store} handleClose={()=>setOpenBulkItem(false)}/>
        </Box>
@@ -4664,7 +4670,7 @@ return(
         }}
         PaperProps={{sx:{p:.5}}}
        >
-         {/* <MenuItem 
+         <MenuItem 
          sx={{
           p:.7,
           pr:1,pl:1,
@@ -4677,7 +4683,7 @@ return(
          onClick={()=>{
           setOpenBulkItem(true)
           handleAddRowMenuClose()
-         }}>Add items in bulk</MenuItem> */}
+         }}>Add items in bulk</MenuItem>
         {
           Array.isArray(documentReferences) && documentReferences?.length > 0 &&(
             <MenuItem 

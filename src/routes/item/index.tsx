@@ -26,7 +26,7 @@ import ItemDetail from './itemDetail';
 import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-import { constructCategory } from './itemForm';
+import { constructCategory, filterItemData } from './itemForm';
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
@@ -64,7 +64,7 @@ export default function ItemList(props:{reference:number}){
         setSearchParams(params);
       };
     
-      const categoryQueryData = {component:'CoMP000000060',reference:String(reference)}
+      
       const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
@@ -78,11 +78,6 @@ export default function ItemList(props:{reference:number}){
             queryFn:()=>getArticleInfo(activeBranch,reference),
             enabled:Boolean(activeBranch)
           })
-      const {data:categories} = useQuery({
-          queryKey:['category',reference],
-          queryFn:()=>getCategories(categoryQueryData),
-        })
-      
     const {data:uoms,isLoading:uomsLoading} = useQuery({
         queryKey:['uom'],
         queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
@@ -576,12 +571,12 @@ document.title = `Items | For Loop Inventory`
                  xs={12}
                 >
                              <Autocomplete
-                              options={
-                                categories ?
-                                constructCategory(categories)?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
+                               options={
+                                itemInfo?
+                                constructCategory(filterItemData(itemInfo,'category'))?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
                                 :
                                 []
-                              }
+                               }
                               groupBy={(option)=>option?.parentDesc}
                               renderGroup={(params) => (
                                 <div key={params.key} style={{marginLeft:'8px'}}>

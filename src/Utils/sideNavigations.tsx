@@ -89,7 +89,7 @@ const sideNavs = [
                 path:'/products/category',
                 name:'product_category',
                 // hidden:!hasProductCategoryAccess,
-                hidden:false,
+                hidden:true,
                 dataToPass:null,
             }
         ]

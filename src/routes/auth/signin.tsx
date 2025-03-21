@@ -82,7 +82,7 @@ const handleNotificationSnackbarClose = ()=>{
       sx={{
         p:2,
         py:4,
-        width:500,
+        // width:500,
         maxHeight:'fit-content',
         borderRadius:'8px'
       }}

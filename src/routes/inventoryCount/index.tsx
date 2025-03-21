@@ -143,9 +143,14 @@ export default function InventoryCount(){
             {
                 field: 'name',
                 headerName: 'Item Name',
-                width:150
+                flex:1,
                 
             },
+            {
+              field: 'uomDescription',
+              headerName: 'UOM',
+              width:150,
+          },
             {
                 field: 'balance',
                 headerName: 'Balance',

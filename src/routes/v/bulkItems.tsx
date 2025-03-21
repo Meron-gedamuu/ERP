@@ -1,76 +1,87 @@
-import { Checkbox, Divider, Grid, IconButton, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Button, Divider, Fade, Grid, IconButton, Paper, Stack, TextField, Typography,useTheme } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
-import RemoveCircleOutlineOutlinedIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
-import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
-import getStockBalanceReport from "../../api/report/stock report/getStockBalanceReport";
-import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
-import { FadingBalls } from 'react-cssfx-loading';
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import getItemsForDocumentBrowser from "../../api/Warehouse/item/getItemsForDocumentBrowser";
+import { BranchContext } from "../../components/context/branchContext";
+import getCategories from "../../api/Warehouse/category/getCategories";
+import { constructCategory } from "../item/itemForm";
+import match from "autosuggest-highlight/match";
+import parse from "autosuggest-highlight/parse";
+import { GridColDef, GridRowSelectionModel } from "@mui/x-data-grid";
+import { StyledDataGrid } from "../../components/common/styledDataGrid";
+import TrapFocus from '@mui/material/Unstable_TrapFocus';
 interface BulkItemsProps {
     store:string,
     handleClose:()=>void,
 }
-export default function BulkItems(props:BulkItemsProps){
+const columns: GridColDef[] = [
+    { field: 'ArticleCode', headerName: 'Code',width:100},
+    {field:'ArticleName',headerName:'Name',flex:1},
+    {field:'preferenceDesc',headerName:'Category',flex:1},
+    {field:'uomDesc',headerName:'UOM',flex:0.5},
+    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
+  ];
+  const selectedItemsColumns: GridColDef[] = [
+    {field:'ArticleName',headerName:'Name',flex:1},
+    {field:'uomDesc',headerName:'UOM',flex:0.5},
+    {field:'qty',headerName:'Qty',flex:0.5},  
+    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
+  ];
+export default function BulkItems(props:BulkItemsProps){  
     const {store,handleClose} = props
-    const [data,setData] = useState<any[]>([])
+    const theme = useTheme()
+    const {activeBranch} = useContext(BranchContext)
+     const [category,setcategory] = useState<any>(null)
+    const [categoryInputValue,setcategoryInputValue] = useState('')
+    const handlecategoryChange = (event: any, newValue: any) => {
+    setcategory(newValue);
+    };
+    const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
+        setcategoryInputValue(newInputValue);
+    }
+    const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const [selectedItems,setSelectedItems] = useState<any[]>([])
-    const handleSelection = (item:any)=>{
-      let currentStateCopy = [...selectedItems]
-      const itemCode = item?.articlecode
-      const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
-      //check if its already selected if its unselect it
-      if(itemIndex !== -1){
-      currentStateCopy.splice(itemIndex,1)
-      setSelectedItems(currentStateCopy)
-      }
-      else {
-        setSelectedItems([...selectedItems,item])
-      }
-    }
-    const removeFromSelected = (itemCode:string)=>{
-        const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
-        let currentStateCopy = [...selectedItems]
-        currentStateCopy.splice(itemIndex,1)
-        setSelectedItems(currentStateCopy)
-    }
-    const checkItemIsSelected = (itemCode:string)=>{
-    const itemIndex = selectedItems.findIndex((selected:any)=>selected.articlecode === itemCode)
-    return itemIndex !== -1
-    }
-    const [hovered,setHovered] = useState({
-        hovered:false,
-        id:'',
-    })
-    const {data:stockBalances,isLoading} = useQuery({
-        queryKey:['stock_balance',store],
-        queryFn:()=>getStockBalanceReport({store,date:dayjs().format('YYYY-MM-DD'),}),
-   })
-  useEffect(()=>{
-   if(Array.isArray(stockBalances)&&stockBalances?.length>0){
-    setData(stockBalances)
-   }
-  },[stockBalances])
-  const [removeZeroBalance,setRemoveZeroBalance] = useState(false)
-  useEffect(()=>{
-    if(removeZeroBalance){
-        setData(data?.filter((data:any)=>data?.balance>0))
-    }
-    else {
-        setData(stockBalances)
-    }
-  },[removeZeroBalance])
-  const [searchQuery, setSearchQuery] = useState('');
-  const handleSearch = (query:string) => {
-    setSearchQuery(query);
-
-    const filteredResults = data.filter((item) =>
-      item.articleName.toLowerCase().includes(query.toLowerCase())
-    );
-    setData(filteredResults);
-  };
+     const {data:categories} = useQuery({
+              queryKey:['category',],
+              queryFn:()=>getCategories({
+                component:'CoMP000000060',
+                reference:'1',
+              }),
+            })
+    const {data:itemsForDB,isFetching} = useQuery({
+        queryKey:['items_for_DB',activeBranch,category],
+        queryFn:()=>getItemsForDocumentBrowser(
+          {
+            category:category?.code,
+            gslType:1,
+            branch:activeBranch,
+          }
+        ),
+        enabled:Boolean(activeBranch) && Boolean(category),
+      })
+useEffect(()=>{
+  if(rowSelectionModel.length === 0){
+    setSelectedItems([])
+    return;
+  }
+  if(selectedItems.length === 0){
+    const selectedItemDetails = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
+    setSelectedItems(selectedItemDetails)
+    return;
+  }
+  if(selectedItems.length > rowSelectionModel.length){
+    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
+    return;
+  }
+  const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)
+  const newIds = rowSelectionModel.filter((id:any)=>!selectedItemCodes.includes(id)) // fiter items that are not selected already
+  const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))
+  setSelectedItems([...selectedItems,...newItemDetails])
+},[rowSelectionModel])
     return (
+       <>
         <Box
         sx={{
             display:'flex',
@@ -97,199 +108,185 @@ export default function BulkItems(props:BulkItemsProps){
             
         </Box>
         <Divider/>
-        {
-            isLoading?(
-                <Box
-                sx={{
-                  alignSelf:'center',
-                  mt:1,
-                }}
-                >
-                <FadingBalls color="black" />
-                </Box>
-            ):
-            (
-                <Grid container sx={{}}>
+      
+            
+            <Grid container>
                 {/* item list grid */}
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12} sm={7}>
                 <Box
                 sx={{
-                backgroundColor:'#f9f9fb',
+                // backgroundColor:'#f1efef',
                 p:1,
-                height:'100vh',
-                overflowY:'auto',
+                height:'calc(98vh - 100px)',
+                // overflowY:'auto',
                 }}
                 >
-                <Stack spacing={0}>
-                    <TextField onChange={(e)=>handleSearch(e.target.value)} value={searchQuery} focused  placeholder="type to search for items"/>
-                    {data?.length>0&&(
-                        <Box sx={{display:'flex',alignItems:'center',gap:1}}>
-                            <Typography variant="body2">Remove Zero Balances</Typography>
-                            <Checkbox
-                            value={removeZeroBalance}
-                            onChange={(e)=>setRemoveZeroBalance(e.target.checked)}
-                            />
-                        </Box>
+                <Stack spacing={1}>
+                <Autocomplete
+                    options={
+                    categories?
+                    constructCategory(
+                        categories?.filter((obj:any, index:any, self:any) =>
+                            index === self.findIndex((t:any) => t.description === obj.description))
+                    )?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
+                    :
+                    []
+                    }
+                    groupBy={(option)=>option?.parentDesc}
+                    renderGroup={(params) => (
+                    <div key={params.key} style={{marginLeft:'8px'}}>
+                        <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                        <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
+                    </div>
                     )}
-                </Stack>
-                
-                 <Stack spacing={1}>
-                  {
-                    data?.map((item:any)=>(
-                        <Box
-                        key={item.articlecode}
-                        onMouseEnter={()=>{
-                            setHovered({
-                                hovered:true,
-                                id:item?.articlecode
-                            })
-                        }}
-                        onMouseLeave={()=>{
-                            setHovered({
-                                hovered:false,
-                                id:''
-                            })
-                        }}
-                        sx={{
-                            display:'flex',
-                            alignItems:'center',
-                            justifyContent:'space-between',
-                            mt:2,
-                            border:'1px solid white',
-                            p:1,
-                            backgroundColor:'#f1f4f9',
-                            color:'#5E6161',
-                            '&:hover':{
-                                color:'#4382ff'
-                            }
-                        }}
-                        >
-                        <Stack>
-                            <Typography variant="body1">
-                                {item?.articleName}
-                            </Typography>
-                            <Box sx={{display:'flex',alignItems:'center',gap:1}}>
-                            <Typography variant="body2">
-                                Code: {item?.articlecode}
-                            </Typography>
-                            <Typography variant="body2">
-                                Category: {item?.category}
-                            </Typography>
-                            </Box>
-                        </Stack>
-                          <Box
-                          sx={{
-                            display:'flex',
-                            alignItems:'center',
-                            gap:2
-                          }}
-                          >
-                            <Stack>
-                                <Typography variant="body2">Stock on hand</Typography>
-                                <Typography variant="body2">
-                                    {`${item?.balance}${item?.uom}`}
-                                </Typography>
-                            </Stack>
-                            {
-                                
-                                    <Checkbox
-                                    checked={checkItemIsSelected(item.articlecode)}
-                                    onChange={(e)=>handleSelection(item)}
-                                    sx={{
-                                        visibility:(hovered.hovered&&(hovered.id === item.articlecode))||checkItemIsSelected(item.articlecode)?'visible':'hidden'
-                                    }}
-                                    size="small"/>
-                                
-                            }
-                          </Box>
+                    value={category}
+                    onChange={handlecategoryChange}
+                    inputValue={categoryInputValue}
+                    onInputChange={handlecategoryInputValueChange}
+                    renderInput={(params) => <TextField {...params}  label="Category"/>}
+                    getOptionLabel={(option:any)=>option?.description}
+                    renderOption={(props, option, { inputValue })=>{
+                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                        
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                            <li style={{flexGrow:1}}>
+                        <div>
+                            {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                                key={index}
+                                style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                            >
+                                {part.text.toLowerCase()}
+                            </span>
+                            ))}
+                        </div>
+                        </li>
                         </Box>
-                    ))
-                  }
-                 </Stack>
+                        
+                    );
+                    }}
+                    />
+                
+                 <Box
+                  sx={{
+                    height:'calc(98vh - 160px)',
+                  }}
+                 >
+                 <StyledDataGrid
+                    density='compact'
+                    disableColumnFilter
+                    disableColumnSelector
+                    disableDensitySelector
+                    loading={isFetching}
+                    columns={columns}
+                    rows={itemsForDB?itemsForDB:[]}
+                    getRowId={(row)=>row.ArticleCode}
+                    rowSelectionModel={rowSelectionModel}
+                    onRowSelectionModelChange={(newRowSelectionModel) => {  
+                        setRowSelectionModel(newRowSelectionModel);    
+                    }}
+                    rowSelection
+                    checkboxSelection
+                    disableRowSelectionOnClick
+                    slotProps={{
+                        toolbar:{
+                            showQuickFilter:true,
+                           
+                        }
+                    }}
+   />
+                 </Box>
+                </Stack>
                 </Box>
             </Grid>
             {/* selected items grid */}
-            <Grid item xs={12} sm={6}>
-                <Paper
-                sx={{
-                    p:1,
-                    borderRadius:0,
-                    boxShadow:'none',
-                    height:'100vh'
-                    
-                }}
-                >
-                <Box
-                sx={{
-                    display:'flex',
-                    alignItems:'center',
-                    justifyContent:'space-between',
-                    p:1,
-                }}
-                >
-                <Typography variant="h6">
-                    Selected Items : {selectedItems.length}
-                </Typography>
-                <Typography>
-                    Total Quantity : 2
-                </Typography>
-                </Box>
-                <Divider/>
-                {
-                    selectedItems?.map((selectedItem:any)=>(
-                        <Box
-                    sx={{
-                    display:'flex',
-                    alignItems:'center',
-                    justifyContent:'space-between',
-                    p:1,
-                    mt:.5
-                    }}
-                    >
-                    <Typography variant="body2">
-                        {
-                            `[${selectedItem.articlecode}] ${selectedItem.articleName}`
-                        }
-                    </Typography>
-                     <Box
-                     sx={{display:'flex',alignItems:'center',gap:2}}
-                     >
-                         <Box
-                    sx={{
-                    display:'flex',
-                    alignItems:'center',
-                    gap:2,
-                    borderRadius:'4px',
-                    border:'1px solid black'
-                    }}
-                    >
-                    <IconButton size="small">
-                    <RemoveCircleOutlineOutlinedIcon fontSize="small"/>
-                    </IconButton>
-                    <Typography fontWeight={'bold'}>
-                        1
-                    </Typography>
-                    <IconButton size="small">
-                    <AddCircleOutlineOutlinedIcon fontSize="small"/>
-                    </IconButton>
-                    </Box>
-                    <IconButton 
-                    onClick={()=>removeFromSelected(selectedItem?.articlecode)}
-                    size="small">
-                    <CloseIcon 
-                    sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                    </IconButton>
-                     </Box>
-                   
-                    </Box>
-                    ))
-                }
-                </Paper>
+            <Grid item xs={12} sm={5}>
+              <Box
+               sx={{
+                backgroundColor:'#f1efef',
+                height:'calc(98vh - 100px)',
+               }}
+              >
+             
+                 <StyledDataGrid
+                    density='compact'
+                    disableColumnFilter
+                    disableColumnSelector
+                    disableDensitySelector
+                    columns={selectedItemsColumns}
+                    rows={selectedItems?selectedItems:[]}
+                    getRowId={(row)=>row.ArticleCode}
+                    disableRowSelectionOnClick
+                />
+                
+              </Box>
             </Grid>
             </Grid>
-            )
-        }
+            
+        
       
         </Box>
+          <TrapFocus open disableAutoFocus disableEnforceFocus>
+                <Fade appear={false} in={true}>
+                  <Paper
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Cookie banner"
+                    square
+                    variant="outlined"
+                    tabIndex={-1}
+                    sx={{
+                      position: 'fixed',
+                      bottom: 0,
+                      left: 100,
+                      right: 0,
+                      m: 0,
+                      p: 2,
+                      borderWidth: 0,
+                      borderTopWidth: 1,
+                      height:60,
+                      width:'85%'
+                    }}
+                  >
+                    <Stack
+                    >
+                      
+                      <Stack
+                        gap={2}
+                        direction="row"
+                        sx={{
+                          flexShrink: 0,
+                          alignSelf:'flex-end',
+                        }}
+                      >
+                        <Button 
+                        size="small"  
+                        variant="contained"
+                        onClick={handleClose}
+                        disabled = {false}
+                        >
+                          Continue
+                        </Button>
+                        <Button
+                        sx={{
+                          color:'black'
+                        }}
+                        variant="text" 
+                        size="small" 
+                        onClick={handleClose}
+                        >
+                          Cancel
+                        </Button>
+                      </Stack>
+                    </Stack>
+                  </Paper>
+                </Fade>
+              </TrapFocus>
+       </>
     )
 }
