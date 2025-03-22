@@ -14,6 +14,7 @@ import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 interface BulkItemsProps {
     handleClose:()=>void,
+    documentDef:string,
     handleAddItemsInbulk:(items:{
       code:string,
       name:string,
@@ -42,7 +43,7 @@ const columns: GridColDef[] = [
     {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk} = props
+    const {handleClose,handleAddItemsInbulk,documentDef} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setcategory] = useState<any>(null)
@@ -78,6 +79,8 @@ export default function BulkItems(props:BulkItemsProps){
             category:category?.code,
             gslType:1,
             branch:activeBranch,
+            user:localStorage.getItem('code') as string,
+            voucherDefinition:documentDef,
           }
         ),
         enabled:Boolean(activeBranch) && Boolean(category),

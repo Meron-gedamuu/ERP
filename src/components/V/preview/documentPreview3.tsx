@@ -38,6 +38,7 @@ import PreviewBody from './previewBody';
 import SubstitutionArea, { ComputedLineItem, SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
+import { useReactToPrint } from 'react-to-print';
 export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
   const theme = useTheme();
@@ -207,7 +208,10 @@ interface previewProps {
   const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-
+  const handlePrinting = useReactToPrint({
+    content:()=>componentRef.current,
+    pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
+  })
   const [attachmentHovered,setAttachmentHovered] = useState(true)
   // remove selected images
     const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
@@ -256,44 +260,98 @@ interface previewProps {
        },
      })
  
-    const generatePDF = async (isPrint:boolean) => {``
-      setGeneratingPdf(true)
-      const doc = new jsPDF("p", "mm", paperSize);
-      const pageHeight = doc.internal.pageSize.height;
-      const pageWidth = doc.internal.pageSize.width;
-      // Capture component content with html2canvas
-      const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-      const imgData = canvas.toDataURL("image/png");
-      const imageHeight = (canvas.height * pageWidth) / canvas.width;
-      // Capture the footer as an image
-      const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-      const footerImgData = footerCanvas.toDataURL("image/png");
-      const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-      // Add content and footer to each page
-      let yOffset = 1; // Initial Y offset after header
-      let pageNumber = 1;
-      // addHeader();
-      doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-      doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-      // Add pages if needed
-      while (yOffset + imageHeight > pageHeight) {
-        doc.addPage();
-        pageNumber += 1;
-        yOffset = 15;
-        // addHeader();
-        doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-        doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-      }
+    // const generatePDF = async (isPrint:boolean) => {``
+    //   setGeneratingPdf(true)
+    //   const doc = new jsPDF("p", "mm", paperSize);
+    //   const pageHeight = doc.internal.pageSize.height;
+    //   const pageWidth = doc.internal.pageSize.width;
+    //   // Capture component content with html2canvas
+    //   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+    //   const imgData = canvas.toDataURL("image/png");
+    //   const imageHeight = (canvas.height * pageWidth) / canvas.width;
+    //   // Capture the footer as an image
+    //   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+    //   const footerImgData = footerCanvas.toDataURL("image/png");
+    //   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+    //   // Add content and footer to each page
+    //   let yOffset = 1; // Initial Y offset after header
+    //   let pageNumber = 1;
+    //   // addHeader();
+    //   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+    //   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+    //   // Add pages if needed
+    //   while (yOffset + imageHeight > pageHeight) {
+    //     doc.addPage();
+    //     pageNumber += 1;
+    //     yOffset = 15;
+    //     // addHeader();
+    //     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+    //     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+    //   }
   
-      if(isPrint){
-        const pdfBlob = doc.output("blob");
-        const pdfUrl = URL.createObjectURL(pdfBlob);
-        setPdfUrl(pdfUrl);
-        setGeneratingPdf(false)
-        return;
+    //   if(isPrint){
+    //     const pdfBlob = doc.output("blob");
+    //     const pdfUrl = URL.createObjectURL(pdfBlob);
+    //     setPdfUrl(pdfUrl);
+    //     setGeneratingPdf(false)
+    //     return;
+    //   }
+    //   doc.save(`${documentCode}.pdf`);
+    //   setGeneratingPdf(false)
+    // };
+    const generatePDF = async (isPrint: boolean) => {
+      try {
+        setGeneratingPdf(true);
+    
+        const doc = new jsPDF("p", "mm", paperSize);
+        const pageHeight = doc.internal.pageSize.height;
+        const pageWidth = doc.internal.pageSize.width;
+        const marginX = 10;
+        const marginY = 15;
+    
+        // Capture main content
+        const scale = window.devicePixelRatio || 1;
+        const canvas = await html2canvas(mainContentRef.current as HTMLElement, { scale });
+        const imgData = canvas.toDataURL("image/png");
+        const imageHeight = (canvas.height * pageWidth) / canvas.width;
+    
+        // Capture footer
+        const footerCanvas = await html2canvas(footerRef.current as HTMLElement, { scale });
+        const footerImgData = footerCanvas.toDataURL("image/png");
+        const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+    
+        // Add content and footer to PDF
+        let yOffset = marginY;
+        let pageNumber = 1;
+    
+        const addImageToPDF = (imgData:string, x:number, y:number, width:number, height:number) => {
+          doc.addImage(imgData, "PNG", x, y, width, height, undefined, "SLOW");
+        };
+    
+        addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
+        addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
+    
+        // Add pages if needed
+        while (yOffset + imageHeight > pageHeight) {
+          doc.addPage();
+          pageNumber += 1;
+          yOffset = marginY;
+          addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
+          addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
+        }
+    
+        if (isPrint) {
+          const pdfBlob = doc.output("blob");
+          const pdfUrl = URL.createObjectURL(pdfBlob);
+          setPdfUrl(pdfUrl);
+        } else {
+          doc.save(`${documentCode}.pdf`);
+        }
+      } catch (error) {
+        console.error("Error generating PDF:", error);
+      } finally {
+        setGeneratingPdf(false);
       }
-      doc.save(`${documentCode}.pdf`);
-      setGeneratingPdf(false)
     };
     const closeModal = () => {
       setPdfUrl(null);
@@ -1001,7 +1059,8 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                 (
                   <ButtonGroup>
                     <Button
-                  onClick={()=>generatePDF(true)}
+                  // onClick={()=>generatePDF(true)}
+                  onClick={handlePrinting}
                   size="small"
                   variant="text"
                   sx={{
@@ -1194,17 +1253,19 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             <Divider/>
             <Box
             sx={{
-              p:1
+              p:1,
+              background:'white'
             }}
+            ref={componentRef}
             >
-            <Paper>
+            {/* <Paper> */}
               <Box 
               sx={{
                 p:1,
                 position:'relative',
+                background:'white'
               }} 
               id="attachment_preview"
-              ref={componentRef}
               >
               {
                 (isVoid || !isIssued || (origin==='documentCreation')) && (
@@ -1247,7 +1308,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                  documentDef={dId}
                />
               </Box>
-              </Paper>
+              {/* </Paper> */}
             </Box>
             </Stack>
           )

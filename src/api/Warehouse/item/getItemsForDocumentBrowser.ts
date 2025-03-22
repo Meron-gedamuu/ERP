@@ -9,11 +9,11 @@ interface queryDataType {
     startDate?:string;
     endDate?:string;
     branch?:string
-    
-
+    voucherDefinition?:string,
+    user?:string,
 }
 async function getItemsForDocumentBrowser(queryData:queryDataType){
-const {category,uom,state,code,startDate,endDate,branch,gslType} = queryData
+const {category,uom,state,code,startDate,endDate,branch,gslType,user,voucherDefinition} = queryData
 let url = `${BASE_URL}article/header?gslType=${gslType}`
 if(category) url = `${url}&preferenceCode=${category}`
 if(state) url = `${url}&ObjectStateDefnDesc=${state}`
@@ -24,7 +24,12 @@ if(startDate && endDate) url = `${url}&startTimStamp=${startDate}&endTimStamp=${
 if(branch){
     url = `${url}&branch=${branch}`
 }
-// if(dateCriteria) url =  `${url}&startTimStamp=${startDate}&endTimStamp=${startDate}`
+// if(voucherDefinition){
+//     url = `${url}&voucherDefinition=${voucherDefinition}`
+// }
+if(user){
+    url = `${url}&user=${user}`
+}
 try {
     const {data} = await axios.get(
         url

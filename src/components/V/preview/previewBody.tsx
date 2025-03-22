@@ -346,7 +346,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                                       {
                                          
                                          documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
-                                          <Typography variant="body2">
+                                          <Typography variant="body2" key={ext?.name}>
                                           {`${ext?.name}: ${ext.number}`}
                                       </Typography>
                                         ))
@@ -689,6 +689,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               <Typography
               variant='body2'
               textAlign={'center'}
+              key={paymentInfo?.description}
               >
                 {
                   `${paymentInfo?.description} : ${paymentInfo?.amount}`
@@ -739,7 +740,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               }
               {
                 documentAttachment?.voucher_term?.map((term:any)=>(
-                  <Typography variant='body2' fontWeight={'bold'}>
+                  <Typography variant='body2' fontWeight={'bold'} key={term.description}>
                   {
                   `${term?.description} : ${term?.value}`
                   }

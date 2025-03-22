@@ -1543,7 +1543,7 @@ React.useEffect(()=>{
       console.log('this effect is running')
       handleAddItemsFromReference(
         documentInfo?.voucher_data?.voucherDefinition as string,
-        rferedLineItemDetails?.map((selected:any)=>{
+        rferedLineItemDetails?.filter((s:any)=>s?.has_access)?.map((selected:any)=>{
           return   {
               id:randomId(),
               Qty:selected?.qtyDue,
@@ -4557,7 +4557,7 @@ return(
          p: 2,
          height:'98vh'
        }}>
-        <BulkItems handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk}/>
+        <BulkItems handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId}/>
        </Box>
      </Modal>
        }
