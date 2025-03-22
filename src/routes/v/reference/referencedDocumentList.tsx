@@ -68,9 +68,8 @@ export default function ReferencedDocumentList(props:Props){
         const lineItems = lineitemsForReferene?.find((rlt)=>rlt?.document === documentCode)?.lineitems
         const selectedLineItemCodes = selectedItems?.map((selected:any)=>selected?.code)
          // filter items if they are already selected
-         const filteredLineItems = lineItems?.filter((selected:any)=>!selectedLineItemCodes?.includes(selected?.code))
+         const filteredLineItems = lineItems?.filter((selected:any)=>!selectedLineItemCodes?.includes(selected?.code)).filter((s:any)=>s?.has_access)
         if(filteredLineItems){
-
             onAllSelection(filteredLineItems?.map((lineItem:any)=>(
                 {
                 ...lineItem,
@@ -344,6 +343,7 @@ useEffect(()=>{
                                               )
                                           }}
                                           checked = {checkIfItemIsSelected(lineItem?.code)}
+                                          disabled={!lineItem?.has_access}
                                            />
                                       </TableCell>
                                       </TableRow>

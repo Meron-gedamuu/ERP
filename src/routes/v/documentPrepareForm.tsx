@@ -4602,20 +4602,25 @@ return(
         }}
         PaperProps={{sx:{p:.5}}}
        >
-         <MenuItem 
-         sx={{
-          p:.7,
-          pr:1,pl:1,
-          '&:hover':{
-            background:theme.palette.primary.main,
-            color:'white',
-  
-          },
-         }}
-         onClick={()=>{
-          setOpenBulkItem(true)
-          handleAddRowMenuClose()
-         }}>Add items in bulk</MenuItem>
+        {
+          !fixedDirectItemSelection && (
+            <MenuItem 
+            sx={{
+             p:.7,
+             pr:1,pl:1,
+             '&:hover':{
+               background:theme.palette.primary.main,
+               color:'white',
+     
+             },
+            }}
+            onClick={()=>{
+             setOpenBulkItem(true)
+             setItem(null);
+             handleAddRowMenuClose()
+            }}>Add items in bulk</MenuItem>
+          )
+        }
         {
           (Array.isArray(documentReferences) && documentReferences?.length>0 && mode !== 'REFERENCE') && (
             <MenuItem 
