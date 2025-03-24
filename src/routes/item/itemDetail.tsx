@@ -20,7 +20,6 @@ import { BranchContext } from "../../components/context/branchContext";
 import getStockBalanceReport from "../../api/report/stock report/getStockBalanceReport";
 import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc'
-import { fontWeight } from "html2canvas/dist/types/css/property-descriptors/font-weight";
 import Value from "./price";
 import PriceProvider from "./price/priceContext";
 dayjs.extend(utc)

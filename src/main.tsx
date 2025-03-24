@@ -20,12 +20,12 @@ import AuthLayout from './components/layout/authLayout';
 import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
-const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
+// const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
 const Signin = React.lazy(()=>import('./routes/auth/signin'))
 const Employees = React.lazy(()=>import('./routes/employee'))
-const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
+// const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
 const Customers = React.lazy(()=>import('./routes/consignee'))
 // import PeriodList from './routes/period';
 const InventoryCount = React.lazy(()=>import('./routes/inventoryCount'))
@@ -46,7 +46,6 @@ const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
 const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
-const Preview4  = React.lazy(()=>import( './components/V/preview/documentPreview4'))
 const queryClient = new QueryClient()
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false
@@ -94,18 +93,14 @@ const router = createBrowserRouter(
           path:'document/:title/:documentCode?/referenceNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
         },
-        {
-          path:'stockReports',
-          element:<AuthLayout><ReportList/></AuthLayout>
-        },
-        {
-          path:'documentReports',
-          element:<AuthLayout><DocumentReports/></AuthLayout>
-        },
-        {
-          path:'preview4',
-          element:<AuthLayout><Preview4/></AuthLayout>
-        },
+        // {
+        //   path:'stockReports',
+        //   element:<AuthLayout><ReportList/></AuthLayout>
+        // },
+        // {
+        //   path:'documentReports',
+        //   element:<AuthLayout><DocumentReports/></AuthLayout>
+        // },
         {
           path:'salesReport',
           element:<AuthLayout><SalesReport/></AuthLayout>,

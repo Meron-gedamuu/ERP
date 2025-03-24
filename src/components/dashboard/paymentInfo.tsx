@@ -3,8 +3,6 @@ import { useDrawingArea } from '@mui/x-charts/hooks';
 import { styled } from '@mui/material/styles';
 import { Box, Stack, Typography } from '@mui/material';
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
-import ReactApexChart from 'react-apexcharts';
-import { position } from 'html2canvas/dist/types/css/property-descriptors/position';
 interface PaymentProps {
     paymentInfo:any,
     loading:boolean

@@ -503,7 +503,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   >
   {
         (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
-          <Box sx={{mt:1}}>
+          <Box sx={{mt:1,width:300,}}>
           <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
     {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
     </Typography>

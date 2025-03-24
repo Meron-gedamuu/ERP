@@ -1101,7 +1101,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               true && (
                  <CustomCollapse
                   title='Setup Formulas for this item'
-                  defaultOpen = {enableFormulation}
+                  defaultOpen = {enableFormulation || formulationData.length > 0}
                  >
                     <FormulationList
                         formulationData={formulationData}

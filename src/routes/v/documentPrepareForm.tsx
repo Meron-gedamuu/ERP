@@ -63,8 +63,6 @@ import getLineItemReferenceHistory from '../../api/document/getLineItemReference
 import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
 import utc from 'dayjs/plugin/utc'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import PreviewFooterComponent from '../../components/V/preview/footerComponent';
 import { PdfModal} from '../../components/V/preview/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
@@ -76,6 +74,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
+import { useReactToPrint } from 'react-to-print';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -355,6 +354,12 @@ const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>con
 const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
 const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
 const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
+const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Currency').currentValue === 'True'
+const componentRef = React.useRef<null|HTMLElement>(null)
+ const handlePrinting = useReactToPrint({
+    content:()=>componentRef.current,
+    pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
+  })
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -1167,40 +1172,40 @@ const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic 
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
 const [generatingPdf,setGeneratingPdf] = React.useState(false)
-const generatePDF = async () => {
-  // Capture component content with html2canvas
-  setGeneratingPdf(true)
-  const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-  const imgData = canvas.toDataURL("image/png");
-  const doc = new jsPDF("p", "mm", paperSize);
-  const pageHeight = doc.internal.pageSize.height;
-  const pageWidth = doc.internal.pageSize.width;
+// const generatePDF = async () => {
+//   // Capture component content with html2canvas
+//   setGeneratingPdf(true)
+//   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+//   const imgData = canvas.toDataURL("image/png");
+//   const doc = new jsPDF("p", "mm", paperSize);
+//   const pageHeight = doc.internal.pageSize.height;
+//   const pageWidth = doc.internal.pageSize.width;
 
-  const imageHeight = (canvas.height * pageWidth) / canvas.width;
-  // Capture the footer as an image
-  const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-  const footerImgData = footerCanvas.toDataURL("image/png");
-  const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-  // Add content and footer to each page
-  let yOffset = 1; // Initial Y offset after header
-  let pageNumber = 1;
-  // addHeader();
-  doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-  doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-  // Add pages if needed
-  while (yOffset + imageHeight > pageHeight) {
-    doc.addPage();
-    pageNumber += 1;
-    yOffset = 15;
-    // addHeader();
-    doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-    doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-  }
-    const pdfBlob = doc.output("blob");
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    setPdfUrl(pdfUrl);
-    setGeneratingPdf(false)
-};
+//   const imageHeight = (canvas.height * pageWidth) / canvas.width;
+//   // Capture the footer as an image
+//   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+//   const footerImgData = footerCanvas.toDataURL("image/png");
+//   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+//   // Add content and footer to each page
+//   let yOffset = 1; // Initial Y offset after header
+//   let pageNumber = 1;
+//   // addHeader();
+//   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+//   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+//   // Add pages if needed
+//   while (yOffset + imageHeight > pageHeight) {
+//     doc.addPage();
+//     pageNumber += 1;
+//     yOffset = 15;
+//     // addHeader();
+//     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+//     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+//   }
+//     const pdfBlob = doc.output("blob");
+//     const pdfUrl = URL.createObjectURL(pdfBlob);
+//     setPdfUrl(pdfUrl);
+//     setGeneratingPdf(false)
+// };
 const closeModal = () => {
   setPdfUrl(null);
   URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -3402,13 +3407,11 @@ return(
                                   const itemTaxValue = newValue?.amount
                                   const itemValue = Number(row?.unitAmnt)
                                   const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-                                  const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue/100)) :  Number(itemValue)
+                                  const totalAmount = valueType==='NotApplicable'? 0 : calculatedUnitPrice * Number(row?.Qty)
                                   const taxAmount = valueType==='NotApplicable' ? 0 :
-
-                                  valueIsTaxInclusive?
-                                  (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
-                                  :
-                                  (itemTaxValue/100)*(Number(itemValue))
+                                  calculatedUnitPrice * (itemTaxValue/100)  * Number(row?.Qty)
+                                  // :
+                                  // (itemTaxValue/100)*(Number(itemValue)) * Number(row?.Qty)
                             
                                   setRowItemDetail(
                                     row?.id,
@@ -4603,7 +4606,7 @@ return(
         PaperProps={{sx:{p:.5}}}
        >
         {
-          !fixedDirectItemSelection && (
+          !fixedDirectItemSelection && enableItemAdditionInBulk && (
             <MenuItem 
             sx={{
              p:.7,
@@ -4866,7 +4869,8 @@ return(
           ):
           (
             <IconButton
-            onClick={generatePDF}
+            // onClick={generatePDF}
+            onClick={handlePrinting}
          >
            <PrintIcon
              color='primary'
@@ -4887,7 +4891,10 @@ return(
           color='error'/>
         </IconButton>
        </Stack>
-        <PreviewBody
+          <Box
+           ref={componentRef}
+          >
+          <PreviewBody
           companyInfo={companyDetail} 
           documentAttachment={documentAttachmentInfo}
           isFromPreparation={false}
@@ -4899,6 +4906,7 @@ return(
             ref={footerRef}
             documentDef={dId}
           />
+          </Box>
            {
      pdfUrl && (
         <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)

@@ -20,8 +20,6 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { BranchContext } from '../../context/branchContext';
 import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
@@ -142,7 +140,23 @@ interface previewProps {
       const handleInstantNotificationSnackbarClose = ()=>{
         setInstantNotificationSnackbarOpen(false)
       }
-    
+      const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
+        queryKey:['configuration_settings',dId],
+        queryFn:()=>getConfiguration({reference:String(dId)}),
+        enabled:Boolean(activeBranch)
+       })
+  const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
+  const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
+  const enableFlexibleTax = configuration?.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+  const enableUomConversion = configuration?.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
+  const enableLineitemExtenssion = configuration?.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
+  const stockBalanceViewOption = configuration?.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
+  const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
+  const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
+  const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const enableDirectReferencing = configuration?.find((conf:any)=>conf?.attribute == 'Print Journal')?.currentValue === 'True'
+
     const {data:documentAttachmentInfo,isFetching} = useQuery({
       queryKey:['document_info',documentCode,origin,dId],
       queryFn:()=>getDocumentInfoByCode(documentCode),
@@ -151,7 +165,7 @@ interface previewProps {
     const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
       queryKey:['reference_info',documentCode,dId],
       queryFn:()=>getDocumentReferenceInfo(documentCode),
-      enabled:Boolean(documentCode)
+      enabled:Boolean(documentCode) && enableDirectReferencing
     })
     const [directReferenceEligiableDocuments,setDirectReferenceEligiableDocuments] = React.useState<{
       name:string,
@@ -192,22 +206,7 @@ interface previewProps {
     const footerRef = React.useRef<null|HTMLElement>(null)
     const [showAmountInfo,setShowAmountInfo] = React.useState(true);
     const [showSubstitutionModal,setShowSubstitutionModal] = React.useState(false);
-    const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
-      queryKey:['configuration_settings',dId],
-      queryFn:()=>getConfiguration({reference:String(dId)}),
-      enabled:Boolean(activeBranch)
-     })
   const [filteredActivities,setFilteredActiviteis] = React.useState<any[]>([])
-  const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
-  const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-  const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-  const enableFlexibleTax = configuration?.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
-  const enableUomConversion = configuration?.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
-  const enableLineitemExtenssion = configuration?.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
-  const stockBalanceViewOption = configuration?.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
-  const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-  const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
-  const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
@@ -299,60 +298,60 @@ interface previewProps {
     //   doc.save(`${documentCode}.pdf`);
     //   setGeneratingPdf(false)
     // };
-    const generatePDF = async (isPrint: boolean) => {
-      try {
-        setGeneratingPdf(true);
+    // const generatePDF = async (isPrint: boolean) => {
+    //   try {
+    //     setGeneratingPdf(true);
     
-        const doc = new jsPDF("p", "mm", paperSize);
-        const pageHeight = doc.internal.pageSize.height;
-        const pageWidth = doc.internal.pageSize.width;
-        const marginX = 10;
-        const marginY = 15;
+    //     const doc = new jsPDF("p", "mm", paperSize);
+    //     const pageHeight = doc.internal.pageSize.height;
+    //     const pageWidth = doc.internal.pageSize.width;
+    //     const marginX = 10;
+    //     const marginY = 15;
     
-        // Capture main content
-        const scale = window.devicePixelRatio || 1;
-        const canvas = await html2canvas(mainContentRef.current as HTMLElement, { scale });
-        const imgData = canvas.toDataURL("image/png");
-        const imageHeight = (canvas.height * pageWidth) / canvas.width;
+    //     // Capture main content
+    //     const scale = window.devicePixelRatio || 1;
+    //     const canvas = await html2canvas(mainContentRef.current as HTMLElement, { scale });
+    //     const imgData = canvas.toDataURL("image/png");
+    //     const imageHeight = (canvas.height * pageWidth) / canvas.width;
     
-        // Capture footer
-        const footerCanvas = await html2canvas(footerRef.current as HTMLElement, { scale });
-        const footerImgData = footerCanvas.toDataURL("image/png");
-        const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+    //     // Capture footer
+    //     const footerCanvas = await html2canvas(footerRef.current as HTMLElement, { scale });
+    //     const footerImgData = footerCanvas.toDataURL("image/png");
+    //     const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
     
-        // Add content and footer to PDF
-        let yOffset = marginY;
-        let pageNumber = 1;
+    //     // Add content and footer to PDF
+    //     let yOffset = marginY;
+    //     let pageNumber = 1;
     
-        const addImageToPDF = (imgData:string, x:number, y:number, width:number, height:number) => {
-          doc.addImage(imgData, "PNG", x, y, width, height, undefined, "SLOW");
-        };
+    //     const addImageToPDF = (imgData:string, x:number, y:number, width:number, height:number) => {
+    //       doc.addImage(imgData, "PNG", x, y, width, height, undefined, "SLOW");
+    //     };
     
-        addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
-        addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
+    //     addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
+    //     addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
     
-        // Add pages if needed
-        while (yOffset + imageHeight > pageHeight) {
-          doc.addPage();
-          pageNumber += 1;
-          yOffset = marginY;
-          addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
-          addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
-        }
+    //     // Add pages if needed
+    //     while (yOffset + imageHeight > pageHeight) {
+    //       doc.addPage();
+    //       pageNumber += 1;
+    //       yOffset = marginY;
+    //       addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
+    //       addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
+    //     }
     
-        if (isPrint) {
-          const pdfBlob = doc.output("blob");
-          const pdfUrl = URL.createObjectURL(pdfBlob);
-          setPdfUrl(pdfUrl);
-        } else {
-          doc.save(`${documentCode}.pdf`);
-        }
-      } catch (error) {
-        console.error("Error generating PDF:", error);
-      } finally {
-        setGeneratingPdf(false);
-      }
-    };
+    //     if (isPrint) {
+    //       const pdfBlob = doc.output("blob");
+    //       const pdfUrl = URL.createObjectURL(pdfBlob);
+    //       setPdfUrl(pdfUrl);
+    //     } else {
+    //       doc.save(`${documentCode}.pdf`);
+    //     }
+    //   } catch (error) {
+    //     console.error("Error generating PDF:", error);
+    //   } finally {
+    //     setGeneratingPdf(false);
+    //   }
+    // };
     const closeModal = () => {
       setPdfUrl(null);
       URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -1075,12 +1074,12 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                       Print
                     </Typography>
                   </Button>
-                  <IconButton
+                  {/* <IconButton
                   onClick={handlePdfClick}
                   color='primary'
                   >
                   <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-                  </IconButton>
+                  </IconButton> */}
                   </ButtonGroup>
                 )
               }
@@ -1103,7 +1102,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                }}
             >
            
-              <Button
+              {/* <Button
                sx={{
                 display:'flex',
                 alignItems:'center',
@@ -1124,7 +1123,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               <Typography variant='body2'>
                 Pdf
               </Typography>
-              </Button>
+              </Button> */}
             </Popover>
               {
                false && (!userHasViewWorkFlow && origin=='documentBrowser') && (
@@ -1142,8 +1141,6 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               }
             <Divider orientation="vertical" variant="middle" flexItem />
              {
-            
-                false && (
                   activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
                     <>
                   <Tooltip title="Substitute items">
@@ -1156,11 +1153,9 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                 <Divider orientation="vertical" variant="middle" flexItem />
                     </>
                   )
-                )
-             
             }
              {
-              (directReferenceEligiableDocuments?.length > 0 && origin === 'documentBrowser') && (
+              (directReferenceEligiableDocuments?.length > 0 && origin === 'documentBrowser') && enableDirectReferencing && (
                 <>
              {
               (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (

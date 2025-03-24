@@ -1,9 +1,12 @@
-import { Button, Drawer, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
+import { Button, CircularProgress, Drawer, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
 import { useState } from "react"
 import CloseIcon from '@mui/icons-material/Close'
 import { DrawerHeader } from "../../root"
 import FormulationForm, { IRawMaterialsRow } from "./formulationForm"
 import { IFormulationData } from "../itemForm"
+import { useParams } from "react-router-dom"
+import { useMutation } from "@tanstack/react-query"
+import deleteFormulation from "../../../api/menu/deleteFormulation"
 
 interface FormulationListProps {
     formulationData:IFormulationData[],
@@ -14,10 +17,22 @@ const {formulationData,setFormulationData} = props
 const [openFormulationForm,setOpenFormulationForm] = useState(false)
 const [formulationToUpdate,setFormulationToUpdate] = useState<IFormulationData | undefined>();
 const [formulationFormMode,setFormulationFormMode] = useState<'CREATE'|'EDIT'>('CREATE')
+const {code:ArticleCode} = useParams()
 const handleFormulationDataChange = (data:IFormulationData)=>{
     setFormulationData([...formulationData,data])
 }
+const removeFormulationMutation = useMutation({
+  mutationFn:deleteFormulation,
+  mutationKey:['remove_formulation'],
+  onSuccess:(data)=>{
+    console.log(data)
+  }
+})
 const handleRemoveFormulationData = (id:string)=>{
+    if(ArticleCode){
+      removeFormulationMutation.mutate(id);
+      return;
+    }
     setFormulationData(formulationData.filter((sc:any)=>sc.id !== id))
   }
   const handleFormulationRowClick = (e:React.MouseEvent<HTMLTableRowElement>,dataToUpdate:IFormulationData)=>{
@@ -91,17 +106,25 @@ const handleRemoveFormulationData = (id:string)=>{
                   }
                 </TableCell>
                   <TableCell>
-                  <IconButton
-                  size='small'
-                  onClick={()=>{
-                    handleRemoveFormulationData(data?.id)
-                  }}
-                  >
-                    <CloseIcon
-                    fontSize='small'
-                    color='error'
-                    />
-                  </IconButton>
+                    {
+                      removeFormulationMutation.isPending ? (
+                        <CircularProgress/>
+                      ):
+                      (
+                        <IconButton
+                        size='small'
+                        onClick={()=>{
+                          handleRemoveFormulationData(data?.id)
+                        }}
+                        disabled={removeFormulationMutation.isPending}
+                        >
+                          <CloseIcon
+                          fontSize='small'
+                          color='error'
+                          />
+                        </IconButton>
+                      )
+                    }
                 </TableCell>
               </TableRow>
             ))

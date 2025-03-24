@@ -4,13 +4,12 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, Select, SelectChangeEvent} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell, { tableCellClasses } from '@mui/material/TableCell';
+import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import * as React from 'react'
@@ -50,8 +49,6 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import ConsigneeForm from '../consignee/consigneeForm';
 import EmployeeForm from '../employee/employeeForm';
 import utc from 'dayjs/plugin/utc'
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import PreviewFooterComponent from '../../components/V/preview/footerComponent';
 import {PdfModal} from '../../components/V/preview/documentPreview3';
 import PreviewBody  from '../../components/V/preview/previewBody';
@@ -66,8 +63,8 @@ import { useDropzone } from 'react-dropzone';
 import { AttachFile, Delete, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
+import { useReactToPrint } from 'react-to-print';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -381,6 +378,11 @@ const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
 const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
+const componentRef = React.useRef<null|HTMLElement>(null)
+ const handlePrinting = useReactToPrint({
+    content:()=>componentRef.current,
+    pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
+  })
 // payment method initial data and field states 
 const {data:paymentMethods,} = useQuery({
   queryKey:['paymentMethods'],
@@ -684,40 +686,40 @@ const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic 
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
 const [generatingPdf,setGeneratingPdf] = React.useState(false)
-const generatePDF = async () => {
-  // Capture component content with html2canvas
-  setGeneratingPdf(true)
-  const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-  const imgData = canvas.toDataURL("image/png");
-  const doc = new jsPDF("p", "mm", paperSize);
-  const pageHeight = doc.internal.pageSize.height;
-  const pageWidth = doc.internal.pageSize.width;
+// const generatePDF = async () => {
+//   // Capture component content with html2canvas
+//   setGeneratingPdf(true)
+//   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+//   const imgData = canvas.toDataURL("image/png");
+//   const doc = new jsPDF("p", "mm", paperSize);
+//   const pageHeight = doc.internal.pageSize.height;
+//   const pageWidth = doc.internal.pageSize.width;
 
-  const imageHeight = (canvas.height * pageWidth) / canvas.width;
-  // Capture the footer as an image
-  const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-  const footerImgData = footerCanvas.toDataURL("image/png");
-  const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-  // Add content and footer to each page
-  let yOffset = 1; // Initial Y offset after header
-  let pageNumber = 1;
-  // addHeader();
-  doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-  doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-  // Add pages if needed
-  while (yOffset + imageHeight > pageHeight) {
-    doc.addPage();
-    pageNumber += 1;
-    yOffset = 15;
-    // addHeader();
-    doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-    doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-  }
-    const pdfBlob = doc.output("blob");
-    const pdfUrl = URL.createObjectURL(pdfBlob);
-    setPdfUrl(pdfUrl);
-    setGeneratingPdf(false)
-};
+//   const imageHeight = (canvas.height * pageWidth) / canvas.width;
+//   // Capture the footer as an image
+//   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+//   const footerImgData = footerCanvas.toDataURL("image/png");
+//   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+//   // Add content and footer to each page
+//   let yOffset = 1; // Initial Y offset after header
+//   let pageNumber = 1;
+//   // addHeader();
+//   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+//   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+//   // Add pages if needed
+//   while (yOffset + imageHeight > pageHeight) {
+//     doc.addPage();
+//     pageNumber += 1;
+//     yOffset = 15;
+//     // addHeader();
+//     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+//     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+//   }
+//     const pdfBlob = doc.output("blob");
+//     const pdfUrl = URL.createObjectURL(pdfBlob);
+//     setPdfUrl(pdfUrl);
+//     setGeneratingPdf(false)
+// };
 const closeModal = () => {
   setPdfUrl(null);
   URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -2774,7 +2776,7 @@ return(
           ):
           (
             <IconButton
-            onClick={generatePDF}
+            onClick={handlePrinting}
          >
            <PrintIcon
              color='primary'
@@ -2794,6 +2796,12 @@ return(
           color='error'/>
         </IconButton>
        </Stack>
+        <Box
+         sx={{
+          p:1,
+         }}
+         ref={componentRef}
+        >
         <PreviewBody
           companyInfo={companyDetail} 
           documentAttachment={documentAttachmentInfo}
@@ -2806,6 +2814,7 @@ return(
             ref={footerRef}
             documentDef={dId}
           />
+        </Box>
            {
      pdfUrl && (
         <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)

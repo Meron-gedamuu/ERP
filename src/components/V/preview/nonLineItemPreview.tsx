@@ -34,14 +34,11 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import { Page, Text, View, Document, StyleSheet } from '@react-pdf/renderer';
 import TaxEnums from '../../../Utils/taxEnums';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, UploadFile } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
-import PreviewHeader from '../../common/previewHeader';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import CustomAlert from '../../common/alert';
 // import Html2Pdf from 'js-html2pdf';
@@ -188,45 +185,49 @@ interface previewProps {
      const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const [attachmentHovered,setAttachmentHovered] = useState(true)
-    const generatePDF = async (isPrint:boolean) => {
-      setGeneratingPdf(true)
-      const doc = new jsPDF("p", "mm", paperSize);
-      const pageHeight = doc.internal.pageSize.height;
-      const pageWidth = doc.internal.pageSize.width;
-      // Capture component content with html2canvas
-      const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-      const imgData = canvas.toDataURL("image/png");
-      const imageHeight = (canvas.height * pageWidth) / canvas.width;
-      // Capture the footer as an image
-      const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-      const footerImgData = footerCanvas.toDataURL("image/png");
-      const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-      // Add content and footer to each page
-      let yOffset = 1; // Initial Y offset after header
-      let pageNumber = 1;
-      // addHeader();
-      doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-      doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-      // Add pages if needed
-      while (yOffset + imageHeight > pageHeight) {
-        doc.addPage();
-        pageNumber += 1;
-        yOffset = 15;
-        // addHeader();
-        doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-        doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-      }
+  const handlePrinting = useReactToPrint({
+     content:()=>componentRef.current,
+     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
+   })
+    // const generatePDF = async (isPrint:boolean) => {
+    //   setGeneratingPdf(true)
+    //   const doc = new jsPDF("p", "mm", paperSize);
+    //   const pageHeight = doc.internal.pageSize.height;
+    //   const pageWidth = doc.internal.pageSize.width;
+    //   // Capture component content with html2canvas
+    //   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+    //   const imgData = canvas.toDataURL("image/png");
+    //   const imageHeight = (canvas.height * pageWidth) / canvas.width;
+    //   // Capture the footer as an image
+    //   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+    //   const footerImgData = footerCanvas.toDataURL("image/png");
+    //   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+    //   // Add content and footer to each page
+    //   let yOffset = 1; // Initial Y offset after header
+    //   let pageNumber = 1;
+    //   // addHeader();
+    //   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+    //   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+    //   // Add pages if needed
+    //   while (yOffset + imageHeight > pageHeight) {
+    //     doc.addPage();
+    //     pageNumber += 1;
+    //     yOffset = 15;
+    //     // addHeader();
+    //     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+    //     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+    //   }
   
-      if(isPrint){
-        const pdfBlob = doc.output("blob");
-        const pdfUrl = URL.createObjectURL(pdfBlob);
-        setPdfUrl(pdfUrl);
-        setGeneratingPdf(false)
-        return;
-      }
-      doc.save(`${documentCode}.pdf`);
-      setGeneratingPdf(false)
-    };
+    //   if(isPrint){
+    //     const pdfBlob = doc.output("blob");
+    //     const pdfUrl = URL.createObjectURL(pdfBlob);
+    //     setPdfUrl(pdfUrl);
+    //     setGeneratingPdf(false)
+    //     return;
+    //   }
+    //   doc.save(`${documentCode}.pdf`);
+    //   setGeneratingPdf(false)
+    // };
     const closeModal = () => {
       setPdfUrl(null);
       URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -700,17 +701,14 @@ interface previewProps {
                variant='text'
                color='inherit'
                fullWidth
-               onClick={()=>{
-                handlePdfClose();
-                generatePDF(true)
-               }}
+               onClick={handlePrinting}
               >
               <PrintIcon fontSize='small' sx={{fontSize:'1rem'}}/>
               <Typography variant='body2'>
                 Print
               </Typography>
               </Button>
-              <Button
+              {/* <Button
                sx={{
                 display:'flex',
                 alignItems:'center',
@@ -731,7 +729,7 @@ interface previewProps {
               <Typography variant='body2'>
                 Pdf
               </Typography>
-              </Button>
+              </Button> */}
             </Popover>
             <Divider orientation="vertical" variant="middle" flexItem />
             </Box>
