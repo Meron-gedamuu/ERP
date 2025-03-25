@@ -248,9 +248,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               </Box>
                 {
                   (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
-                    <Box
-                  
-                   >
+                    <Box>
                        <Stack>
                          <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
                        {
@@ -328,7 +326,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                 }
                {
                 Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
-                  <Box>
+                <Box>
                 <Stack
                   spacing={.5}
                   >
@@ -469,25 +467,84 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
         </StyledTableRow>
-        {/* <TableContainer>
-          <Table
-           size='small'
-          >
-           <TableBody>
-            <TableRow>
-              <TableCell>
-                item name here
-              </TableCell>
-              <TableCell>
-                1
-              </TableCell>
-              <TableCell>
-                100
-              </TableCell>
-            </TableRow>
-           </TableBody>
-          </Table>
-        </TableContainer> */}
+         {
+          // for subsitution 
+        Array.isArray(lt?.replacment) && lt?.replacment.length>0 && (
+          <StyledTableRow
+          key={lt?.lineItemCode}
+          sx={{
+            backgroundColor:'#feecec'
+          }}
+        >
+          <StyledTableCell component="th" scope="row" align='right'>
+            {'sub'}
+          </StyledTableCell>
+          <StyledTableCell align='right'>
+            <Stack spacing={.5}>
+            <Typography variant='caption'>
+            {lt?.remark ? lt?.remark : lt?.articleName}
+            </Typography>
+              {
+               Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
+                 <Typography variant='caption'>
+                {
+                  `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+                }
+              </Typography> 
+               )
+              }
+            </Stack>
+          </StyledTableCell>
+          <StyledTableCell align='center'>
+           <Stack
+           spacing={.2}
+           >
+            <Typography
+            variant='caption'
+            >
+            {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+            </Typography>
+             {
+              lt?.conversion && (
+                <Typography
+                variant='caption'
+                textTransform={'lowercase'}
+              >
+                {
+                  `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+                }
+              </Typography>
+              )
+             }
+           </Stack>
+          </StyledTableCell>
+           {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
+              }
+              </StyledTableCell>
+            )
+           }
+            {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
+              }
+              </StyledTableCell>
+            )
+           }
+           {
+            !(printValues === 'None') && (
+              <StyledTableCell align='center'>{
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
+              }
+              </StyledTableCell>
+            )
+           }
+        </StyledTableRow>
+        )
+         }
        </>
         
       ))}

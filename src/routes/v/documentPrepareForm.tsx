@@ -106,6 +106,7 @@ export interface ROW {
   qtyToEdit?:number,
   referringLineitemCode?:string,
   taxDescription?:string
+  source?:'reference'|'bulk'|'fromItems'
 }
 export interface BatchRow {
   id:string;
@@ -152,8 +153,9 @@ export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   },
  
 }));
-function calculateAmounts(lineItems:ROW[],discountedAmount:number){
+function calculateAmounts(lineItems:ROW[],discountedAmount:number,calculateWithholding?:boolean){
   // filter rows with items selected
+let withHoldAmnt = 0
  const rowWithItems = lineItems?.filter((row)=> row?.itemCode) 
   const subTotal = rowWithItems?.reduce((acc:number,cv:any)=>{
     return acc + Number(cv?.totalAmount)
@@ -170,7 +172,14 @@ function calculateAmounts(lineItems:ROW[],discountedAmount:number){
       return acc + Number(cv?.Qty) 
         },0)
   const total = subTotal + taxAmnt
-  const withHoldAmnt = (2/100) * total
+  if(total >= 10000 && calculateWithholding){
+    if (withHoldAmnt > 0 && !calculateWithholding){
+      withHoldAmnt = 0
+    }
+     else {
+      withHoldAmnt = (2/100) * subTotal
+     }
+  }
   return {
     subTotal,
     taxAmnt,
@@ -665,7 +674,9 @@ const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
    issueDate:string,
 }|undefined>() // save information of a document that is just saved for navigation and other purposes
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
-const itemsInRowWithoutRefered = lineItemRows?.filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.map((row)=>({item:row?.itemCode,id:row?.id})) || []
+const itemsInRowWithoutRefered = lineItemRows?.
+filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.
+map((row)=>({item:row?.itemCode,id:row?.id})) || []
 
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
@@ -765,6 +776,7 @@ const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
   return  {
     ...item,
+    source:'reference',
     placeHolder:'click to select an item',
     unitPrice:valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(item?.unitAmnt)/(1 + taxValue/100)) : Number(item?.unitAmnt),
     taxableAmount:0,
@@ -802,9 +814,9 @@ const handleDiscountTypeChange = (discountType:string) => {
   setSelectedDiscountType(discountType)
   setTransactionLevelDiscount('0')
 }
-
+const [enableWithHolding,setEnableWithHolding] = React.useState(false)
 const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows,Number(transactionLevelDiscount));
+const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows,Number(transactionLevelDiscount),enableWithHolding);
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
   let taxAmount = 0;
@@ -817,10 +829,10 @@ const handleRowChange = (rowId:string,name:string,value:string)=>{
  const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
  if(name==='unitAmnt'){
   unitAmnt = value
-  quantity = rowToUpdate?.Qty!
+  quantity = rowToUpdate?.Qty as string
 }
 if(name=='Qty'){
-  unitAmnt = rowToUpdate?.unitAmnt!
+  unitAmnt = rowToUpdate?.unitAmnt as string
   quantity = value
 }
 //  if(name === 'unitAmnt' || name=='Qty'){
@@ -895,8 +907,9 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
     store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
     // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
-  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (location?.state?.items ? itemsInRowWithoutRefered?.length > 0  : item ? true :false)
+  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
+  // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
+  // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
 })
 const {data:uoms,isLoading:uomsLoading} = useQuery({
   queryKey:['units'],
@@ -926,6 +939,7 @@ React.useEffect(()=>{
     if(multipleItemDetails?.length === 1) {
       const code = multipleItemDetails?.at(0)?.article_info?.code
       const lineitemId = itemsInRowWithoutRefered?.filter(item=>item?.item === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
+      const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === lineitemId)
       const itemDetail = multipleItemDetails?.at(0)
       const itemValue = itemDetail?.article_info?.value || 0
       const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
@@ -945,7 +959,7 @@ React.useEffect(()=>{
       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
       const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-      if(mode === 'EDIT' || itemsAreFromReference) {
+      if(mode === 'EDIT' || itemsAreFromReference || existingLineItemDetail?.source) {
             setRowItemDetail(
               lineitemId,
               {name:'imageUrl',value:itemImage?itemImage:''},
@@ -999,7 +1013,7 @@ React.useEffect(()=>{
         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
         const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-        if(mode === 'EDIT' || itemsAreFromReference) {
+        if(mode === 'EDIT' || itemsAreFromReference||existingLineItemDetail?.source) {
           lineItemDetail.push({
             ...existingLineItemDetail,
             imageUrl:itemImage?itemImage:'',
@@ -1262,6 +1276,7 @@ const handleAddItemsInbulk = (items:{
       const defaultUomDescription = defaultItemUomDescription
       lineItemDetail.push({
         id:randomId(),
+        source:'bulk',
         description:name,
         Qty:qty,
         qtyToEdit:qty,
@@ -1373,10 +1388,27 @@ const handleVSave = async ()=>{
   }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
+  let taxTransactionData =  groupByTaxId(
+    lineItemRows?.map((row)=>(
+      {
+        taxId:Number(row?.taxId),
+        taxAmount:Number(row?.taxAmount,),
+        totalAmount:Number(row?.totalAmount)
+      }
+    ))
+  )
+  const withHoldingTax =  {
+    taxType:6,
+    taxAmount:withHoldAmnt,
+    taxableAmount:subTotal
+  }
+  if(enableWithHolding && withHoldAmnt > 0){
+    taxTransactionData = [...taxTransactionData,withHoldingTax]
+  }
   const vData:any = {
     branch:activeBranch,
     voucher_data:{
-      code:mode!=='EDIT'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+      code:mode!=='EDIT'? documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
       referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
       referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
       voucherDefinition:Number(dId),
@@ -1440,15 +1472,7 @@ const handleVSave = async ()=>{
     subTotal:subTotal,
     additionalCharge: 0,
 },
-tax_transaction_data : groupByTaxId(
-  lineItemRows?.map((row)=>(
-    {
-      taxId:Number(row?.taxId),
-      taxAmount:Number(row?.taxAmount,),
-      totalAmount:Number(row?.totalAmount)
-    }
-  ))
-),
+tax_transaction_data : taxTransactionData,
 store_taransaction_data: {
   source: sourceStore?sourceStore?.store:null,
   destination: destinationStore?destinationStore?.store:null,
@@ -1950,6 +1974,7 @@ React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
       id: randomId(),
+      source:'fromItems',
       description:item?.ArticleName,
       Qty: item?.Qty ||1,
       unitAmnt: 0,
@@ -3720,11 +3745,18 @@ return(
             justifyContent:'space-between'
           }}
           >
+          <Stack
+            spacing={1}
+            alignItems={'center'}
+            direction={'row'}
+          >
           <Typography variant="body2">
             {
              `Withholding [2%]` 
             }
           </Typography>
+          <Checkbox value={enableWithHolding} onChange={(e)=>setEnableWithHolding(e.target.checked)}/>
+          </Stack>
           <Typography fontWeight={'bold'}>
             {
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)

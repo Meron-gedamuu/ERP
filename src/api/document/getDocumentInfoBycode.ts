@@ -1,9 +1,10 @@
 import axios from 'axios'
 import BASE_URL from '../apiConfig'
+const user = localStorage.getItem('code')
 async function getDocumentInfoByCode(documentCode:string){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}voucher/header/${documentCode}`
+        `${BASE_URL}voucher/header/${documentCode}?user=${user}`
     )
     return data
 } catch (error:any) {

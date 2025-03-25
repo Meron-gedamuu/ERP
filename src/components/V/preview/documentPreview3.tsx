@@ -156,7 +156,7 @@ interface previewProps {
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const enableDirectReferencing = configuration?.find((conf:any)=>conf?.attribute == 'Print Journal')?.currentValue === 'True'
-
+  const [documentOriginBranch,setDocumentOriginBranch] = useState('')
     const {data:documentAttachmentInfo,isFetching} = useQuery({
       queryKey:['document_info',documentCode,origin,dId],
       queryFn:()=>getDocumentInfoByCode(documentCode),
@@ -646,6 +646,7 @@ React.useEffect(()=>{
   if(documentAttachmentInfo){
     const providedLineitems = documentAttachmentInfo?.line_item_data
     const sourceStore = documentAttachmentInfo?.store_taransaction_data?.source||''
+    // const branch = 
     setSourceStoreCode(sourceStore)
     if(Array.isArray(providedLineitems) && providedLineitems?.length > 0){
       const structuredLineitems = providedLineitems?.map((ltData:any)=>{
