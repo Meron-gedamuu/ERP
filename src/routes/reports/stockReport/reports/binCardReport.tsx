@@ -95,13 +95,20 @@ export default function BinCardReport(){
             enabled:Boolean(store) && (Boolean(item) || Boolean(category) && (selectedCriteria==='toDate' ? Boolean(filterDate) : Boolean(filterDate) && Boolean(startDate))),
           })
           React.useEffect(()=>{
-            if(Array.isArray(stores) && stores.length > 0 && Boolean(selectedStore)){
-              const selectedStoreDetail = stores?.find((store:any)=>store?.code === selectedStore)
-              if(selectedStoreDetail){
-                setStore(selectedStoreDetail)
+            if(Array.isArray(stores) && stores.length > 0 ){
+               if(selectedStore){
+                const selectedStoreDetail = stores?.find((store:any)=>store?.code === selectedStore)
+                if(selectedStoreDetail){
+                  setStore(selectedStoreDetail)
+                  return;
+                }
+               }
+              const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
+              if(defaultStore){
+              setStore(defaultStore)
               }
             }
-          },[stores,query])
+          },[stores,selectedStore])
 
           React.useEffect(()=>{
             if(Array.isArray(items) && items.length > 0){
@@ -111,14 +118,6 @@ export default function BinCardReport(){
               }
             }
           },[items,query])
-    useEffect(()=>{
-      if(Array.isArray(stores) && stores?.length>0){
-        const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
-        if(defaultStore){
-        setStore(defaultStore)
-        }
-      }
-    },[stores])
     useEffect(()=>{
       if(selectedDate){
         setSelectedDateCriteria('toDate')
