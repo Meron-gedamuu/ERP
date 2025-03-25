@@ -385,7 +385,7 @@ useEffect(()=>{
                                 <TableCell/>
                                 <TableCell>
                                     {
-                                        item?.article
+                                        item?.name
                                     }
                                 </TableCell>
                                 <TableCell>

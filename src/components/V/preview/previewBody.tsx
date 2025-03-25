@@ -77,18 +77,23 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Box
            sx={{
             flexGrow:1,
-           
           }}
            >
           <Stack
           spacing={1}
           >
-          <Stack
-          direction={'row'}
-          justifyContent={'space-between'}
-          spacing={1}
+            <Grid
+           container
+           alignItems={'flex-start'}
+           justifyContent={'space-between'}
+          //  spacing={1}
           >
-          <Stack>
+           <Grid
+             item
+             xs={12}
+             sm={5}
+           >
+            <Stack>
           <Typography fontWeight={'bold'}>
               {companyInfo?.name}
               
@@ -101,23 +106,41 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               { companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}
               
               </Typography>
-             {
-              companyInfo?.PhoneNumber && (
-                <Typography variant='body2'>
-                Tel:{companyInfo?.PhoneNumber}
+          </Stack>
+           </Grid>
+            <Grid
+             item
+             xs={12}
+             sm={7}
+            >
+             <Grid
+              container
+              spacing={.5}
+              columnSpacing={2}
+             >
+                {
+              documentAttachment?.address_info?.map((addressInfo:any)=>(
+                <Grid
+                  item
+                  xs={12}
+                  sm={6}
+                >
+                <Typography 
+                variant='body2'
+                // sx={{
+                //   p:.2,
+                //   background:'#f1efef'
+                // }}
+                >
+                  {`${addressInfo?.description} : ${addressInfo?.value}`}
                 </Typography>
-              )
-             }
-          </Stack>
-          {/* <img
-            src='/logo_small.png'
-            height={100}
-            width={100}
-            style={{
-              objectFit:'contain'
-            }}
-          /> */}
-          </Stack>
+                </Grid>
+              ))
+            }
+             </Grid>
+            </Grid>
+          </Grid>
+          
          <Divider
          sx={{
           "&::before, &::after": {
@@ -172,79 +195,79 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                 
            </Stack>
             <Stack 
-                     spacing={1}
-                     direction={'row'}
-                     alignItems={'center'}
-                     sx={{
-                      mt:1,
-                     }}
-                     >
-                      {
-                       documentAttachment?.referening?.length>0&&(
-                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                            <Typography variant='body2' fontWeight={'bold'}>
-                              References: 
-                         </Typography>
-                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+              spacing={1}
+              direction={'row'}
+              alignItems={'center'}
+              sx={{
+              mt:1,
+              }}
+            >
+            {
+              documentAttachment?.referening?.length>0&&(
+                <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                  <Typography variant='body2' fontWeight={'bold'}>
+                    References: 
+                </Typography>
+                <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                    {
+                      [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
+                          <Typography
+                            variant='body2'
+                            sx={{
+                            cursor:'pointer',
+                            color:'#2E84CC'
+                            }}
+                            onClick={()=>{
+                            if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
+                              updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                            }
+                            }}
+                            key={ref?.code as string}
+                            >
                               {
-                               [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                                    <Typography
-                                     variant='body2'
-                                     sx={{
-                                     cursor:'pointer',
-                                     color:'#2E84CC'
-                                     }}
-                                     onClick={()=>{
-                                      if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
-                                        updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
-                                      }
-                                     }}
-                                     key={ref?.code as string}
-                                     >
-                                       {
-                                         `${ref?.code}`
-                                       }
-                                 </Typography>
-                               ))
+                                `${ref?.code}`
                               }
-                         </Stack>
-                         </Stack>
-                      
-                       )
-                      }
-                       {
-                       documentAttachment?.referedBy?.length>0&&(
-                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                            <Typography variant='body2' fontWeight={'bold'}>
-                              Refered by : 
-                         </Typography>
-                         <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                        </Typography>
+                      ))
+                    }
+                </Stack>
+                </Stack>
+            
+              )
+            }
+              {
+              documentAttachment?.referedBy?.length>0&&(
+                <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                  <Typography variant='body2' fontWeight={'bold'}>
+                    Refered by : 
+                </Typography>
+                <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                    {
+                      [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                          <Typography
+                            variant='caption'
+                            sx={{
+                            cursor:'pointer',
+                            color:'#2E84CC'
+                            }}
+                            onClick={()=>{
+                            if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
+                            updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                            }
+                            }}
+                            key={ref?.code as string}
+                            >
                               {
-                               [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
-                                    <Typography
-                                     variant='caption'
-                                     sx={{
-                                     cursor:'pointer',
-                                     color:'#2E84CC'
-                                     }}
-                                     onClick={()=>{
-                                      if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
-                                      updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
-                                     }
-                                     }}
-                                     key={ref?.code as string}
-                                     >
-                                       {
-                                         `${ref?.code}`
-                                       }
-                                 </Typography>
-                               ))
+                                `${ref?.code}`
                               }
-                         </Stack>
-                         </Stack>
-                       )
-                      }
-                     </Stack>
+                        </Typography>
+                      ))
+                    }
+                </Stack>
+                </Stack>
+              )
+            }
+            </Stack>
               </Box>
                 {
                   (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
@@ -469,7 +492,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         </StyledTableRow>
          {
           // for subsitution 
-        Array.isArray(lt?.replacment) && lt?.replacment.length>0 && (
+        Array.isArray(lt?.replacement_info) && lt?.replacement_info.length>0 && (
           <StyledTableRow
           key={lt?.lineItemCode}
           sx={{
@@ -611,6 +634,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         ))
        }
        </>
+      )
+     }
+      {
+      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
+        <StyledTableRow>
+        <StyledTableCell colSpan={2}>Discount</StyledTableCell>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_value_data?.discount)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
       )
      }
      {

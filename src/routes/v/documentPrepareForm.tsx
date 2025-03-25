@@ -1055,11 +1055,11 @@ React.useEffect(()=>{
   if(enablePaymentOption){
   const stateCopy = [...paymentRows]
   const firstEl = stateCopy[0]
-  const updatedRow = {...firstEl,amount:String(total)}
+  const updatedRow = {...firstEl,amount:String(total-withHoldAmnt)}
   stateCopy.splice(0,1,updatedRow)
   setPaymentRows(stateCopy)
   }
-},[total])
+},[total,withHoldAmnt])
 const getDetailOfItem = (itemCode:string) => {
   if(multipleItemDetailsLoading){
     return;
@@ -1956,7 +1956,7 @@ setDestinationStore(defaultDestinationStore)
 },[documentSettings,reserveItemsInStore])
 React.useEffect(()=>{
   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
-  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total).toFixed(3))
+  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
     if(amountIsDifferent && enablePaymentOption){
       setPaymentValidationErrors(
         [{
@@ -1974,7 +1974,7 @@ React.useEffect(()=>{
       }
     }
 
-},[paymentRows,total])
+},[paymentRows,total,withHoldAmnt])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
