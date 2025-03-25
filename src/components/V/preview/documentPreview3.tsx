@@ -515,6 +515,24 @@ return vData
     if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
       const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
       const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
+      const discount = documentAttachmentInfo?.voucher_value_data?.discount
+      let taxTransactionData =  groupByTaxId(
+        referenceLineItemDetails?.map((lineitems:any)=>(
+          {
+            taxId:lineitems?.tax,
+            taxAmount:lineitems?.taxAmount,
+            totalAmount:lineitems?.totalAmount,
+          }
+        ))
+      )
+      const withHoldingTaxInfo = documentAttachmentInfo?.tax_transaction_data?.find((txtd:any)=>txtd?.taxType === 6)
+      if(withHoldingTaxInfo){
+        taxTransactionData = [...taxTransactionData,{
+          taxType:withHoldingTaxInfo.taxType,
+          taxAmount:withHoldingTaxInfo.taxAmount,
+          taxableAmount:withHoldingTaxInfo.taxableAmount,
+        }]
+      }
       const vData:any = {
           branch:activeBranch,
           voucher_data:{
@@ -529,7 +547,7 @@ return vData
             month:dayjs().get('month')+1,
             date:dayjs().get('date'),
             IsVoid:'False',
-            grandTotal:subTotal + totalTaxAmount,
+            grandTotal:subTotal + totalTaxAmount - discount,
             period:null,
             remark:'',
             type:'LKUP000000853',
@@ -570,19 +588,11 @@ return vData
             user:localStorage.getItem('code'),
         },
         voucher_value_data: {
-          discount: 0,
+          discount,
           subTotal,
           additionalCharge: 0,
       },
-      tax_transaction_data : groupByTaxId(
-        referenceLineItemDetails?.map((lineitems:any)=>(
-          {
-            taxId:lineitems?.tax,
-            taxAmount:lineitems?.taxAmount,
-            totalAmount:lineitems?.totalAmount,
-          }
-        ))
-      ),
+      tax_transaction_data :taxTransactionData,
       store_taransaction_data: {
         source: documentAttachmentInfo?.store_taransaction_data?.source,
         destination:documentAttachmentInfo?.store_taransaction_data?.destination,

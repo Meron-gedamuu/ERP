@@ -82,12 +82,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Stack
           spacing={1}
           >
-          <Stack
-          direction={'row'}
-          justifyContent={'space-between'}
-          // spacing={1}
+            <Grid
+           container
+           alignItems={'flex-start'}
+           justifyContent={'space-between'}
+          //  spacing={1}
           >
-          <Stack>
+           <Grid
+             item
+             xs={12}
+             sm={5}
+           >
+            <Stack>
           <Typography fontWeight={'bold'}>
               {companyInfo?.name}
               
@@ -101,24 +107,40 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               
               </Typography>
           </Stack>
-          {/* <Grid
-           container
-          > */}
-            {
+           </Grid>
+            <Grid
+             item
+             xs={12}
+             sm={7}
+            >
+             <Grid
+              container
+              spacing={.5}
+              columnSpacing={2}
+             >
+                {
               documentAttachment?.address_info?.map((addressInfo:any)=>(
-                // <Grid
-                //   item
-                //   xs={12}
-                //   sm={6}
-                // >
-                <Typography variant='body2'>
+                <Grid
+                  item
+                  xs={12}
+                  sm={6}
+                >
+                <Typography 
+                variant='body2'
+                // sx={{
+                //   p:.2,
+                //   background:'#f1efef'
+                // }}
+                >
                   {`${addressInfo?.description} : ${addressInfo?.value}`}
                 </Typography>
-                // </Grid>
+                </Grid>
               ))
             }
-          {/* </Grid> */}
-          </Stack>
+             </Grid>
+            </Grid>
+          </Grid>
+          
          <Divider
          sx={{
           "&::before, &::after": {
@@ -612,6 +634,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         ))
        }
        </>
+      )
+     }
+      {
+      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
+        <StyledTableRow>
+        <StyledTableCell colSpan={2}>Discount</StyledTableCell>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_value_data?.discount)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
       )
      }
      {
