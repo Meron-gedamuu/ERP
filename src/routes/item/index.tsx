@@ -1,8 +1,8 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper} from '@mui/material'
-import { useContext, useEffect, useState} from 'react';
+import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert} from '@mui/material'
+import { useCallback, useContext, useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
-import { GridColDef,DataGrid, GridRowSelectionModel,GridToolbar } from '@mui/x-data-grid';
+import { GridColDef,DataGrid, GridRowSelectionModel,GridToolbar, GridRowModel } from '@mui/x-data-grid';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -26,18 +26,24 @@ import ItemDetail from './itemDetail';
 import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-import { constructCategory, filterItemData } from './itemForm';
-const columns: GridColDef[] = [
-    { field: 'ArticleCode', headerName: 'Code',width:100},
-    {field:'ArticleName',headerName:'Name',flex:1},
-    {field:'preferenceDesc',headerName:'Category',flex:1},
-    {field:'uomDesc',headerName:'Default UOM',flex:0.5},
-    {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
-    {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
-  ];
- 
+import { constructCategory, filterItemData } from './itemForm'; 
+import axios from 'axios';
+import BASE_URL from '../../api/apiConfig';
+const initialColumns = [
+  { field: 'ArticleCode', headerName: 'Code',width:100},
+  {field:'ArticleName',headerName:'Name',flex:1},
+  {field:'preferenceDesc',headerName:'Category',flex:1},
+  {field:'uomDesc',headerName:'Default UOM',flex:0.5},
+  {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
+  {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
+]
 export default function ItemList(props:{reference:number}){
       const {reference} = props
+      const access = JSON.parse(localStorage.getItem('access') as string)
+      const hasItemValueAccess = access?.find((acc:any)=>acc.description === 'Item Price Tab')
+      const hasProductValueAccess = access?.find((acc:any)=>acc.description === 'Product Price Tab')
+      const [enablePriceUpdateOnRow,setEnablePriceUpdateRow] = useState(false)
+      const [columns,setColumns] = React.useState<GridColDef[]>(initialColumns)
       const [state, setState] = React.useState('');
       const [code,setCode] = useState('');
       const query = useReactRouterQuery()
@@ -134,6 +140,29 @@ const handleNewTransactionClose = () => {
 const [openSearch,setOpenSearch] = useState(false);
 const {smallScreen} = useSmallScreen();
 const navigate = useNavigate();
+const [snackbar, setSnackbar] = useState<Pick<
+AlertProps,
+'children' | 'severity'
+> | null>(null);
+const handleCloseSnackbar = () => setSnackbar(null);
+const processRowUpdate = useCallback(
+    async (newRow: GridRowModel) => {
+    const data  = {
+       article:newRow.ArticleCode,
+       priceValue:newRow?.defaultPriceValue,
+      }
+ 
+    await axios.put(`${BASE_URL}article/value/bulk`,[data]);
+      setSnackbar({ children: 'successfully saved', severity: 'success' });
+      // queryClient.invalidateQueries({queryKey:['balanceInfo']})
+      return newRow;  
+    },
+    [],
+  );
+  const handleProcessRowUpdateError = useCallback((error: any) => {
+    setSnackbar({ children: error.response.data.message, severity: 'error' });
+  }, []);
+
 useEffect(()=>{
   if(fromDate){
     addSearchParam('startDate',dayjs(fromDate)?.format('YYYY-MM-DD'))
@@ -163,6 +192,19 @@ useEffect(()=>{
     setUom(uomDetail)
   }
 },[uoms,selectedUom])
+useEffect(()=>{
+  if(enablePriceUpdateOnRow){
+    const priceColumnIndex = columns.findIndex((col)=>col.field === 'defaultPriceValue')
+    if(priceColumnIndex !== -1){
+      const copy = [...columns]
+      copy.splice(priceColumnIndex,1,{field:'defaultPriceValue',headerName:'Default Price',flex:0.5,editable:true,type:'number'}) // make price column editable
+      setColumns(copy)
+      return;
+    }
+  }
+  setColumns(initialColumns)
+},[enablePriceUpdateOnRow])
+
 useEffect(()=>{
 document.title = `Items | For Loop Inventory`
 },[])
@@ -289,6 +331,26 @@ document.title = `Items | For Loop Inventory`
           alignItems={'center'}
           spacing={1}
          >
+          {
+            (reference === 1 ? hasItemValueAccess : hasProductValueAccess) && (
+              <FormControlLabel
+              control={
+                  <Switch
+                  checked={enablePriceUpdateOnRow}
+                  onChange={(e)=>setEnablePriceUpdateRow(e.target.checked)}
+                  size='small'
+                />
+              }
+              labelPlacement="start"
+              label={ `Enable Price Update on Row`}
+              slotProps={{
+                typography:{
+                  variant:'body2'
+                }
+              }}
+            />
+            )
+          }
      <Button
         sx={{
             display:'flex',
@@ -339,16 +401,19 @@ document.title = `Items | For Loop Inventory`
    columns={columns}
    rows={itemsForDB?itemsForDB:[]}
    getRowId={(row)=>row.ArticleCode}
+   processRowUpdate={processRowUpdate}
+   onProcessRowUpdateError={handleProcessRowUpdateError}
    rowSelectionModel={rowSelectionModel}
    onRowSelectionModelChange={(newRowSelectionModel) => {  
     setRowSelectionModel(newRowSelectionModel);    
   }}
   onRowDoubleClick={(params)=>{
-    setShowItemDetail(true)
-    addSearchParam('detailOpen',`${true}`)
-    addSearchParam('selectedItem',`${params.row.ArticleCode}`)
-
-  }}
+    if(!enablePriceUpdateOnRow){
+     setShowItemDetail(true)
+     addSearchParam('detailOpen',`${true}`)
+     addSearchParam('selectedItem',`${params.row.ArticleCode}`)
+    }
+   }}
    rowSelection
    checkboxSelection
    disableRowSelectionOnClick
@@ -665,6 +730,16 @@ document.title = `Items | For Loop Inventory`
         />
         </Drawer>
       }
+       {!!snackbar && (
+              <Snackbar
+                open
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                onClose={handleCloseSnackbar}
+                autoHideDuration={6000}
+              >
+                <Alert {...snackbar} onClose={handleCloseSnackbar} />
+              </Snackbar>
+            )}
     </Box>
      
     )
