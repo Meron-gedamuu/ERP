@@ -160,16 +160,21 @@ function calculateAmounts(lineItems:ROW[],discountedAmount:number){
      },0)
      const taxAmnt = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
       return acc + Number(cv?.taxAmount)
-      
       },0)
       const unitPriceSum = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
         return acc + Number(cv?.unitPrice)
         },0)
-    const taxAmnt1 = unitPriceSum - discountedAmount
     const totalQuantity = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
       return acc + Number(cv?.Qty) 
         },0)
-  const total = subTotal + taxAmnt
+  let total = 0
+  // only for indurance
+  if(discountedAmount && discountedAmount < (subTotal + taxAmnt)){
+    total = discountedAmount
+  }
+  else {
+     total = subTotal + taxAmnt
+  }
   const withHoldAmnt = (2/100) * total
   return {
     subTotal,
@@ -1436,7 +1441,7 @@ const handleVSave = async ()=>{
           ,
   },
   voucher_value_data: {
-    discount: 0,
+    discount: (subTotal + taxAmnt) - total,
     subTotal:subTotal,
     additionalCharge: 0,
 },
@@ -3761,7 +3766,7 @@ return(
         error
       />
      
-      <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+      {/* <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
        <Stack
        direction={'row'}
        alignItems={'center'}
@@ -3822,11 +3827,11 @@ return(
           }
         </List>
       </Popover>
-       </Stack>
+       </Stack> */}
     </Paper>
           <Typography fontWeight={'bold'}>
             {
-              formatNumbers(Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total))
+              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total)))
             }
           </Typography>
           </Box>
