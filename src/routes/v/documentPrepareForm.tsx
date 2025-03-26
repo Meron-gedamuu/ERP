@@ -75,6 +75,8 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
+import { KeyboardArrowDown } from '@mui/icons-material';
+import formatNumbers from '../../Utils/formatNumbers';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -3543,7 +3545,7 @@ return(
                        inputProps={{
                          min:0
                        }} 
-                       InputProps={{readOnly:valueRule==='Fixed' || !row?.itemCode} || (itemsAreFromReference && referredPriceRule === 'Fixed')}
+                       InputProps={{readOnly: valueRule === 'Fixed' } || (itemsAreFromReference && referredPriceRule === 'Fixed')}
                        onBlur={()=>{
                          setShowUnitPrice({
                            status:true,
@@ -3584,7 +3586,7 @@ return(
                     >
                     {
                       new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                      .format(row?.totalAmount! + row?.taxAmount!)
+                      .format(row?.totalAmount as number + row?.taxAmount as number)
                     }
                     </Typography>
                   </StyledTableCell>
@@ -3711,7 +3713,7 @@ return(
             }
           </Typography>
           </Box>
-          {/* <Box
+          <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3728,8 +3730,8 @@ return(
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
             }
           </Typography>
-          </Box> */}
-          {/* <Box
+          </Box> 
+          <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -3777,7 +3779,7 @@ return(
             onClick={handleDicountdingClick}
             disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (total === 0)}
             >
-        <KeyboardArrowDownIcon fontSize='small'/>
+        <KeyboardArrowDown fontSize='small'/>
       </IconButton>
       <Popover
         id={discountPopoverId}
@@ -3827,7 +3829,7 @@ return(
               formatNumbers(Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total))
             }
           </Typography>
-          </Box> */}
+          </Box>
           <Divider/>
           <Box
           sx={{
