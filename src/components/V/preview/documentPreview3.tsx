@@ -1137,7 +1137,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               </Button> */}
             </Popover>
               {
-               false && (!userHasViewWorkFlow && origin=='documentBrowser') && (
+               (!userHasViewWorkFlow && origin=='documentBrowser') && (
                   <>
                    <Divider orientation="vertical" variant="middle" flexItem />
                   <Tooltip title="Hide Amount Information">
