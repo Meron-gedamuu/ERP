@@ -1720,7 +1720,10 @@ React.useEffect(()=>{
   
 },[consignee,lineItemRows,documentNote])
 React.useEffect(()=>{
+  if(mode === 'CREATE'){
   setLineItemRows(initialRowState)
+  }
+  // const doumentBranch = documentInfo?.voucher_data?.branch
 },[activeBranch])
 React.useEffect(()=>{
   const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
@@ -1805,6 +1808,12 @@ React.useEffect(()=>{
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
   const dateExtn = documentInfo?.date_extension
+  const discount = documentInfo?.voucher_value_data?.discount
+  const withHoldingTaxInfo = documentInfo?.tax_transaction_data?.find((txtd:any)=>txtd?.taxType === 6)
+  if(withHoldingTaxInfo){
+    setEnableWithHolding(true)
+  }
+  
   if(providedReferedDocumentDef){
     setReferedDocumentDef(providedReferedDocumentDef)
   }
@@ -1891,6 +1900,12 @@ React.useEffect(()=>{
       referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
       remark:'',
     })))
+  }
+  const totalTaxAmount = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
+  const subTotal = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
+
+  if(discount > 0){
+    setTransactionLevelDiscount(`${subTotal + totalTaxAmount - discount}`)
   }
   setIssueDate(prodIdedIssueDate)
   setVoucherExtenssions(providedExtenssions)
@@ -1998,11 +2013,12 @@ React.useEffect(()=>{
   }
 },[location])
 React.useEffect(()=>{
-  if(Boolean(location?.state?.items) || mode === 'EDIT'){
+  if(Boolean(location?.state?.items) || mode !== 'CREATE'){
     return;
   }
+  console.log('im bout to clear')
   clearDocumentFields();
-},[dId])
+},[dId,mode,location])
 // open serial Drawer if serial is mandatory for the selected item
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber){
