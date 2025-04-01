@@ -1122,6 +1122,8 @@ const clearDocumentFields = ()=>{
     setShowValidationErrors(false)
     setAttachmentFiles([]);
     setReserveItemsInstore(false);
+    setTransactionLevelDiscount('');
+    setEnableWithHolding(false)
 }
 const attachmentMutation  = useMutation({
   mutationFn:uploadAttachment,
