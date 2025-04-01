@@ -54,7 +54,7 @@ import PreviewBody  from '../../components/V/preview/previewBody';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
-import { DataGridProps, gridClasses, GridColDef, GridRowId, GridRowSelectionModel, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
+import { DataGridProps, gridClasses, GridColDef, GridRowId, GridRowModel, GridRowSelectionModel, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
 import { StyledTableCell, StyledTableRow } from './documentPrepareForm';
@@ -222,73 +222,62 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
   const [selectedDocumentDetail,setSelectedDocumentDetail] = React.useState<{
     code:string,
     amount:number,
+    dataSource:'rowSelected'|'cellUpdated'
   }[]>([])
   console.log(selectedDocumentDetail)
   const apiRef = useGridApiRef();
-  const [hasUnsavedRows, setHasUnsavedRows] = React.useState(false);
-  const unsavedChangesRef = React.useRef<{
-    unsavedRows: Record<GridRowId, GridValidRowModel>;
-    rowsBeforeChange: Record<GridRowId, GridValidRowModel>;
-  }>({
-    unsavedRows: {},
-    rowsBeforeChange: {},
-  });
-console.log(unsavedChangesRef)
-  const processRowUpdate = React.useCallback<
-    NonNullable<DataGridProps['processRowUpdate']>
-  >((newRow, oldRow) => {
-    const rowId = newRow.code;
-    // revert changes if a row is selected
-    if(rowSelectionModel.includes(rowId)){
-      return oldRow
-    }
-    unsavedChangesRef.current.unsavedRows[rowId] = newRow;
-    if (!unsavedChangesRef.current.rowsBeforeChange[rowId]) {
-      unsavedChangesRef.current.rowsBeforeChange[rowId] = oldRow;
-    }
-    // let selectedTotal = 0;
-    // const keys = Object.keys(unsavedChangesRef.current.unsavedRows);
-    // keys.forEach((key)=>{
-    //   selectedTotal = unsavedChangesRef.current.unsavedRows[key].payment
-    // })
-    setHasUnsavedRows(true);
-    // setAmount(`${selectedTotal}`)
-    // setAmount(Number(amount) + newRow?.payment)
-    return newRow;
-  }, [rowSelectionModel]);
-  const discardChanges = React.useCallback(() => {
-    setHasUnsavedRows(false);
-    Object.values(unsavedChangesRef.current.rowsBeforeChange).forEach((row) => {
-      apiRef.current.updateRows([row]);
-    });
-    unsavedChangesRef.current = {
-      unsavedRows: {},
-      rowsBeforeChange: {},
+  // const apiRef = useGridApiRef();
+  // const [hasUnsavedRows, setHasUnsavedRows] = React.useState(false);
+  // const unsavedChangesRef = React.useRef<{
+  //   unsavedRows: Record<GridRowId, GridValidRowModel>;
+  //   rowsBeforeChange: Record<GridRowId, GridValidRowModel>;
+  // }>({
+  //   unsavedRows: {},
+  //   rowsBeforeChange: {},
+  // });
+ 
+  const processRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+      // Update the rows state with the new data
+      const rowId = newRow.code;
+      const detailAlreadyExists = selectedDocumentDetail?.find((docDetail)=>docDetail?.code === rowId)
+      if(detailAlreadyExists){
+        const index = selectedDocumentDetail?.findIndex((docDetail)=>docDetail?.code === rowId)
+        const copy = [...selectedDocumentDetail]
+        copy.splice(index,1,{...detailAlreadyExists,amount:Number(newRow?.payment)})
+        setSelectedDocumentDetail(copy);
+        return newRow;
+      }
+      setSelectedDocumentDetail([...selectedDocumentDetail,{
+        code:rowId as string,
+        amount:Number(newRow?.payment),
+        dataSource:'cellUpdated'
+      }])
+      return newRow;
     };
-  }, [apiRef]);
-    const discardChangesById = React.useCallback((id:GridRowId)=>{
-      console.log(unsavedChangesRef.current.rowsBeforeChange[id],)
-      apiRef.current.updateRows([
-        unsavedChangesRef.current.rowsBeforeChange[id],
-      ]);
-      delete unsavedChangesRef.current.rowsBeforeChange[id];
-      delete unsavedChangesRef.current.unsavedRows[id];
-      setHasUnsavedRows(
-        Object.keys(unsavedChangesRef.current.unsavedRows).length > 0,
-      );
-    },[apiRef])
-  const getRowClassName = React.useCallback<
-  NonNullable<DataGridProps['getRowClassName']>
->(({ id }) => {
-  const unsavedRow = unsavedChangesRef.current.unsavedRows[id];
-  if (unsavedRow) {
-    if (unsavedRow._action === 'delete') {
-      return 'row--removed';
-    }
-    return 'row--edited';
-  }
-  return '';
-}, []);
+  const discardChanges = React.useCallback(() => {
+    // setHasUnsavedRows(false);
+    // Object.values(unsavedChangesRef.current.rowsBeforeChange).forEach((row) => {
+    //   apiRef.current.updateRows([row]);
+    // });
+    // unsavedChangesRef.current = {
+    //   unsavedRows: {},
+    //   rowsBeforeChange: {},
+    // };
+    setSelectedDocumentDetail([])
+    setRowSelectionModel([])
+  }, []);
+//   const getRowClassName = React.useCallback<
+//   NonNullable<DataGridProps['getRowClassName']>
+// >(({ id }) => {
+//   const unsavedRow = unsavedChangesRef.current.unsavedRows[id];
+//   if (unsavedRow) {
+//     if (unsavedRow._action === 'delete') {
+//       return 'row--removed';
+//     }
+//     return 'row--edited';
+//   }
+//   return '';
+// }, []);
   const {activeBranch,companyDetail,userDetail} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const theme = useTheme();
@@ -568,10 +557,10 @@ const clearDocumentFields = ()=>{
         ...acc, [cv?.code]:cv?.defaultValue
       }),{})
     )
-    unsavedChangesRef.current = {
-      unsavedRows: {},
-      rowsBeforeChange: {},
-    };
+    // unsavedChangesRef.current = {
+    //   unsavedRows: {},
+    //   rowsBeforeChange: {},
+    // };
     setConsignee(null)
     setSecondConsignee(null)
     setThirdConsignee(null)
@@ -727,17 +716,8 @@ const handleVSave = async ()=>{
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   let nonLineItemReference:{code:string,amount:number}[] = []
-  const unsavedGridRowKeys = Object.keys(unsavedChangesRef?.current?.unsavedRows)
  if(mode !== 'REFERENCE'){
-  if(unsavedGridRowKeys?.length > 0){
-    unsavedGridRowKeys.forEach((key)=>{
-     nonLineItemReference.push({
-       code:unsavedChangesRef?.current?.unsavedRows[key]?.code,
-       amount:unsavedChangesRef?.current?.unsavedRows[key]?.payment,
-     })
-    })
-  }
-  else if(selectedDocumentDetail.length > 0){
+   if(selectedDocumentDetail.length > 0){
     nonLineItemReference = selectedDocumentDetail
   }
  }
@@ -750,7 +730,7 @@ const handleVSave = async ()=>{
   const vData:any = {
     branch:activeBranch,
     voucher_data:{
-      code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
+      code:mode === 'CREATE' ? documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
       referredVoucherDefn:referedDocument ? referedDocument : null,
       referencedDocumentCode:nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref)=>ref?.code) : null,
       voucherDefinition:Number(dId),
@@ -762,7 +742,8 @@ const handleVSave = async ()=>{
       date:dayjs(issueDate).get('date'),
       IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
       IsVoid:'False',
-      grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,
+      // grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,
+      grandTotal:amount,
       period:null,
       remark:'',
       type:'LKUP000000853',
@@ -1027,10 +1008,10 @@ React.useEffect(()=>{
   }
 },[documentReferences,referedDocument])
 React.useEffect(()=>{
-  if(documentsToReferLoading && hasUnsavedRows){
+  if(documentsToReferLoading){
     discardChanges();
   }
-},[documentsToReferLoading,hasUnsavedRows])
+},[documentsToReferLoading])
 React.useEffect(()=>{
   if(enablePaymentOption){
   const stateCopy = [...paymentRows]
@@ -1041,54 +1022,60 @@ React.useEffect(()=>{
   }
 },[amount])
 React.useEffect(()=>{
-  // const columnStateCopy = [...columns]
-  // const paymentColIndex = columns.findIndex((col)=>col.field === 'payment');
   if(rowSelectionModel.length === 0){
-  //   columnStateCopy.splice(paymentColIndex,1,  {
-  //     field:'payment',
-  //     headerName:'Payment',
-  //     flex:1,
-  //     type:'number',
-  //     valueFormatter:(value)=>{
-  //       return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
-  //     },
-  //     editable:true,
-  // },)
-  // setColumns(columnStateCopy)
-  const selectedDocDetail = documentsToRefer?.filter((doc:any)=>rowSelectionModel?.includes(doc?.code))
-  setSelectedDocumentDetail(selectedDocDetail?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue})))
+  setSelectedDocumentDetail(selectedDocumentDetail.filter((docDetail)=>!(docDetail.dataSource === 'rowSelected')))  // remove selected doc detials 
+  const existingSelectedDocs = selectedDocumentDetail.filter((docDetail)=> docDetail.dataSource === 'rowSelected')
+  const existingSelectedDocCodes = existingSelectedDocs?.map((selected)=>selected.code)
+  if(existingSelectedDocs?.length > 0){
+    existingSelectedDocCodes.forEach((id)=>{
+      const removedDocument = documentsToRefer?.find((doc:any)=>doc?.code === id)
+      apiRef.current.updateRows([{...removedDocument,payment:null}])   
+    })
+  }
   return;
   }
-  // columnStateCopy.splice(paymentColIndex,1,  {
-  //   field:'payment',
-  //   headerName:'Payment',
-  //   flex:1,
-  //   type:'number',
-  //   valueFormatter:(value)=>{
-  //     return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
-  //   },
-  //   editable:false,
-  // },)
-  // setColumns(columnStateCopy)
-  const lastSelectedDoc = rowSelectionModel.at(-1) as GridRowId
-  if(unsavedChangesRef.current.rowsBeforeChange[lastSelectedDoc] && unsavedChangesRef.current.unsavedRows[lastSelectedDoc]){
-    discardChangesById(lastSelectedDoc as GridRowId);
+  rowSelectionModel.forEach((id)=>{
+    const docDetail = documentsToRefer?.find((doc:any)=>doc?.code === id)
+    apiRef.current.updateRows([{...docDetail,payment:docDetail?.amountDue}])
+  })
+  // if(rowSelectionModel.length > 0 && (rowSelectedDocumentDetails?.length > rowSelectionModel.length)){
+  //   // this means row(s) are unselected and should be removed from selectedDocumentDetail array
+  //   const unSelectedDocumentsDetail = rowSelectedDocumentDetails.filter((selected:any)=>rowSelectionModel.includes(selected?.code))
+  //   if(unSelectedDocumentsDetail?.length > 0) {
+  //     setSelectedDocumentDetail(unSelectedDocumentsDetail?.map((doc)=>({code:doc?.code,amount:doc?.amount})));
+  //     return;
+  //   }
+  // }
+  const rowSelectedDocumentDetails = selectedDocumentDetail.filter((selectedDoc)=>selectedDoc?.dataSource === 'rowSelected')
+  const rowSelecteDocumentCodes = rowSelectedDocumentDetails.map((selected)=>selected?.code)
+  const cellUpdatedDocumentCodes = selectedDocumentDetail.filter((selectedDoc)=>selectedDoc?.dataSource === 'cellUpdated')?.map((selected)=>selected?.code)
+  const newIds = rowSelectionModel.filter((id:any)=>!rowSelecteDocumentCodes.includes(id)) // fiter items that are not selected already
+  const newDocDetails = documentsToRefer?.filter((doc:any)=>newIds?.includes(doc?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue,dataSource:'rowSelected'}))
+  const alreadyUpdatedIds = rowSelectionModel.filter((id:any)=>cellUpdatedDocumentCodes.includes(id)) //filter ids that are selected and also their pyament value is updated already
+  const removedIds = rowSelecteDocumentCodes?.filter((code)=>!rowSelectionModel.includes(code))// filter documents that are removed from selection
+  const filteredDocumentDetail = rowSelectedDocumentDetails?.filter((docDetail)=>!removedIds.includes(docDetail?.code))  //construct new document detail removing unselected rows
+  const findalData = [...filteredDocumentDetail,...newDocDetails]
+  if(alreadyUpdatedIds.length > 0){
+    alreadyUpdatedIds.forEach((id)=>{
+      const docDetail = documentsToRefer?.find((doc:any)=>doc?.code === id)
+      const index = findalData.findIndex((fData)=>fData?.code === id)
+      console.log(docDetail,index)
+      console.log(findalData)
+      findalData.splice(index,1,{code:id,amount:Number(docDetail?.amountDue),dataSource:'rowSelected'})
+    })
   }
-  if(selectedDocumentDetail?.length > rowSelectionModel.length){
-    setSelectedDocumentDetail(selectedDocumentDetail.filter((selected:any)=>rowSelectionModel.includes(selected?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amount})))
-    return;
+  setSelectedDocumentDetail(findalData)
+  if(removedIds.length>0){
+    const removedDocuments = documentsToRefer?.filter((doc:any)=>removedIds.includes(doc?.code))
+    apiRef.current.updateRows(removedDocuments.map((removedDoc:any)=>({...removedDoc,payment:null})))
   }
-  const selecteDocumentCodes = selectedDocumentDetail.map((selected:any)=>selected?.code)
-  const newIds = rowSelectionModel.filter((id:any)=>!selecteDocumentCodes.includes(id)) // fiter items that are not selected already
-  const newDocDetails = documentsToRefer?.filter((doc:any)=>newIds?.includes(doc?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue}))
-  setSelectedDocumentDetail([...selectedDocumentDetail,...newDocDetails])
 },[rowSelectionModel,documentsToRefer])
 
 React.useEffect(()=>{
- if(Array.isArray(selectedDocumentDetail) && selectedDocumentDetail.length > 0 ){
+//  if(Array.isArray(selectedDocumentDetail) && selectedDocumentDetail.length > 0 ){
   const remainingAmountSum = selectedDocumentDetail?.reduce((acc:number,cv)=>acc + cv.amount,0);
   setAmount(remainingAmountSum?.toFixed(3));
- }
+//  }
 },[selectedDocumentDetail])
 return(
       <Box
@@ -1935,36 +1922,16 @@ return(
                 <Box sx={{backgroundColor:'white',p:1,height:250,}}>
                   <StyledDataGrid
                     density='compact'
-                    rows={documentsToRefer?.map((doc:any)=>({...doc,payment:0}))||[]}
+                    rows={documentsToRefer||[]}
                     columns={columns}
                     getRowId={(row)=>row?.code}
                     loading = {documentsToReferLoading}
                     hideFooter
                     disableRowSelectionOnClick
-                    apiRef={apiRef}
                     processRowUpdate={processRowUpdate}
                     isCellEditable={(params)=>{
                       return !rowSelectionModel.includes(params.id)
                     }}
-                    sx={{
-                      [`& .${gridClasses.row}.row--removed`]: {
-                        backgroundColor: (theme) => {
-                          if (theme.palette.mode === 'light') {
-                            return 'rgba(255, 170, 170, 0.3)';
-                          }
-                          return darken('rgba(255, 170, 170, 1)', 0.7);
-                        },
-                      },
-                      [`& .${gridClasses.row}.row--edited`]: {
-                        backgroundColor: (theme) => {
-                          if (theme.palette.mode === 'light') {
-                            return 'rgba(255, 254, 176, 0.3)';
-                          }
-                          return darken('rgba(255, 254, 176, 1)', 0.6);
-                        },
-                      },
-                    }}
-                    getRowClassName={getRowClassName}
                     rowSelectionModel={rowSelectionModel}
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                       setRowSelectionModel(newRowSelectionModel);    
@@ -1972,6 +1939,7 @@ return(
                     rowSelection
                     checkboxSelection
                     keepNonExistentRowsSelected
+                    apiRef={apiRef}
                   />
                 </Box>
                 </Box>
