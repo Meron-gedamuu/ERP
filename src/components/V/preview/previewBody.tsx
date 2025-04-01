@@ -18,8 +18,9 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
-    backgroundColor: 'rgb(60 61 58)',
-    color: theme.palette.common.white,
+    // backgroundColor: 'rgb(60 61 58)',
+    backgroundColor:'#5abcc8',
+    color: '002B5B',
     padding:7,
     fontSize:13,
     
@@ -73,26 +74,24 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         }}
         ref={ref}
         >
-          <img
+       
+         <img
            src="/logo_small2.png"
            height={60}
-           width={60}
            style={{
             objectFit:'contain',
-            alignSelf:'flex-end'
+            alignSelf:'center'
            }}
           />
-          <Box
-           sx={{
-            flexGrow:1,
-          }}
-           >
+         
+         <Divider/>
+          <Box>
           <Stack
           spacing={1}
           >
             <Grid
            container
-           alignItems={'flex-start'}
+           alignItems={'flex-end'}
            justifyContent={'space-between'}
           >
            <Grid
@@ -101,16 +100,21 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
              sm={5}
            >
             <Stack>
-          <Typography fontWeight={'bold'}>
+            <Typography 
+            fontWeight={'bold'}
+            >
               {companyInfo?.name}
               
               </Typography>
               <Typography variant='body2'>
-              {companyInfo?.TIN}
-              
+                  {
+                    `Tin : ${companyInfo?.TIN}`
+                  }
               </Typography>
               <Typography variant='body2'>
-              { companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}
+                {
+                `Address : ${companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}`
+                }
               
               </Typography>
           </Stack>
@@ -146,14 +150,21 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
          <Divider
          sx={{
           "&::before, &::after": {
-            border: "solid #0A2A49",
+            border: "solid black",
             borderWidth:'thin'
           },
         }}
          >
-         <Typography variant='h6'>
-                  {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
-             </Typography>
+         <Typography 
+         variant='h6'
+         sx={{
+          p:.5,
+          background:'#B10207',
+          color:'white'
+         }}
+         >
+    {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
+          </Typography>
          </Divider>
             <Grid
              container
@@ -164,7 +175,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                xs={12}
                sm={4}
               >
-                 <Stack spacing={.5}>
+           <Stack spacing={.5}>
            <Typography variant='body2'>
                <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
              </Typography>

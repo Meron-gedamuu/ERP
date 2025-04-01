@@ -1130,7 +1130,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                 generatePDF(false)
                }}
               >
-              <PictureAsPdfIcon fontSize='small' sx={{fontSize:'1rem'}}/>
+              <PictureAsPdfIcon fontSize='small' sx={{font`Size:'1rem'}}/>
               <Typography variant='body2'>
                 Pdf
               </Typography>
