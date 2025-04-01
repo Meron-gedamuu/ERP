@@ -22,7 +22,7 @@ import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useParams,useNavigate, useBlocker,useLocation } from 'react-router-dom';
+import { useParams,useNavigate, useBlocker} from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
@@ -42,7 +42,6 @@ import {DrawerHeader, drawerStateContext, drawerWidth } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
 import { FadingBalls } from 'react-cssfx-loading';
-import BulkItems from './bulkItems';
 import type { unstable_BlockerFunction as BlockerFunction } from 'react-router-dom';
 import getLookups from '../../api/common/getLookups';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
@@ -55,7 +54,7 @@ import PreviewBody  from '../../components/V/preview/previewBody';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
-import { DataGridProps, gridClasses, GridColDef, GridRowId, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
+import { DataGridProps, gridClasses, GridColDef, GridRowId, GridRowSelectionModel, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
 import { StyledTableCell, StyledTableRow } from './documentPrepareForm';
@@ -65,6 +64,7 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
 import { useReactToPrint } from 'react-to-print';
+import { rowsMetaStateInitializer } from '@mui/x-data-grid/internals';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -86,50 +86,8 @@ export const TableTextField = styled(TextField)(({theme})=>({
     },
   },
 }));
-const sampleData = [
-    {
-        id:'PV-00001-24',
-        code:'PV-00001-24',
-        date:'12/31/24:20:10:14',
-        consignee:'Dawit fissha',
-        user:'melaku ayalew',
-        vat:200,
-        total:800,
-        wh:320,
-        netAmnt:340,
-        amountDue:200,
-        payment:undefined
-    },
-    {
-      id:'PV-00002-24',
-      code:'PV-00002-24',
-      date:'12/31/24:20:10:14',
-      consignee:'Dawit fissha',
-      user:'melaku ayalew',
-      vat:200,
-      total:800,
-      wh:320,
-      netAmnt:340,
-      amountDue:200,
-      payment:undefined
 
-  },
-  {
-    id:'PV-00003-24',
-    code:'PV-00003-24',
-    date:'12/31/24:20:10:14',
-    consignee:'Dawit fissha',
-    user:'melaku ayalew',
-    vat:200,
-    total:800,
-    wh:320,
-    netAmnt:340,
-    amountDue:200,
-    payment:undefined
-
-},
-]
-const columns:GridColDef[] = [
+const initialColumnState:GridColDef[] = [
     {
         field:'code',
         headerName:'Code',
@@ -158,6 +116,10 @@ const columns:GridColDef[] = [
     {
         field:'grandTotal',
         headerName:'Total Amount',
+        type:'number',
+        valueFormatter:(value)=>{
+          return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
+        }
     },
     // {
     //   field:'otherTaxAmt',
@@ -170,6 +132,10 @@ const columns:GridColDef[] = [
     { 
         field:'amountDue',
         headerName:'Amount Due',
+        type:'number',
+        valueFormatter:(value)=>{
+          return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
+        },
         flex:.5,
     },
     {
@@ -177,6 +143,9 @@ const columns:GridColDef[] = [
         headerName:'Payment',
         flex:1,
         type:'number',
+        valueFormatter:(value)=>{
+          return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
+        },
         editable:true,
     },
 ]
@@ -248,9 +217,15 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
     enabled:!!documentCode
     },
   )
+  const [columns,setColumns] = React.useState<GridColDef[]>(initialColumnState)
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const [selectedDocumentDetail,setSelectedDocumentDetail] = React.useState<{
+    code:string,
+    amount:number,
+  }[]>([])
+  console.log(selectedDocumentDetail)
   const apiRef = useGridApiRef();
   const [hasUnsavedRows, setHasUnsavedRows] = React.useState(false);
-  const [isSaving, setIsSaving] = React.useState(false);
   const unsavedChangesRef = React.useRef<{
     unsavedRows: Record<GridRowId, GridValidRowModel>;
     rowsBeforeChange: Record<GridRowId, GridValidRowModel>;
@@ -258,11 +233,15 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
     unsavedRows: {},
     rowsBeforeChange: {},
   });
-
+console.log(unsavedChangesRef)
   const processRowUpdate = React.useCallback<
     NonNullable<DataGridProps['processRowUpdate']>
   >((newRow, oldRow) => {
     const rowId = newRow.code;
+    // revert changes if a row is selected
+    if(rowSelectionModel.includes(rowId)){
+      return oldRow
+    }
     unsavedChangesRef.current.unsavedRows[rowId] = newRow;
     if (!unsavedChangesRef.current.rowsBeforeChange[rowId]) {
       unsavedChangesRef.current.rowsBeforeChange[rowId] = oldRow;
@@ -274,8 +253,9 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
     // })
     setHasUnsavedRows(true);
     // setAmount(`${selectedTotal}`)
+    // setAmount(Number(amount) + newRow?.payment)
     return newRow;
-  }, []);
+  }, [rowSelectionModel]);
   const discardChanges = React.useCallback(() => {
     setHasUnsavedRows(false);
     Object.values(unsavedChangesRef.current.rowsBeforeChange).forEach((row) => {
@@ -286,6 +266,17 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
       rowsBeforeChange: {},
     };
   }, [apiRef]);
+    const discardChangesById = React.useCallback((id:GridRowId)=>{
+      console.log(unsavedChangesRef.current.rowsBeforeChange[id],)
+      apiRef.current.updateRows([
+        unsavedChangesRef.current.rowsBeforeChange[id],
+      ]);
+      delete unsavedChangesRef.current.rowsBeforeChange[id];
+      delete unsavedChangesRef.current.unsavedRows[id];
+      setHasUnsavedRows(
+        Object.keys(unsavedChangesRef.current.unsavedRows).length > 0,
+      );
+    },[apiRef])
   const getRowClassName = React.useCallback<
   NonNullable<DataGridProps['getRowClassName']>
 >(({ id }) => {
@@ -313,11 +304,6 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option:any) => option.name + option.idNumber
   });
-  
-  const articleFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.ArticleName + option.ArticleCode
-  });
-
   const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
     queryKey:['document_settings',dId,activeBranch],
     queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
@@ -331,7 +317,6 @@ const [referedDocument,setReferedDocument] = React.useState('')
 const handleReferedDocumentChange = (event: SelectChangeEvent) => {
     setReferedDocument(event.target.value as string);
   };
-
 const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
 const [referenceDocBranch,setReferenceDocBranch] = React.useState<any|null>([])
 const [referenceDocBranchInputValue,setReferenceDocBranchInputValue] = React.useState('')
@@ -349,31 +334,18 @@ const [referenceDocBranchInputValue,setReferenceDocBranchInputValue] = React.use
   // document settings   
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
-const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
-const mandatorySourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
 const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
 // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
 // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
 const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
 // const valueIsTaxInclusive =  true
-const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
 const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
-const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
 // const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
 const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
 const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
-const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
 const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-const enableUomConversion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
-const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
-const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
-const useAutomaticLifeSpan = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
-const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
-const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
 const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
@@ -469,7 +441,7 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
     })
     }
     const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
-      queryKey:['document_list',referedDocument,consignee],
+      queryKey:['reference_document_list',referedDocument],
       queryFn:() => getNonlineitemReferences({
         voucherDefinition:referedDocument,
         relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
@@ -540,15 +512,12 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [amount,setAmount] = React.useState('0')
-const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
-console.log(referedDocumentDef)
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
     document.title = doucmentTitle
   },[doucmentTitle])
 const navigate = useNavigate();
-const location = useLocation();
 // get details for mulitiple items
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
@@ -566,24 +535,11 @@ React.useEffect(()=>{
 
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
 const [zeroPriceError,setZeroPriceError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [invalidUomError,setInvalidUomError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [insuffcientBalanceError,setInsuffcientBalanceError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [zeroQtyError,setZeroQtyError] = React.useState<{name:string,errorDescription:string}[]>([])
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
-const handleValidationErrors = (...errors:typeof validationErrors)=>{
-  for (const err of errors){
-    const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
-    if(errorAlreadyExists !== -1) {
-      return;
-    }
-   setValidationErros([...validationErrors,err])
-  }
-}
-
 const clearDocumentFields = ()=>{
   console.log('clearingin on nonlineitem')
      setPaymentRows([
@@ -598,6 +554,8 @@ const clearDocumentFields = ()=>{
      setValidationErros([])
      setDocumentNote('')
      setAmount('0')
+     setSelectedDocumentDetail([])
+     setRowSelectionModel([])
      setVoucherExtenssions((prev:any)=>{
        const emptyExt:any = {}
        for(const key in prev){
@@ -659,9 +617,8 @@ const mutation = useMutation({
     setNotficationSeverity('success')
     queryClient.invalidateQueries({
       predicate:(query)=>
-        query.queryKey[0] === 'document_list'
+        query.queryKey[0] === 'reference_document_list'
     })
-    localStorage.removeItem('referedItems')
     if(mode === 'EDIT' && !enableAttachment) {
       navigate(-1)
     }
@@ -686,40 +643,6 @@ const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic 
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
 const [generatingPdf,setGeneratingPdf] = React.useState(false)
-// const generatePDF = async () => {
-//   // Capture component content with html2canvas
-//   setGeneratingPdf(true)
-//   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-//   const imgData = canvas.toDataURL("image/png");
-//   const doc = new jsPDF("p", "mm", paperSize);
-//   const pageHeight = doc.internal.pageSize.height;
-//   const pageWidth = doc.internal.pageSize.width;
-
-//   const imageHeight = (canvas.height * pageWidth) / canvas.width;
-//   // Capture the footer as an image
-//   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-//   const footerImgData = footerCanvas.toDataURL("image/png");
-//   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-//   // Add content and footer to each page
-//   let yOffset = 1; // Initial Y offset after header
-//   let pageNumber = 1;
-//   // addHeader();
-//   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-//   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-//   // Add pages if needed
-//   while (yOffset + imageHeight > pageHeight) {
-//     doc.addPage();
-//     pageNumber += 1;
-//     yOffset = 15;
-//     // addHeader();
-//     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-//     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-//   }
-//     const pdfBlob = doc.output("blob");
-//     const pdfUrl = URL.createObjectURL(pdfBlob);
-//     setPdfUrl(pdfUrl);
-//     setGeneratingPdf(false)
-// };
 const closeModal = () => {
   setPdfUrl(null);
   URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -776,7 +699,6 @@ const createTermsObject = (termsDescriptionData:any)=>{
 }
 
 const handleVSave = async ()=>{
-  const referencedDocuments:any[] = []
   const otherConsignee:any[] = []
   if(secondConsignee){
     otherConsignee.push(
@@ -804,12 +726,33 @@ const handleVSave = async ()=>{
   }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
+  let nonLineItemReference:{code:string,amount:number}[] = []
+  const unsavedGridRowKeys = Object.keys(unsavedChangesRef?.current?.unsavedRows)
+ if(mode !== 'REFERENCE'){
+  if(unsavedGridRowKeys?.length > 0){
+    unsavedGridRowKeys.forEach((key)=>{
+     nonLineItemReference.push({
+       code:unsavedChangesRef?.current?.unsavedRows[key]?.code,
+       amount:unsavedChangesRef?.current?.unsavedRows[key]?.payment,
+     })
+    })
+  }
+  else if(selectedDocumentDetail.length > 0){
+    nonLineItemReference = selectedDocumentDetail
+  }
+ }
+  if(mode==='REFERENCE'){
+   nonLineItemReference.push({
+     code:documentCode as string,
+     amount:Number(amount),
+   })
+  }
   const vData:any = {
     branch:activeBranch,
     voucher_data:{
       code:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
-      referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
+      referredVoucherDefn:referedDocument ? referedDocument : null,
+      referencedDocumentCode:nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref)=>ref?.code) : null,
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
       IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -819,7 +762,7 @@ const handleVSave = async ()=>{
       date:dayjs(issueDate).get('date'),
       IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
       IsVoid:'False',
-      grandTotal:amount,
+      grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,
       period:null,
       remark:'',
       type:'LKUP000000853',
@@ -843,22 +786,7 @@ tax_transaction_data : [],
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
   }
- const nonLineItemReference:{code:string,amount:number}[] = []
- const keys = Object.keys(unsavedChangesRef?.current?.unsavedRows)
- if(keys?.length>0 && mode !== 'REFERENCE'){
-   keys.forEach((key)=>{
-    nonLineItemReference.push({
-      code:unsavedChangesRef?.current?.unsavedRows[key]?.code,
-      amount:unsavedChangesRef?.current?.unsavedRows[key]?.payment,
-    })
-   })
- }
- if(mode==='REFERENCE'){
-  nonLineItemReference.push({
-    code:documentCode as string,
-    amount:Number(amount),
-  })
- }
+
  vData.nonLineItemReference = nonLineItemReference
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
@@ -888,10 +816,7 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
     paymentvalidationErros?.length > 0 || 
     extenssionValidationErros?.length > 0 || 
     termValidationErros?.length>0 ||
-    zeroPriceError?.length>0 || 
-    invalidUomError?.length>0 || 
-    insuffcientBalanceError?.length>0 ||
-    zeroQtyError?.length > 0
+    zeroPriceError?.length>0
   ){
   setShowValidationErrors(true)
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
@@ -1009,7 +934,7 @@ React.useEffect(()=>{
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
   if(providedReferedDocumentCode){
-    setReferedDocumentDef(providedReferedDocumentCode)
+    setReferedDocument(providedReferedDocumentCode)
   }
   const providedPeriod = documentInfo?.period
   if(providedPeriod){
@@ -1115,6 +1040,56 @@ React.useEffect(()=>{
   setPaymentRows(stateCopy)
   }
 },[amount])
+React.useEffect(()=>{
+  // const columnStateCopy = [...columns]
+  // const paymentColIndex = columns.findIndex((col)=>col.field === 'payment');
+  if(rowSelectionModel.length === 0){
+  //   columnStateCopy.splice(paymentColIndex,1,  {
+  //     field:'payment',
+  //     headerName:'Payment',
+  //     flex:1,
+  //     type:'number',
+  //     valueFormatter:(value)=>{
+  //       return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
+  //     },
+  //     editable:true,
+  // },)
+  // setColumns(columnStateCopy)
+  const selectedDocDetail = documentsToRefer?.filter((doc:any)=>rowSelectionModel?.includes(doc?.code))
+  setSelectedDocumentDetail(selectedDocDetail?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue})))
+  return;
+  }
+  // columnStateCopy.splice(paymentColIndex,1,  {
+  //   field:'payment',
+  //   headerName:'Payment',
+  //   flex:1,
+  //   type:'number',
+  //   valueFormatter:(value)=>{
+  //     return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
+  //   },
+  //   editable:false,
+  // },)
+  // setColumns(columnStateCopy)
+  const lastSelectedDoc = rowSelectionModel.at(-1) as GridRowId
+  if(unsavedChangesRef.current.rowsBeforeChange[lastSelectedDoc] && unsavedChangesRef.current.unsavedRows[lastSelectedDoc]){
+    discardChangesById(lastSelectedDoc as GridRowId);
+  }
+  if(selectedDocumentDetail?.length > rowSelectionModel.length){
+    setSelectedDocumentDetail(selectedDocumentDetail.filter((selected:any)=>rowSelectionModel.includes(selected?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amount})))
+    return;
+  }
+  const selecteDocumentCodes = selectedDocumentDetail.map((selected:any)=>selected?.code)
+  const newIds = rowSelectionModel.filter((id:any)=>!selecteDocumentCodes.includes(id)) // fiter items that are not selected already
+  const newDocDetails = documentsToRefer?.filter((doc:any)=>newIds?.includes(doc?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue}))
+  setSelectedDocumentDetail([...selectedDocumentDetail,...newDocDetails])
+},[rowSelectionModel,documentsToRefer])
+
+React.useEffect(()=>{
+ if(Array.isArray(selectedDocumentDetail) && selectedDocumentDetail.length > 0 ){
+  const remainingAmountSum = selectedDocumentDetail?.reduce((acc:number,cv)=>acc + cv.amount,0);
+  setAmount(remainingAmountSum?.toFixed(3));
+ }
+},[selectedDocumentDetail])
 return(
       <Box
       sx={{
@@ -1193,10 +1168,7 @@ return(
                 paymentvalidationErros?.length>0 || 
                 extenssionValidationErros?.length>0 || 
                 termValidationErros?.length>0 ||
-                zeroPriceError?.length > 0 ||
-                invalidUomError?.length > 0 ||
-                insuffcientBalanceError?.length > 0 ||
-                zeroQtyError?.length > 0
+                zeroPriceError?.length > 0 
               ) 
                 && showValidationErrors && (
                 <>
@@ -1236,10 +1208,6 @@ return(
               )
              }
             </div>
-         
-        {/* <Stack
-          spacing={1}
-        > */}
       <Grid 
         container 
         spacing={1}
@@ -1275,7 +1243,6 @@ return(
             
                    <Stack
                    sx={{width:'100%'}}
-                  //  spacing={1}
                    >
                      <Autocomplete
                     fullWidth
@@ -1872,14 +1839,14 @@ return(
                     >
                     <StyledDatePicker
                      value={fromDate}
-                     onChange={newValue=>setFromDate(newValue)}
+                     onChange={(newValue)=>setFromDate(newValue as Dayjs)}
                     />
                      <Typography>
                         -
                      </Typography>
                      <StyledDatePicker
                        value={toDate}
-                       onChange={newValue=>setToDate(newValue)}
+                       onChange={(newValue)=>setToDate(newValue as Dayjs)}
                      />
                     </Stack>  
                     </Stack>
@@ -1968,7 +1935,7 @@ return(
                 <Box sx={{backgroundColor:'white',p:1,height:250,}}>
                   <StyledDataGrid
                     density='compact'
-                    rows={documentsToRefer||[]}
+                    rows={documentsToRefer?.map((doc:any)=>({...doc,payment:0}))||[]}
                     columns={columns}
                     getRowId={(row)=>row?.code}
                     loading = {documentsToReferLoading}
@@ -1976,6 +1943,9 @@ return(
                     disableRowSelectionOnClick
                     apiRef={apiRef}
                     processRowUpdate={processRowUpdate}
+                    isCellEditable={(params)=>{
+                      return !rowSelectionModel.includes(params.id)
+                    }}
                     sx={{
                       [`& .${gridClasses.row}.row--removed`]: {
                         backgroundColor: (theme) => {
@@ -1995,13 +1965,13 @@ return(
                       },
                     }}
                     getRowClassName={getRowClassName}
-                    // initialState={{
-                    //   columns:{
-                    //     columnVisibilityModel:{
-                    //       user:false
-                    //     }
-                    //   }
-                    // }}
+                    rowSelectionModel={rowSelectionModel}
+                    onRowSelectionModelChange={(newRowSelectionModel) => {  
+                      setRowSelectionModel(newRowSelectionModel);    
+                    }}
+                    rowSelection
+                    checkboxSelection
+                    keepNonExistentRowsSelected
                   />
                 </Box>
                 </Box>
@@ -2629,20 +2599,7 @@ return(
      </> 
         )
        }
-       {
-       <Modal
-       open={openBulkItem}>
-       <Box sx={{
-         position: 'absolute',
-         left: 100,
-         width: '85%',
-         bgcolor: 'background.paper',
-         p: 2,
-       }}>
-        <BulkItems store={enableSourceStore?sourceStore?.store:destinationStore?.store} handleClose={()=>setOpenBulkItem(false)}/>
-       </Box>
-     </Modal>
-       }
+      
        {
         <Modal
         open={blocker.state === 'blocked'}
