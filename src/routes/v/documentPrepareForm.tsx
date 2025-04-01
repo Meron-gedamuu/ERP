@@ -1989,7 +1989,7 @@ React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
       id: randomId(),
-      source:'fromItems',
+      // source:'fromItems',
       description:item?.ArticleName,
       Qty: item?.Qty ||1,
       unitAmnt: 0,
@@ -2008,12 +2008,12 @@ React.useEffect(()=>{
   }
 },[location])
 React.useEffect(()=>{
-  if(Boolean(location?.state?.items) || mode !== 'CREATE'){
+  if(mode !== 'CREATE'){
     return;
   }
-  console.log('im bout to clear')
+  // console.log('im bout to clear')
   clearDocumentFields();
-},[dId,mode,location])
+},[dId,mode])
 // open serial Drawer if serial is mandatory for the selected item
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber){
