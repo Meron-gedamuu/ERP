@@ -1548,7 +1548,8 @@ React.useEffect(()=>{
       const {Qty,unitAmnt,referringLineitemCode,totalAmount,taxAmount,taxableAmount,unitPrice} = getReferedLineitemDetail(lt?.code) as ROW
       return  {
         ...lt,
-        Qty:Qty,qtyDue:Number(lt?.qtyDue)+Number(Qty),
+        Qty:Qty,
+        qtyDue:Number(lt?.qtyDue)+Number(Qty),
         unitAmt:unitAmnt,
         referringLineitemCode:referringLineitemCode,
         totalAmount,
@@ -1845,7 +1846,7 @@ React.useEffect(()=>{
         taxId:`${ltData?.tax}`,
         taxDescription:ltData?.taxType,
         balanceOnSourceStore:0,
-        maxQty:(mode === 'EDIT' && ltData?.referencedDocumentCode) ? (ltData?.referencedDocumentCode?.qtyDue||0 + ltData?.quantity) : null,
+        maxQty:(mode === 'EDIT' && ltData?.referencedDocumentCode) ? ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue  : 0) + Number(ltData?.quantity)) : null,
         imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
         serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
             {
