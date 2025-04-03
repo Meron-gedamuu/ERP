@@ -159,8 +159,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
          variant='h6'
          sx={{
           p:.5,
-          background:'#B10207',
-          color:'white'
+          // background:'#B10207',
+          color:'#B10207'
          }}
          >
     {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
