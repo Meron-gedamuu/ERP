@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -28,7 +28,7 @@ import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
 import {PaperProps} from '@mui/material/Paper'
 import CustomAlert from '../../components/common/alert';
-import Alert from '@mui/material/Alert'
+import Alert, { AlertProps } from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import getDocumentToUpdateInfo from '../../api/document/getDocumentInfoBycode';
 import updateDocument from '../../api/document/updateDocumentByCode';
@@ -224,7 +224,6 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
     amount:number,
     dataSource:'rowSelected'|'cellUpdated'
   }[]>([])
-  console.log(selectedDocumentDetail)
   const apiRef = useGridApiRef();
   // const apiRef = useGridApiRef();
   // const [hasUnsavedRows, setHasUnsavedRows] = React.useState(false);
@@ -237,6 +236,15 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
   // });
  
   const processRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+        if(Number(newRow?.payment) > newRow?.amountDue){
+          throw {
+            response:{
+                data:{
+                    message:'Payment amount can not exceed remaining amount'
+                }
+            }
+        }
+        }
       // Update the rows state with the new data
       const rowId = newRow.code;
       const detailAlreadyExists = selectedDocumentDetail?.find((docDetail)=>docDetail?.code === rowId)
@@ -254,30 +262,19 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
       }])
       return newRow;
     };
+    const [snackbar, setSnackbar] = React.useState<Pick<
+      AlertProps,
+      'children' | 'severity'
+    > | null>(null);
+    const handleCloseSnackbar = () => setSnackbar(null);
+    const handleProcessRowUpdateError = (error:any)=>{
+    setSnackbar({ children: error.response.data.message, severity: 'error' });
+    }
   const discardChanges = React.useCallback(() => {
-    // setHasUnsavedRows(false);
-    // Object.values(unsavedChangesRef.current.rowsBeforeChange).forEach((row) => {
-    //   apiRef.current.updateRows([row]);
-    // });
-    // unsavedChangesRef.current = {
-    //   unsavedRows: {},
-    //   rowsBeforeChange: {},
-    // };
     setSelectedDocumentDetail([])
     setRowSelectionModel([])
   }, []);
-//   const getRowClassName = React.useCallback<
-//   NonNullable<DataGridProps['getRowClassName']>
-// >(({ id }) => {
-//   const unsavedRow = unsavedChangesRef.current.unsavedRows[id];
-//   if (unsavedRow) {
-//     if (unsavedRow._action === 'delete') {
-//       return 'row--removed';
-//     }
-//     return 'row--edited';
-//   }
-//   return '';
-// }, []);
+
   const {activeBranch,companyDetail,userDetail} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const theme = useTheme();
@@ -302,9 +299,9 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
   queryKey:['document_references',dId],
   queryFn:()=>getDocumentReference(String(dId)),
  })
-const [referedDocument,setReferedDocument] = React.useState('')
+const [referedDocumentDefn,setReferedDocumentDefn] = React.useState('')
 const handleReferedDocumentChange = (event: SelectChangeEvent) => {
-    setReferedDocument(event.target.value as string);
+    setReferedDocumentDefn(event.target.value as string);
   };
 const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
 const [referenceDocBranch,setReferenceDocBranch] = React.useState<any|null>([])
@@ -430,18 +427,18 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
     })
     }
     const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
-      queryKey:['reference_document_list',referedDocument],
+      queryKey:['reference_document_list',referedDocumentDefn,mode,documentCode],
       queryFn:() => getNonlineitemReferences({
-        voucherDefinition:referedDocument,
+        voucherDefinition:referedDocumentDefn,
         relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
-        startDate:fromDate?.format('YYYY-MM-DD') !== 'Invalid Date'? fromDate?.format('YYYY-MM-DD'):undefined,
-        endDate:toDate?.format('YYYY-MM-DD') !== 'Invalid Date' ? toDate?.format('YYYY-MM-DD'):undefined,
+        startDate:(fromDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE')  ? fromDate?.format('YYYY-MM-DD'):undefined,
+        endDate:(toDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE') ? toDate?.format('YYYY-MM-DD'):undefined,
         // consignee:consignee?.code,
         branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
         referringVoucherDefn:Number(dId),
-        // code:mode === 'REFERENCE' ? documentCode : undefined
+        code:mode === 'REFERENCE' ? documentCode : undefined
       }),
-      enabled:Boolean(referedDocument),
+      enabled:Boolean(referedDocumentDefn) && Boolean(referenceDocBranch),
       refetchOnWindowFocus:false,
     })
 const [documentNote,setDocumentNote] = React.useState('')
@@ -501,6 +498,7 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [amount,setAmount] = React.useState('0')
+const [maxReferedAmount,setMaxReferedAmount] = React.useState(-1)
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
   React.useEffect(()=>{
@@ -522,8 +520,9 @@ React.useEffect(()=>{
   }
 },[previewSuccess])
 
-const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
-const [zeroPriceError,setZeroPriceError] = React.useState<{name:string,errorDescription:string}[]>([])
+const [mandatoryConsigneeError,setMandatoryConsigneeError] = React.useState('')
+console.log(mandatoryConsigneeError)
+const [zeroAmountError,setZeroAmountError] = React.useState('')
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -540,7 +539,8 @@ const clearDocumentFields = ()=>{
         remark:'',
       }
      ])
-     setValidationErros([])
+     setMandatoryConsigneeError('')
+     setZeroAmountError('');
      setDocumentNote('')
      setAmount('0')
      setSelectedDocumentDetail([])
@@ -731,7 +731,7 @@ const handleVSave = async ()=>{
     branch:activeBranch,
     voucher_data:{
       code:mode === 'CREATE' ? documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      referredVoucherDefn:referedDocument ? referedDocument : null,
+      referredVoucherDefn:referedDocumentDefn ? referedDocumentDefn : null,
       referencedDocumentCode:nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref)=>ref?.code) : null,
       voucherDefinition:Number(dId),
       consignee:consignee?.code,
@@ -793,11 +793,10 @@ voucher_term:termsDescription?createTermsObject(termsDescription):null
   vData.objectType = "CoMP000000129"
  }
  if(
-    validationErrors.length > 0 || 
-    paymentvalidationErros?.length > 0 || 
-    extenssionValidationErros?.length > 0 || 
-    termValidationErros?.length>0 ||
-    zeroPriceError?.length>0
+    mandatoryConsigneeError || zeroAmountError
+    // paymentvalidationErros?.length > 0 || 
+    // extenssionValidationErros?.length > 0 || 
+    // termValidationErros?.length>0 
   ){
   setShowValidationErrors(true)
   errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
@@ -830,7 +829,14 @@ React.useEffect(()=>{
   setChangesWereMade(false)
   
 },[consignee,documentNote])
-
+React.useEffect(()=>{
+  if(consignee){
+    setMandatoryConsigneeError('');
+  }
+  else {
+    setMandatoryConsigneeError('Consignee is Mandatory')
+  }
+},[consignee])
 React.useEffect(()=>{
   const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
    if(changesWereMade){
@@ -915,7 +921,7 @@ React.useEffect(()=>{
   const providedPaymentMethodDetail = documentInfo?.payment_info
   const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
   if(providedReferedDocumentCode){
-    setReferedDocument(providedReferedDocumentCode)
+    setReferedDocumentDefn(providedReferedDocumentCode)
   }
   const providedPeriod = documentInfo?.period
   if(providedPeriod){
@@ -994,19 +1000,19 @@ React.useEffect(()=>{
 },[dId])
 React.useEffect(()=>{
   if(Array.isArray(documentReferences) && documentReferences?.length > 0){
-    setReferedDocument(documentReferences?.at(0)?.referenceObject)
+    setReferedDocumentDefn(documentReferences?.at(0)?.referenceObject)
   }
 },[documentReferences])
 React.useEffect(()=>{
   if(Array.isArray(documentReferences) && documentReferences?.length > 0){
-    if(referedDocument){
-      const referedDocumentDetail = documentReferences?.find((ref:any)=>ref?.referenceObject === referedDocument)
+    if(referedDocumentDefn){
+      const referedDocumentDetail = documentReferences?.find((ref:any)=>ref?.referenceObject === referedDocumentDefn)
       if(referedDocumentDetail){
         setDocumentStates(referedDocumentDetail?.states)
       }
     }
   }
-},[documentReferences,referedDocument])
+},[documentReferences,referedDocumentDefn])
 React.useEffect(()=>{
   if(documentsToReferLoading){
     discardChanges();
@@ -1019,6 +1025,12 @@ React.useEffect(()=>{
   const updatedRow = {...firstEl,amount:String(amount)}
   stateCopy.splice(0,1,updatedRow)
   setPaymentRows(stateCopy)
+  }
+  if(Number(amount)>0){
+    setZeroAmountError('')
+  }
+  else {
+    setZeroAmountError('Amount Can not be zero')
   }
 },[amount])
 React.useEffect(()=>{
@@ -1072,11 +1084,20 @@ React.useEffect(()=>{
 },[rowSelectionModel,documentsToRefer])
 
 React.useEffect(()=>{
-//  if(Array.isArray(selectedDocumentDetail) && selectedDocumentDetail.length > 0 ){
+ if(mode !== 'REFERENCE'){
   const remainingAmountSum = selectedDocumentDetail?.reduce((acc:number,cv)=>acc + cv.amount,0);
   setAmount(remainingAmountSum?.toFixed(3));
-//  }
-},[selectedDocumentDetail])
+ }
+},[selectedDocumentDetail,mode])
+React.useEffect(()=>{
+ if(mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0){
+    const docDetail = documentsToRefer[0]
+    if(docDetail){
+      setAmount(docDetail?.amountDue)
+      setMaxReferedAmount(docDetail?.amountDue)
+    }
+ }
+},[documentsToRefer,mode])
 return(
       <Box
       sx={{
@@ -1150,12 +1171,11 @@ return(
             ref={errorBoxRef}
             >
              {
-              Boolean(
-                validationErrors.length>0 || 
-                paymentvalidationErros?.length>0 || 
-                extenssionValidationErros?.length>0 || 
-                termValidationErros?.length>0 ||
-                zeroPriceError?.length > 0 
+              (
+                mandatoryConsigneeError || zeroAmountError
+                // paymentvalidationErros?.length>0 || 
+                // extenssionValidationErros?.length>0 || 
+                // termValidationErros?.length>0 ||
               ) 
                 && showValidationErrors && (
                 <>
@@ -1173,7 +1193,7 @@ return(
           }}
           >
          <Stack spacing={.5}>
-           <>
+           {/* <>
              {
               extenssionValidationErros?.map((validationError)=>(
                 <Typography key={validationError.name} variant='body2'>
@@ -1181,7 +1201,21 @@ return(
               </Typography>
               ))
             }
-           </>
+           </> */}
+            {
+              zeroAmountError && (
+                <Typography variant='body2'>
+                <strong>&bull;</strong>  {zeroAmountError}
+              </Typography>
+              )
+            }
+             {
+              mandatoryConsigneeError && (
+                <Typography variant='body2'>
+                <strong>&bull;</strong>  {mandatoryConsigneeError}
+              </Typography>
+              )
+            }
          </Stack>
          <IconButton
          onClick={()=>{
@@ -1722,6 +1756,9 @@ return(
                  onChange={(e)=>{
                   const value = e.target.value;
                   const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                  if(mode === 'REFERENCE' && maxReferedAmount !== -1 && Number(sanitizedValue) > maxReferedAmount){
+                    return;
+                  }
                   setAmount(sanitizedValue)
                  }}
                />
@@ -1773,7 +1810,7 @@ return(
                           padding: "4px 8px", 
                         },
                     }}
-                    value={referedDocument}
+                    value={referedDocumentDefn}
                     onChange={handleReferedDocumentChange}
                     placeholder='Select Reference Document'
                   >
@@ -1929,6 +1966,7 @@ return(
                     hideFooter
                     disableRowSelectionOnClick
                     processRowUpdate={processRowUpdate}
+                    onProcessRowUpdateError={handleProcessRowUpdateError}
                     isCellEditable={(params)=>{
                       return !rowSelectionModel.includes(params.id)
                     }}
@@ -2748,7 +2786,16 @@ return(
         </Drawer>
       )
      }
-    
+      {!!snackbar && (
+            <Snackbar
+              open
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+              onClose={handleCloseSnackbar}
+              autoHideDuration={6000}
+            >
+              <Alert {...snackbar} onClose={handleCloseSnackbar} />
+            </Snackbar>
+          )}
       </Box>
     )
 }

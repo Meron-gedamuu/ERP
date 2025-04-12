@@ -20,6 +20,7 @@ import AuthLayout from './components/layout/authLayout';
 import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
+import { MyPrintableComponent } from './routes/test/printTest';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -67,7 +68,7 @@ const router = createBrowserRouter(
         },
         {
           path:'pdfTest',
-          element:<AuthLayout><Test/></AuthLayout>
+          element:<AuthLayout><MyPrintableComponent/></AuthLayout>
         },
         {
           path:'document/:title/new',

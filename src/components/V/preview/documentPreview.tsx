@@ -124,25 +124,6 @@ interface previewProps {
       copyStyles:true,
       documentTitle:`${documentCode}`,
       removeAfterPrint:true,
-      // print: async (printIframe)=>{
-      //   const document = printIframe.contentDocument;
-      //   if(document){
-      //     const html = document.getElementById('attachment_preview')
-      //     const options = {
-      //       margin: 0,
-      //       filename: `${documentCode}`,
-      //       jsPDF: { unit: "mm", format: "a5", orientation: "portrait" },
-      //       footer: {
-      //         height: "28mm", // Specify the height of the footer
-      //         contents: {
-      //             default: '<div style="text-align: center;">powered by 4loop</div>', // Customize the content of the footer. {page} and {pages} are placeholders for current page number and total pages respectively.
-      //         }
-      //     }
-      //     };
-      //     const exporter = new Html2Pdf(html, options);
-      //     await exporter.getPdf(options);
-      //   }
-      // }
     })
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
