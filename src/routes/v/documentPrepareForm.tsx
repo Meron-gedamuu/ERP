@@ -1860,6 +1860,7 @@ React.useEffect(()=>{
         taxId:`${ltData?.tax}`,
         taxDescription:ltData?.taxType,
         balanceOnSourceStore:0,
+        source:'newRow',        
         maxQty:(mode === 'EDIT' && ltData?.referencedDocumentCode) ? ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue  : 0) + Number(ltData?.quantity)) : null,
         imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
         serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
