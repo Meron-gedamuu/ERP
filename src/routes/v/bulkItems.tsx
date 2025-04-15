@@ -116,7 +116,7 @@ useEffect(()=>{
     return;
   }
   if(selectedItems.length > rowSelectionModel.length){
-    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode))?.map((item:any)=>({...item,qty:1})))
+    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
     return;
   }
   const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)

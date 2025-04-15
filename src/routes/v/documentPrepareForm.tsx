@@ -4674,7 +4674,7 @@ return(
         PaperProps={{sx:{p:.5}}}
        >
         {
-          !fixedDirectItemSelection && enableItemAdditionInBulk && (
+          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && (
             <MenuItem 
             sx={{
              p:.7,
@@ -4682,7 +4682,6 @@ return(
              '&:hover':{
                background:theme.palette.primary.main,
                color:'white',
-     
              },
             }}
             onClick={()=>{
