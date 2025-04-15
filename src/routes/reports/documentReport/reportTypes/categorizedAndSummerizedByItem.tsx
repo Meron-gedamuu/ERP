@@ -11,14 +11,17 @@ import formatToBirr from '../../../../Utils/formatInBirr';
 import ProcessData from '../../../../Utils/processReportData';
 import { StyledTableCell,NotBoldRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
-export default function CategorizedAndSummrizedByItem({data}:{data:any}) {
+export default function CategorizedAndSummrizedByItem({data,tableId}:{data:any,tableId:string}) {
     return (
      <>
       <ReportTitle title='Categorized And Summerized By Item'/>
      <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
           <>
-            <TableContainer>
-        <Table size='small'>
+      <TableContainer>
+        <Table 
+        size='small'
+        id={tableId}
+        >
           <TableHead>
             <TableRow>
               <StyledTableCell>Category</StyledTableCell>

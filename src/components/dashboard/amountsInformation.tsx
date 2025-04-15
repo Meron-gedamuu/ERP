@@ -106,7 +106,7 @@ export default function AmountsInformation (props:AmountsProps){
         justifyContent={'space-between'}
         >
         <Typography fontWeight={'bold'} color={'#DA8BE3'}>
-            Stock Sales
+            Sales
             </Typography> 
             <Typography>
              {

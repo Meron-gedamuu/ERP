@@ -9,7 +9,7 @@ import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { StyledTableCell,NotBoldRow,StyledTableRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
-export default function SummerizedByConsignee({data}:{data:any}){
+export default function SummerizedByConsignee({data,tableId}:{data:any,tableId:string}){
     return (
     <>
       <ReportTitle title='Summerized By Consignee'/>
@@ -17,6 +17,7 @@ export default function SummerizedByConsignee({data}:{data:any}){
           <TableContainer >
      <Table 
       size='small'
+      id={tableId}
      >
        <TableHead>
          <TableRow>

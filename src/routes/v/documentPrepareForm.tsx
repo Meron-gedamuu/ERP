@@ -269,7 +269,8 @@ export interface PaymentRow  {
   method:string;
   amount:string;
   referenceNumber?:string;
-  remark?:string
+  remark?:string,
+  description:string
 }
 const documentExpirationValueFactorList = [
   {
@@ -389,12 +390,14 @@ const [paymentDate,setPaymentDate] = React.useState(dayjs())
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
   {
     id:randomId(),
-    method:'LKUP000000508',
+    method:'',
     amount:'0',
     referenceNumber:'',
     remark:'',
+    description:''
   }
 ])
+console.log(paymentRows)
 const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
 const openAttachments = (acceptedImages:any) => {
   const newFiles = acceptedImages.map((file:any,index:number) => file);
@@ -437,12 +440,15 @@ if(onlyOnePaymentRowLeft){
 setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
 }
 const handlePaymentRowAdd = ()=>{
+  setSelectedPaymentMethod(null)
+  setPaymentMethodInputValue('')
   setPaymentRows([...paymentRows,{
     id:randomId(),
-    method:'LKUP000000508',
+    method:'',
     amount:'0',
     referenceNumber:'',
     remark:'',
+    description:'',
   }])
   // setValue(null)
 }
@@ -457,13 +463,27 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
    setPaymentRows(rowsCopy)
   }
  }
+ const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
+  const rowsCopy = [...paymentRows]
+  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+  let updatedRow:any = rowToUpdate
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+    for (const detail of rowDetails){
+      updatedRow = {...updatedRow,[detail.name]:detail.value}
+    }
+    }
+  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+  setPaymentRows(rowsCopy)
+}
  const resetPaymentRow = (rowId:string,)=>{
+  setSelectedPaymentMethod(null);
   const rowsCopy = [...paymentRows]
   const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
   const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
   let updatedRow:any = {}
   if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+     updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:'',description:''}
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setPaymentRows(rowsCopy)
   }
@@ -499,6 +519,8 @@ const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
     }
 const [documentNote,setDocumentNote] = React.useState('')
 const [sourceStore,setSourceStore] = React.useState<any>(null)
+const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
+const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
 const [sourceStoreInputValue,setSourceStoreInputValue] = React.useState('')
 const handleSourceStoreChange = (e:any,newValue:any)=>{
   setSourceStore(newValue)
@@ -834,7 +856,7 @@ const handleRowChange = (rowId:string,name:string,value:string)=>{
  
  const rowsCopy = [...lineItemRows]
  const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
- const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
+ const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId) as ROW
  if(name==='unitAmnt'){
   unitAmnt = value
   quantity = rowToUpdate?.Qty as string
@@ -844,13 +866,13 @@ if(name=='Qty'){
   quantity = value
 }
 //  if(name === 'unitAmnt' || name=='Qty'){
-  calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(unitAmnt)/(1+rowToUpdate?.taxValue!/100)) : Number(unitAmnt)
+  calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(unitAmnt)/(1+rowToUpdate?.taxValue/100)) : Number(unitAmnt)
   taxAmount = valueType==='NotApplicable'?0:
   valueIsTaxInclusive?
-  (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100))*(rowToUpdate?.taxValue!/100)
+  (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue/100))*(rowToUpdate?.taxValue/100)
   :
-  (rowToUpdate?.taxValue!/100)*(Number(quantity) * Number(unitAmnt))
-  totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue!/100)) : (Number(quantity) * Number(unitAmnt))
+  (rowToUpdate?.taxValue/100)*(Number(quantity) * Number(unitAmnt))
+  totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue/100)) : (Number(quantity) * Number(unitAmnt))
 // }
  let updatedRow:any = {}
  if(rowIndexToUpdate !== -1 && rowToUpdate ){   
@@ -872,7 +894,7 @@ const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
     rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
     setLineItemRows(rowsCopy)
   }
-//  }
+
 const resetRow = (rowId:string,)=>{
   const rowsCopy = [...lineItemRows]
   const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
@@ -1104,10 +1126,11 @@ const clearDocumentFields = ()=>{
      setPaymentRows([
       {
         id:randomId(),
-        method:'LKUP000000508',
+        method:'',
         amount:'0',
         referenceNumber:'',
         remark:'',
+        description:'',
       }
      ])
      setBatchRows([])
@@ -2050,6 +2073,26 @@ React.useEffect(()=>{
     }
   }
 },[item,multipleItemDetails])
+React.useEffect(()=>{
+  if(Array.isArray(paymentMethods) && paymentMethods.length > 0){
+    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
+    if(defaultPaymentMethod){
+      setSelectedPaymentMethod(defaultPaymentMethod)
+      setPaymentRows(
+        [
+          {
+            id:randomId(),
+            method:defaultPaymentMethod.code,
+            amount:'0',
+            referenceNumber:'',
+            remark:'',
+            description:defaultPaymentMethod?.description,
+          }
+        ]
+      )
+    }
+  }
+},[paymentMethods])
 return(
       <Box
       sx={{
@@ -2826,16 +2869,16 @@ return(
                 Source Store
               </Typography>
               <Autocomplete
-                          value={sourceStore}
-                          inputValue={sourceStoreInputValue}
-                          disableClearable={mandatorySourceStore}
-                          onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
-                          onChange={handleSourceStoreChange}
-                          // popupIcon={null}
-                          options={documentSettings?documentSettings?.source_store?.filter((ss:any)=>ss?.store !== destinationStore?.store):[]}
-                          getOptionLabel={(option:any)=>option?.remark}
-                          renderInput={(params) => <TextField {...params}  size='small'/>}
-                          />   
+                value={sourceStore}
+                inputValue={sourceStoreInputValue}
+                disableClearable={mandatorySourceStore}
+                onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
+                onChange={handleSourceStoreChange}
+                // popupIcon={null}
+                options={documentSettings?documentSettings?.source_store?.filter((ss:any)=>ss?.store !== destinationStore?.store):[]}
+                getOptionLabel={(option:any)=>option?.remark}
+                renderInput={(params) => <TextField {...params}  size='small'/>}
+                />   
             </Stack>
                 )
               }
@@ -2983,7 +3026,7 @@ return(
                   (
                    <>
                    {
-                   getDetailOfItem(row?.itemCode)?.isLoading && !itemsAreFromReference  && false  ?
+                   getDetailOfItem(row?.itemCode)?.isLoading && !itemsAreFromReference  ?
                    (
                    <Skeleton width={'100%'} variant='text' animation="wave"/>
                    ):
@@ -3057,7 +3100,7 @@ return(
                   value={row?.description}
                   />
                   {
-                    enableSerialNumber && !row?.referencedLineitem  && Array.isArray(getDetailOfItem(row?.itemCode!)?.serial_definition) && getDetailOfItem(row?.itemCode!)?.serial_definition?.length > 0 && (
+                    enableSerialNumber && !row?.referencedLineitem  && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
                       <>
                     <Tooltip
                      title="Manage Batch"
@@ -3360,7 +3403,7 @@ return(
                               
                                 disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
                                 options={
-                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes!,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
                                 }
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
@@ -4022,7 +4065,7 @@ return(
                    paymentRows?.map((paymentRow)=>(
                      <StyledTableRow key={paymentRow.id}>
                      <StyledTableCell>
-                     <TableTextField
+                     {/* <TableTextField
                      name="method"
                       fullWidth
                       onChange={(e)=>{
@@ -4037,7 +4080,51 @@ return(
                     {method.description}
                   </MenuItem>
                 ))}
-              </TableTextField>
+                    </TableTextField> */}
+                     {
+                      paymentRow?.method ? (
+                        <Button 
+                        variant='text'
+                        onClick={()=>handlePaymentRowChange(paymentRow.id,'method','')}
+                        >
+                          {
+                            paymentRow?.description
+                          }
+                        </Button>
+                      ):
+                      (
+                        <Autocomplete
+                        value={selectedPaymentMethod}
+                        inputValue={paymentMethodInputValue}
+                        onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
+                        onChange={(_,value)=>{
+                          setSelectedPaymentMethod({
+                            ...value,
+                            rowId:paymentRow.id
+                          });
+                          // handlePaymentRowChange(paymentRow.id,'method',value?.code)
+                          // handlePaymentRowChange(paymentRow.id,'description',value?.description)
+                          setPaymentRowDetail(paymentRow.id,
+                            {
+                              name:'method',
+                              value:value?.code,
+                            },
+                            {
+                              name:'description',
+                              value:value?.description
+                            }
+                          )
+                        }}
+                        options={ paymentMethods||[] }
+                        getOptionLabel={(option:any)=>option?.description}
+                        isOptionEqualToValue={(option, value) => option.code === value.code}
+                        renderInput={(params) => <TextField {...params}  size='small'/>}
+                        sx={{
+                          width:'100%'
+                        }}
+                    />   
+                      )
+                     }
                      </StyledTableCell>
                      <StyledTableCell>
                       <TableTextField 

@@ -30,6 +30,7 @@ import getNoOfItemsInMinStock from '../api/dashBoard/getNoOfItemsInMinStock';
 import BranchSalesSummary from '../components/dashboard/branchSalesSummary';
 import getBranchSalesSummary from '../api/dashBoard/getBranchSalesSummary';
 import PayableAndReceivableSummary from '../components/dashboard/payableAndReceivableSummary';
+import getPaymentSummary from '../api/dashBoard/orders/getPaymentSummary';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
@@ -103,6 +104,12 @@ export default function Index(){
     queryFn:()=>getOrderSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch),
     enabled:Boolean(activeBranch)
   })
+  const {data:paymentInfo,isFetching:paymentSummaryLoding,refetch:paymentSummaryRefetch} = useQuery({
+    queryKey:['get_payment_summary',activeBranch],
+    queryFn:()=>getPaymentSummary(dayjs(fromDate).format('YYYY-MM-DD'),dayjs(toDate).format('YYYY-MM-DD'),activeBranch),
+    enabled:Boolean(activeBranch)
+  })
+
   const {data:branchSalesData,isFetching:branchSalesDataLoading,refetch:refetchBranchSalesData} = useQuery({
     queryKey:['branch_sales_data',userBranches],
     queryFn:()=>getBranchSalesSummary({
@@ -231,8 +238,8 @@ export default function Index(){
             xs={12}
             >
             <PaymentInfo
-             loading={loading}
-             paymentInfo={orderSummary?.paymentmethod_info}
+             loading={paymentSummaryLoding}
+             paymentInfo={paymentInfo}
              />
             </Grid>
               {
@@ -375,6 +382,7 @@ export default function Index(){
                     orderSummaryRefetch()
                     refetchTotalInvontryInfo()
                     refetchBranchSalesData()
+                    paymentSummaryRefetch();
                     setOpenFilter(false)
                   }}
                   sx={{

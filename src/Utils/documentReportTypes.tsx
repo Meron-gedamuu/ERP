@@ -18,35 +18,35 @@ const documentReportTypes = [
         apiPath:'summarizedByConsignee',
         name:'Summerized by Consignee',
         key:'summerizedByConsignee',
-        reportComponent:(data:any,tableId:string)=><SummerizedByConsignee data={data} />
+        reportComponent:(data:any,tableId:string)=><SummerizedByConsignee data={data} tableId={tableId}/>
       },
       {
         id:3,
         apiPath:'categorizedAndSummarizedByArticle',
         name:'Categorized and Summerized by Item',
         key:'categorizedAndSummerizedByItem',
-        reportComponent:(data:any)=><CategorizedAndSummrizedByItem data={data}/>
+        reportComponent:(data:any,tableId:string)=><CategorizedAndSummrizedByItem data={data} tableId={tableId}/>
       },
       {
         id:4,
         apiPath:'categorizedByArticleAndSummarizedByConsignee',
         name:'Categorized by Item and summerized by Consignee',
         key:'categorizedAndSummerizedByConsignee',
-       reportComponent:(data:any)=><CategorizedByItemAndSummerizedByConsignee data={data}/>
+       reportComponent:(data:any,tableId:string)=><CategorizedByItemAndSummerizedByConsignee data={data} tableId={tableId}/>
       },
       {
         id:5,
         apiPath:'categorizedByArticleAndSummarizedByConsignee',
         name:'Categorized by Consignee and summerized by Item',
         key:'categorizedByConsigneeAndSummerizedByItem',
-       reportComponent:(data:any)=><CategorizedByConsigneeAndSummerizedByItem data={data}/>
+       reportComponent:(data:any,tableId:string)=><CategorizedByConsigneeAndSummerizedByItem data={data} tableId={tableId}/>
       },
       {
         id:6,
         apiPath:'void',
         name:'Removed Items',
         key:'removedItem',
-       reportComponent:(data:any)=><RemovedItemsReport data={data}/>
+       reportComponent:(data:any,tableId:string)=><RemovedItemsReport data={data} tableId={tableId}/>
       } ,
       {
         id:7,

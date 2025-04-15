@@ -210,6 +210,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                        
                       )
                     }
+                      {
+                      documentAttachment?.voucher_data?.branch && (
+                       
+                        <Typography  variant='body2'>
+                        <span style={{fontWeight:'bold'}}>Branch </span>
+                        {
+                        documentAttachment?.voucher_data?.branch
+                        }
+                      </Typography>
+                       
+                      )
+                    }
                 
            </Stack>
               </Grid>
