@@ -950,19 +950,19 @@ React.useEffect(()=>{
       const code = multipleItemDetails?.at(0)?.article_info?.code
       const lineitemId = lineItemRows?.filter(item=>item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === lineitemId) as ROW
-      const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription} = existingLineItemDetail
+      const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
       const itemDetail = multipleItemDetails?.at(0)
       const itemValue = itemDetail?.article_info?.value || 0
       const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
       const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
       const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
       const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue!/100)) :  Number(itemValue)
+      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(itemTaxValue!/100))) * Number(existingQty) :  Number(itemValue)*Number(existingQty)
       const taxAmount = valueType==='NotApplicable' ? 0 :
       valueIsTaxInclusive?
-      (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+      ((Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100))*Number(existingQty)
       :
-      (itemTaxValue/100)*(Number(itemValue))
+      ((itemTaxValue/100)*(Number(itemValue)))*Number(existingQty)
       const itemImage = itemDetail?.attachment?.at(0)?.url
       const defaultItemUomCode = itemDetail?.article_info?.uom||''
       const defaultItemUomDescription = itemDetail?.article_info?.description
@@ -1007,18 +1007,18 @@ React.useEffect(()=>{
       if(!existingLineItemDetail || !itemDetail) {
         return;
     }
-        const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription} = existingLineItemDetail
+        const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
         const itemValue = itemDetail?.article_info?.value || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
         const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
         const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(itemValue))/(1+(itemTaxValue/100)) :  Number(itemValue)
+        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(itemTaxValue/100)))*Number(existingQty) :  Number(itemValue)*Number(existingQty)
         const taxAmount = valueType==='NotApplicable' ? 0 :
         valueIsTaxInclusive?
-        (Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100)
+        ((Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100))*Number(existingQty)
         :
-        (itemTaxValue/100)*(Number(itemValue))
+        ((itemTaxValue/100)*(Number(itemValue)))*Number(existingQty)
         const itemImage = itemDetail?.attachment?.at(0)?.url
         const defaultItemUomCode = itemDetail?.article_info?.uom||''
         const defaultItemUomDescription = itemDetail?.article_info?.description
