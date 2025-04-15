@@ -970,7 +970,7 @@ React.useEffect(()=>{
       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
       const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-      if(mode === 'EDIT' || itemsAreFromReference || existingLineItemDetail?.source) {
+      if(mode === 'EDIT') {
             setRowItemDetail(
               lineitemId,
               {name:'imageUrl',value:itemImage?itemImage:''},
@@ -983,7 +983,7 @@ React.useEffect(()=>{
           }
           setRowItemDetail(
             lineitemId,
-            {name:'unitAmnt',value: (existinUnitAmnt && Number(existinUnitAmnt)>0 )? existinUnitAmnt : itemValue},
+            {name:'unitAmnt',value: (existinUnitAmnt && Number(existinUnitAmnt)> 0 ) ? existinUnitAmnt : itemValue},
             {name:'unitPrice',value: (existingUnitPrice && Number(existingUnitPrice)>0 )? existingUnitPrice : calculatedUnitPrice},
             {name:'totalAmount',value: (existingTotalAmount && Number(existingTotalAmount)>0 )? existingTotalAmount : totalAmount},
             {name:'taxAmount',value: (existingTaxAmount && Number(existingTaxAmount)>0 )? existingTaxAmount :  taxAmount},
@@ -1026,7 +1026,7 @@ React.useEffect(()=>{
         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
         const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-        if(mode === 'EDIT' || itemsAreFromReference||existingLineItemDetail?.source) {
+        if(mode === 'EDIT') {
           lineItemDetail.push({
             ...existingLineItemDetail,
             imageUrl:itemImage?itemImage:'',
@@ -1057,6 +1057,7 @@ React.useEffect(()=>{
           taxValue:existingTaxValue > 0 ? existingTaxValue : itemTaxValue
         })
     })
+    console.log(lineItemDetail)
     setLineItemRows(lineItemDetail as ROW[])
   }
 },[multipleItemDetails])
