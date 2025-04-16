@@ -8,7 +8,7 @@ import Box from '@mui/material/Box';
 import ReportTitle from '../reportTitle';
 import { StyledTableCell,NotBoldRow} from '../../../../components/common/tableRowAndCell';
 import dayjs from 'dayjs';
-export default function RemovedItemsReport({data}:{data:any}){
+export default function RemovedItemsReport({data,tableId}:{data:any,tableId:string}){
     return (
     <>
       <ReportTitle title='Removed Item Report'/>
@@ -17,6 +17,7 @@ export default function RemovedItemsReport({data}:{data:any}){
     <TableContainer  sx={{mt:1}}>
      <Table
      size='small'
+     id={tableId}
      >
        <TableHead>
          <TableRow>

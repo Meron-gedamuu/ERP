@@ -21,7 +21,7 @@ const StyledTableCell = styled(TableCell)(({ theme }) => ({
     },
   }));
 
-export default function CategorizedByItemAndSummerizedByConsignee({data}:{data:any}){
+export default function CategorizedByItemAndSummerizedByConsignee({data,tableId}:{data:any,tableId:string}){
 const modifiedData = constructData(data||[],'articleCode')
     return (
         <>
@@ -32,7 +32,10 @@ const modifiedData = constructData(data||[],'articleCode')
       </Box>
       <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
       <TableContainer sx={{p:1}}>
-        <Table style={{border:'none'}}  size='small' aria-label="simple table">
+        <Table 
+        style={{border:'none'}}  size='small' aria-label="simple table"
+        id={tableId}
+        >
         <TableHead>
             <TableRow>
               <TableCell>Item Name</TableCell>

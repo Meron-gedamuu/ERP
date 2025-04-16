@@ -22,7 +22,6 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { AttachFile, DeleteOutlineOutlined, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
@@ -37,6 +36,32 @@ import SubstitutionArea, { ComputedLineItem, SubsitutionRow } from './substitiut
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
 import { useReactToPrint } from 'react-to-print';
+import styled from '@emotion/styled';
+const PrintContainer = styled.div`
+  padding:8px;
+  @media print {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+`;
+
+const Content = styled.div`
+  position:relative;
+  flex: 1; // Takes up the available vertical space
+`;
+
+const PrintFooter = styled.footer`
+  display: none;
+  @media print {
+    display: block;
+    margin-top: auto; // Pushes it to bottom of container
+    padding: 1rem;
+    text-align: center;
+    // border-top: 1px solid #ccc;
+    background: white;
+  }
+`;
 export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
   const {pdfUrl,onClose} = props
   const theme = useTheme();
@@ -209,6 +234,8 @@ interface previewProps {
   const [filteredActivities,setFilteredActiviteis] = React.useState<any[]>([])
   const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
+    copyStyles:true,
+    documentTitle:`${documentCode}`,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
   const [attachmentHovered,setAttachmentHovered] = useState(true)
@@ -1256,23 +1283,11 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               )
              }
             </Box>
-            <Divider/>
-            <Box
-            sx={{
-              p:1,
-              background:'white'
-            }}
+            {/* <Divider/> */}
+            <PrintContainer
             ref={componentRef}
             >
-            {/* <Paper> */}
-              <Box 
-              sx={{
-                p:1,
-                position:'relative',
-                background:'white'
-              }} 
-              id="attachment_preview"
-              >
+              <Content>
               {
                 (isVoid || !isIssued || (origin==='documentCreation')) && (
                   <Box
@@ -1308,14 +1323,15 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                ref={mainContentRef}
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
                />
-               <PreviewFooterComponent
+              </Content>
+              <PrintFooter>
+              <PreviewFooterComponent
                  activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
-                 ref={footerRef}
                  documentDef={dId}
+                 ref={footerRef}
                />
-              </Box>
-              {/* </Paper> */}
-            </Box>
+              </PrintFooter>
+            </PrintContainer>
             </Stack>
           )
         }

@@ -116,7 +116,7 @@ useEffect(()=>{
     return;
   }
   if(selectedItems.length > rowSelectionModel.length){
-    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode))?.map((item:any)=>({...item,qty:1})))
+    setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
     return;
   }
   const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)
@@ -189,6 +189,7 @@ useEffect(()=>{
                     onInputChange={handlecategoryInputValueChange}
                     renderInput={(params) => <TextField {...params}  label="Category"/>}
                     getOptionLabel={(option:any)=>option?.description}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
                     renderOption={(props, option, { inputValue })=>{
                     const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                     const descriptionParts = parse(option.description, descriptionMatches);
@@ -234,6 +235,9 @@ useEffect(()=>{
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                         setRowSelectionModel(newRowSelectionModel);    
                     }}
+                    // onRowDoubleClick={(params)=>{
+                    //   setRowSelectionModel([...rowSelectionModel,params.row.code])
+                    // }}
                     keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection

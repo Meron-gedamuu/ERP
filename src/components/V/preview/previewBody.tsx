@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
+import utc from 'dayjs/plugin/utc'
 dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -89,64 +90,64 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Stack
           spacing={1}
           >
-            <Grid
-           container
-           alignItems={'flex-end'}
-           justifyContent={'space-between'}
+          <Grid
+          container
+          alignItems={'flex-end'}
+          justifyContent={'space-between'}
+        >
+          <Grid
+            item
+            xs={12}
+            sm={5}
           >
-           <Grid
-             item
-             xs={12}
-             sm={5}
-           >
-            <Stack>
-            <Typography 
-            fontWeight={'bold'}
-            >
-              {companyInfo?.name}
-              
-              </Typography>
-              <Typography variant='body2'>
-                  {
-                    `Tin : ${companyInfo?.TIN}`
-                  }
-              </Typography>
-              <Typography variant='body2'>
+          <Stack>
+          <Typography 
+          fontWeight={'bold'}
+          >
+            {companyInfo?.name}
+            
+            </Typography>
+            <Typography variant='body2'>
                 {
-                `Address : ${companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}`
+                  `Tin : ${companyInfo?.TIN}`
                 }
-              
-              </Typography>
-          </Stack>
-           </Grid>
+            </Typography>
+            <Typography variant='body2'>
+              {
+              `Address : ${companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}`
+              }
+            
+            </Typography>
+        </Stack>
+          </Grid>
+          <Grid
+            item
+            xs={12}
+            sm={7}
+          >
             <Grid
-             item
-             xs={12}
-             sm={7}
+            container
+            spacing={.5}
+            columnSpacing={2}
             >
-             <Grid
-              container
-              spacing={.5}
-              columnSpacing={2}
-             >
-                {
-              documentAttachment?.address_info?.map((addressInfo:any)=>(
-                <Grid
-                  item
-                  xs={12}
-                  sm={6}
-                >
-                <Typography 
-                variant='body2'
-                >
-                  {`${addressInfo?.description} : ${addressInfo?.value}`}
-                </Typography>
-                </Grid>
-              ))
-            }
-             </Grid>
+              {
+            documentAttachment?.address_info?.map((addressInfo:any)=>(
+              <Grid
+                item
+                xs={12}
+                sm={6}
+              >
+              <Typography 
+              variant='body2'
+              >
+                {`${addressInfo?.description} : ${addressInfo?.value}`}
+              </Typography>
+              </Grid>
+            ))
+          }
             </Grid>
-          </Grid>  
+          </Grid>
+        </Grid>  
          <Divider
          sx={{
           "&::before, &::after": {
@@ -182,7 +183,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
              <Typography variant='body2'>
              <span style={{fontWeight:'bold'}}>Date </span>
                   {
-                   dayjs(documentAttachment?.voucher_data?.IssuedDate).format('DD/MM/YYYY')
+                   dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY')
                   }
               </Typography>
               {
@@ -204,6 +205,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                         <span style={{fontWeight:'bold'}}>Destination </span>
                         {
                         `${documentAttachment?.store_taransaction_data?.destinationName}`
+                        }
+                      </Typography>
+                       
+                      )
+                    }
+                      {
+                      documentAttachment?.voucher_data?.branch && (
+                       
+                        <Typography  variant='body2'>
+                        <span style={{fontWeight:'bold'}}>Branch </span>
+                        {
+                        documentAttachment?.voucher_data?.branch
                         }
                       </Typography>
                        

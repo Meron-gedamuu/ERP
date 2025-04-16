@@ -104,7 +104,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
       }
       </Grid>
     </Box>
-    <Divider
+    {/* <Divider
      sx={{
       marginBottom:"20px",
       "&::before, &::after": {
@@ -112,7 +112,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
         borderWidth:'thin'
       },
     }}
-    />
+    /> */}
     {/* <Typography variant='body2' textAlign={'right'}>
       powered by <span style={{fontWeight:'bold'}}>4loop</span> : contact@4loopes.com
        </Typography> */}
