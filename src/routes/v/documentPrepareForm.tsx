@@ -706,7 +706,7 @@ const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if 
 const itemsInRowWithoutRefered = lineItemRows?.
 filter((row)=>(Boolean(row?.itemCode) && (reserveItemsInStore ? true : row?.source !== 'newRow')))?.
 map((row)=>({item:row?.itemCode,id:row?.id})) || []
-
+console.log(itemsInRowWithoutRefered)
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
@@ -1079,8 +1079,9 @@ React.useEffect(()=>{
           taxValue:existingTaxValue > 0 ? existingTaxValue : itemTaxValue
         })
     })
-    console.log(lineItemDetail)
-    setLineItemRows(lineItemDetail as ROW[])
+    const lineItemDetailIds = lineItemDetail?.map((detail:any)=>detail?.id)
+    const unaffectedLineitems = lineItemRows.filter((row)=> !lineItemDetailIds.includes(row.id))
+    setLineItemRows(lineItemDetail?.concat(unaffectedLineitems))
   }
 },[multipleItemDetails])
 React.useEffect(()=>{
@@ -1463,7 +1464,7 @@ const handleVSave = async ()=>{
       grandTotal:total,
       period:null,
       remark:'',
-      type:paymentRows?.length >0 ? paymentRows[0]?.method  : 'LKUP000000853',
+      type:(paymentRows?.length >0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method  : 'LKUP000000853',
       latestObj:mode !== 'EDIT' ? "OSD000000043" : "OSD000000051",
     },
     dateExtension:dateExtension?.length>0 ? dateExtension : null,
