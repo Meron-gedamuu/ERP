@@ -4098,13 +4098,8 @@ return(
                         value={selectedPaymentMethod}
                         inputValue={paymentMethodInputValue}
                         onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
-                        onChange={(_,value)=>{
-                          setSelectedPaymentMethod({
-                            ...value,
-                            rowId:paymentRow.id
-                          });
-                          // handlePaymentRowChange(paymentRow.id,'method',value?.code)
-                          // handlePaymentRowChange(paymentRow.id,'description',value?.description)
+                        onChange={(event:any,value:any)=>{
+                          setSelectedPaymentMethod(value)
                           setPaymentRowDetail(paymentRow.id,
                             {
                               name:'method',
@@ -4118,7 +4113,7 @@ return(
                         }}
                         options={ paymentMethods||[] }
                         getOptionLabel={(option:any)=>option?.description}
-                        isOptionEqualToValue={(option, value) => option.code === value.code}
+                        // isOptionEqualToValue={(option, value) => option.code === value.code}
                         renderInput={(params) => <TextField {...params}  size='small'/>}
                         sx={{
                           width:'100%'
