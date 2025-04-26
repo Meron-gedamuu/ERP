@@ -11,6 +11,7 @@ import getCategories from '../../../../api/Warehouse/category/getCategories';
 import { BranchContext } from '../../../../components/context/branchContext';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
+import GslTypeSelect from '../../../../components/report/gslTypeSelect';
 export default function SBFilters(props:any){
   const {
     storeValue,storeInputValue,handleStoreValueChange,handleStoreInputValueChange,
@@ -80,7 +81,7 @@ export default function SBFilters(props:any){
                           }}
                           />
         </Grid>
-
+       
         <Grid  item xs={12} sm={3}>
         <Autocomplete
                           options={categories?categories:[]}

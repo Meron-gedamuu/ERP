@@ -18,6 +18,7 @@ import getLookups from "../../../api/common/getLookups";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 import { MenuProps } from "../../item/itemForm";
 import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
+import GslTypeSelect from "../../../components/report/gslTypeSelect";
 export default function DocumentReportFilter(props:any){
     const {
         dateCriterion,
@@ -82,6 +83,7 @@ export default function DocumentReportFilter(props:any){
     const theme = useTheme();
     const [openMoreFilters,setOpenMoreFilters] = useState(false)
     const [openItem,setOpenItem] = useState(false)
+    const [type,setType] = useState<1|2>(1)
     const itemFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
@@ -92,15 +94,15 @@ export default function DocumentReportFilter(props:any){
         fetch();
     }
     const {data:items,isFetching:ItemsFetching} = useQuery({
-        queryFn:()=>getItems({branch:activeBranch}),
-        queryKey:['allItems',activeBranch],
+        queryKey:['allItems',activeBranch,type],
+        queryFn:()=>getItems({branch:activeBranch,type}),
         enabled:openItem
       })
       const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
-        queryKey:['item',activeBranch],
-        queryFn:()=>getArticleInfo(activeBranch,1),
+        queryKey:['item',activeBranch,type],
+        queryFn:()=>getArticleInfo(activeBranch,type),
       })
-      const queryData = {component:'CoMP000000060',reference:"1"}
+      const queryData = {component:'CoMP000000060',reference:`${type}`}
       const {data:categories} = useQuery({
         queryKey:['category',queryData],
         queryFn:()=>getCategories(queryData),
@@ -350,6 +352,13 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                   }}
                 />
               </Grid>
+               <Grid
+                item
+                xs={12}
+                sm={4}
+                >
+                <GslTypeSelect type={type} onChange={(e)=>setType(e.target.value as 1|2)} />
+                </Grid>
               <Grid
               item
               xs={12}
