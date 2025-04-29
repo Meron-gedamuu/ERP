@@ -18,6 +18,7 @@ import CategoryIcon from '@mui/icons-material/Category';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -181,7 +182,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/stockReports?type=stockBalance',
                 name:'stockReport',
-                hidden:!Boolean(hasStockReportAccess),
+                hidden:!hasStockReportAccess,
                 dataToPass:null,
             },
             {
@@ -189,7 +190,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/documentReports',
                 name:'documentReport',
-                hidden:!Boolean(hasDocumentReportAccess),
+                hidden:!hasDocumentReportAccess,
                 dataToPass:null,
             },
             {
@@ -197,7 +198,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/salesReport',
                 name:'salesReport',
-                hidden:!Boolean(hasDocumentReportAccess),
+                hidden:!hasDocumentReportAccess,
                 
                 dataToPass:null,
             },
@@ -209,8 +210,17 @@ const sideNavs = [
         path:'/reports',
         name:'report2',
         dataToPass:null,
-        hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+        hidden:!hasStockReportAccess && !hasDocumentReportAccess,
         // hidden:true,
+    },
+    {
+        description:"Production Schedule",
+        icon:<Tooltip placement='right' title="Production Schedule"><ScheduleIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'/schedule',
+        children:[],
+        name:'schedule',
+        hidden:false,
+        dataToPass:null,
     },
     {
         description:"Inventory Count",
@@ -218,7 +228,7 @@ const sideNavs = [
         path:'/count',
         children:[],
         name:'count',
-        hidden:!Boolean(hasCountPrevilage),
+        hidden:!hasCountPrevilage,
         dataToPass:null,
     }
 ]

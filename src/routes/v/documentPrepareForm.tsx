@@ -75,6 +75,7 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -293,6 +294,9 @@ const documentExpirationValueFactorList = [
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
   const loggedinUserCode = localStorage.getItem('code')
   const {title,documentCode} = useParams()
+  const query = useReactRouterQuery();
+  const scheduleCode = query.get('schedule')
+  console.log(scheduleCode)
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
@@ -370,6 +374,7 @@ const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)
 const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
 const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
 const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Currency').currentValue === 'True'
+const enableRawMaterialConsumption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Mobile Transaction').currentValue === 'True'
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -967,6 +972,12 @@ React.useEffect(()=>{
   }
 },[previewSuccess])
 React.useEffect(()=>{
+  if(consignee?.creditDueDate && Number(consignee?.creditDueDate)>0){
+    const fixedDuedate = dayjs().add(Number(consignee?.creditDueDate),'day')
+    setDueDate(fixedDuedate)
+  }
+},[consignee])
+React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
     if(multipleItemDetails?.length === 1) {
       const code = multipleItemDetails?.at(0)?.article_info?.code
@@ -1496,7 +1507,17 @@ const handleVSave = async ()=>{
           prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
           expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
         }:null,
-        remark:enableLineitemExtenssion ? row?.description : ''
+        fnb:enableRawMaterialConsumption ? 
+        {
+          formulationCode:null,
+          relationCode: null,
+          uom:row?.uomCode,
+          valueExtn:null,
+          store:sourceStore?.store
+      }
+      :
+      undefined,
+      remark:enableLineitemExtenssion ? row?.description : ''
       }
     )),
     activity_data: {
@@ -1515,8 +1536,8 @@ const handleVSave = async ()=>{
 },
 tax_transaction_data : taxTransactionData,
 store_taransaction_data: {
-  source: sourceStore?sourceStore?.store:null,
-  destination: destinationStore?destinationStore?.store:null,
+  source: (sourceStore && !enableRawMaterialConsumption) ? sourceStore?.store : null,
+  destination: destinationStore ? destinationStore?.store : null,
   hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
 },
 // advancePayment:
@@ -1937,6 +1958,7 @@ React.useEffect(()=>{
       amount:paymentDetail?.amount,
       referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
       remark:'',
+      
     })))
   }
   const totalTaxAmount = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
@@ -2046,6 +2068,7 @@ React.useEffect(()=>{
       taxId: item?.taxTypeCode,
       balanceOnSourceStore: 0,
       imageUrl:'',
+      maxQty:item?.maxQty ? item?.maxQty : undefined
     })))
   }
 },[location])
@@ -2782,6 +2805,7 @@ return(
                sx={{width:'100%'}}
                value={dueDate}
                onChange={(newValue)=>setDueDate(newValue)} 
+               disabled = {consignee?.creditDueDate && Number(consignee?.creditDueDate) > 0 }
                />
                 </Stack>
               )
@@ -3174,7 +3198,7 @@ return(
                   popupIcon={null}
                   onChange={(e,newValue:any)=>{
                     setItem({...newValue,rowId:row.id,source:'fromAutoComplete'})
-                    // if uomConversion is enabled don't set uom detail to lineitems
+                    // if uomConversion is enabled don't set uom detail to lineitems  
                     if(enableUomConversion){
                       setRowItemDetail(
                         row?.id,
@@ -3725,52 +3749,56 @@ return(
           color:'#212529'
         }}
         >
-          <ButtonGroup size='large' color='inherit'>
-          <Button
-        onClick={handleLineItemAdd}
-        // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-        disabled = {onReference || fixedDirectItemSelection || emptyRowsExist} 
-        disableRipple
-        sx={{
-          backgroundColor:'#f9f9fb',
-          color:'#212529',
-          display:'flex',
-          alignItems:'center',
-          gap:.5,
-          '&:hover':{
-            backgroundColor:'#f9f9fb',
-            color:'#212529',
+          {
+            !scheduleCode && (
+              <ButtonGroup size='large' color='inherit'>
+              <Button
+            onClick={handleLineItemAdd}
+            // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+            disabled = {onReference || fixedDirectItemSelection || emptyRowsExist} 
+            disableRipple
+            sx={{
+              backgroundColor:'#f9f9fb',
+              color:'#212529',
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+              '&:hover':{
+                backgroundColor:'#f9f9fb',
+                color:'#212529',
+              }
+            }}
+            >
+              <AddIcon color="primary" fontSize="small"/>
+              <Typography variant="body2">
+                Add New Row
+              </Typography>
+            </Button>
+            <Button 
+            disableRipple
+            id="addRowMenuOpen"
+            aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
+            aria-haspopup="true"
+            aria-expanded={openAddRowMenu ? 'true' : undefined}
+            onClick={handleAddRowMenuClick}
+             sx={{
+              backgroundColor:'#f9f9fb',
+              color:'#212529',
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+              '&:hover':{
+                backgroundColor:'#f9f9fb',
+                color:'#212529',
+              }
+            }}
+             size='small'
+             >
+               <ArrowDropDownIcon fontSize='small'/>
+             </Button>
+              </ButtonGroup>
+            )
           }
-        }}
-        >
-          <AddIcon color="primary" fontSize="small"/>
-          <Typography variant="body2">
-            Add New Row
-          </Typography>
-        </Button>
-        <Button 
-        disableRipple
-        id="addRowMenuOpen"
-        aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
-        aria-haspopup="true"
-        aria-expanded={openAddRowMenu ? 'true' : undefined}
-        onClick={handleAddRowMenuClick}
-         sx={{
-          backgroundColor:'#f9f9fb',
-          color:'#212529',
-          display:'flex',
-          alignItems:'center',
-          gap:.5,
-          '&:hover':{
-            backgroundColor:'#f9f9fb',
-            color:'#212529',
-          }
-        }}
-         size='small'
-         >
-           <ArrowDropDownIcon fontSize='small'/>
-         </Button>
-          </ButtonGroup>
            {
             valueType!=='NotApplicable' && (
               <Box

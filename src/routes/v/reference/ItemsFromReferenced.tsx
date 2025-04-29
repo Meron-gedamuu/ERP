@@ -39,7 +39,8 @@ interface ItemsFromReferencedProps {
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,isEdit,lineitems,documentInEdit,dId} = props
-    const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage?.getItem('referedItems')!) : [])
+    
+    const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage.getItem('referedItems')!) : [])
     const [selectedDocumentCodes,setSelectedDocumentCodes] = useState<string[]>([])
     const [openDrawer,setOpenDrawer] = useState(false)
     const handleOpenDrawer = () => setOpenDrawer(true);
@@ -637,115 +638,103 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                  (
                    <>
                    {
-                    false ? (
-                       <Box
-                       sx={{
-                        alignSelf:'center',
-                        mt:1,
-                       }}
-                       >
-                        <FadingBalls color="black"/>
-                       </Box>
-                    ):
-                    (
-                      selectedItems?.map((selectedItem:any)=>(
-                        <Box
-                        key={selectedItem?.code}
-                        sx={{
-                        display:'flex',
-                        alignItems:'center',
-                        justifyContent:'space-between',
-                        p:1,
-                        mt:.5,
-                        }}
-                    >
-                     <Stack spacing={.5}>
-                     <Typography variant="body2">
-                        {
-                            `[${selectedItem?.article}] ${selectedItem?.name}`
-                        }
-                    </Typography>
-                     <Stack
-                     direction={'row'}
-                     alignItems={'center'}
-                     spacing={2}
-                     >
-                     <Typography 
-                        variant="caption"
-                        sx={{
-                            cursor:'pointer',
-                            color:theme.palette.primary.main
-                        }}
-                        onClick = {()=>{
-                            setSelectedDocumentCodes([selectedItem?.voucher])
-                            handleOpenDrawer();
-                            // handleAddSelectedItemDocuments(selectedItem?.voucher)
-                        }}
-                        >
-                        {
-                            selectedItem?.voucher
-                        }
-                    </Typography>
-                     <IconButton
-                     size="small"
-                     onClick={()=>handleAttachmentOpen(selectedItem?.voucher,selectedItem?.documentDef)}
-                     >
-                       <LaunchIcon fontSize="small" color="primary"/>
-                     </IconButton>
-                     </Stack>
-                     </Stack>
-                     <Box
-                     sx={{display:'flex',alignItems:'center',gap:2}}
-                     >
-                    <Box
-                    sx={{
-                    display:'flex',
-                    alignItems:'center',
-                    justifyContent:'space-between',
-                    borderRadius:'4px',
-                    border:'1px solid black',
-                    width:130,
-                    overflowX:'hidden',
-                    }}
-                    >
-                    <IconButton
-                     disabled = {selectedItem?.Qty <= 1 || qtyRule === 'Fixed'}
-                     size="small"
-                     onClick={()=>decrement(selectedItem?.code)}
-                     >
-                    <RemoveCircleOutlineOutlinedIcon fontSize="small"/>
-                    </IconButton>
-                    <Box sx={{ml:2}}>
-                    <InputBase
-                    type="number"
-                    inputProps={{
-                        min:1,
-                        max:selectedItem?.qtyDue
-                    }}
-                    value={ selectedItem?.Qty}
-                    onChange={(e)=>handleQtyChange(selectedItem?.code,Math.abs(Number(e.target.value)) === 0 ? '1' : e.target.value)}
-                    readOnly = {qtyRule === 'Fixed'}
-                    />
-                    </Box>
-                    <IconButton 
-                    disabled = {Number(selectedItem?.Qty) === Number(selectedItem?.qtyDue) || qtyRule === 'Fixed'}
-                    size="small"
-                    onClick={()=>increment(selectedItem?.code)}
-                    >
-                    <AddCircleOutlineOutlinedIcon fontSize="small"/>
-                    </IconButton>
-                    </Box>
-                    <IconButton 
-                    onClick={()=>removeFromSelected(selectedItem?.code)}
-                    size="small">
-                    <CloseIcon 
-                    sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                    </IconButton>
-                     </Box>
-                   
-                    </Box>
-                    ))
-                    )
+                     selectedItems?.map((selectedItem:any)=>(
+                      <Box
+                      key={selectedItem?.code}
+                      sx={{
+                      display:'flex',
+                      alignItems:'center',
+                      justifyContent:'space-between',
+                      p:1,
+                      mt:.5,
+                      }}
+                  >
+                   <Stack spacing={.5}>
+                   <Typography variant="body2">
+                      {
+                          `[${selectedItem?.article}] ${selectedItem?.name}`
+                      }
+                  </Typography>
+                   <Stack
+                   direction={'row'}
+                   alignItems={'center'}
+                   spacing={2}
+                   >
+                   <Typography 
+                      variant="caption"
+                      sx={{
+                          cursor:'pointer',
+                          color:theme.palette.primary.main
+                      }}
+                      onClick = {()=>{
+                          setSelectedDocumentCodes([selectedItem?.voucher])
+                          handleOpenDrawer();
+                          // handleAddSelectedItemDocuments(selectedItem?.voucher)
+                      }}
+                      >
+                      {
+                          selectedItem?.voucher
+                      }
+                  </Typography>
+                   <IconButton
+                   size="small"
+                   onClick={()=>handleAttachmentOpen(selectedItem?.voucher,selectedItem?.documentDef)}
+                   >
+                     <LaunchIcon fontSize="small" color="primary"/>
+                   </IconButton>
+                   </Stack>
+                   </Stack>
+                   <Box
+                   sx={{display:'flex',alignItems:'center',gap:2}}
+                   >
+                  <Box
+                  sx={{
+                  display:'flex',
+                  alignItems:'center',
+                  justifyContent:'space-between',
+                  borderRadius:'4px',
+                  border:'1px solid black',
+                  width:130,
+                  overflowX:'hidden',
+                  }}
+                  >
+                  <IconButton
+                   disabled = {selectedItem?.Qty <= 1 || qtyRule === 'Fixed'}
+                   size="small"
+                   onClick={()=>decrement(selectedItem?.code)}
+                   >
+                  <RemoveCircleOutlineOutlinedIcon fontSize="small"/>
+                  </IconButton>
+                  <Box sx={{ml:2}}>
+                  <InputBase
+                  type="number"
+                  inputProps={{
+                      min:1,
+                      max:selectedItem?.qtyDue
+                  }}
+                  value={ selectedItem?.Qty}
+                  onChange={(e)=>handleQtyChange(selectedItem?.code,Math.abs(Number(e.target.value)) === 0 ? '1' : e.target.value)}
+                  readOnly = {qtyRule === 'Fixed'}
+                  />
+                  </Box>
+                  <IconButton 
+                  disabled = {Number(selectedItem?.Qty) === Number(selectedItem?.qtyDue) || qtyRule === 'Fixed'}
+                  size="small"
+                  onClick={()=>increment(selectedItem?.code)}
+                  >
+                  <AddCircleOutlineOutlinedIcon fontSize="small"/>
+                  </IconButton>
+                  </Box>
+                  <IconButton 
+                  onClick={()=>removeFromSelected(selectedItem?.code)}
+                  size="small">
+                  <CloseIcon 
+                  sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                  </IconButton>
+                   </Box>
+                 
+                  </Box>
+                  ))
                    }
                    </>
                  )

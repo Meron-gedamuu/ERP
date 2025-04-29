@@ -21,6 +21,7 @@ import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
 import { MyPrintableComponent } from './routes/test/printTest';
+const  Schedule = React.lazy(()=>import('./routes/schedule'));
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -161,10 +162,10 @@ const router = createBrowserRouter(
           path:'products/editProduct/:code',
           element:<AuthLayout><ItemForm mode='EDIT' reference={2}/></AuthLayout>
         },
-        // {
-        //   path:'period',
-        //   element:<AuthLayout><PeriodList/></AuthLayout>
-        // },
+        {
+          path:'schedule',
+          element:<AuthLayout><Schedule/></AuthLayout>
+        },
        
         {
           path:'suppliers',

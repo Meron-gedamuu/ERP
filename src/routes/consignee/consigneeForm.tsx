@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Stack } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -45,6 +45,8 @@ const [phoneNumber,setPhoneNumber] = React.useState('')
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000021'])
 const {activeBranch} = React.useContext(BranchContext)
+const [creditLimit,setCreditLimit] = React.useState('')
+const [limitFactor,setLimitFactor] = React.useState('0')
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -133,6 +135,9 @@ const handleCustomerSave = ()=>{
       user:localStorage.getItem('code'),
       identification:{idNumber:tinNumber} ,
   }
+  if(creditLimit){
+    customerData.transactionLimit = {"limitFactor":limitFactor ? Number(limitFactor) : 0,"value":Number(creditLimit)}
+  }
   if(phoneNumber){
     customerData.address = { value:phoneNumber,}
   }
@@ -151,210 +156,256 @@ React.useEffect(()=>{
   return consignee?.taxTypeDesc === description
  })
  setTax(selectedTax)
- 
 },[consignee])
     return (
        <>
-       <DrawerHeader/>
-       {
-        consigneeInfoLoading?
-        <ItemSkeleton/>:
-        <Box sx={{padding:1,width:455}}>
+  <DrawerHeader/>
+  {
+  consigneeInfoLoading?
+  <ItemSkeleton/>:
+  <Stack 
+    sx={{
+      padding:1,
+      width:500,
+      position:'relative',
+      height:'calc(100vh - 70px)',
+      }}
+      spacing={1}
+      >
+     <Stack
+      spacing={1}
+      sx={{
+      overflowY:'auto',
+      height:'calc(100vh - 120px)',
+      p:1,
+      }}
+     >
+        <Box 
+        sx={{
+          display:'flex',
+          alignItems:'center',
+          justifyContent:'space-between',
+          gap:4,
+         
+        }}>
+      <Box>
+      <Typography>
+        {
+          type === 6 ? 'Customer' : 'Supplier'
+        }
+      </Typography>
+      </Box>
+      <Box sx={{flexGrow:1}}>
+      <Autocomplete
+        options={consigneeList?consigneeList:[]}
+        renderInput={(params) => <TextField {...params}
+        label={
+          type === 6 ? 'Customer' : 'Supplier'
+        } 
+          />}
+        value={consignee}
+        inputValue={consigneeInputValue}
+        onInputChange={(event, newInputValue) => {
+          setConsigneeInputValue(newInputValue);
+        }}
+        filterOptions = {customerFilterOptions}
+        onChange={handleCustomerChange}
+        getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
+        renderOption={(props, option, { inputValue })=>{
+          const nameMatches = match(option.name, inputValue, { insideWords: true });
+          const nameParts = parse(option.name, nameMatches);
+          const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
+          const codeParts = parse(option.OrganizationCode, codeMatches);
+          return (
+            <Box component='li' sx={{display:"flex"}} {...props} >
+                <li style={{flexGrow:1}}>
+              <div>
+                {nameParts.map((part:any, index:number) => (
+                  <span
+                    key={index}
+                    style={{
+                      fontWeight: part.highlight ? 700 : 400,
+                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                    }}
+                  >
+                    {part.text.toLowerCase()}
+                  </span>
+                ))}
+              </div>
+            </li>
 
-<Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:4}}>
-                <Box>
-                <Typography>
-                  {
-                    type === 6 ? 'Customer' : 'Supplier'
+                <li>
+              <div>
+                {codeParts.map((part:any, index:number) => (
+                  <span
+                    key={index}
+                    style={{
+                      fontWeight: part.highlight ? 700 : 400,
+                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                    }}
+                  >
+                    {part.text}
+                  </span>
+                ))}
+              </div>
+            </li>
+              
+            </Box>
+            
+          );
+        }}
+      /> 
+      </Box>
+      <IconButton onClick={()=>closeForm()}>
+      <CloseIcon color='primary'/>
+      </IconButton>
+      </Box>
+      <Divider/>
+      
+      <Box sx={{display:'flex',alignItems:'center',gap:2}}>
+      <TextField 
+          defaultValue={consigneeInfo?.new_organization_code}
+        InputProps={{readOnly:true}}
+        value={code}
+        onChange={(e)=>setCode(e.target.value)}
+        sx={{flexGrow:1}} placeholder='Code'/>
+      <FormControlLabel control={<Checkbox defaultChecked />} label="Active" />
+      </Box>
+      <TextField
+      value={tradeName}
+      onChange={(e)=>setTradeName(e.target.value)}
+      placeholder="customer's name" label="Trade Name"/>
+      
+      <Autocomplete
+        options={consigneeInfo?consigneeInfo?.tax_by_catagory:[]}
+        value={tax}
+        onChange={(event: any, newValue: any) => {
+          setTax(newValue);
+        }}
+        inputValue={taxInputValue}
+        onInputChange={(event, newInputValue) => {
+          setTaxInputValue(newInputValue);
+        }}
+        renderInput={(params) => <TextField {...params} label="Tax" />}
+        getOptionLabel={(option:any)=>option?.description}
+        renderOption={(props, option, { inputValue })=>{
+          const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+          const descriptionParts = parse(option.description, descriptionMatches);
+          return (
+            
+            <Box component='li' sx={{display:"flex"}} {...props} >
+                <li style={{flexGrow:1}}>
+              <div>
+                {descriptionParts?.map((part:any, index:number) => (
+                  <span
+                    key={index}
+                    style={{
+                      fontWeight: part.highlight ? 700 : 400,
+                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                    }}
+                  >
+                    {part.text.toUpperCase()}
+                  </span>
+                ))}
+              </div>
+            </li>
+            </Box>
+            
+          );
+        }}
+        />
+      <InputMask mask="9999999999" value={tinNumber} onChange={(e)=>setTinNumber(e.target.value)}>
+          <TextField label="Tin Number"/>
+      </InputMask>
+      <InputMask mask="(+251) 999999999" value={phoneNumber} onChange={(e)=>setPhoneNumber(e.target.value)}>
+          <TextField label="Phone Number"/>
+      </InputMask>
+      <FormControl fullWidth>
+            <InputLabel id="statelabel">State</InputLabel>
+            <Select
+              labelId='statelabel'
+              multiple
+              onChange={handleStateChange}
+              input={<OutlinedInput label="State" />}
+              renderValue={(selected) => (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  {selected.map((value) => {
+                    const selectedOne = consigneeInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
+                        return (
+                            <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
+                        )
                   }
-                </Typography>
+                    
+                  )}
                 </Box>
-                <Box sx={{flexGrow:1}}>
-                <Autocomplete
-                  options={consigneeList?consigneeList:[]}
-                  renderInput={(params) => <TextField {...params}
-                  label={
-                    type === 6 ? 'Customer' : 'Supplier'
-                  } 
-                   />}
-                  value={consignee}
-                  inputValue={consigneeInputValue}
-                  onInputChange={(event, newInputValue) => {
-                    setConsigneeInputValue(newInputValue);
-                  }}
-                  filterOptions = {customerFilterOptions}
-                  onChange={handleCustomerChange}
-                  getOptionLabel={(option:any)=> `${option.OrganizationCode}`}
-                  renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const codeMatches = match(option.OrganizationCode, inputValue, { insideWords: true });
-                    const codeParts = parse(option.OrganizationCode, codeMatches);
-                    return (
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                         <li style={{flexGrow:1}}>
-                        <div>
-                          {nameParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-    
-                         <li>
-                        <div>
-                          {codeParts.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                        
-                      </Box>
-                     
-                    );
-                  }}
-                /> 
-                </Box>
-                <IconButton onClick={()=>closeForm()}>
-                <CloseIcon color='primary'/>
-                </IconButton>
-                </Box>
-                <Divider/>
-                        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
-                        <Box sx={{display:'flex',alignItems:'center',gap:2}}>
-                        <TextField 
-                           defaultValue={consigneeInfo?.new_organization_code}
-                          InputProps={{readOnly:true}}
-                          value={code}
-                          onChange={(e)=>setCode(e.target.value)}
-                          sx={{flexGrow:1}} placeholder='Code'/>
-                        <FormControlLabel control={<Checkbox defaultChecked />} label="Active" />
-                        </Box>
-                        <TextField
-                        value={tradeName}
-                        onChange={(e)=>setTradeName(e.target.value)}
-                        placeholder="customer's name" label="Trade Name"/>
-                       
-                        <Autocomplete
-                          options={consigneeInfo?consigneeInfo?.tax_by_catagory:[]}
-                          value={tax}
-                          onChange={(event: any, newValue: any) => {
-                            setTax(newValue);
-                          }}
-                          inputValue={taxInputValue}
-                          onInputChange={(event, newInputValue) => {
-                            setTaxInputValue(newInputValue);
-                          }}
-                          renderInput={(params) => <TextField {...params} label="Tax" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-                        <InputMask mask="9999999999" value={tinNumber} onChange={(e)=>setTinNumber(e.target.value)}>
-                            <TextField label="Tin Number"/>
-                        </InputMask>
-                        <InputMask mask="(+251) 999999999" value={phoneNumber} onChange={(e)=>setPhoneNumber(e.target.value)}>
-                            <TextField label="Phone Number"/>
-                        </InputMask>
-                        <FormControl fullWidth>
-                              <InputLabel id="statelabel">State</InputLabel>
-                              <Select
-                                labelId='statelabel'
-                                multiple
-                                onChange={handleStateChange}
-                                input={<OutlinedInput label="State" />}
-                                renderValue={(selected) => (
-                                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                    {selected.map((value) => {
-                                      const selectedOne = consigneeInfo?.object_state_dfn_by_type?.find((os:any)=>os.code===value)
-                                          return (
-                                              <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.id} label={selectedOne?.description} />
-                                          )
-                                    }
-                                      
-                                    )}
-                                  </Box>
-                                )}
-                                 MenuProps={MenuProps}
-                                 value={selectedStates}
-                          >
-                               {consigneeInfo?.object_state_dfn_by_type?.map((state:any) => (
-                                  <MenuItem key={state.code} value={state.code}>
-                                 <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
-                                  <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
-                                  </MenuItem>
-                              ))}
-                          </Select>
-                          </FormControl>
-                          <TextField
-                             value={remark}
-                             onChange={(e)=>setRemark(e.target.value)}
-                             placeholder="remark" label="Remark"/>
-                          <Button
-                            disabled={mutation.isPending}
-                            onClick={handleCustomerSave}
-                            disableElevation sx={{height:'40px'}}>
-                            Save
-                          </Button>
-                        </Box>
-                        
-                             {
-                                notificationSnackbarOpen&&(
-                                 <CustomAlert
-                                 open={notificationSnackbarOpen}
-                                 handleSnackBarClose = {handleNotificationSnackbarClose}
-                                 severity={notificationSeverity}
-                                 errorMessage={mutation.error?.message as string}
-                                 position={
-                                  {
-                                    veritcal:'bottom',
-                                    horizontal:"center"
-                                  }
-                                 }
-                                 />
-                                )
-                               }
-                        
-                        </Box>
+              )}
+                MenuProps={MenuProps}
+                value={selectedStates}
+        >
+              {consigneeInfo?.object_state_dfn_by_type?.map((state:any) => (
+                <MenuItem key={state.code} value={state.code}>
+                <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
+                <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
+                </MenuItem>
+            ))}
+        </Select>
+        </FormControl>
+        <TextField
+          value={remark}
+          onChange={(e)=>setRemark(e.target.value)}
+          label="Remark"
+          />
+       <TextField
+        value={creditLimit}
+        onChange={(e)=>{
+          const {value} = e.target
+          const sanitizedValue = value.replace(/[^0-9.]/g, '')
+          setCreditLimit(sanitizedValue)
+        }}
+        label="Credit Limit"
+        />
+        <TextField
+        value={limitFactor}
+        onChange={(e)=>{
+          const {value} = e.target
+          const sanitizedValue = value.replace(/[^0-9.]/g, '')
+          setLimitFactor(sanitizedValue)
+        }}
+        label="Credit Valid for in Days"
+        />
+     </Stack>
+    <Button
+      disabled={mutation.isPending}
+      onClick={handleCustomerSave}
+      disableElevation 
+      sx={{
+        position:'absolute',
+        bottom:1,
+        right:1,
+        
+      }}  
+      fullWidth       
+      >
+      Save
+    </Button>
+   </Stack>
        }
+         {
+        notificationSnackbarOpen&&(
+          <CustomAlert
+          open={notificationSnackbarOpen}
+          handleSnackBarClose = {handleNotificationSnackbarClose}
+          severity={notificationSeverity}
+          errorMessage={mutation.error?.message as string}
+          position={
+          {
+            veritcal:'bottom',
+            horizontal:"center"
+          }
+          }
+          />
+        )
+        }
        </>
     )
 }
