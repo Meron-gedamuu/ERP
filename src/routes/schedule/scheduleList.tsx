@@ -21,7 +21,7 @@ import dayjs from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
 import { useNavigate } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
-const productionDocumentCode = '118'
+const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample:any)=>sample?.voucherDef === productionDocumentCode)
 export default function ScheduleList() {
     const [viewType,setViewType] = useState<'list'|'calendar'>('calendar')
