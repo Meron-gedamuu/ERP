@@ -1937,6 +1937,7 @@ React.useEffect(()=>{
       amount:paymentDetail?.amount,
       referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
       remark:'',
+      description:paymentDetail?.description
     })))
   }
   const totalTaxAmount = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
