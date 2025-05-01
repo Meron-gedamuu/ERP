@@ -296,7 +296,6 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE
   const {title,documentCode} = useParams()
   const query = useReactRouterQuery();
   const scheduleCode = query.get('schedule')
-  console.log(scheduleCode)
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
@@ -2068,8 +2067,15 @@ React.useEffect(()=>{
       taxId: item?.taxTypeCode,
       balanceOnSourceStore: 0,
       imageUrl:'',
-      maxQty:item?.maxQty ? item?.maxQty : undefined
+      maxQty:item?.maxQty ? item?.maxQty : undefined,
+      referencedLineitem:item?.referencedLineitem,
+      referencedDocumentCode:item?.referencedDocumentCode
     })))
+
+  }
+  if(location?.state?.refInfo){
+    const refInfo = location?.state?.refInfo
+    setReferedDocumentDef(`${refInfo?.refDefn}`);
   }
 },[location])
 // React.useEffect(()=>{

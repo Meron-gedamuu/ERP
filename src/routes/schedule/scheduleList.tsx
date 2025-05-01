@@ -27,6 +27,25 @@ export default function ScheduleList() {
     const [viewType,setViewType] = useState<'list'|'calendar'>('calendar')
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const navigate = useNavigate();
+    const handleProductionNavigaion = (row:any)=>{
+      if(!sample){
+        return;
+      }
+      const selectedItems = [{
+        ArticleName:row?.name,
+        Qty:Number(row?.quantity) - Number(row?.producedQuantity),
+        preferenceDesc:row?.categoryDescription,
+        ArticleCode:row?.productCode,
+        uomCode:row?.uom,
+        uomDesc:row?.uomDescription,
+        taxTypeValue:row?.taxAmount,
+        taxTypeCode:row?.taxCode,
+        maxQty:Number(row?.quantity) - Number(row?.producedQuantity),
+        referencedLineitem:row?.lineitemId,
+        referencedDocumentCode:row?.voucher
+      }]
+      navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,{state:{items:selectedItems,refInfo:{refDefn:row?.voucherDefinition}}})
+    }
     const columns:GridColDef[] = useMemo(()=>{
       return [
         {
@@ -76,24 +95,7 @@ export default function ScheduleList() {
           <GridActionsCellItem
           icon={<NoteAdd/>}
           label="New Document"
-          onClick={()=>{
-            if(!sample){
-              return;
-            }
-            const {row} = params
-            const selectedItems = [{
-              ArticleName:row?.name,
-              Qty:Number(row?.quantity) - Number(row?.producedQuantity),
-              preferenceDesc:row?.categoryDescription,
-              ArticleCode:row?.productCode,
-              uomCode:row?.uom,
-              uomDesc:row?.uomDescription,
-              taxTypeValue:row?.taxAmount,
-              taxTypeCode:row?.taxCode,
-              maxQty:Number(row?.quantity) - Number(row?.producedQuantity),
-            }]
-            navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,{state:{items:selectedItems}})
-          }}
+          onClick={()=>handleProductionNavigaion(params.row)}
         />,
         ]
       }
@@ -105,6 +107,7 @@ export default function ScheduleList() {
     })
     const schedulesRef = useRef(schedules);
     schedulesRef.current = schedules;
+    console.log(schedulesRef.current)
     const calendar = useCalendarApp({
       views: [
         createViewDay(), 
@@ -132,22 +135,8 @@ export default function ScheduleList() {
       },
       callbacks: {
         onEventClick: (event ) => {
-          if(!sample){
-            return;
-          }
-            const row = schedulesRef.current?.find((sched:any)=>sched?.lineitemId === event?.id)
-            const selectedItems = [{
-              ArticleName:row?.name,
-              Qty:Number(row?.quantity) - Number(row?.producedQuantity),
-              preferenceDesc:row?.categoryDescription,
-              ArticleCode:row?.productCode,
-              uomCode:row?.uom,
-              uomDesc:row?.uomDescription,
-              taxTypeValue:row?.taxAmount,
-              taxTypeCode:row?.taxCode,
-              maxQty:Number(row?.quantity) - Number(row?.producedQuantity),
-            }]
-            navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,{state:{items:selectedItems}})
+          const row = schedulesRef.current?.find((sched:any)=>sched?.lineitemId === event?.id)
+          handleProductionNavigaion(row)
         },
       },
     });
