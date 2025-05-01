@@ -150,6 +150,7 @@ const processRowUpdate = useCallback(
     const data  = {
        article:newRow.ArticleCode,
        priceValue:newRow?.defaultPriceValue,
+       branch:activeBranch
       }
  
     await axios.put(`${BASE_URL}article/value/bulk`,[data]);
@@ -157,7 +158,7 @@ const processRowUpdate = useCallback(
       // queryClient.invalidateQueries({queryKey:['balanceInfo']})
       return newRow;  
     },
-    [],
+    [activeBranch],
   );
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });
