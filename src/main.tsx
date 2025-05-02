@@ -13,7 +13,7 @@ import '@fontsource/poppins';
 import { CssBaseline } from '@mui/material';
 import './index.css'
 import GlobalProvider from './components/context/branchContext';
-import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
+import {QueryCache, QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import AuthLayout from './components/layout/authLayout';
@@ -47,9 +47,18 @@ const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
 const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
-const queryClient = new QueryClient()
+import toast, { Toaster } from 'react-hot-toast';
+const queryClient = new QueryClient({
+ queryCache: new QueryCache({
+  onError:(error)=>{
+    // if(query.state.data !== undefined){
+      toast.error(`Something went Wrong : ${error.message}`,{position:'top-right'})
+    // }
+  }
+ }),
+})
 queryClient.setQueryDefaults([],{
-  refetchOnWindowFocus:false
+  refetchOnWindowFocus:false,
 })
 const router = createBrowserRouter(
   [
@@ -246,6 +255,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     </ThemeProvider>
    </LocalizationProvider>
    </QueryClientProvider>
+   <Toaster/>
   </React.StrictMode>,
 )
 registerServiceWorker();
