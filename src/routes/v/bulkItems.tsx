@@ -2,7 +2,7 @@ import { Autocomplete, Button, Divider, Fade, Grid, IconButton, Paper, Stack, Te
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import getItemsForDocumentBrowser from "../../api/Warehouse/item/getItemsForDocumentBrowser";
 import { BranchContext } from "../../components/context/branchContext";
 import getCategories from "../../api/Warehouse/category/getCategories";
@@ -28,6 +28,7 @@ interface BulkItemsProps {
       category:string,
     }[]
   )=>void,
+  disablePrice:boolean,
 }
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -36,18 +37,20 @@ const columns: GridColDef[] = [
     {field:'uomDesc',headerName:'UOM',flex:0.5},
     {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
-  const selectedItemsColumns: GridColDef[] = [
-    {field:'ArticleName',headerName:'Name',flex:1},
-    {field:'uomDesc',headerName:'UOM',flex:0.5},
-    {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
-    {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},  
-  ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk,documentDef} = props
+    const {handleClose,handleAddItemsInbulk,documentDef,disablePrice} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setcategory] = useState<any>(null)
     const [categoryInputValue,setcategoryInputValue] = useState('')
+    const selectedItemsColumns:GridColDef[] = useMemo(()=>{
+      return [
+        {field:'ArticleName',headerName:'Name',flex:1},
+        {field:'uomDesc',headerName:'UOM',flex:0.5},
+        {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
+        {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:!disablePrice},  
+      ];
+    },[disablePrice])
     const handlecategoryChange = (event: any, newValue: any) => {
     setcategory(newValue);
     };
@@ -290,6 +293,7 @@ useEffect(()=>{
                     disableRowSelectionOnClick
                     editMode="row"
                     processRowUpdate={handleProcessRowUpdate}
+
                 />
                 
               </Box>

@@ -4712,7 +4712,12 @@ return(
          p: 2,
          height:'98vh'
        }}>
-        <BulkItems handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId}/>
+        <BulkItems 
+          handleClose={()=>setOpenBulkItem(false)} 
+          handleAddItemsInbulk={handleAddItemsInbulk} 
+          documentDef={dId}
+          disablePrice={valueType === 'NotApplicable'}
+          />
        </Box>
      </Modal>
        }
