@@ -564,9 +564,12 @@ React.useEffect(()=>{
           {
             open&&(
               <img 
-              src='/4loopLogo.svg'
+              src='/logo_small2.png'
               width={90}
               height={80}
+              style={{
+                objectFit:'contain'
+              }}
               />
             )
           }
