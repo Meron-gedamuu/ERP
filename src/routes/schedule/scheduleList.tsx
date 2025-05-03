@@ -27,7 +27,8 @@ export default function ScheduleList() {
     const [viewType,setViewType] = useState<'list'|'calendar'>('calendar')
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const navigate = useNavigate();
-    const handleProductionNavigaion = (row:any)=>{
+    const handleProductionNavigation = (row:any)=>{
+      console.log(row)
       if(!sample || row?.status === 'completed'){
         return;
       }
@@ -101,7 +102,7 @@ export default function ScheduleList() {
           <GridActionsCellItem
           icon={<NoteAdd/>}
           label="New Document"
-          onClick={()=>handleProductionNavigaion(params.row)}
+          onClick={()=>handleProductionNavigation(params.row)}
           disabled={params.row?.status === 'completed'}
         />,
         ]
@@ -167,15 +168,15 @@ export default function ScheduleList() {
       },
       callbacks: {
         onEventClick: (event ) => {
-          const row = schedulesRef.current?.find((sched:any)=>sched?.lineitemId === event?.id)
-          handleProductionNavigaion(row)
+          const row = schedulesRef.current?.find((sched:any)=>sched?.id === event?.id)
+          handleProductionNavigation(row)
         },
       },
     });
     useEffect(() => {
       if (schedules && schedules.length > 0) {
         const formattedEvents = schedules?.map((row: any) => ({
-          id: row?.lineitemId,
+          id: row?.id,
           title: `${row?.name} [qty - ${row?.quantity}]`,
           start: dayjs(row.startTime).format('YYYY-MM-DD HH:mm'),
           end: dayjs(row.endTime).format('YYYY-MM-DD HH:mm'),
@@ -222,7 +223,7 @@ export default function ScheduleList() {
     >
      <Tooltip title="Calendar View">
      <IconButton
-      color={viewType === 'calendar' ? "primary" : 'inherit'}
+      color={viewType === 'calendar' ? "success" : 'inherit'}
       onClick={()=>setViewType('calendar')}
      >
         <CalendarMonthOutlined/>
@@ -230,7 +231,7 @@ export default function ScheduleList() {
     </Tooltip>
     <Tooltip title="List View">
         <IconButton
-         color={viewType === 'list' ? "primary" : 'inherit'}
+         color={viewType === 'list' ? "success" : 'inherit'}
          onClick={()=>setViewType('list')}
         >
             <List/>
