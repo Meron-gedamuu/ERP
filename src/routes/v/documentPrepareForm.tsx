@@ -75,6 +75,7 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
+import taxes from '../../Utils/taxes';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -370,6 +371,8 @@ const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)
 const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
 const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
 const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Currency').currentValue === 'True'
+const ignoreReferenceValueData = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
+const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -804,12 +807,14 @@ if(consigneeFromReference){
 }
 const items = itemsFromReferenced?.map((item:any)=>{
   const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
+  const taxDescription = taxes.find((tax)=>String(tax.id) === item?.taxId)?.description
   return  {
     ...item,
     source:'reference',
+    taxDescription:taxDescription||'',
     placeHolder:'click to select an item',
     unitPrice:valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(item?.unitAmnt)/(1 + taxValue/100)) : Number(item?.unitAmnt),
-    taxableAmount:0,
+    // taxableAmount:0,
     taxAmount:valueType==='NotApplicable'?0:
     valueIsTaxInclusive?
     (Number(item?.Qty) * Number(item?.unitAmnt))/(1+(taxValue!/100))*(taxValue!/100):(taxValue!/100)*(Number(item?.Qty) * Number(item?.unitAmnt)),
@@ -939,7 +944,7 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
     store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
     // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
   }),
-  enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
+  enabled:(itemsAreFromReference && !ignoreReferenceValueData) ? false : (valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
   // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
   // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
 })
@@ -3584,7 +3589,7 @@ return(
                                  cursor:'pointer'
                                }}
                                onClick={()=>{
-                                if(itemsAreFromReference){
+                                if(itemsAreFromReference && !enableFlexibleTaxOnReference){
                                  return;
                                 }
                                 setRowItemDetail(
