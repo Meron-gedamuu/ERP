@@ -156,6 +156,7 @@ const handleRemoveFormulationData = (id:string)=>{
         onSave = {formulationFormMode === 'CREATE' ?handleFormulationDataChange : updateFormulationData}
         mode = {formulationFormMode}
         formulationToUpdate = {formulationToUpdate}
+        ArticleCode={ArticleCode}
       />
     </Drawer>
     </Stack>

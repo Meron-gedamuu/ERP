@@ -1,6 +1,6 @@
-import { GridActionsCellItem, GridColDef } from "@mui/x-data-grid"
+import { GridActionsCellItem, GridColDef, GridRenderCellParams } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
+import { Box, Chip, IconButton, Stack, Tooltip } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -28,7 +28,7 @@ export default function ScheduleList() {
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const navigate = useNavigate();
     const handleProductionNavigaion = (row:any)=>{
-      if(!sample){
+      if(!sample || row?.status === 'completed'){
         return;
       }
       const selectedItems = [{
@@ -87,6 +87,12 @@ export default function ScheduleList() {
           field:'status',
           headerName:'Status',
           width:150,
+          renderCell:(params:GridRenderCellParams)=>{
+              const status = params.value;
+              return (
+                 <Chip size="small" color={status==='pending' ? 'info' : status==='completed' ? 'success' : 'warning'} label={status}/>
+              )
+          }
       },
       {
         field:'actions',
@@ -96,6 +102,7 @@ export default function ScheduleList() {
           icon={<NoteAdd/>}
           label="New Document"
           onClick={()=>handleProductionNavigaion(params.row)}
+          disabled={params.row?.status === 'completed'}
         />,
         ]
       }
@@ -107,7 +114,6 @@ export default function ScheduleList() {
     })
     const schedulesRef = useRef(schedules);
     schedulesRef.current = schedules;
-    console.log(schedulesRef.current)
     const calendar = useCalendarApp({
       views: [
         createViewDay(), 
@@ -122,9 +128,35 @@ export default function ScheduleList() {
         pending:{
           colorName: 'pending',
           lightColors: {
-            main: '#1c7df9',
-            container: '#d2e7ff',
-            onContainer: '#002859',
+            main: 'gray',
+            container: '#0288d1',
+            onContainer: 'white',
+          },
+          darkColors: {
+            main: '#c0dfff',
+            onContainer: '#dee6ff',
+            container: '#426aa2',
+          },
+        },
+        completed:{
+          colorName: 'completed',
+          lightColors: {
+            main: 'gray',
+            container: '#2e7d32',
+            onContainer: 'white',
+          },
+          darkColors: {
+            main: '#c0dfff',
+            onContainer: '#dee6ff',
+            container: '#426aa2',
+          },
+        },
+        in_progress:{
+          colorName: 'in_progress',
+          lightColors: {
+            main: 'gray',
+            container: '#ed6c02',
+            onContainer: 'white',
           },
           darkColors: {
             main: '#c0dfff',
@@ -142,7 +174,7 @@ export default function ScheduleList() {
     });
     useEffect(() => {
       if (schedules && schedules.length > 0) {
-        const formattedEvents = schedules.map((row: any) => ({
+        const formattedEvents = schedules?.map((row: any) => ({
           id: row?.lineitemId,
           title: `${row?.name} [qty - ${row?.quantity}]`,
           start: dayjs(row.startTime).format('YYYY-MM-DD HH:mm'),
@@ -151,11 +183,9 @@ export default function ScheduleList() {
           people: [row?.scheduledBy],
           calendarId:row?.status
         }));
-    
         calendar?.events.set(formattedEvents);
-        
-      }
-    }, [schedules]);
+        }
+    }, [schedules,calendar?.events]);
     useEffect(() => {
         // get all events
         eventsService.getAll()
@@ -214,7 +244,8 @@ export default function ScheduleList() {
             columns={columns}
             rows={schedules||[]}
             density="compact"
-            getRowId={(row)=>row?.lineitemId}
+            getRowClassName={(params) =>  `row-style--sch-${params.row.status}`} 
+            
            />
         ):
         (

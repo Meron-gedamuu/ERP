@@ -9,7 +9,7 @@ import { TransitionProps } from '@mui/material/transitions';
 import { Dialog } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
-const Transition = React.forwardRef(function Transition(
+export const Transition = React.forwardRef(function Transition(
    props: TransitionProps & {
      children: React.ReactElement<unknown>;
    },

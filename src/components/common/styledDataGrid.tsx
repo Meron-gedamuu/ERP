@@ -51,6 +51,15 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
        color:'red',
        textDecoration:'line-through'
     },
+    '& .row-style--sch-pending': {
+      color:'#0288d1',
+    },
+    '& .row-style--sch-completed': {
+      color:'#2e7d32',
+    },
+    '& .row-style--sch-in_progress': {
+       color:'#ed6c02',
+    },
     '& .MuiPaginationItem-root': {
       borderRadius: 0,
     },

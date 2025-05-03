@@ -14,11 +14,6 @@ export default function DocumentsForSchedule(props:Props){
         handleDocumentSelect,
         } = props
     const theme = useTheme();
-    const [hovered,setHovered] = useState({
-        hovered:false,
-        id:'',
-    })
-  
    return (
    <>
     <Stack >
@@ -37,10 +32,8 @@ export default function DocumentsForSchedule(props:Props){
               backgroundColor:document?.code === selectedDocument ? theme.palette.primary.main : '#f1f4f9',
               color:document?.code === selectedDocument ? 'white' : '#5E6161',
               cursor:'pointer',
-             
           }}
             onClick={()=>handleDocumentSelect(document?.code)}
-           
           >
           <Stack>
             <Typography 

@@ -18,6 +18,7 @@ import parse from "autosuggest-highlight/parse";
 import DocumentsForSchedule from "./documentsForSchedule";
 import LinteitemToSchedule from "./lineitemsToSchedule";
 import getLineitemsToSchedule from "../../api/schedule/getLineitemsToSchedule";
+import getDocumentsForSchedule from "../../api/schedule/getDocumentsForSchedule";
 interface ItemsFromReferencedProps {
     handleClose:()=>void,
 }
@@ -84,9 +85,9 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
      setDocumentStates(documentStates?.filter((s:any)=>s?.state !== stateCode))
   }
   const [referenceDocumentInputValue,setRefereneDocumentInputValue] = useState('')
-  const {data:referedDocuments,refetch,isFetching} = useQuery({
-    queryKey:['document_list',branch,documentStates],
-    queryFn:() => getReferencedDocumentList({
+  const {data:documentsForSchedule,refetch,isFetching} = useQuery({
+    queryKey:['schedule_document_list',branch,documentStates],
+    queryFn:() => getDocumentsForSchedule({
       voucherDefinition:referenceDocument?.referenceObject,
       relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'? dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
@@ -95,7 +96,7 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
       consignee:consignee?.code,
       code:[code].join(','),
       branch:branch?.map((b:any)=>b?.code)?.join(',') ,
-      referringVoucherDefn:118 ,
+      
     }),
     enabled:Boolean(branch),
     refetchOnWindowFocus:false,
@@ -265,9 +266,11 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                     onInputChange={(e:any,newValue:any)=>{
                     setConsigneeInputValue(newValue)
                     }}
-                    options={referedDocuments?.consignees?.consignee ? referedDocuments?.consignees?.consignee :[]}
+                    // options={documentsForSchedule?.consignees?.consignee ? documentsForSchedule?.consignees?.consignee :[]}
+                    options={[]}
                     getOptionLabel={(option:any)=>option?.name}
-                    renderInput={(params) => <TextField {...params} label={referedDocuments?.consignees?.gslName}/>}
+                    // renderInput={(params) => <TextField {...params} label={documentsForSchedule?.consignees?.gslName}/>}
+                    renderInput={(params) => <TextField {...params} label={'Consignee'}/>}
                     />
                     </Grid>
                     <Grid item xs={12} sm={3}>
@@ -399,10 +402,11 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                     ( 
                      <>
                      {
-                      Array.isArray(referedDocuments?.reference_data) && referedDocuments?.reference_data?.length>0 ? (
+                      Array.isArray(documentsForSchedule) && documentsForSchedule?.length>0 ? (
                         <DocumentsForSchedule
-                        documentList = {referedDocuments?.reference_data}
-                        gslName={referedDocuments?.consignees?.gslName}
+                        documentList = {documentsForSchedule}
+                        // gslName={documentsForSchedule?.consignees?.gslName}
+                        gslName="Consignee"
                         handleDocumentSelect={handleDocumentSelect}
                         selectedDocument={selectedDocument}
                         />

@@ -1,16 +1,18 @@
-import { TableContainer,Table, TableHead, TableRow, TableCell, TableBody, IconButton, Collapse, Typography, Stack, TextField, Grid, Divider, Button, Autocomplete, Box } from "@mui/material";
+import { TableContainer,Table, TableHead, TableRow, TableCell, TableBody, IconButton, Collapse, Typography, Stack, TextField, Grid, Divider, Button, Autocomplete, Box, Dialog } from "@mui/material";
 import { IScheduleItem } from "./scheduleForm";
-import {KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
-import { useEffect, useState } from "react";
+import {Add, AddCircle, AddOutlined, KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
+import { useEffect, useRef, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
 import createSchedule from "../../api/schedule/createSchedule";
 import getEstimatedTime from "../../api/schedule/getEstimatedTime";
+import { Transition } from ".";
+import FormulationForm from "../item/formulation/formulationForm";
+import { IFormulationData } from "../item/itemForm";
 interface LinteitemToScheduleProps {
-    lineItemList:IScheduleItem[],
-    
+    lineItemList:IScheduleItem[];
 }
 interface ItemsToSchedule extends IScheduleItem {
    startDate:Dayjs|null,
@@ -21,6 +23,12 @@ interface ItemsToSchedule extends IScheduleItem {
    },
    finalQty:number,
    maxQty:number,
+   formulation:{
+    id:string,
+    name:string
+   },
+   formulations:any[],
+   productCode:string
 }
 export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
     const {lineItemList} = props
@@ -38,7 +46,22 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
     const [itemsToSchedule,setItemsToSchedule] = useState<ItemsToSchedule[]>([]) 
     const [machine,SetMachine] = useState<any>(null)
     const [machineInputValue,setMachineInputValue] = useState('')
+    const [formula,SetFormula] = useState<any>(null)
+    const [formulaInputValue,setFormulaInputValue] = useState('')
     const queryClient = useQueryClient();
+    const rowProductCodeRef = useRef('')
+    const [openFormulationForm,setOpenFormulationForm] = useState(false)
+    const handleFormulationOpen = (productCode:string)=>{
+        rowProductCodeRef.current = productCode;
+        setOpenFormulationForm(true)
+    }
+    const handleFormulationClose = ()=>{
+      rowProductCodeRef.current = '';
+      setOpenFormulationForm(false)
+  }
+  const onFormulationSave = (data:IFormulationData)=>{
+    console.log(data)
+  }
     const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
         const rowsCopy = [...itemsToSchedule]
         const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.lineitemCode === rowId)
@@ -71,6 +94,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
           onSuccess:()=>{
             queryClient.invalidateQueries({queryKey:['lineitems_to_schedule']})
             queryClient.invalidateQueries({queryKey:['get_schedules']})
+            queryClient.invalidateQueries({queryKey:['schedule_document_list']})
           }
       })
     const handleScheduleCreation = (lineItem:ItemsToSchedule)=>{
@@ -78,8 +102,8 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
         machineId:lineItem?.machine?.id as number,
         lineitemId:lineItem?.lineitemCode,
         quantity:lineItem.finalQty,
-        startTime:lineItem.startDate?.toISOString() as string,
-        endTime:lineItem.endDate?.toISOString() as string,
+        startTime:lineItem.startDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
+        endTime:lineItem.endDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
         scheduledBy:localStorage.getItem('code') as string
       }
       scheduleMutation.mutate([payload])
@@ -97,6 +121,12 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
                     },
                     finalQty:item?.qtyToSchedule,
                     maxQty:item?.qtyToSchedule,
+                    formulation:{
+                      id:'',
+                      name:'',
+                    },
+                    formulations:[],
+                    productCode:item?.itemCode
                 }))
             )
         }
@@ -202,6 +232,65 @@ useEffect(()=>{
                                      spacing={1}
                                      alignItems={'center'}
                                     >
+                                    <Grid
+                                     item
+                                     xs={12}
+                                     sm={12}
+                                    >
+                                      {
+                                      lineItem?.formulation?.id ? (
+                                        <Box
+                                          sx={{
+                                              background:'white',
+                                            
+                                          }}
+                                        >
+                                          <Button 
+                                          variant="text"
+                                          onClick={()=>{
+                                              setRowItemDetail(lineItem?.lineitemCode,{name:'formulation',value:{id:'',name:''}})
+                                          }}
+                                          >
+                                            {
+                                              `Formula - ${lineItem?.formulation?.name}`
+                                            }
+                                          </Button>
+                                        </Box>
+                                      ):
+                                      (
+                                        <Stack 
+                                          direction={'row'}
+                                          alignItems={'center'}
+                                        >
+                                        <Autocomplete
+                                        sx={{
+                                          flexGrow:1,
+                                          width:'100%'
+                                        }}
+                                        options={lineItem?.formulations || []}
+                                        renderInput={(params) => <TextField {...params} label="Formula"/>}
+                                        getOptionLabel={(option:any)=> `${option?.name}`}
+                                        value={formula?.rowId === lineItem?.lineitemCode ? formula : null}
+                                        inputValue={formulaInputValue}
+                                        onInputChange={(event, newInputValue) => {
+                                          setFormulaInputValue(newInputValue);
+                                        }}
+                                        isOptionEqualToValue={(option,value)=>option?.id === value?.id}
+                                        onChange={(event,newValue)=>{
+                                          SetFormula({...newValue,rowId:lineItem?.lineitemCode})
+                                          setRowItemDetail(lineItem?.lineitemCode,{name:'formulation',value:{id:newValue.id,name:newValue.name}})
+                                        }}
+                                      />
+                                      <IconButton 
+                                      color="success"
+                                      onClick={()=>handleFormulationOpen(lineItem?.productCode)}
+                                      >
+                                        <AddCircle/>
+                                      </IconButton>
+                                        </Stack>
+                                      )
+                                      }
+                                    </Grid>
                                      <Grid
                                       item
                                       xs={12}
@@ -317,6 +406,19 @@ useEffect(()=>{
                 </TableBody>
             </Table>
         </TableContainer>
+          <Dialog
+             open={openFormulationForm}
+             TransitionComponent={Transition}
+             fullScreen
+             onClose={handleFormulationClose}
+            >
+             <FormulationForm
+                onClose={handleFormulationClose}
+                mode = {'CREATE'}
+                ArticleCode={rowProductCodeRef.current}
+                onSave={onFormulationSave}
+              />
+          </Dialog>
         </>
     )
 
