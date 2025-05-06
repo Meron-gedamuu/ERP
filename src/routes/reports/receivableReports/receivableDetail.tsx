@@ -1,5 +1,3 @@
-import {GridColDef } from "@mui/x-data-grid"
-import { StyledDataGrid } from "../../../components/common/styledDataGrid"
 import { Autocomplete, Box, Button, Collapse, createFilterOptions, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material"
 import { useContext } from "react"
 import { BranchContext } from "../../../components/context/branchContext"
@@ -16,17 +14,17 @@ import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import { FadingBalls } from "react-cssfx-loading"
 import useReactRouterQuery from "../../../Utils/hooks/useQuery"
-
 interface RowProps {
-    rowData:any
+    rowData:any,
+    type:"payable" | "receivable"
 }
 const Row = (props:RowProps)=>{
-    const {rowData:row} = props
+    const {rowData:row,type} = props
       const [open,setOpen] = React.useState('')
       const handleOpen = (item:string)=>{
         setOpen(item)
       }
-     
+    
     return (
        <>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
@@ -54,9 +52,28 @@ const Row = (props:RowProps)=>{
                 new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(Math.abs(row?.balance))
             }
           </TableCell>
+           {
+            type==='receivable' && (
+              <TableCell>
+              {
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(Math.abs(row?.creditLimit))
+                
+              }
+            </TableCell>
+            )
+           }
+          {
+            type === 'receivable' && (
+              <TableCell align="center">
+              {
+                row?.creditAllowedDate
+              }
+            </TableCell>
+            )
+          }
         </TableRow>
         <StyledTableRow>
-         <StyledTableCell style={{border:0}} colSpan={4}>
+         <StyledTableCell style={{border:0}} colSpan={type==='receivable' ? 6 : 4}>
             <Collapse in={open===row?.documentCode} timeout="auto" unmountOnExit>
              <Box>
              <Table size="small" aria-label="ar-transaction-table">
@@ -67,6 +84,15 @@ const Row = (props:RowProps)=>{
                         <StyledTableCell >Document Code</StyledTableCell>
                         <StyledTableCell >Customer</StyledTableCell>
                         <StyledTableCell>Due Date</StyledTableCell>
+                         {
+                          type === 'receivable' && (
+                            <StyledTableCell>
+                            {
+                             `Should be paid after (days)`
+                            }
+                            </StyledTableCell>
+                          )
+                         }
                         <StyledTableCell >Amount</StyledTableCell>
                         <StyledTableCell >Open Balance</StyledTableCell>
                     </StyledTableRow>
@@ -100,6 +126,15 @@ const Row = (props:RowProps)=>{
                                           transaction?.dueDate
                                         }
                                     </StyledTableCell>
+                                    {
+                                      type === 'receivable' && (
+                                        <StyledTableCell>
+                                        {
+                                          transaction?.dueCount
+                                        }
+                                    </StyledTableCell>
+                                      )
+                                    }
                                     <StyledTableCell>
                                         {
                                           new Intl.NumberFormat('en-Us',{maximumFractionDigits:4}).format(Math.abs(transaction?.amount))
@@ -150,7 +185,6 @@ export default function ARPDetailReport(props:IARPDetailReportProps){
         }),
         // enabled:open,
     })
-console.log(consignees)
     const {data:arpDetail,isFetching:arpLoading,refetch} = useQuery({
       queryKey:['ARPDetail',date,type,consignee],
       queryFn:()=>getARPDetailReport({
@@ -300,9 +334,26 @@ console.log(consignees)
                       <TableCell>
                           Customer
                       </TableCell>
-                      <TableCell>
+                     
+                        <TableCell>
                           Balance
                       </TableCell>
+                        {
+                          type === 'receivable' && (
+                          <TableCell>
+                            Credit Limit
+                        </TableCell>
+                          )
+                        }
+                       {
+                        type === 'receivable' && (
+                          <TableCell >
+                          {
+                            `Credit Period (In days)`
+                          }
+                      </TableCell>
+                        )
+                       }
                   </TableRow>
               </TableHead>
               <TableBody>
@@ -310,6 +361,7 @@ console.log(consignees)
                       arpDetail?.map((row:any)=>(
                        <Row
                         rowData={row}
+                        type={type}
                        />
                       ))
                   }
