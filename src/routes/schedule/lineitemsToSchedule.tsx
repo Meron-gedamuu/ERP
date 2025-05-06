@@ -1,6 +1,6 @@
 import { TableContainer,Table, TableHead, TableRow, TableCell, TableBody, IconButton, Collapse, Typography, Stack, TextField, Grid, Divider, Button, Autocomplete, Box, Dialog } from "@mui/material";
 import { IScheduleItem } from "./scheduleForm";
-import {Add, AddCircle, AddOutlined, KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
+import {AddCircle,KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
 import { useEffect, useRef, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { DateTimePicker } from "@mui/x-date-pickers";
@@ -155,7 +155,6 @@ useEffect(()=>{
   }
 },[open,estimatedTime])
 useEffect(()=>{
-  console.log('is this effect running')
   if(savedFormulation){
     const {productCode,description,id} = savedFormulation
     if(productCode){
@@ -166,6 +165,7 @@ useEffect(()=>{
       }
     }
   }
+  setSavedFormulation(null)
 },[savedFormulation])
     return (
         <>
@@ -431,6 +431,7 @@ useEffect(()=>{
                 mode = {'CREATE'}
                 ArticleCode={rowProductCodeRef.current}
                 onSave={onFormulationSave}
+                formulationToUpdate={undefined}
               />
           </Dialog>
         </>
