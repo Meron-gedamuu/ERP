@@ -35,7 +35,7 @@ export interface IRawMaterialsRow {
 }
 interface IFormulationFormProps {
     onClose:()=>void,
-    onSave:(data:IFormulationData)=>void,
+    onSave?:(data:IFormulationData)=>void,
     mode:'CREATE'|'EDIT',
     formulationToUpdate:IFormulationData | undefined
     ArticleCode?:string
@@ -154,7 +154,7 @@ export default function FormulationForm(props:IFormulationFormProps){
       mutationFn:formulationToUpdate ? updateFormulation : createFormulation,
       onSuccess:(data,variables,context)=>{
         const formulationData = data[0]
-        if(ArticleCode){
+        if(ArticleCode && onSave){
           onSave({
             id:formulationData?.formulationCode,
             description:formulationData?.productDescription,
@@ -217,15 +217,17 @@ export default function FormulationForm(props:IFormulationFormProps){
         formulationMutation.mutate(payload)
         return;
        }
-       onSave({
-        id:randomId(),
-        description,
-        remark,
-        rawMaterials,
-        totalCost,
-        portion:Number(portion),
-        productCode:ArticleCode
-    })
+       if(onSave){
+        onSave({
+          id:randomId(),
+          description,
+          remark,
+          rawMaterials,
+          totalCost,
+          portion:Number(portion),
+          productCode:ArticleCode
+      })
+       }
       onClose();
        }}
       >
