@@ -42,7 +42,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
     >(null)
     const handleOpen = (item:ItemsToSchedule|null)=>{
         setOpen(item)
-      }
+    }
     const [itemsToSchedule,setItemsToSchedule] = useState<ItemsToSchedule[]>([]) 
     const [machine,SetMachine] = useState<any>(null)
     const [machineInputValue,setMachineInputValue] = useState('')
@@ -50,6 +50,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
     const [formulaInputValue,setFormulaInputValue] = useState('')
     const queryClient = useQueryClient();
     const rowProductCodeRef = useRef('')
+    const [savedFormulation,setSavedFormulation] = useState<IFormulationData | null>(null)
     const [openFormulationForm,setOpenFormulationForm] = useState(false)
     const handleFormulationOpen = (productCode:string)=>{
         rowProductCodeRef.current = productCode;
@@ -60,7 +61,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
       setOpenFormulationForm(false)
   }
   const onFormulationSave = (data:IFormulationData)=>{
-    console.log(data)
+    setSavedFormulation(data)
   }
     const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
         const rowsCopy = [...itemsToSchedule]
@@ -153,6 +154,19 @@ useEffect(()=>{
     setRowItemDetail(lineitemCode,{name:'startDate',value:dayjs(estTime?.estimatedStartTime)},{name:'endDate',value:dayjs(estTime?.estimatedEndTime)})
   }
 },[open,estimatedTime])
+useEffect(()=>{
+  console.log('is this effect running')
+  if(savedFormulation){
+    const {productCode,description,id} = savedFormulation
+    if(productCode){
+      const scheduleItem = itemsToSchedule?.find((item)=>item?.itemCode === productCode)
+      if(scheduleItem){
+        const {lineitemCode} = scheduleItem
+        setRowItemDetail(lineitemCode,{name:'formulation',value:{id,name:description}})
+      }
+    }
+  }
+},[savedFormulation])
     return (
         <>
         <TableContainer>
