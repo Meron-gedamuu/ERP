@@ -217,15 +217,17 @@ export default function FormulationForm(props:IFormulationFormProps){
         formulationMutation.mutate(payload)
         return;
        }
-       onSave({
-        id:randomId(),
-        description,
-        remark,
-        rawMaterials,
-        totalCost,
-        portion:Number(portion),
-        productCode:ArticleCode
-    })
+       if(onSave){
+        onSave({
+          id:randomId(),
+          description,
+          remark,
+          rawMaterials,
+          totalCost,
+          portion:Number(portion),
+          productCode:ArticleCode
+      })
+       }
       onClose();
        }}
       >
