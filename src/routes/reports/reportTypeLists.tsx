@@ -9,9 +9,9 @@ import ExpiredItemsReport from "./stockReport/reports/expairedItemsReport"
 import NewDocumentReport from "./documentReport/documentReportPage"
 import DetailedSalesReport from "./planASalesReport/detailedSalesReport"
 import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
-import PaymentReport from "./generalReports/paymentReport"
 import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
+import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
 function groupReport(inputData:any){
     const outputArr:any = []
     inputData?.forEach((data:any)=>{
@@ -184,6 +184,14 @@ export const reportTypes:ReportTypeList[] = [
         createdBy:'System Generated',
         reportPath:'/receivableSummary',
         reportUi:()=><AgingSummaryReport type="receivable" title="Receivable Aging Summary"/>
+    },
+    {
+        id:18,
+        name:'Enhanced AR Aging Analysis',
+        type:'Receivable Report',
+        createdBy:'System Generated',
+        reportPath:'/creditAndCollectionAging',
+        reportUi:()=><CreditAndCollectionAgingReport title="Enhanced AR Aging Analysis"/>
     },
     {
         id:15,
