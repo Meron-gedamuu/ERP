@@ -1,8 +1,8 @@
-import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, FormControlLabel, Checkbox, CircularProgress, Skeleton } from "@mui/material";
+import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, CircularProgress, Skeleton } from "@mui/material";
 import Close from '@mui/icons-material/Close'
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import { StyledTableCell, StyledTableRow } from "../itemDetail";
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import CloseIcon from '@mui/icons-material/Close'
 import { TableTextField } from "../../v/documentPrepareForm";
 import parse from "autosuggest-highlight/parse";
@@ -20,7 +20,6 @@ import { IFormulationData } from "../itemForm";
 import updateFormulation from "../../../api/menu/updateFormulation";
 import getLookups from "../../../api/common/getLookups";
 import createFormulation from "../../../api/menu/createFormulation";
-import { useParams } from "react-router";
 export interface IRawMaterialsRow {
     id:string,
     itemCode:string,
@@ -38,8 +37,8 @@ interface IFormulationFormProps {
     onClose:()=>void,
     onSave?:(data:IFormulationData)=>void,
     mode:'CREATE'|'EDIT',
-    formulationToUpdate?:IFormulationData,
-    ArticleCode:string|undefined
+    formulationToUpdate:IFormulationData | undefined
+    ArticleCode?:string
 }
 export default function FormulationForm(props:IFormulationFormProps){
     const {onClose,onSave,mode,formulationToUpdate,ArticleCode} = props
@@ -67,13 +66,6 @@ export default function FormulationForm(props:IFormulationFormProps){
     const theme = useTheme();
     const scrollRef = useRef<HTMLDivElement | null>(null)
     const emptyRowsExist = rawMaterials?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
-    const [availableUoms,setAvailableUoms] = useState<
-      {
-        uomCode:string,
-        uomDesc:string,
-        isDefault:boolean,
-      }[]
-    >([])
     const {data:uoms,isLoading:uomsLoading} = useQuery({
       queryKey:['units2'],
       queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
@@ -184,6 +176,7 @@ export default function FormulationForm(props:IFormulationFormProps){
             )),
             totalCost:formulationData?.prodctCost,
             portion:formulationData?.portion,
+            productCode:formulationData?.product
         })
           onClose();
         }
@@ -197,34 +190,17 @@ export default function FormulationForm(props:IFormulationFormProps){
             setPortion(String(formulationToUpdate.portion));
         }
     },[mode,formulationToUpdate])
-    // useEffect(()=>{
-    //   if(Array.isArray(uomConversionDefn) && uomConversionDefn?.length > 0){
-    //       const conversionUoms = uomConversionDefn?.map((conv:any)=>(
-    //         {
-    //           uomCode:conv?.fromUOM,
-    //           uomDesc:conv?.description,
-    //           isDefault:false
-    //         }
-    //       ))
-    //       const defaultUom = [{
-    //         uomCode:uomConversionDefn[0]?.defaultUom,
-    //         uomDesc:uomConversionDefn[0]?.defaultUomDescription,
-    //         isDefault:true
-    //       }]
-    //       setAvailableUoms(conversionUoms.concat(defaultUom))
-    //   }
-    // },[uomConversionDefn])
+   
     return (
       <Stack
        spacing={1}
        sx={{
-        width:mediumScreen ? '100vw' : 900,
         p:1,
         height:'calc(100vh - 50px)'
        }}
        component={'form'}
        onSubmit={(e)=>{
-        e.preventDefault();
+       e.preventDefault();
        if(ArticleCode) {
         const payload:any =  {
           productDescription:description,
@@ -238,22 +214,18 @@ export default function FormulationForm(props:IFormulationFormProps){
         if(formulationToUpdate){
           payload.formulationCode = formulationToUpdate?.id
         }
-        // if(!formulationToUpdate){
-        //   payload.productCode = ArticleCode
-        // }
         formulationMutation.mutate(payload)
         return;
        }
-      if(onSave){
-        onSave({
-          id:randomId(),
-          description,
-          remark,
-          rawMaterials,
-          totalCost,
-          portion:Number(portion),
-      })
-      }
+       onSave({
+        id:randomId(),
+        description,
+        remark,
+        rawMaterials,
+        totalCost,
+        portion:Number(portion),
+        productCode:ArticleCode
+    })
       onClose();
        }}
       >
@@ -285,22 +257,23 @@ export default function FormulationForm(props:IFormulationFormProps){
         value={description}
         onChange={(e)=>setDescription(e.target.value)}
         required
+        label="Description"
       />  
       <TextField
       placeholder="Portion"
       value={portion}
       onChange={(e)=>setPortion(e.target.value)}
       required
+      label={"Portion"}
       />
        <Stack
          spacing={1}
          sx={{
-            height:'calc(100vh - 260px)'
+            height:'calc(100vh - 260px)',
           }}
          >
        
-      <TableContainer
-       >
+      <TableContainer>
           <Table size="small">
             <TableHead>
               <StyledTableRow>
@@ -326,8 +299,6 @@ export default function FormulationForm(props:IFormulationFormProps){
                     >
                       Unit Cost
                     </StyledTableCell>
-                
-               
                     <StyledTableCell
                     align="center"
                     sx={{width:'15%'}}
@@ -604,26 +575,11 @@ export default function FormulationForm(props:IFormulationFormProps){
                               row.uomDesc
                             }
                            </Typography>
-                           {/* {
-                            row?.conversionUomCodes?.length > 1 && (
-                              <Typography
-                              variant='caption'
-                              sx={{
-                               color:theme.palette.primary.main
-                              }}
-                              >
-                               Other Units of measurments are available for selection
-                              </Typography>
-                            )
-                           } */}
                         </Stack>
                       )
                    }
                    </>
-                 
-           
              </StyledTableCell>
-               
                       <StyledTableCell>
                       <TableTextField
                             name={`unitCost`}
@@ -672,46 +628,16 @@ export default function FormulationForm(props:IFormulationFormProps){
             </TableBody>
           </Table>
         </TableContainer>
-         
-        <Stack
-          direction={'row'}
-          alignItems={'center'}
-          justifyContent={'space-between'}
-        >
-        <Button
-        onClick={handleLineItemAdd}
-        // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-        disabled = {emptyRowsExist} 
-        disableRipple
+        <Typography
         sx={{
-         alignSelf:'flex-start',
-          backgroundColor:'#f9f9fb',
-          color:'#212529',
-          display:'flex',
-          alignItems:'center',
-          gap:.5,
-          '&:hover':{
-            backgroundColor:'#f9f9fb',
-            color:'#212529',
-          }
+          alignSelf:'flex-end'
         }}
+        variant="h6"
         >
-          <AddIcon color="primary" fontSize="small"/>
-          <Typography variant="body2">
-            Add New Row
-          </Typography>
-        </Button>
-        <Typography>
-            {
-                `Total Cost : ${totalCost}`
-            }
+          {
+              `Total Cost : ${totalCost}`
+          }
         </Typography>
-        </Stack>
-        <TextField
-          placeholder="Remark"
-          value={remark}
-          onChange={(e)=>setRemark(e.target.value)}
-        />
        </Stack>
        <TrapFocus open disableAutoFocus disableEnforceFocus>
         <Fade appear={false} in={true}>
@@ -725,13 +651,13 @@ export default function FormulationForm(props:IFormulationFormProps){
             sx={{
               position: 'fixed',
               bottom: 0,
-              left: `calc(100vw - 900px)`,
               right: 0,
               m: 0,
               p: 2,
               borderWidth: 0,
               borderTopWidth: 1,
               height:80,
+              left:1,
             }}
           >
             <Stack
@@ -739,7 +665,29 @@ export default function FormulationForm(props:IFormulationFormProps){
               justifyContent="space-between"
               gap={2}
             >
-              
+           <Button
+          onClick={handleLineItemAdd}
+          // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+          disabled = {emptyRowsExist} 
+          disableRipple
+          sx={{
+            alignSelf:'flex-start',
+            backgroundColor:'#f9f9fb',
+            color:'#212529',
+            display:'flex',
+            alignItems:'center',
+            gap:.5,
+            '&:hover':{
+              backgroundColor:'#f9f9fb',
+              color:'#212529',
+            }
+          }}
+        >
+          <AddIcon color="primary" fontSize="small"/>
+          <Typography variant="body2">
+            Add New Row
+          </Typography>
+        </Button>
               <Stack
                 gap={2}
                 direction={{

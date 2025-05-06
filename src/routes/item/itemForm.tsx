@@ -114,7 +114,8 @@ export interface IFormulationData  {
   rawMaterials:IRawMaterialsRow[],
   remark?:string,
   portion:number,
-  formulationCode?:string
+  formulationCode?:string,
+  productCode?:string
 }
 export default function ItemForm(props:ItemFormProps){
   const {mode,reference} = props
@@ -215,6 +216,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       isMandatory:'false',
     }]
     )
+    setFormulationData([])
   }
   const mutation = useMutation({
     //networkMode:'always',
