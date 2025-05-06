@@ -1,13 +1,11 @@
-import { Button, CircularProgress, Drawer, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
+import { Button, CircularProgress, Dialog, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
 import { useState } from "react"
 import CloseIcon from '@mui/icons-material/Close'
-import { DrawerHeader } from "../../root"
 import FormulationForm, { IRawMaterialsRow } from "./formulationForm"
 import { IFormulationData } from "../itemForm"
 import { useParams } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
 import deleteFormulation from "../../../api/menu/deleteFormulation"
-
 interface FormulationListProps {
     formulationData:IFormulationData[],
     setFormulationData:React.Dispatch<React.SetStateAction<IFormulationData[]>>
@@ -145,19 +143,19 @@ const handleRemoveFormulationData = (id:string)=>{
     >
       New Formula
     </Button>
-    <Drawer
+    <Dialog
       open={openFormulationForm}
       onClose={()=>setOpenFormulationForm(false)}
-      anchor="right"
+      fullScreen
     >
-      <DrawerHeader/>
       <FormulationForm
         onClose={()=>setOpenFormulationForm(false)}
         onSave = {formulationFormMode === 'CREATE' ?handleFormulationDataChange : updateFormulationData}
         mode = {formulationFormMode}
         formulationToUpdate = {formulationToUpdate}
+        ArticleCode={ArticleCode}
       />
-    </Drawer>
+    </Dialog>
     </Stack>
   )
 }
