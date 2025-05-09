@@ -43,9 +43,18 @@ export default function ScheduleList() {
         taxTypeCode:row?.taxCode,
         maxQty:Number(row?.quantity) - Number(row?.producedQuantity),
         referencedLineitem:row?.lineitemId,
-        referencedDocumentCode:row?.voucher
+        referencedDocumentCode:row?.voucher,
+        formulation:row?.formulation
       }]
-      navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,{state:{items:selectedItems,refInfo:{refDefn:row?.voucherDefinition}}})
+      navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,
+      {
+        state:
+        {
+          items:selectedItems,
+          refInfo:{refDefn:row?.voucherDefinition},
+          consignee:row?.consignee,
+      }
+      })
     }
     const columns:GridColDef[] = useMemo(()=>{
       return [
@@ -80,8 +89,13 @@ export default function ScheduleList() {
             width:150,
         },
         {
+          field:'Name',
+          headerName:'Consignee',
+          flex:2,
+      },
+        {
             field:'scheduledBy',
-            headerName:'User Name',
+            headerName:'Scheduled By',
             width:150,
         },
         {
@@ -181,7 +195,7 @@ export default function ScheduleList() {
           start: dayjs(row.startTime).format('YYYY-MM-DD HH:mm'),
           end: dayjs(row.endTime).format('YYYY-MM-DD HH:mm'),
           location: row.machineName,
-          people: [row?.scheduledBy],
+          people: [row?.Name],
           calendarId:row?.status
         }));
         calendar?.events.set(formattedEvents);

@@ -50,7 +50,24 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                     "stateDescription": "EDITED"
                 }
             ]
-        }
+        },
+        {
+          "code": "Rel000000024",
+          "referenceObject": "108",
+          "referringObject": "118",
+          "criteria": "Until End",
+          "name": "Credit Sales ",
+          "states": [
+              {
+                  "state": "OSD000000043",
+                  "stateDescription": "PREPARED"
+              },
+              {
+                  "state": "OSD000000051",
+                  "stateDescription": "EDITED"
+              }
+          ]
+      }
     ]
     const [selectedDocument,setSelectedDocument] = useState<string>('')
     const handleDocumentSelect = (documentCode:string)=>{
@@ -180,7 +197,7 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                     onInputChange={(e:any,newValue:any)=>{
                     setRefereneDocumentInputValue(newValue)
                     }}
-                    options={[]}
+                    options={references}
                     getOptionLabel={(option:any)=>option?.name}
                     renderInput={(params) => <TextField {...params} label="Select Document Type"/>}
                     />

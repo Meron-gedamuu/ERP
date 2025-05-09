@@ -2083,6 +2083,16 @@ React.useEffect(()=>{
     setReferedDocumentDef(`${refInfo?.refDefn}`);
   }
 },[location])
+React.useEffect(()=>{
+  if(location?.state?.consignee){
+    if(documentSettings?.first_consignee?.consignee){
+      const providedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === location?.state?.consignee)
+      if(providedConsignee){
+        setConsignee(providedConsignee)
+      }
+    }
+  }
+},[location,documentSettings])
 // React.useEffect(()=>{
 //   if(mode !== 'CREATE' && location?.state?.items){
 //     return;
