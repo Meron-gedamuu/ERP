@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Collapse, createFilterOptions, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material"
+import { Autocomplete, Box, Button, Collapse, createFilterOptions, Drawer, IconButton, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useTheme } from "@mui/material"
 import { useContext } from "react"
 import { BranchContext } from "../../../components/context/branchContext"
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
@@ -14,6 +14,10 @@ import match from "autosuggest-highlight/match"
 import parse from "autosuggest-highlight/parse"
 import { FadingBalls } from "react-cssfx-loading"
 import useReactRouterQuery from "../../../Utils/hooks/useQuery"
+import { DrawerHeader } from "../../root";
+import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
+import { useSearchParams } from "react-router-dom";
+import NonLineitemPreview from "../../../components/V/preview/nonLineItemPreview";
 interface RowProps {
     rowData:any,
     type:"payable" | "receivable"
@@ -21,10 +25,44 @@ interface RowProps {
 const Row = (props:RowProps)=>{
     const {rowData:row,type} = props
       const [open,setOpen] = React.useState('')
+      const query = useReactRouterQuery();
+      const documentType = query.get('type')
       const handleOpen = (item:string)=>{
         setOpen(item)
       }
-    
+    const [previewOpen,setPreviewOpen] = React.useState(false)
+    const handlePreviewClose = () => {  
+      setPreviewOpen(false);
+      removePrams('detailOpen')
+      removePrams('selectedDocument')
+      removePrams('type')
+    };
+    const [searchParams, setSearchParams] = useSearchParams();
+      const params = new URLSearchParams(searchParams.toString());
+      const addSearchParam = (name:string,value:string) => {
+        params.set(name, value);
+        setSearchParams(params);
+      };
+      const removePrams = (name:string,) => {
+        params.delete(name);
+        setSearchParams(params); 
+      };
+     const [selectedRow,setSelectedRow] = React.useState<{
+        documentCode:string,
+        documentDef:string|number,
+        type:'L'|'NL'
+      }>()
+      const handleRowClick = (e:React.MouseEvent<HTMLTableRowElement>,documentInfo:typeof selectedRow)=>{
+        if(e.detail===1){
+            // setSelectedRow(rowId)
+            return
+        }
+        setSelectedRow(documentInfo)
+        setPreviewOpen(true)
+        addSearchParam('detailOpen',`${true}`)
+        addSearchParam('type',documentInfo?.type as string)
+        addSearchParam('selectedDocument',`${documentInfo?.documentCode}`)
+    }
     return (
        <>
         <TableRow sx={{ '& > *': { borderBottom: 'unset' } }}>
@@ -100,7 +138,19 @@ const Row = (props:RowProps)=>{
                     <TableBody>
                         {
                             row?.transactions?.map((transaction:any)=>(
-                                <StyledTableRow key={transaction?.id}>
+                                <StyledTableRow 
+                                key={transaction?.id}
+                                onClick={
+                                  (e)=>handleRowClick(
+                                    e,
+                                    {
+                                      documentCode:transaction?.documentCode as string,
+                                      documentDef:transaction?.voucherDefinition as string|number,
+                                      type:transaction?.isLineItem ? 'L' : 'NL'
+                                    }
+                                  )
+                                }
+                                >
                                     <StyledTableCell>
                                         {
                                           transaction?.date
@@ -156,6 +206,31 @@ const Row = (props:RowProps)=>{
             </Collapse>
         </StyledTableCell>
         </StyledTableRow>
+         <Drawer
+            anchor="right"
+            open={previewOpen}
+            onClose={handlePreviewClose}
+            >
+              <DrawerHeader/>
+               {
+                documentType === 'NL' ?
+                 (
+                    <NonLineitemPreview
+                    handlePreviewClose={handlePreviewClose}   
+                      origin={'arDetail'}
+                      providedDocumentCode = {selectedRow?.documentDef as string}
+                      />
+                 )
+                 :
+                 (
+                  <DocumentPreview3
+                  handlePreviewClose={handlePreviewClose}   
+                  providedDocumentDef={selectedRow?.documentDef as string}
+                  origin='arDetail'
+                  />
+                 )
+               }
+         </Drawer>
        </>
     )
 }
