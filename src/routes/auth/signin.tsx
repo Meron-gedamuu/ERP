@@ -171,7 +171,7 @@ const handleNotificationSnackbarClose = ()=>{
                 ` Sign In`
                }
               </Button>
-              <Copyright sx={{ mt: 5 }} />
+              {/* <Copyright sx={{ mt: 5 }} /> */}
             </Box>
           </Box>
       </Paper>
