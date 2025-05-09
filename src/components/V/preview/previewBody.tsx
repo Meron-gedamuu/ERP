@@ -811,7 +811,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               key={paymentInfo?.description}
               >
                 {
-                  `${paymentInfo?.description} : ${paymentInfo?.amount}`
+                  `${paymentInfo?.description} : ${formatToBirr(paymentInfo?.amount)}`
                 }
                 {
                   paymentInfo?.depositRef && (

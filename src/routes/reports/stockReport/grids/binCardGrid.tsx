@@ -11,7 +11,6 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
-import DocumentPreview2 from '../../../../components/V/preview/documentPreview2';
 import { FadingBalls } from 'react-cssfx-loading';
 import Fab from '@mui/material/Fab';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
@@ -191,9 +190,8 @@ import DocumentPreview3 from '../../../../components/V/preview/documentPreview3'
                          {new Date(modifiedData?.IssuedDate).toLocaleDateString()}
                        </StyledTableCell>
                        <StyledTableCell>
-                        {modifiedData?.cost}
+                        {modifiedData?.unitAmt}
                        </StyledTableCell>
-                      
                        <StyledTableCell>
                         {
                           modifiedData['destination'] === store ? modifiedData?.quantity:'-'

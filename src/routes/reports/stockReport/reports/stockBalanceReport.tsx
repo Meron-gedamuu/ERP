@@ -80,7 +80,7 @@ export default function StockBalanceReport(){
     const {data:stockBalances,refetch,isFetching} = useQuery({
         queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
-        enabled:Boolean(activeBranch)
+        enabled:Boolean(activeBranch) && Boolean(store)
    })
 const theme = useTheme()
 const {data:stores} = useQuery({
