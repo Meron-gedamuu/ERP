@@ -132,7 +132,7 @@ interface previewProps {
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentDef?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference',
+  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'|'arDetail',
   activityUpdatePending?:boolean
 }
  const DocumentPreview2 = (props:previewProps)=>{
@@ -1285,7 +1285,6 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             </Box>
             {/* <Divider/> */}
             <PrintContainer
-            ref={componentRef}
             >
               <Content>
               {

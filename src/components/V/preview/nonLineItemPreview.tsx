@@ -144,7 +144,7 @@ interface previewProps {
   handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentName?:string,
   providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference',
+  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'|'arDetail',
   activityUpdatePending?:boolean
 }
  const NonLineitemPreview = (props:previewProps)=>{
