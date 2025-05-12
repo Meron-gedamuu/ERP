@@ -15,7 +15,6 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
-import utc from 'dayjs/plugin/utc'
 dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -77,12 +76,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         >
        
          <img
-           src="/logo_small2.png"
-           height={60}
+           src="/decentHeader.png"
+          //  height={60}
            style={{
-            objectFit:'contain',
-            alignSelf:'center'
+            // objectFit:'contain',
+            // alignSelf:'center'
            }}
+           width={'100%'}
           />
          
          <Divider/>

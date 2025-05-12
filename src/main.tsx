@@ -49,6 +49,7 @@ const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
 import toast, { Toaster } from 'react-hot-toast';
+import PdfTest from './routes/test/pdfTest';
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -78,7 +79,7 @@ const router = createBrowserRouter(
         },
         {
           path:'pdfTest',
-          element:<AuthLayout><MyPrintableComponent/></AuthLayout>
+          element:<AuthLayout><PdfTest/></AuthLayout>
         },
         {
           path:'document/:title/new',

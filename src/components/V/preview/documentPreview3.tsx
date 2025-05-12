@@ -38,7 +38,6 @@ import { randomId } from '@mui/x-data-grid-generator';
 import { useReactToPrint } from 'react-to-print';
 import styled from '@emotion/styled';
 const PrintContainer = styled.div`
-  padding:8px;
   @media print {
     display: flex;
     flex-direction: column;
@@ -49,6 +48,7 @@ const PrintContainer = styled.div`
 const Content = styled.div`
   position:relative;
   flex: 1; // Takes up the available vertical space
+  padding:8px;
 `;
 
 const PrintFooter = styled.footer`
@@ -56,9 +56,7 @@ const PrintFooter = styled.footer`
   @media print {
     display: block;
     margin-top: auto; // Pushes it to bottom of container
-    padding: 1rem;
     text-align: center;
-    // border-top: 1px solid #ccc;
     background: white;
   }
 `;
@@ -1285,6 +1283,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             </Box>
             {/* <Divider/> */}
             <PrintContainer
+            ref={componentRef}
             >
               <Content>
               {

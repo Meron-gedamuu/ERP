@@ -116,6 +116,10 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
     {/* <Typography variant='body2' textAlign={'right'}>
       powered by <span style={{fontWeight:'bold'}}>4loop</span> : contact@4loopes.com
        </Typography> */}
+           <img
+           src="/decentFooter.png"
+           width={'100%'}
+           />
     </Box>
   )
 })

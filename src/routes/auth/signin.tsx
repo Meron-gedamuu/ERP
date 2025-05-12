@@ -74,8 +74,11 @@ const handleNotificationSnackbarClose = ()=>{
        alignItems={'center'}
        justifyContent={'center'}
        sx={{
-        background:'#ebedef',
+        backgroundImage:`url('/loginBg.JPG')`,
         height:'100vh',
+         backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
        }}
       >
       <Paper
