@@ -19,6 +19,7 @@ import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import FactoryIcon from '@mui/icons-material/Factory';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -69,8 +70,8 @@ const sideNavs = [
         ]
     },
     {
-        description:"Menu",
-        icon:<Tooltip placement='right' title="Menu"><RestaurantMenuIcon fontSize='small' color='inherit'/></Tooltip>,
+        description:"Manufacturing",
+        icon:<Tooltip placement='right' title="Manufacturing"><FactoryIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
         name:'menu',
         dataToPass:null,
