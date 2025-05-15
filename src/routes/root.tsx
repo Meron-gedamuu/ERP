@@ -232,9 +232,14 @@ React.useEffect(()=>{
 },[companyInfo])
 React.useEffect(()=>{
   socket.connect();
-  if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
-    Notification.requestPermission()
-  }
+   if (typeof Notification !== 'undefined') {
+      if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+        Notification.requestPermission()
+      }
+   }
+   else {
+     console.warn("Notifications are not supported on this device or browser.");
+   }
   socket.on('notification',(message)=>{
     console.log('message recieved',message)
     const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == message?.reference)
