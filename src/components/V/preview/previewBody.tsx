@@ -93,12 +93,12 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Grid
           container
           alignItems={'flex-end'}
-          justifyContent={'space-between'}
+          columnSpacing={1}
         >
           <Grid
             item
             xs={12}
-            sm={5}
+            sm={4}
           >
           <Stack>
           <Typography 
@@ -123,12 +123,12 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Grid
             item
             xs={12}
-            sm={7}
+            sm={8}
           >
             <Grid
             container
             spacing={.5}
-            columnSpacing={2}
+            columnSpacing={3}
             >
               {
             documentAttachment?.address_info?.map((addressInfo:any)=>(
