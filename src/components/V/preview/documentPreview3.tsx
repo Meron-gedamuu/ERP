@@ -1285,6 +1285,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             </Box>
             {/* <Divider/> */}
             <PrintContainer
+            ref={componentRef}
             >
               <Content>
               {
