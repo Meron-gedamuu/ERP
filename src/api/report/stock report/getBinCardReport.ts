@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 async function getBinCardReport(queryData:{store:string,date:string,article?:string,category?:string,startDate?:string}){
 const {store,date,article,category,startDate} = queryData

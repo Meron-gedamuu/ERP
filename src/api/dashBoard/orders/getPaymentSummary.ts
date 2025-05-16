@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 
 async function getPaymentSummary(startDate?:string,endDate?:string,branch?:string){

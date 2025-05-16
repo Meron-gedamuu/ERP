@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../axios'
 import BASE_URL from '../apiConfig'
 import dayjs from 'dayjs'
 async function getBalanceOnStore(store?:string,item?:string){

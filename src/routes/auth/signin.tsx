@@ -12,6 +12,7 @@ import CustomAlert from '../../components/common/alert';
 import {FadingBalls } from "react-cssfx-loading";
 import {useTheme } from '@mui/material/styles';
 import Stack from '@mui/material/Stack';
+import { useNavigate } from 'react-router-dom';
 function Copyright(props: any) {
   return (
     <Typography variant="body2" sx={{color:'white'}} align="center" {...props}>
@@ -32,6 +33,7 @@ function Copyright(props: any) {
 }
 
 export default function Signin() {
+const navigate = useNavigate();
 const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
 const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
 const loginButtonRef = React.useRef(null)
@@ -52,6 +54,7 @@ const handleNotificationSnackbarClose = ()=>{
       localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
       localStorage.setItem('userDocuments',JSON.stringify(response?.data?.user_privilage))
       window.location.href = '/'
+      // navigate('/');
     },
     onError:()=>{
       setNotificationSnackbarOpen(true)

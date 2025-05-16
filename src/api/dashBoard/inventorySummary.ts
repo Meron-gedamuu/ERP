@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../axios'
 import BASE_URL from '../apiConfig'
 async function inventorySummary(startDate?:string,endDate?:string,store?:string,branch?:string){
 try {

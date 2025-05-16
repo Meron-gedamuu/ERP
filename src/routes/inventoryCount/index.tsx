@@ -15,7 +15,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import { DataGrid,GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar,} from '@mui/x-data-grid';
 import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
-import axios from 'axios'
+import axios from '../../api/axios'
 import BASE_URL from "../../api/apiConfig";
 import { BranchContext } from "../../components/context/branchContext";
 import CommitIcon from '@mui/icons-material/Commit';
