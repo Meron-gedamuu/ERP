@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../axios'
 import BASE_URL from '../apiConfig'
 async function salesByChildCategory(startDate?:string,endDate?:string,documentDef?:string,branch?:string){
 try {

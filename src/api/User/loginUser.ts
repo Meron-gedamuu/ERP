@@ -1,16 +1,16 @@
-import axios from 'axios'
+import axios from '../axios'
 import BASE_URL from '../apiConfig'
-axios.defaults.withCredentials = true
-axios.interceptors.response.use( (response) => {
-	return response
+// axios.defaults.withCredentials = true
+// axios.interceptors.response.use( (response) => {
+// 	return response
 	
-}, (error) => {
-	if ([401].includes(error.response.status)) {
-        localStorage.clear();
-		window.location.href = '/auth/signin';
-	}
-	return Promise.reject(error);
-});
+// }, (error) => {
+// 	if ([401].includes(error.response.status)) {
+//         localStorage.clear();
+// 		window.location.href = '/auth/signin';
+// 	}
+// 	return Promise.reject(error);
+// });
 
 async function loginUser(loginInfo:any){
 try {

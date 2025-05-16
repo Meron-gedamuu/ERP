@@ -27,7 +27,7 @@ import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { constructCategory, filterItemData } from './itemForm'; 
-import axios from 'axios';
+import axios from '../../api/axios';
 import BASE_URL from '../../api/apiConfig';
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code',width:100},

@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 async function getBeggningBalance(queryData:{item:string,period:string}){
 const {item,period} = queryData

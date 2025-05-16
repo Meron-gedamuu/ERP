@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 async function getStores(branch?:string){
 let url = `${BASE_URL}organization/company/?type=LKUP000000490`
