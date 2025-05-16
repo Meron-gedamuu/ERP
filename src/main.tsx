@@ -50,6 +50,7 @@ const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProf
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
 import toast, { Toaster } from 'react-hot-toast';
 import PdfTest from './routes/test/pdfTest';
+import NotificationAttachment from './routes/test/notificationPage';
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -216,6 +217,10 @@ const router = createBrowserRouter(
       path:'auth/signin',
       element:<Signin/>
     },
+     {
+          path:'notificationAttachment/:dId/:documentCode',
+          element:<AuthLayout><NotificationAttachment/></AuthLayout>
+        },
     {
       path:'settings',
       element:<AuthLayout><SettingsRoot/></AuthLayout>,

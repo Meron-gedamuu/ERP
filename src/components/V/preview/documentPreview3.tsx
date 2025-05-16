@@ -45,14 +45,14 @@ const PrintContainer = styled.div`
   }
 `;
 
-const Content = styled.div`
+ const Content = styled.div`
   position:relative;
   flex: 1; // Takes up the available vertical space
   padding:8px;
 `;
 
 const PrintFooter = styled.footer`
-  display: none;
+  // display: none;
   @media print {
     display: block;
     margin-top: auto; // Pushes it to bottom of container
@@ -233,6 +233,7 @@ interface previewProps {
   const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
     copyStyles:true,
+    
     documentTitle:`${documentCode}`,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
