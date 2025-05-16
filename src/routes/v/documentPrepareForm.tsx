@@ -2043,7 +2043,7 @@ React.useEffect(()=>{
     setSecondConsignee({...provIdedSecondConsignee,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
   }
   if(provIdedThirdConsignee){
-    setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
+    setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.thired_consignee?.requiredGslCode})
   }
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')) {
     setLineItemRows(providedLineItems)
@@ -2600,11 +2600,11 @@ return(
             )
            }
              {
-            documentSettings?.third_consignee && (
+            documentSettings?.thired_consignee && (
               <Stack spacing={.5}>
               <Typography variant="body2" sx={{textTransform:'capitalize'}}>
                   {
-                    documentSettings?.third_consignee?.gslName
+                    documentSettings?.thired_consignee?.gslName
                     // con.label
                   }
                 </Typography>
@@ -2621,7 +2621,7 @@ return(
                      <Autocomplete
                     fullWidth
                     options={
-                      documentSettings?.third_consignee ? documentSettings?.third_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
+                      documentSettings?.thired_consignee ? documentSettings?.thired_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
                       index === self.findIndex((t:any) => t.name === obj.name)):[]
                     }
                     renderInput={(params) => <TextField {...params}/>
@@ -2629,7 +2629,7 @@ return(
                     value={thirdConsignee}
                     // filterOptions = {consigneeFilterOptions}
                     onChange={(e,newValue)=>{
-                      setThirdConsignee({...newValue,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
+                      setThirdConsignee({...newValue,requiredGsl:documentSettings?.thired_consignee?.requiredGslCode})
                     }}
                     isOptionEqualToValue={(option,value)=>option?.code === value?.code}
                     inputValue={thirdConsigneeInputValue}
@@ -2703,7 +2703,7 @@ return(
                     <IconButton
                     onClick={()=>setOPenNewConsigneeModal({
                       status:true,
-                      consigneeType:documentSettings?.third_consignee?.gslType
+                      consigneeType:documentSettings?.thired_consignee?.gslType
                     })}
                     >
                     <AddIcon color="primary"/>
