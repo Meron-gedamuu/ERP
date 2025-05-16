@@ -667,7 +667,7 @@ const handleAddSerialInformation = (serialInfo:any)=>{
 
 const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
 const documentName = title?.replace(/-/g, ' ')
-const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : mode === 'REFERENCE' ? `Reference | ${documentCode} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
+const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | Decent Groups | Digital Office` : mode === 'REFERENCE' ? `Reference | ${documentCode} | Decent Groups | Digital Office` : `Edit | ${documentCode} | Decent Groups | Digital Office`
   React.useEffect(()=>{
     document.title = doucmentTitle
   },[doucmentTitle])
