@@ -102,10 +102,13 @@ export interface ROW {
   unitPrice?:number,
   defaultUomCode:string,
   conversionUomCodes:string[],
+  conversionFactor?:number,
+  uoms?:{description:string,value:string,conversionFactor:1}[]
   qtyToEdit?:number,
   referringLineitemCode?:string,
   taxDescription?:string
-  source?:'reference'|'bulk'|'fromItems'|'newRow'
+  source?:'reference'|'bulk'|'fromItems'|'newRow',
+  defaultValue?:number
 }
 export interface BatchRow {
   id:string;
@@ -948,11 +951,11 @@ const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery
   // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
   // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
 })
-const {data:uoms,isLoading:uomsLoading} = useQuery({
-  queryKey:['units'],
-  queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
-  enabled:enableUomConversion
-})
+// const {data:uoms,isLoading:uomsLoading} = useQuery({
+//   queryKey:['units'],
+//   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+//   enabled:enableUomConversion
+// })
 const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
   queryKey:['item',activeBranch],
   queryFn:()=>getArticleInfo(activeBranch,1),
@@ -979,7 +982,8 @@ React.useEffect(()=>{
       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === lineitemId) as ROW
       const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
       const itemDetail = multipleItemDetails?.at(0)
-      const itemValue = itemDetail?.article_info?.value || 0
+      const conversionFactor = enableUomConversion ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
+      const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
       const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
       const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
       const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
@@ -993,6 +997,19 @@ React.useEffect(()=>{
       const itemImage = itemDetail?.attachment?.at(0)?.url
       const defaultItemUomCode = itemDetail?.article_info?.uom||''
       const defaultItemUomDescription = itemDetail?.article_info?.description
+      const defaultUomDetail = {
+        description:defaultItemUomDescription,
+        value:defaultItemUomCode,
+        conversionFactor:1,
+      }
+      const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv:any)=>(
+        {
+        description:conv?.description,
+        value:conv?.fromUOM,
+        conversionFactor:conv?.toQty,
+        }
+      ))
+      const itemUoms = [...conversionUomsDetail,defaultUomDetail]
       const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
       const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
       const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
@@ -1005,6 +1022,8 @@ React.useEffect(()=>{
               {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
               {name:'uomDesc',value:defaultUomDescription},
               {name:'uomCode',value:defaultUomCode},
+              {name:'uoms',value:itemUoms},
+              {name:'defaultValue',value:itemDetail?.article_info?.value}
               )
               return;
           }
@@ -1021,7 +1040,10 @@ React.useEffect(()=>{
             {name:'uomCode',value:defaultUomCode},
             {name:'taxId',value: (existingTaxId && Number(existingTaxId)>0) ? existingTaxId : itemTaxId},
             {name:'taxDescription',value:existingTaxDescription ? existingTaxDescription : itemTaxDescription},
-            {name:'taxValue',value:existingTaxValue > 0 ? existingTaxValue : itemTaxValue}
+            {name:'taxValue',value:existingTaxValue > 0 ? existingTaxValue : itemTaxValue},
+            {name:'conversionFactor',value:conversionFactor},
+            {name:'uoms',value:itemUoms},
+            {name:'defaultValue',value:itemDetail?.article_info?.value}
             )
           return;
     }
@@ -1035,7 +1057,8 @@ React.useEffect(()=>{
         return;
     }
         const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
-        const itemValue = itemDetail?.article_info?.value || 0
+        const conversionFactor = enableUomConversion ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
+        const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
         const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
@@ -1053,6 +1076,19 @@ React.useEffect(()=>{
         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
         const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+        const defaultUomDetail = {
+        description:defaultItemUomDescription,
+        value:defaultItemUomCode,
+        conversionFactor:1,
+      }
+      const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv:any)=>(
+        {
+        description:conv?.description,
+        value:conv?.fromUOM,
+        conversionFactor:conv?.toQty,
+        }
+      ))
+      const itemUoms = [...conversionUomsDetail,defaultUomDetail]
         if(mode === 'EDIT') {
           lineItemDetail.push({
             ...existingLineItemDetail,
@@ -1061,6 +1097,8 @@ React.useEffect(()=>{
             conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
             uomDesc:defaultUomDescription,
             uomCode:defaultUomCode,
+            uoms:itemUoms,
+            defaultValue:itemDetail?.article_info?.value,
             })
           return 
         }
@@ -1081,7 +1119,10 @@ React.useEffect(()=>{
           uomCode:defaultUomCode,
           taxId:(existingTaxId && Number(existingTaxId)>0) ? existingTaxId: itemTaxId,
           taxDescription: existingTaxDescription ? existingTaxDescription : itemTaxDescription,
-          taxValue:existingTaxValue > 0 ? existingTaxValue : itemTaxValue
+          taxValue:existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
+          conversionFactor:conversionFactor,
+          uoms:itemUoms,
+          defaultValue:itemDetail?.article_info?.value,
         })
     })
     const lineItemDetailIds = lineItemDetail?.map((detail:any)=>detail?.id)
@@ -3389,28 +3430,44 @@ return(
                               ):
                               (
                                 <Autocomplete
-                                loading={uomsLoading}
-                                defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                // loading={uomsLoading}
+                                defaultValue={row?.uoms?.find((uom)=>uom?.value === row?.uomCode)}
                                 disableClearable
                                 onChange={(e,newValue:any)=>{
-                                  // setItem({...newValue,rowId:row.id})
+                                const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+row?.taxValue/100))||0 : Number(itemValue)||0
+                                const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(row?.taxValue/100)))*Number(row?.Qty) :  Number(itemValue)*Number(row?.Qty)
+                                const taxAmount = valueType==='NotApplicable' ? 0 :
+                                valueIsTaxInclusive?
+                                ((Number(itemValue))/(1+(row?.taxValue/100))*(row?.taxValue/100))*Number(row?.Qty)
+                                :
+                                ((row?.taxValue/100)*(Number(itemValue)))*Number(row?.Qty)
+
                                   setRowItemDetail(
                                     row?.id,
                                     {
                                       name:'uomCode',
-                                      value:newValue?.code,
+                                      value:newValue?.value,
                                     },
                                     {
                                       name:'uomDesc',
                                       value:newValue?.description,
                                     },
+                                     {
+                                      name:'conversionFactor',
+                                      value:newValue?.conversionFactor,
+                                    },
+                                    {name:'unitAmnt',value: itemValue},
+                                    {name:'unitPrice',value: calculatedUnitPrice},
+                                    {name:'totalAmount',value: totalAmount},
+                                    {name:'taxAmount',value: taxAmount},
                                     )
                                     
                                 }}
                               
                                 disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
                                 options={
-                                  !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                 row?.uoms||[]
                                 }
                                 getOptionLabel={(option:any)=>option?.description}
                                 renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
@@ -3485,7 +3542,7 @@ return(
                                     color:theme.palette.primary.main
                                    }}
                                    >
-                                    Other Units of measurments are available for selection
+                                    Other Unit of measurments are available for selection
                                    </Typography>
                                  )
                                 }
