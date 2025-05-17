@@ -992,7 +992,7 @@ React.useEffect(()=>{
       const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === lineitemId) as ROW
       const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
       const itemDetail = multipleItemDetails?.at(0)
-      const conversionFactor = enableUomConversion ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
+      const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
       const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
       const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
       const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
@@ -1067,7 +1067,7 @@ React.useEffect(()=>{
         return;
     }
         const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
-        const conversionFactor = enableUomConversion ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
+        const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
         const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
