@@ -1,4 +1,4 @@
-import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, CircularProgress, Skeleton } from "@mui/material";
+import { Autocomplete, Box, createFilterOptions, Divider,useTheme, IconButton, Stack, Table, TableBody, TableContainer, TableHead, TextField, Tooltip, Typography, Button, Paper, Fade, TableRow, CircularProgress, Skeleton, InputAdornment } from "@mui/material";
 import Close from '@mui/icons-material/Close'
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import { StyledTableCell, StyledTableRow } from "../itemDetail";
@@ -20,6 +20,8 @@ import { IFormulationData } from "../itemForm";
 import updateFormulation from "../../../api/menu/updateFormulation";
 import getLookups from "../../../api/common/getLookups";
 import createFormulation from "../../../api/menu/createFormulation";
+import React from "react";
+import getFormulation from "../../../api/menu/getFormulation";
 export interface IRawMaterialsRow {
     id:string,
     itemCode:string,
@@ -61,6 +63,9 @@ export default function FormulationForm(props:IFormulationFormProps){
     const [rawMaterials,setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
     const [item,setItem] = useState<any>(null)
     const [itemInputValue,setItemInputValue] = useState('')
+    const [product,setProduct] = useState<any>(null);
+    const [productInputValue,setProductInputValue] = useState('');
+    const [openProduct,setOpenProduct] = useState(false)
     const onlyOneItemLeft = rawMaterials?.length === 1
     const {activeBranch} = useContext(BranchContext)
     const theme = useTheme();
@@ -74,6 +79,18 @@ export default function FormulationForm(props:IFormulationFormProps){
         queryKey:['allItems',activeBranch],
         queryFn:()=>getItems({branch:activeBranch}),
       })
+     const {data:products,isLoading:productsLoading} = useQuery({
+        queryKey:['get_Products',activeBranch],
+        queryFn:()=>getItems({branch:activeBranch,type:2}),
+        enabled:openProduct
+      })
+     const {data:productFormulations,isLoading:productFormulationLoading} = useQuery({
+        queryKey:['get_formulation_by_product',product],
+        queryFn:()=>getFormulation(product?.ArticleCode),
+        enabled:Boolean(product)
+      })
+    const [formulationToClone,setFormulationToClone] = useState<any>(null)
+    const [formulationToCloneInputValue,setFormulationToCloneInputValue] = useState('')
     const articleFilterOptions = createFilterOptions({
         stringify: (option:any) => option.ArticleName + option.ArticleCode
       });
@@ -190,7 +207,15 @@ export default function FormulationForm(props:IFormulationFormProps){
             setPortion(String(formulationToUpdate.portion));
         }
     },[mode,formulationToUpdate])
-   
+   useEffect(()=>{
+    if(Array.isArray(productFormulations) && productFormulations.length > 0){
+      const firstItem = productFormulations[0]
+      setFormulationToClone(firstItem)
+      return;
+    }
+    setFormulationToClone(null)
+   },[productFormulations])
+
     return (
       <Stack
        spacing={1}
@@ -241,17 +266,127 @@ export default function FormulationForm(props:IFormulationFormProps){
             `New Formulation`
             }
         </Typography>
-        <Stack
-          direction={'row'}
-          alignItems={'center'}
-          spacing={1}
-        >
+        <Autocomplete
+            options={
+                products?products?.filter((obj:any, index:any, self:any) =>
+                index === self.findIndex((t:any) => t.ArticleName === obj.ArticleName)):[]
+              }
+              renderInput={(params) => <TextField {...params}
+              label={`Product`} 
+              />}
+              sx={{
+                width:300,
+              }}
+              open={openProduct}
+              loading={productsLoading}
+              onOpen={()=>setOpenProduct(true)}
+              onClose={()=>setOpenProduct(false)}
+              value={product}
+              inputValue={productInputValue}
+              onInputChange={(_,newValue)=>(
+                setProductInputValue(newValue)
+              )}
+              filterOptions = {articleFilterOptions}
+              onChange={(_,newValue)=>{
+                setProduct(newValue)
+              }}
+              getOptionLabel={(option:any)=> `${option.ArticleName}`}
+              renderOption={(props, option, { inputValue })=>{
+                const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                const nameParts = parse(option.ArticleName, nameMatches);
+                const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                const codeParts = parse(option.ArticleCode, codeMatches);
+                return (
+                
+                  <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                    <div>
+                      {nameParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toLowerCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+
+                    <li>
+                    <div>
+                      {codeParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                    
+                  </Box>
+                
+                );
+              }}
+            /> 
+             <Autocomplete
+            options={
+               productFormulations||[]
+              }
+              renderInput={(params) => <TextField {...params}
+              label={`Formulation`} 
+              />}
+              sx={{
+                width:300,
+              }}
+              loading={productFormulationLoading}
+              value={formulationToClone}
+              inputValue={formulationToCloneInputValue}
+              onInputChange={(_,newValue)=>(
+                setFormulationToCloneInputValue(newValue)
+              )}
+              onChange={(_,newValue)=>{
+                setFormulationToClone(newValue)
+              }}
+              getOptionLabel={(option:any)=> `${option?.Description}`}
+              renderOption={(props, option, { inputValue })=>{
+                const descriptionMatches = match(option.Description, inputValue, { insideWords: true });
+                const descriptionParts = parse(option.Description, descriptionMatches);
+                return (
+                  <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                    <div>
+                      {descriptionParts.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toLowerCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                  </Box>
+                
+                );
+              }}
+            /> 
         <IconButton
           onClick={handleClose}
         >
             <Close color="error"/>
         </IconButton>
-        </Stack>
+        
       </Stack>
       <Divider/>  
       <TextField
