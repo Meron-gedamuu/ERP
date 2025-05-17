@@ -277,7 +277,7 @@ export interface PaymentRow  {
   remark?:string,
   description:string
 }
-const documentExpirationValueFactorList = [
+export const documentExpirationValueFactorList = [
   {
     value:'day',
     description:'Day'
@@ -380,6 +380,7 @@ const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)
 const enableRawMaterialConsumption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Mobile Transaction').currentValue === 'True'
 const ignoreReferenceValueData = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
 const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
+const enableCompletionDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Denomination').currentValue === 'True' // if it is true refered tax value can be changed
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -394,7 +395,7 @@ const {data:paymentMethods,} = useQuery({
 const {data:dateExtns,} = useQuery({
   queryKey:['dateExtns'],
   queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
-  enabled:enableDocumentDateExpiry||enablePaymentOption,
+  enabled:enableDocumentDateExpiry||enablePaymentOption || enableCompletionDate,
 })
 const [paymentDate,setPaymentDate] = React.useState(dayjs())
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
@@ -561,6 +562,7 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [documentExpiryDate,setDocumentExpiryDate] = React.useState<Dayjs|null>(date.add(3,'day'))
+const [requriedCompletionDate,setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
 const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
 const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
 const [reserveItemsInStore,setReserveItemsInstore] = React.useState(false)
@@ -1481,6 +1483,12 @@ const handleVSave = async ()=>{
     dateExtension.push({
       type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
       date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+    })
+  }
+   if(enableCompletionDate && requriedCompletionDate){
+    dateExtension.push({
+      type:dateExtns?.find((extn:any)=>extn?.description === 'Required Completion Date')?.code,
+      date:requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
     })
   }
   const termsDescription = terms? Object?.keys(terms!):null
@@ -2872,22 +2880,22 @@ return(
                 </Stack>
               )
             }
-             {/* {
-              enableDocumentDateExpiry && (
+             {
+              enableCompletionDate && (
                 <Stack
                 spacing={.5}
                 >
                 <Typography variant="body2">
-                  Document Expiry Date
+                  Required Completion Date
                 </Typography>
                 <DatePicker
                sx={{width:'100%'}}
-               value={documentExpiryDate}
-               onChange={(newValue)=>setDocumentExpiryDate(newValue)} 
+               value={requriedCompletionDate}
+               onChange={(newValue)=>setRequiredCompletionDate(newValue)} 
                />
                 </Stack>
               )
-             } */}
+             }
               {
               enableDocumentDateExpiry && (
                <Grid

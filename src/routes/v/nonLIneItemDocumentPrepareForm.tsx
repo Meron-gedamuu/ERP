@@ -4,7 +4,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar, FormControl} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -57,7 +57,7 @@ import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import { DataGridProps, gridClasses, GridColDef, GridRowId, GridRowModel, GridRowSelectionModel, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
-import { StyledTableCell, StyledTableRow } from './documentPrepareForm';
+import { documentExpirationValueFactorList, PaymentRow, StyledTableCell, StyledTableRow } from './documentPrepareForm';
 import { useDropzone } from 'react-dropzone';
 import { AttachFile, Delete, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
@@ -197,13 +197,6 @@ export type LINEITEM = {
   taxType:number
   serial?:serialData[]
 }
-export interface PaymentRow  {
-  id:string,
-  method:string;
-  amount:string;
-  referenceNumber?:string;
-  remark?:string
-}
 
 export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'}){
   const loggedinUserCode = localStorage.getItem('code')
@@ -336,6 +329,7 @@ const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?
 const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
 const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
 const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
+const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -347,16 +341,25 @@ const {data:paymentMethods,} = useQuery({
   queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
   enabled:enablePaymentOption
 })
+const {data:dateExtns,} = useQuery({
+  queryKey:['dateExtns'],
+  queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
+  enabled:enableDocumentDateExpiry||enablePaymentOption,
+})
+const [paymentDate,setPaymentDate] = React.useState(dayjs())
+const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
+const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
 const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
   {
     id:randomId(),
-    method:'LKUP000000508',
+    method:'',
     amount:'0',
     referenceNumber:'',
     remark:'',
+    description:''
   }
 ])
-
+console.log('payment rows',paymentRows)
 const onlyOnePaymentRowLeft = paymentRows?.length === 1
 const handlePaymentRowRemove = (id:string)=>{
 if(onlyOnePaymentRowLeft){
@@ -365,12 +368,15 @@ if(onlyOnePaymentRowLeft){
 setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
 }
 const handlePaymentRowAdd = ()=>{
+  setSelectedPaymentMethod(null)
+  setPaymentMethodInputValue('')
   setPaymentRows([...paymentRows,{
     id:randomId(),
-    method:'LKUP000000508',
+    method:'',
     amount:'0',
     referenceNumber:'',
     remark:'',
+    description:'',
   }])
   // setValue(null)
 }
@@ -386,13 +392,27 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
    setPaymentRows(rowsCopy)
   }
  }
+  const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
+  const rowsCopy = [...paymentRows]
+  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+  let updatedRow:any = rowToUpdate
+  if(rowIndexToUpdate !== -1 && rowToUpdate){
+    for (const detail of rowDetails){
+      updatedRow = {...updatedRow,[detail.name]:detail.value}
+    }
+    }
+  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+  setPaymentRows(rowsCopy)
+}
  const resetPaymentRow = (rowId:string,)=>{
+  setSelectedPaymentMethod(null)
   const rowsCopy = [...paymentRows]
   const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
   const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
   let updatedRow:any = {}
   if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+     updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:''}
    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
    setPaymentRows(rowsCopy)
   }
@@ -497,6 +517,8 @@ const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
 })
 const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
 const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
+const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
+const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
 const [amount,setAmount] = React.useState('0')
 const [maxReferedAmount,setMaxReferedAmount] = React.useState(-1)
 const documentName = title?.replace(/-/g, ' ')
@@ -533,10 +555,11 @@ const clearDocumentFields = ()=>{
      setPaymentRows([
       {
         id:randomId(),
-        method:'LKUP000000508',
+        method:'',
         amount:'0',
         referenceNumber:'',
         remark:'',
+        description:'',
       }
      ])
      setMandatoryConsigneeError('')
@@ -713,6 +736,23 @@ const handleVSave = async ()=>{
     }  
     )
   }
+   const dateExtension:{
+      type:string,
+      date:string,
+    }[] = []
+    if(documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry){
+      const dateValue = dayjs().add(Number(documentExpirationTimeValue),documentExpirationTimeFactor)
+      dateExtension.push({
+        type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill')?.code,
+        date:dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
+      })
+    }
+    if(enablePaymentOption && paymentDate){
+      dateExtension.push({
+        type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
+        date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+      })
+    }
   const termsDescription = terms? Object?.keys(terms!):null
   const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
   let nonLineItemReference:{code:string,amount:number}[] = []
@@ -937,6 +977,7 @@ React.useEffect(()=>{
       amount:paymentDetail?.amount,
       referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
       remark:'',
+      description:'',
     })))
   }
   setIssueDate(prodIdedIssueDate)
@@ -1098,6 +1139,26 @@ React.useEffect(()=>{
     }
  }
 },[documentsToRefer,mode])
+React.useEffect(()=>{
+  if(Array.isArray(paymentMethods) && paymentMethods.length > 0){
+    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
+    if(defaultPaymentMethod){
+      setSelectedPaymentMethod(defaultPaymentMethod)
+      setPaymentRows(
+        [
+          {
+            id:randomId(),
+            method:defaultPaymentMethod.code,
+            amount:'0',
+            referenceNumber:'',
+            remark:'',
+            description:defaultPaymentMethod?.description,
+          }
+        ]
+      )
+    }
+  }
+},[paymentMethods])
 return(
       <Box
       sx={{
@@ -1745,6 +1806,65 @@ return(
               </Stack>
             )
            }
+            {
+                         enableDocumentDateExpiry && (
+                          <Grid
+                           container
+                           spacing={1}
+                          >
+                           <Grid
+                            item
+                            xs={12}
+                            sm={6}
+                           >
+                              <Stack
+                           spacing={.5}
+                           >
+                           <Typography variant="body2">
+                             Document Expires After
+                           </Typography>
+                            <TextField
+                              value={documentExpirationTimeValue}
+                              onChange={(e)=>{
+                              const {value} = e.target
+                              const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                               setDocumentExpirationTimeValue(sanitizedValue)
+                              }}
+                            />
+                           </Stack>
+                           </Grid>
+                           <Grid
+                            item
+                            xs={12}
+                            sm={6}
+                           >
+                              <Stack
+                           spacing={.5}
+                           >
+                           <Typography variant="body2">
+                             Time Factor
+                           </Typography>
+                           <FormControl fullWidth>
+                             <Select
+                             value={documentExpirationTimeFactor}
+                             onChange={(e:SelectChangeEvent)=>setDocumentExpirationTimeFactor(e.target.value as 'day'|'week'|'month'|'year')}
+                             >
+                               {
+                                 documentExpirationValueFactorList?.map((factor)=>(
+                                   <MenuItem key={factor.value} value={factor?.value}>
+                                     {
+                                       factor.description
+                                     }
+                                   </MenuItem>
+                                 ))
+                               }
+                             </Select>
+                           </FormControl>
+                           </Stack>
+                           </Grid>
+                          </Grid>
+                         )
+                        }
         <Stack
                   spacing={.5}
                   >
@@ -1985,177 +2105,212 @@ return(
          }
           <Box>
           {/* payment methods */}
-          {
-      enablePaymentOption && (
-        <Box>
-          <Stack>
-          <Box
-           sx={{
-             p:1,
-             backgroundColor:'white',
-             borderTopRightRadius:'8px',
-             borderTopLeftRadius:'8px',
-             borderBottom:'1px solid #e5e5e4',
-           }}
-           >
-             <Typography fontWeight={'bold'} variant="subtitle1">
-               Payment Method
-             </Typography>
-                   </Box>
-                 <Stack
-                   spacing={1}
-                   sx={{
-                    backgroundColor:'white',
-                    p:1,
-                   }}
-                 >
-                 <TableContainer
-                     sx={{
-                      background:'white'
-                     }}
-                    >
-                     <Table>
-                     <TableHead>
-                 <StyledTableRow>
-                   <StyledTableCell
-                   sx={{width:'35%'}}
-                   >
-                     Payment Method
-                   </StyledTableCell>
-                   <StyledTableCell
-                   sx={{width:'20%'}}
-                   >
-                     Amount
-                   </StyledTableCell>
-                   <StyledTableCell 
-                   sx={{width:'30%'}}
-                   >
-                     Reference 
-                   </StyledTableCell>
-                   <StyledTableCell
-                   //  align="right"
-                    sx={{width:'15%'}}
-                    >
-                     Remark
-                   </StyledTableCell>
-                 </StyledTableRow>
-               </TableHead>
-               <TableBody>
-                 {
-                   paymentRows?.map((paymentRow)=>(
-                     <StyledTableRow key={paymentRow.id}>
-                     <StyledTableCell>
-                     <TableTextField
-                      name="method"
-                      fullWidth
-                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'method',e.target.value)}
-                      select
-                      value={paymentRow.method}  
-                    >
-                {paymentMethods?.map((method:any) => (
-                  <MenuItem key={method.id} value={method.code}>
-                    {method.description}
-                  </MenuItem>
-                ))}
-              </TableTextField>
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField 
-                       fullWidth 
-                       value={paymentRow.amount}
-                       onChange={(e)=>{
-                        const value = e.target.value
-                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                        handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
+        
+             {
+                 enablePaymentOption && (
+                   <Box>
+                     <Stack>
+                     <Box
+                      sx={{
+                        p:1,
+                        backgroundColor:'white',
+                        borderTopRightRadius:'8px',
+                        borderTopLeftRadius:'8px',
+                        borderBottom:'1px solid #e5e5e4',
                       }}
-                       name="amount"
-                       placeholder='Amount'
-                       />
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField
-                       value={paymentRow.referenceNumber} 
-                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
-                       disabled={paymentRow.method === 'LKUP000000508'}
-                       fullWidth
-                       placeholder="Reference Number"
-                       name="referenceNumber"
-                       />
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField 
-                      value={paymentRow.remark} 
-                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
-                      placeholder="Remark"
-                      name="remark"
-                      />
-                     </StyledTableCell>
-                     <TableCell>
-                     <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                     <Tooltip
-                    title={onlyOnePaymentRowLeft?"":"Remove"}
-                    arrow={false}
-                    placement="right-end"
-                    >
-                    <IconButton
-                    onClick={()=>{
-                     handlePaymentRowRemove(paymentRow?.id)
-                    }}
-                    >
-                       <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                     </IconButton>
-                    </Tooltip>
-                    <Tooltip
-                    title={"Clear"}
-                    arrow={false}
-                    placement="right-end"
-                    >
-                    <IconButton
-                    onClick={()=>{
-                     resetPaymentRow(paymentRow?.id)
-                    }}
-                    >
-                       <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                     </IconButton>
-                    </Tooltip>
-                     </Stack>
-                   </TableCell>
-                    </StyledTableRow>
-                   ))
-                 }
-               </TableBody>
-                     </Table>
-                    </TableContainer>
-                 
-                 <Button
-                   size="small"
-                   disableRipple
-                   onClick={handlePaymentRowAdd}
-                   sx={{
-                     backgroundColor:'#f9f9fb',
-                     color:'#212529',
-                     display:'flex',
-                     alignItems:'center',
-                     gap:.5,
-                     alignSelf:'flex-start',
-                     '&:hover':{
-                       backgroundColor:'#f9f9fb',
-                       color:'#212529',
-                     }
-                   }}
-           >
-                 <AddIcon color="primary" fontSize="small"/>
-                 <Typography variant="body2">
-                   Add
-                 </Typography>
-                 </Button>
-                 </Stack>
-                 <Divider/>
-   
-                   </Stack>
-                 </Box>
-            )
-           }
+                      >
+                        <Typography fontWeight={'bold'} variant="subtitle1">
+                          Payment Method
+                        </Typography>
+                              </Box>
+                            <Stack
+                              spacing={1}
+                              sx={{
+                               backgroundColor:'white',
+                               p:1,
+                              }}
+                            >
+                            <DatePicker
+                             label="Payment Date"
+                             sx={{
+                               width:300,
+                             }}
+                             value={paymentDate}
+                             onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
+                            />
+                            <TableContainer
+                                sx={{
+                                 background:'white'
+                                }}
+                               >
+                                <Table>
+                                <TableHead>
+                            <StyledTableRow>
+                              <StyledTableCell
+                              sx={{width:'35%'}}
+                              >
+                                Payment Method
+                              </StyledTableCell>
+                              <StyledTableCell
+                              sx={{width:'20%'}}
+                              >
+                                Amount
+                              </StyledTableCell>
+                              <StyledTableCell 
+                              sx={{width:'30%'}}
+                              >
+                                Reference 
+                              </StyledTableCell>
+                              <StyledTableCell
+                              //  align="right"
+                               sx={{width:'15%'}}
+                               >
+                                Remark
+                              </StyledTableCell>
+                            </StyledTableRow>
+                          </TableHead>
+                          <TableBody>
+                            {
+                              paymentRows?.map((paymentRow)=>(
+                                <StyledTableRow key={paymentRow.id}>
+                                <StyledTableCell>
+                                {
+                                 paymentRow?.method ? (
+                                   <Button 
+                                   variant='text'
+                                   onClick={()=>handlePaymentRowChange(paymentRow.id,'method','')}
+                                   >
+                                     {
+                                       paymentRow?.description
+                                     }
+                                   </Button>
+                                 ):
+                                 (
+                                   <Autocomplete
+                                   value={selectedPaymentMethod}
+                                   inputValue={paymentMethodInputValue}
+                                   onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
+                                   onChange={(event:any,value:any)=>{
+                                     setSelectedPaymentMethod(value)
+                                     setPaymentRowDetail(paymentRow.id,
+                                       {
+                                         name:'method',
+                                         value:value?.code,
+                                       },
+                                       {
+                                         name:'description',
+                                         value:value?.description
+                                       }
+                                     )
+                                   }}
+                                   options={ paymentMethods||[] }
+                                   getOptionLabel={(option:any)=>option?.description}
+                                   // isOptionEqualToValue={(option, value) => option.code === value.code}
+                                   renderInput={(params) => <TextField {...params}  size='small'/>}
+                                   sx={{
+                                     width:'100%'
+                                   }}
+                               />   
+                                 )
+                                }
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                 <TableTextField 
+                                  fullWidth 
+                                  value={paymentRow.amount}
+                                  onChange={(e)=>{
+                                   const value = e.target.value
+                                   const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                   handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
+                                 }}
+                                  name="amount"
+                                  placeholder='Amount'
+                                  />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                 <TableTextField
+                                  value={paymentRow.referenceNumber} 
+                                  onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
+                                  disabled={paymentRow.method === 'LKUP000000508'}
+                                  fullWidth
+                                  placeholder="Reference Number"
+                                  name="referenceNumber"
+                                  />
+                                </StyledTableCell>
+                                <StyledTableCell>
+                                 <TableTextField 
+                                 value={paymentRow.remark} 
+                                 onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
+                                 placeholder="Remark"
+                                 name="remark"
+                                 />
+                                </StyledTableCell>
+                                <TableCell>
+                                <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                <Tooltip
+                               title={onlyOnePaymentRowLeft?"":"Remove"}
+                               arrow={false}
+                               placement="right-end"
+                               >
+                               <IconButton
+                               onClick={()=>{
+                                handlePaymentRowRemove(paymentRow?.id)
+                               }}
+                               >
+                                  <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                                </IconButton>
+                               </Tooltip>
+                               <Tooltip
+                               title={"Clear"}
+                               arrow={false}
+                               placement="right-end"
+                               >
+                               <IconButton
+                               onClick={()=>{
+                                resetPaymentRow(paymentRow?.id)
+                               }}
+                               >
+                                  <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                                </IconButton>
+                               </Tooltip>
+                                </Stack>
+                              </TableCell>
+                               </StyledTableRow>
+                              ))
+                            }
+                          </TableBody>
+                                </Table>
+                               </TableContainer>
+                            
+                            <Button
+                              size="small"
+                              disableRipple
+                              onClick={handlePaymentRowAdd}
+                              sx={{
+                                backgroundColor:'#f9f9fb',
+                                color:'#212529',
+                                display:'flex',
+                                alignItems:'center',
+                                gap:.5,
+                                alignSelf:'flex-start',
+                                '&:hover':{
+                                  backgroundColor:'#f9f9fb',
+                                  color:'#212529',
+                                }
+                              }}
+                      >
+                            <AddIcon color="primary" fontSize="small"/>
+                            <Typography variant="body2">
+                              Add
+                            </Typography>
+                            </Button>
+                            </Stack>
+                            <Divider/>
+              
+                              </Stack>
+                            </Box>
+                       )
+                      }
         </Box>
         {
           Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 
