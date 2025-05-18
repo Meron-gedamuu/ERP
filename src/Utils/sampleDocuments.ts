@@ -23,7 +23,6 @@ export const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as
   voucherDef:d?.voucherDefinition,
   isLineitem:d?.isLineitem
 }))
-console.log(sampleDocuments)
 const groupedDocuments = groupByModule(userDocuments?.filter((d:any)=>d?.voucherDefinition !== '102'));
 export  {
   sampleDocuments,
