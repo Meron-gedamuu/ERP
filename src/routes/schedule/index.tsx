@@ -6,9 +6,14 @@ import Typography from "@mui/material/Typography";
 import * as React from "react";
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
-import { Dialog } from "@mui/material";
+import { Box, Dialog, Divider, Modal, SelectChangeEvent } from "@mui/material";
 import ScheduleForm from "./scheduleForm";
 import ScheduleList from "./scheduleList";
+import { FilterList } from "@mui/icons-material";
+import { useQuery } from "@tanstack/react-query";
+import getSchedules from "../../api/schedule/getSchedules";
+import dayjs, { Dayjs } from "dayjs";
+import ScheduleFilters from "./filterSchedule";
 export const Transition = React.forwardRef(function Transition(
    props: TransitionProps & {
      children: React.ReactElement<unknown>;
@@ -23,10 +28,71 @@ const [openScheduleForm,setOpenScheduleForm] = React.useState(false)
 const handleClickOpen = () => {
    setOpenScheduleForm(true);
  };
-
  const handleClose = () => {
    setOpenScheduleForm(false);
  };
+const [openFilter,setOpenFilter] = React.useState(false)
+const [product,setProduct] = React.useState<any>(null)
+const [proudctInputValue,setProductInputValue] = React.useState('')
+const [user,setUser] = React.useState<any>(null)
+const [userInputValue,setUserInputValue] = React.useState('')
+const [customer,setCustomer] = React.useState<any>(null)
+const [customerInputValue,setCustomerInputValue] = React.useState('')
+const [machine,setMachine] = React.useState<any>(null)
+const [machineInputValue,setMachineInputValue] = React.useState('')
+const [status,setStatus] = React.useState('')
+const [startTime,setStartTime] = React.useState<Dayjs|null>(null)
+const [endTime,setEndTime] = React.useState<Dayjs|null>(null)
+const handleProductChagne = (newValue:any)=>{
+  setProduct(newValue)
+}
+const handleProductInputChagne = (newValue:string)=>{
+  setProductInputValue(newValue)
+}
+const handleUserChagne = (newValue:any)=>{
+  setUser(newValue)
+}
+const handleUserInputChagne = (newValue:string)=>{
+  setUserInputValue(newValue)
+}
+const handleCustomerChagne = (newValue:any)=>{
+  setCustomer(newValue)
+}
+const handleCustomerInputChagne = (newValue:string)=>{
+  setCustomerInputValue(newValue)
+}
+const handleMachineChagne = (newValue:any)=>{
+  setMachine(newValue)
+}
+const handleMachineInputChagne = (newValue:string)=>{
+  setMachineInputValue(newValue)
+}
+const handleStatusChange = (event:SelectChangeEvent)=>{
+  setStatus(event.target.value as string);
+}
+const handleStartTimeChange = (newValue:Dayjs|null)=>{
+  setStartTime(newValue)
+}
+const handleEndTimeChange = (newValue:Dayjs|null)=>{
+  setEndTime(newValue)
+}
+  const {data:schedules,isFetching:schedulesLoading,refetch:refetchSchedule} = useQuery({
+     queryKey:['get_schedules'],
+     queryFn:()=>getSchedules({
+      article:product?.ArticleCode,
+      machineId:machine?.id,
+      scheduledBy:user?.usercode,
+      customer:customer?.OrganizationCode,
+      status:status,
+      startTime:startTime ? startTime?.format('YYYY-MM-DD HH:mm:ss.SSS') as string : undefined,
+      endTime:endTime ? endTime?.format('YYYY-MM-DD HH:mm:ss.SSS') as string : undefined,
+     }),
+   })
+const handleFilterClick = ()=>{
+   if(product || machine || user || customer || status || startTime || endTime){
+      refetchSchedule();
+   }
+}
  return(
    <>
     <Stack spacing={1} sx={{ padding: 1 }}>
@@ -44,29 +110,9 @@ const handleClickOpen = () => {
       }
       </Typography>
       <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ml:4,mt:1}}>
-      {/* <Button
-         id="bulk-button"
-      disabled={!(rowSelectionModel.length > 0)}
-      aria-controls={open ? 'bulk-menu' : undefined}
-      aria-haspopup="true"
-      aria-expanded={open ? 'true' : undefined}
-      onClick={handleClick}
-      sx={{
-         display:'flex',
-         alignItems:'center',
-         gap:.5,
-      }}
-      size="small"
-      >
-         <Typography variant='body2'>
-            Bulk Actions
-         </Typography>
-      <KeyboardArrowDownIcon/>
-      </Button> */}
-      {/* <Divider flexItem orientation='vertical'/> */}
-      {/* <Tooltip title="Show Advanced Filter Options">
+    
       <Button
-      onClick={()=>setOpenAdvancedFilter(true)}
+      onClick={()=>setOpenFilter(true)}
       sx={{
          display:'flex',
          alignItems:'center',
@@ -75,13 +121,12 @@ const handleClickOpen = () => {
       }}
       size="small"
       >
-      <FilterListIcon fontSize='small'/>
+      <FilterList fontSize='small'/>
          <Typography variant='body2'>
             Search Options
          </Typography>
       </Button>
-      </Tooltip> */}
-      {/* <Divider flexItem orientation='vertical'/> */}
+      <Divider flexItem orientation='vertical'/>
       
             <Button
             sx={{
@@ -100,7 +145,10 @@ const handleClickOpen = () => {
          
       </Stack>
       </Paper>
-      <ScheduleList/>
+      <ScheduleList
+       schedules={schedules}
+       schedulesLoading = {schedulesLoading}
+      />
     </Stack>
     <Dialog
      open={openScheduleForm}
@@ -112,6 +160,52 @@ const handleClickOpen = () => {
         handleClose={handleClose}
       />
     </Dialog>
+    <Modal
+     open={openFilter}
+    >
+      <Box
+       sx={{
+          position: 'absolute',
+          left: 100,
+          width: '85%',
+          bgcolor: 'background.paper',
+          p: 2,
+          pl:3,
+          pr:8,
+          display:'flex',
+          flexDirection:'column',
+          gap:1,
+          top:10,
+        }}
+      >
+         <ScheduleFilters
+              product = {product}
+              productInputValue ={proudctInputValue}
+              user = {user}
+              userInputValue = {userInputValue}
+              customer = {customer}
+              customerInputValue = {customerInputValue}
+              machine = {machine}
+              machineInputValue = {machineInputValue}
+              status = {status}
+              startTime = {startTime}
+              endTime={endTime}
+              handleProductChagne = {handleProductChagne}
+              handleProductInputChagne = {handleProductInputChagne}
+              handleUserChagne = {handleUserChagne}
+              handleUserInputChagne = {handleUserInputChagne}
+              handleCustomerChagne = {handleCustomerChagne}
+              handleCustomerInputChagne = {handleCustomerInputChagne}
+              handleMachineChagne = {handleMachineChagne}
+              handleMachineInputChagne = {handleMachineInputChagne}
+              handleStatusChange = {handleStatusChange}
+              handleStartTimeChange = {handleStartTimeChange}
+              handleEndTimeChange = {handleEndTimeChange}
+              onClose = {()=>setOpenFilter(false)}
+              handleFilterClick = {handleFilterClick}
+         />
+      </Box>
+    </Modal>
    </>
  )
 }

@@ -1,0 +1,300 @@
+import { Stack,Grid,Box,Typography,Divider,Button,IconButton,Autocomplete,TextField, } from "@mui/material";
+import { DateTimePicker } from "@mui/x-date-pickers";
+import { IScheduleToEdit } from "./scheduleList";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import updateSchedule from "../../api/schedule/updateSchedule";
+import { useEffect, useState } from "react";
+import getFormulation from "../../api/menu/getFormulation";
+import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
+import { Dayjs } from "dayjs";
+import { Close } from "@mui/icons-material";
+import toast,{Toaster} from 'react-hot-toast'
+interface IScheduleEditFormProps {
+    editData:IScheduleToEdit;
+    onClose:()=>void;
+}
+export default function ScheduleEditForm(props:IScheduleEditFormProps){
+    const {editData,onClose} = props
+    const queryClient = useQueryClient();
+    const {data:productFormulations} = useQuery({
+        queryKey:['get_formulation_by_product',editData],
+        queryFn:()=>getFormulation(editData?.productCode),
+        enabled:Boolean(editData?.productCode)
+        })
+     const {data:productionMachines} = useQuery({
+            queryKey:['get_production_machines'],
+            queryFn:()=>getActiveProductionMachines(),
+        })
+   
+    const [formulation,setFormulation] = useState<any>(null);
+    const [formulaInputValue,setFormulaInputValue] = useState('')
+    const [machine,setMachine] = useState<any>(null)
+    const [machineInputValue,setMachineInputValue] = useState('')
+    const [qty,setQty] = useState('')
+    const [startDate,setStartDate] = useState<Dayjs|null>(null)
+    const [endDate,setEndDate] = useState<Dayjs|null>(null)
+    const clearFileds = ()=>{
+        setQty('')
+        setStartDate(null)
+        setEndDate(null)
+        setMachine(null)
+        setFormulation(null)
+    }
+     const scheduleMutation = useMutation({
+        mutationKey:['update_schedule'],
+        mutationFn:updateSchedule,
+        onSuccess:()=>{
+            clearFileds();
+            toast.success('Schedule Updated Successfully')
+            onClose();
+            queryClient.invalidateQueries({queryKey:['get_schedules']})
+        }
+    })
+    const handleScheduleUpdate = ()=> {
+        if(scheduleMutation.isPending) {
+             return;
+        }
+    const payload = {
+        machineId:machine?.id as number,
+        quantity:Number(qty),
+        startTime:startDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
+        endTime:endDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
+        scheduledBy:localStorage.getItem('code') as string,
+        code:editData?.code,
+        formulation:formulation?.Code,
+    }
+    scheduleMutation.mutate(payload)
+    }
+    useEffect(()=>{
+        if(editData){
+        if(Array.isArray(productionMachines) && productionMachines?.length>0){
+            const machineDetail = productionMachines?.find((machine:any)=>machine?.id === editData?.machine)
+            if(machineDetail){
+                setMachine(machineDetail)
+            }
+        }
+        if(Array.isArray(productFormulations) && productFormulations?.length>0){
+            const formulationDetail = productFormulations?.find((formula:any)=>formula?.Code === editData?.formulation);
+            if(formulationDetail){
+                setFormulation(formulationDetail)
+            }
+        }
+        setQty(String(editData?.qty))
+        setStartDate(editData?.startDate)
+        setEndDate(editData.endDate)
+        }
+    },[editData,productionMachines,productFormulations])
+    return(
+     <>
+       <Stack
+        sx={{
+        p:1,
+        }}
+        spacing={1}
+        >
+     <Stack
+      direction={'row'}
+      alignItems={'center'}
+      justifyContent={'space-between'}
+     >
+      <Typography>
+        {
+            `Update Schedule For ${editData?.productName}`
+        }
+      </Typography>
+      <IconButton
+       onClick={onClose}
+      >
+        <Close color="error"/>
+      </IconButton>
+     </Stack>
+      <Divider/>
+
+        {
+        scheduleMutation.isError && (
+        <Box 
+            sx={{
+            p:.5,
+            px:1,
+            backgroundColor:'white'
+            }}
+        >
+            <Typography variant="body2" color={'error'}>
+            {
+                scheduleMutation.error.message
+            }
+            </Typography>
+        </Box>
+        )
+        }
+        <Grid
+        container
+        spacing={1}
+        alignItems={'center'}
+    >
+    <Grid
+        item
+        xs={12}
+        sm={12}
+    >
+        {
+        formulation ? (
+        <Box
+            sx={{
+                background:'white',
+            
+            }}
+        >
+            <Button 
+            variant="text"
+            onClick={()=>{
+                setFormulation(null)
+            }}
+            >
+            {
+                `Formula - ${formulation?.Description}`
+            }
+            </Button>
+        </Box>
+        ):
+        (
+        <Stack 
+            direction={'row'}
+            alignItems={'center'}
+        >
+        <Autocomplete
+        sx={{
+            flexGrow:1,
+            width:'100%'
+        }}
+        options={productFormulations || []}
+        renderInput={(params) => <TextField {...params} label="Formula"/>}
+        getOptionLabel={(option:any)=> `${option?.Description}`}
+        value={formulation}
+        inputValue={formulaInputValue}
+        onInputChange={(event, newInputValue) => {
+            setFormulaInputValue(newInputValue);
+        }}
+        onChange={(event,newValue)=>{
+            setFormulation(newValue)
+        }}
+        />
+        {/* <IconButton 
+        color="success"
+        onClick={()=>handleFormulationOpen(lineItem?.productCode)}
+        >
+        <AddCircle/>
+        </IconButton> */}
+        </Stack>
+        )
+        }
+    </Grid>
+        <Grid
+        item
+        xs={12}
+        sm={6}
+        >
+        {
+
+        machine?.id ? (
+            <Box
+            sx={{
+                background:'white',
+                
+            }}
+            >
+                <Button 
+                variant="text"
+                onClick={()=>{
+                setMachine(null);
+                }}
+                >
+                {
+                `Machine - ${machine?.name}`
+                }
+            </Button>
+            </Box>
+        ):
+        (
+            <Autocomplete
+            options={productionMachines||[]}
+            renderInput={(params) => <TextField {...params} label="Machine"/>}
+            getOptionLabel={(option:any)=> `${option?.name}`}
+            value={machine}
+            inputValue={machineInputValue}
+            onInputChange={(event, newInputValue) => {
+                setMachineInputValue(newInputValue);
+            }}
+            isOptionEqualToValue={(option,value)=>option?.id === value?.id}
+            onChange={(event,newValue)=>{
+                setMachine(newValue)
+            }}
+            />
+        )
+        }
+    </Grid>
+    <Grid
+        item
+        xs={12}
+        sm={6}
+        >
+    <TextField
+        label="Qty"
+        fullWidth
+        value={qty}
+        onChange={(e)=>{
+        setQty(e.target.value)
+        }}
+    />
+    </Grid>
+        </Grid>
+    <Grid
+        container
+        spacing={1}
+        alignItems={'center'}
+    >
+        <Grid
+        item
+        xs={12}
+        sm={6}
+        >
+    <DateTimePicker
+        label="Start Date & Time"
+        sx={{
+        width:'100%'
+        }}
+        value={startDate}
+        onChange={(value)=>setStartDate(value)}
+    />
+    </Grid>   
+    <Grid
+        item
+        xs={12}
+        sm={6}
+        >
+    <DateTimePicker
+        label="End Date & Time"
+        sx={{
+        width:'100%'
+        }}
+        value={endDate}
+        onChange={(value)=>setEndDate(value)}
+    />
+    </Grid>   
+    </Grid>
+    <Divider/>
+        <Button
+        sx={{
+        alignSelf:'flex-end'
+        }}
+        size="small"
+        onClick={()=>{handleScheduleUpdate()}}
+        disabled = {scheduleMutation.isPending}
+        >
+        Update Schedule
+        </Button>
+</Stack>
+<Toaster/>
+     </>
+    )
+}

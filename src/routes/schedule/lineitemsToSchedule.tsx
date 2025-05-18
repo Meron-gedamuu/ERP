@@ -14,7 +14,7 @@ import { IFormulationData } from "../item/itemForm";
 interface LinteitemToScheduleProps {
     lineItemList:IScheduleItem[];
 }
-interface ItemsToSchedule extends IScheduleItem {
+export interface ItemsToSchedule extends IScheduleItem {
    startDate:Dayjs|null,
    endDate:Dayjs|null,
    machine:{

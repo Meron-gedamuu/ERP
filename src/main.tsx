@@ -253,7 +253,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
     <ThemeProvider theme={theme}>
-    <CssBaseline/>
+       <CssBaseline/>
     <GlobalProvider>
     <Suspense fallback={<Loading/>}>
     <RouterProvider router={router} />

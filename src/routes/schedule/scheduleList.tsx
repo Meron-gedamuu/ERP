@@ -1,6 +1,6 @@
 import { GridActionsCellItem, GridColDef, GridRenderCellParams } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, Chip, IconButton, Stack, Tooltip } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Modal, Stack, Tooltip, Typography } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -12,23 +12,74 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
  
 import '@schedule-x/theme-default/dist/index.css'
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, List, NoteAdd } from "@mui/icons-material";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarMonthOutlined, Delete, Edit, List, NoteAdd } from "@mui/icons-material";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import { FadingBalls } from "react-cssfx-loading";
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
 import { useNavigate } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
+import ScheduleEditForm from "./scheduleEditForm";
+import deleteSchedule from "../../api/schedule/deleteSchedule";
+import toast,{Toaster} from 'react-hot-toast'
+import { error } from "console";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample:any)=>sample?.voucherDef === productionDocumentCode)
-export default function ScheduleList() {
+export interface IScheduleToEdit{
+  productCode:string,
+  productName:string,
+  qty:number,
+  startDate:Dayjs,
+  endDate:Dayjs,
+  machine:number,
+  code:string,
+  formulation:string
+}
+interface IScheduleListProps {
+  schedules:any
+  schedulesLoading:boolean
+}
+export default function ScheduleList(props:IScheduleListProps) {
+    const {schedules,schedulesLoading} = props;
     const [viewType,setViewType] = useState<'list'|'calendar'>('calendar')
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const navigate = useNavigate();
-    const handleProductionNavigation = (row:any)=>{
-      console.log(row)
+    const [openEditForm,setOpenEditForm] = useState(false);
+    const [scheduleToEdit,setScheduleToEdit] = useState<IScheduleToEdit | null>(null);
+    const queryClient = useQueryClient();
+    const [openDeleteConfirmation,setOpenDeleteConfirmation] = useState(false)
+    const [scheduleToDelete,setScheduleToDelete] = useState('');
+    const handleOpendDeleteConfirmation = (code:string)=>{
+        setScheduleToDelete(code)
+        setOpenDeleteConfirmation(true);
+    }
+   
+    const handleScheduleEdit = useCallback((scheduleEditData:IScheduleToEdit)=>{
+         console.log(scheduleEditData)
+         setScheduleToEdit(scheduleEditData)
+         setOpenEditForm(true)
+    },[])
+    const deleteScheduleMutation = useMutation({
+      mutationKey:['delete Schedule'],
+      mutationFn:deleteSchedule,
+      onSuccess:()=>{
+         toast.success('Successfuly deletee')
+         setOpenDeleteConfirmation(false)
+        queryClient.invalidateQueries({queryKey:['get_schedules']})
+      },
+      onError:(error)=>{
+        toast.error(`Something Went Wrong : ${error.message}`)
+      }
+    })
+    const handleScheduleDeleteion = ()=>{
+      if(!scheduleToDelete || deleteScheduleMutation.isPending){
+        return;
+      }
+      deleteScheduleMutation.mutate(scheduleToDelete)
+    }
+    const handleProductionNavigation = useCallback((row:any)=>{
       if(!sample || row?.status === 'completed'){
         return;
       }
@@ -55,7 +106,8 @@ export default function ScheduleList() {
           consignee:row?.consignee,
       }
       })
-    }
+    
+    },[navigate])
     const columns:GridColDef[] = useMemo(()=>{
       return [
         {
@@ -119,14 +171,39 @@ export default function ScheduleList() {
           onClick={()=>handleProductionNavigation(params.row)}
           disabled={params.row?.status === 'completed'}
         />,
+         <GridActionsCellItem
+          icon={<Edit/>}
+          label="Edit"
+          onClick={()=>{
+            const row = params.row;
+            handleScheduleEdit({
+              productCode:row?.productCode,
+              productName:row?.name,
+              qty:row?.quantity,
+              startDate:dayjs(row?.startTime),
+              endDate:dayjs(row?.endTime),
+              machine:row?.machineId,
+              code:row?.code,
+              formulation:row?.formulation?.at(0)?.code,
+            })
+          }}
+          disabled={params.row?.status !== 'pending'}
+        />,
+          <GridActionsCellItem
+          icon={<Delete/>}
+          label="Delete"
+          onClick={()=>{
+          const row = params.row
+           handleOpendDeleteConfirmation(row?.code as string)
+          }}
+          disabled={params.row?.status !== 'pending'}
+          color="error"
+        />,
         ]
       }
       ]
-    },[])
-    const {data:schedules,isFetching:schedulesLoading} = useQuery({
-      queryKey:['get_schedules'],
-      queryFn:()=>getSchedules(),
-    })
+    },[handleProductionNavigation,handleScheduleEdit])
+  
     const schedulesRef = useRef(schedules);
     schedulesRef.current = schedules;
     const calendar = useCalendarApp({
@@ -207,7 +284,8 @@ export default function ScheduleList() {
       }, [])
      
     return (
-    <Box
+     <>
+        <Box
      sx={{
         backgroundColor:'white',
         height:'calc(100vh - 144px)',
@@ -272,5 +350,60 @@ export default function ScheduleList() {
       )
      }
     </Box>
+    <Modal
+     open={openEditForm}
+    >
+     <Box
+        sx={{
+          position: 'absolute',
+          left: 100,
+          width: '85%',
+          bgcolor: 'background.paper',
+          p: 2,
+          pl:3,
+          pr:8,
+          display:'flex',
+          flexDirection:'column',
+          gap:1,
+          top:10,
+        }}
+     >
+       <ScheduleEditForm
+        editData={scheduleToEdit as IScheduleToEdit}
+        onClose={()=>setOpenEditForm(false)}
+      />
+     </Box>
+    </Modal>
+    <Dialog
+      sx={{ '& .MuiDialog-paper': { width: '80%', maxHeight: 435 } }}
+      maxWidth="xs"
+      open={openDeleteConfirmation}
+    >
+  {/* <DialogTitle>Delete</DialogTitle>  */}
+    <DialogContent dividers>
+        <Typography>
+          Are you sure you want to delete this schedule ?
+        </Typography>
+    </DialogContent>
+          <DialogActions>
+        <Button 
+          autoFocus 
+          size="small"
+          onClick={()=>setOpenDeleteConfirmation(false)}
+          >
+          Cancel
+        </Button>
+        <Button 
+          size="small" 
+          color="error"
+          onClick={()=>handleScheduleDeleteion()}
+          disabled={deleteScheduleMutation.isPending}
+          >
+            Ok
+          </Button>
+      </DialogActions>
+    </Dialog>
+    <Toaster/>
+     </>
     )
 }
