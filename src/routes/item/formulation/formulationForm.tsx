@@ -59,7 +59,6 @@ export default function FormulationForm(props:IFormulationFormProps){
     const [description,setDescription] = useState('')
     const [portion,setPortion] = useState('1')
     const [remark,setRemark] = useState('')
-    const {mediumScreen} = useSmallScreen()
     const [rawMaterials,setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
     const [item,setItem] = useState<any>(null)
     const [itemInputValue,setItemInputValue] = useState('')
@@ -215,7 +214,28 @@ export default function FormulationForm(props:IFormulationFormProps){
     }
     setFormulationToClone(null)
    },[productFormulations])
-
+useEffect(()=>{
+  if(formulationToClone){
+    // setDescription(formulationToClone?.Description);
+    setPortion(formulationToClone.portion);
+    if(Array.isArray(formulationToClone?.formulation) && formulationToClone?.formulation?.length){
+    setRawMaterials(formulationToClone?.formulation?.map((formula:any)=>(
+      {
+        id:randomId(),
+        itemCode:formula?.article,
+        itemCategory:'',
+        itemName:formula?.articleName,
+        uomDesc:formula?.uomDescription,
+        uomCode:formula?.uom,
+        qty:Number(formula?.quantity),
+        unitCost:Number(formula?.unitCost),
+        totalCost:Number(formula?.totalCost),
+        conversionUomCodes:[],
+      }
+    )))
+    }
+  }
+},[formulationToClone])
     return (
       <Stack
        spacing={1}
