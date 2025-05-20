@@ -24,7 +24,7 @@ import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
-import CustomerForm from "../consignee/consigneeForm";
+import ConsigneeForm from "../consignee/consigneeForm";
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import saveDocument from "../../api/document/saveDocument";
 import CustomAlert from "../../components/common/alert";
@@ -1326,7 +1326,7 @@ const mutation = useMutation({
      anchor="right"
      >
        <>
-       <CustomerForm closeForm={()=>setOpenAddCustomer(false)} type={6}/>
+       <ConsigneeForm closeForm={()=>setOpenAddCustomer(false)} type={6}/>
        </>
      </Drawer>
      {

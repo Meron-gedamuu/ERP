@@ -27,7 +27,7 @@ const Store = React.lazy(()=>import('./routes/store'))
 const Signin = React.lazy(()=>import('./routes/auth/signin'))
 const Employees = React.lazy(()=>import('./routes/employee'))
 // const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
-const Customers = React.lazy(()=>import('./routes/consignee'))
+const Consignees = React.lazy(()=>import('./routes/consignee'))
 // import PeriodList from './routes/period';
 const InventoryCount = React.lazy(()=>import('./routes/inventoryCount'))
 const ItemForm = React.lazy(()=>import('./routes/item/itemForm'))
@@ -48,6 +48,7 @@ const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
 import toast, { Toaster } from 'react-hot-toast';
+import ConsigneeForm from './routes/consignee/consigneeForm';
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -103,6 +104,7 @@ const router = createBrowserRouter(
           path:'document/:title/:documentCode?/referenceNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
         },
+        
         // {
         //   path:'stockReports',
         //   element:<AuthLayout><ReportList/></AuthLayout>
@@ -177,11 +179,19 @@ const router = createBrowserRouter(
        
         {
           path:'suppliers',
-          element:<AuthLayout><Customers type={7}/></AuthLayout>
+          element:<AuthLayout><Consignees type={7}/></AuthLayout>
         },
         {
           path:'customers',
-          element:<AuthLayout><Customers type={6}/></AuthLayout>
+          element:<AuthLayout><Consignees type={6}/></AuthLayout>
+        },
+         {
+          path:'customers/new',
+          element:<AuthLayout><ConsigneeForm mode='CREATE' type={6}/></AuthLayout>
+        },
+         {
+          path:'suppliers/new',
+          element:<AuthLayout><ConsigneeForm mode='CREATE' type={7}/></AuthLayout>
         },
         {
           path:'stores',
