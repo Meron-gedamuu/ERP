@@ -70,7 +70,7 @@ export function filterItemData(data:any,itemToFilter:'uom'|'category'){
   return data?.Preference_by_compand_refer?.filter((obj:any, index:any, self:any) =>
   index === self.findIndex((t:any) => t.description === obj.description))
 }
-const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
+export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
   ref,
 ) {
@@ -611,7 +611,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               sx={{
                 display:'flex',
                 flexDirection:'column',
-                height:`calc(100vh - 140px)`,
+                height:`calc(100vh - 124px)`,
                 overflowY:'auto',
               }}
               >
@@ -1048,7 +1048,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               p: 2,
               borderWidth: 0,
               borderTopWidth: 1,
-              height:80,
+              height:60,
             }}
           >
             <Stack

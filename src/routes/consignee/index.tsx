@@ -3,7 +3,6 @@ import {Stack,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,Me
 import { GridColDef } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import Grid from '@mui/material/Grid'
-import { useTheme } from '@mui/material/styles'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import dateCriteria from '../../Utils/dateCriteria';
 import Select,{SelectChangeEvent} from '@mui/material/Select';
@@ -17,7 +16,7 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import CloseIcon from '@mui/icons-material/Close'
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 const columns:GridColDef[] = [
     {field:'OrganizationCode',headerName:'Code',width:150},
     {field:'tradeName',headerName:'Customer Name',width:150},
@@ -31,7 +30,7 @@ interface ConsigneeProps {
 }
 export default function Consignees(props:ConsigneeProps){
 const {type} = props
-const theme = useTheme()
+const navigate = useNavigate()
 const [tin,setTin] = React.useState('')
 const [code,setCode] = React.useState('')
 const [state, setState] = React.useState('');
@@ -81,6 +80,10 @@ const {data:consigneeList,isLoading,refetch,isRefetching} = useQuery({
 })
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer  General Tab')
+const handleNewConsignee = ()=>{
+  const consigneePath =  type === 6 ? '/customers/new' : '/suppliers/new'
+  navigate(consigneePath)
+}
 React.useEffect(()=>{
     document.title = `${type === 6 ? 'Customers' : 'Suppliers'} | For Loop Inventory`
     },[])
@@ -128,7 +131,9 @@ React.useEffect(()=>{
              </Button>
              <Divider flexItem orientation='horizontal'/>
              <Button
-             onClick={()=>setOPenDrawer(true)}
+             onClick={()=>{
+              handleNewConsignee()
+             }}
              sx={{
                display:'flex',
                alignItems:'center',

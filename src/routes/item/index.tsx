@@ -2,13 +2,12 @@ import { useTheme } from '@mui/material/styles'
 import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert} from '@mui/material'
 import { useCallback, useContext, useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
-import { GridColDef,DataGrid, GridRowSelectionModel,GridToolbar, GridRowModel } from '@mui/x-data-grid';
+import { GridColDef, GridRowSelectionModel,GridToolbar, GridRowModel } from '@mui/x-data-grid';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import TuneIcon from '@mui/icons-material/Tune'
 import React from 'react';
-import getCategories from '../../api/Warehouse/category/getCategories';
 import useDate from '../../Utils/useDate';
 import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
@@ -54,11 +53,9 @@ export default function ItemList(props:{reference:number}){
       const selectedCode = query.get('code')
       const selectedState = query.get('state')
       const selectedUom = query.get('uom')
-      const selectedCategory = query.get('category')
       const handleStateChange = (event: SelectChangeEvent) => {
         setState(event.target.value as string);
       };
-      const [openUom,setOpenUom] = useState(false)
       const [searchParams, setSearchParams] = useSearchParams();
       const params = new URLSearchParams(searchParams.toString());
       const addSearchParam = (name:string,value:string) => {

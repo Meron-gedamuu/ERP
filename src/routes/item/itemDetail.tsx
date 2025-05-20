@@ -13,7 +13,7 @@ import ImageUploader from "./imageUploader";
 import { styled } from '@mui/material/styles';
 import  { tableCellClasses } from '@mui/material/TableCell';
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { Navigate, useNavigate } from "react-router-dom";
+import {useNavigate } from "react-router-dom";
 import RecentTransaction from "./itemRecentTransaction";
 import getStores from "../../api/Warehouse/store/getStores";
 import { BranchContext } from "../../components/context/branchContext";
@@ -164,7 +164,7 @@ const removeImage = (index:number) => {
             <Stack
             spacing={1}
             >
-                 <Stack
+        <Stack
         direction={'row'}
         alignItems={'center'}
         justifyContent={'space-between'}
