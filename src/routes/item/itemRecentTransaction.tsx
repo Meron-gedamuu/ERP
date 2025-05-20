@@ -178,7 +178,7 @@ useEffect(()=>{
                     </TableCell>
                     <TableCell >{data?.quantity}</TableCell>
                     <TableCell >{data?.unitAmt.toFixed(2)}</TableCell>
-                    <TableCell >{(data?.totalAmount).toFixed(2)}</TableCell>
+                    <TableCell >{(data?.totalAmount)?.toFixed(2)}</TableCell>
                 </TableRow>
                   ))
                 }
