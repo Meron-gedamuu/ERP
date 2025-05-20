@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {GridRowSelectionModel, GridColDef} from '@mui/x-data-grid';
+import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
@@ -29,37 +29,18 @@ import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
-import DocumentPreview2 from '../../components/V/preview/documentPreview2';
 import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumentDef';
 import utc from 'dayjs/plugin/utc'
 import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
-import ReactDataGrid from 'react-data-grid'
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
+import HandshakeIcon from '@mui/icons-material/Handshake';
+import BASE_URL from '../../api/apiConfig';
 dayjs.extend(utc)
 // Grid columns
-const initialColumns: GridColDef[] = [
-  { field: 'voucherCode', headerName: 'Code', width: 150 },
-  { field: 'IssuedDate', headerName: 'Date', width: 150,
-    valueGetter:((_,row)=>{
-      const date = new Date(row?.IssuedDate);
-      return date
-    }),
-    valueFormatter:(value)=>{
-      return dayjs.utc(value).format('ddd DD MMM YYYY HH:mm:ss')
-    }  
-    },
-  {field:'userName',headerName:'User',width:150},
-  {field:'consigneeName',headerName:'Consignee',width:150},
-  { field: 'grandTotal', headerName: 'Grand Total', width: 150 },
-  { field: 'waiterName', headerName: 'Waiter', width: 150 },
-  { field: 'table', headerName: 'Table #', width: 150 },
-  { field: 'LastObjectStateDesc', headerName: 'State', width: 150 },
-  {field:'sourceStoreName',headerName:'Source Store',width:150},
-  {field:'destinationStoreName',headerName:'Destination Store',width:150},
-];
+
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -357,7 +338,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
   React.useEffect(()=>{
     if(Array.isArray(fieldFormat) && fieldFormat?.length > 0){
-      setColumns(fieldFormat?.map((format:any)=>({
+      const cols:GridColDef[] = fieldFormat?.map((format:any)=>({
         field:format?.fieldComponent,
         headerName:format?.caption,
         width:format?.width||150,
@@ -367,7 +348,21 @@ const [userInputValue,setUserInputValue] = React.useState('')
           }
           return row[format?.fieldComponent]
         },
-      })))
+      }))
+      setColumns([...cols,{
+         field: 'actions',
+        type: 'actions',
+        getActions:(params)=>[
+           <GridActionsCellItem
+            icon={<HandshakeIcon color='primary'/>}
+            label="Agreement"
+            onClick={()=>{
+              const row = params.row
+              window.open(`${BASE_URL}render/agreement/${row?.voucherCode}`,'_blank', 'noopener,noreferrer')
+            }}
+          />,
+        ]
+      }])
     }
   },[fieldFormat])
   React.useEffect(()=>{

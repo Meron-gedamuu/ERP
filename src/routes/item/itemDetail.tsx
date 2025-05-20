@@ -22,6 +22,7 @@ import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc'
 import Value from "./price";
 import PriceProvider from "./price/priceContext";
+import ProductFormulation from "./productFormulation";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -237,7 +238,8 @@ const removeImage = (index:number) => {
           <Tab label="Overview" {...a11yProps(0)} />
           <Tab disabled = {!hasItemValueAccess} label="Value" {...a11yProps(1)} />
           <Tab label="Recent Transactions" {...a11yProps(2)} />
-          <Tab label="History" {...a11yProps(3)} />
+          <Tab label="Formulation" {...a11yProps(3)} />
+          <Tab label="History" {...a11yProps(4)} />
         </Tabs>
       </Box>
       <CustomTabPanel value={value} index={0}>
@@ -552,7 +554,33 @@ const removeImage = (index:number) => {
         <RecentTransaction/>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={3}>
-        Item Three
+           <ProductFormulation
+           formulationData={ 
+            ItemDetail?.formulation?.map((formula:any)=>({
+                id:formula?.formulationCode,
+              description:formula?.productDescription,
+              totalCost:formula?.prodctCost,
+              portion:formula?.portion||1,
+              rawMaterials:formula?.items?.map((rawMaterial:any)=>(
+                {
+                  id:rawMaterial?.article,
+                  itemCode:rawMaterial?.article,
+                  itemName:rawMaterial?.articleName,
+                  qty:rawMaterial?.quantity,
+                  unitCost:rawMaterial?.unitCost,
+                  totalCost:rawMaterial?.unitCost * rawMaterial?.quantity,
+                  formulationCode:rawMaterial?.code, 
+                  uomCode:rawMaterial?.uom,
+                  uomDesc:rawMaterial?.uomDescription||'',
+                }
+              ))
+            }))
+            }
+
+           />
+      </CustomTabPanel>
+      <CustomTabPanel value={value} index={4}>
+        History
       </CustomTabPanel>
     </Box>
         </Stack>
