@@ -522,7 +522,7 @@ const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.use
 const [amount,setAmount] = React.useState('0')
 const [maxReferedAmount,setMaxReferedAmount] = React.useState(-1)
 const documentName = title?.replace(/-/g, ' ')
-const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
+const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | Decent Groups | Digital Office` : `Edit | ${documentCode} | Decent Groups | Digital Office`
   React.useEffect(()=>{
     document.title = doucmentTitle
   },[doucmentTitle])

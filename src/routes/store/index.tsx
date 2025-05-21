@@ -32,7 +32,7 @@ export default function StoreList(){
         setOpenDrawer(false)
     }
     React.useEffect(()=>{
-      document.title = `Store | For Loop Inventory`
+      document.title = `Store | Decent Groups | Digital Office`
       },[])
     return (
     <>

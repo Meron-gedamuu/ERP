@@ -77,10 +77,10 @@ const router = createBrowserRouter(
           path:'document/:title/view',
           element:<AuthLayout><DocumentBrowser/></AuthLayout>
         },
-        {
-          path:'pdfTest',
-          element:<AuthLayout><PdfTest/></AuthLayout>
-        },
+        // {
+        //   path:'pdfTest',
+        //   element:<AuthLayout><PdfTest/></AuthLayout>
+        // },
         {
           path:'document/:title/new',
           element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
@@ -225,10 +225,10 @@ const router = createBrowserRouter(
       path:'auth/signin',
       element:<Signin/>
     },
-     {
-          path:'notificationAttachment/:dId/:documentCode',
-          element:<AuthLayout><NotificationAttachment/></AuthLayout>
-        },
+    //  {
+    //       path:'notificationAttachment/:dId/:documentCode',
+    //       element:<AuthLayout><NotificationAttachment/></AuthLayout>
+    //     },
     {
       path:'settings',
       element:<AuthLayout><SettingsRoot/></AuthLayout>,

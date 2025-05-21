@@ -85,7 +85,7 @@ const handleNewConsignee = ()=>{
   navigate(consigneePath)
 }
 React.useEffect(()=>{
-    document.title = `${type === 6 ? 'Customers' : 'Suppliers'} | For Loop Inventory`
+    document.title = `${type === 6 ? 'Customers' : 'Suppliers'} | Decent Groups | Digital Office`
     },[])
     return (
       <>

@@ -204,7 +204,7 @@ useEffect(()=>{
 },[enablePriceUpdateOnRow])
 
 useEffect(()=>{
-document.title = `Items | For Loop Inventory`
+document.title = `Items | Decent Groups | Digital Office`
 },[])
   return(
     <Box

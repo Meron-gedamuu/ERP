@@ -47,7 +47,7 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
 React.useEffect(()=>{
-    document.title = `Employees | For Loop Inventory`
+    document.title = `Employees | Decent Groups | Digital Office`
     },[])
     return (
       <Stack

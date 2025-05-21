@@ -147,7 +147,7 @@ export default function Index(){
     }
   },[stores])
   useEffect(()=>{
-    document.title = 'Dashboard | For Loop Inventory'
+    document.title = 'Dashboard | Decent Groups | Digital Office'
   },[])
     return(
         <Box 
