@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Stack, Fade, Paper, CircularProgress, Grid, Tabs, Tab, List, ListItemButton } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Stack, Fade, Paper, CircularProgress, Grid, Tabs, Tab, List, ListItemButton, ListItemIcon } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -20,6 +20,7 @@ import { Alert } from '../item/itemForm';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import getLookups from '../../api/common/getLookups';
 import toast,{Toaster} from 'react-hot-toast';
+import { Add } from '@mui/icons-material';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -79,7 +80,6 @@ const [tradeName,setTradeName] = React.useState('')
 const [tinNumber,setTinNumber] = React.useState('')
 // const [phoneNumber,setPhoneNumber] = React.useState('')
 const [address,setAddress] = React.useState<IAddress[]>([])
-console.log('address',address)
 const [selectedRelation,setSelectedRelation] = React.useState<{
    code:string,
    type:string,
@@ -89,6 +89,7 @@ const [selectedRelation,setSelectedRelation] = React.useState<{
   type:'',
   reference:0
 })
+const [openRelationForm,setOpenRelatioForm] = React.useState(false)
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000021'])
 const {activeBranch} = React.useContext(BranchContext)
@@ -126,7 +127,7 @@ const [limitFactor,setLimitFactor] = React.useState('0')
     setCreditLimit('')
     setLimitFactor('0')
  }
-  
+  const [hoveredRelation,setHoveredRelation] = React.useState('')
   const [code,setCode] = React.useState(consigneeInfo ? consigneeInfo?.new_organization_code:'')
   const {data:relationTypeList,isFetching:relationTypeFetching} = useQuery({
     queryKey:['relation_type_list',tabValue],
@@ -136,12 +137,9 @@ const [limitFactor,setLimitFactor] = React.useState('0')
 const handleAddressChange = (preference:string,value:string)=>{
     const addressDetail = address?.find((address)=>address?.preference === preference)
     const addressIndex = address?.findIndex((address)=>address?.preference === preference)
-    console.log('preference',preference)
-    console.log('addressIndex',addressIndex)
      if(addressDetail){
       const copy = [...address]
       copy.splice(addressIndex,1,{...addressDetail,value})
-      console.log('copy',copy)
       setAddress(copy);
      }
 }
@@ -469,7 +467,6 @@ React.useEffect(()=>{
                     label={ad?.description}
                     value={ad?.value}
                     onChange={(e)=>{
-                      console.log('prefrrence on handle',ad.preference)
                       handleAddressChange(ad.preference,e.target.value)
                     }}
                     key={ad?.preference}
@@ -532,6 +529,8 @@ React.useEffect(()=>{
                         mx:1,
                         my:.5,
                       }}
+                      onMouseEnter={()=>setHoveredRelation(relation?.id)}
+                      onMouseLeave={()=>setHoveredRelation('')}
                       >
                        <ListItemText
                           primary={relation?.description}
@@ -540,6 +539,25 @@ React.useEffect(()=>{
                             fontSize:13,
                           }}
                         />
+                        {
+                          hoveredRelation === relation?.id && (
+                          <ListItemIcon
+                          onClick={()=>{
+                          setSelectedRelation({
+                            code:relation?.code,
+                            type:relation?.type,
+                            reference:relation?.remark ? relation?.remark : 0
+                          })
+                          setOpenRelatioForm(true)
+                        }}
+                        sx={{
+                          color:(relation?.code === selectedRelation?.code || hoveredRelation === relation?.id) ? 'white' : '',
+                        }}
+                         >
+                          <Add/>
+                        </ListItemIcon>
+                          )
+                        }
                     </ListItemButton>
                   ))
                 }

@@ -576,7 +576,7 @@ const removeImage = (index:number) => {
               ))
             }))
             }
-
+            productName={ItemDetail?.article_info?.name}
            />
       </CustomTabPanel>
       <CustomTabPanel value={value} index={4}>
