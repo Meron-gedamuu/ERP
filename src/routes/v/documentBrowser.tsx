@@ -349,7 +349,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
           return row[format?.fieldComponent]
         },
       }))
-      setColumns([...cols,{
+      if(dId === '209'){
+         setColumns([...cols,{
          field: 'actions',
         type: 'actions',
         getActions:(params)=>[
@@ -363,8 +364,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
           />,
         ]
       }])
+      return;
+      }
+      setColumns(cols)
     }
-  },[fieldFormat])
+  },[fieldFormat,dId])
   React.useEffect(()=>{
     const detailOpen = query.get('detailOpen')
     if(detailOpen){

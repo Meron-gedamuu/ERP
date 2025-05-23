@@ -39,7 +39,10 @@ interface ItemsFromReferencedProps {
 }
 export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const {handleClose,references,referingDocumentCode,handleAddItems,qtyRule,isEdit,lineitems,documentInEdit,dId} = props
-    const [selectedItems,setSelectedItems] = useState<any[]>(localStorage?.getItem('referedItems') ? JSON.parse(localStorage?.getItem('referedItems')!) : [])
+    const [selectedItems,setSelectedItems] = useState<any[]>(() => {
+      const stored = localStorage?.getItem('referedItems');
+      return stored ? JSON.parse(stored) : [];
+    });
     const [selectedDocumentCodes,setSelectedDocumentCodes] = useState<string[]>([])
     const [openDrawer,setOpenDrawer] = useState(false)
     const handleOpenDrawer = () => setOpenDrawer(true);
@@ -637,18 +640,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                  (
                    <>
                    {
-                    false ? (
-                       <Box
-                       sx={{
-                        alignSelf:'center',
-                        mt:1,
-                       }}
-                       >
-                        <FadingBalls color="black"/>
-                       </Box>
-                    ):
-                    (
-                      selectedItems?.map((selectedItem:any)=>(
+                    selectedItems?.map((selectedItem:any)=>(
                         <Box
                         key={selectedItem?.code}
                         sx={{
@@ -745,7 +737,6 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                    
                     </Box>
                     ))
-                    )
                    }
                    </>
                  )
