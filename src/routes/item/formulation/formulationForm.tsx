@@ -416,13 +416,13 @@ useEffect(()=>{
         required
         label="Description"
       />  
-      <TextField
+      {/* <TextField
       placeholder="Portion"
       value={portion}
       onChange={(e)=>setPortion(e.target.value)}
       required
       label={"Portion"}
-      />
+      /> */}
        <Stack
          spacing={1}
          sx={{
@@ -451,17 +451,17 @@ useEffect(()=>{
                   >
                    UOM    
                 </StyledTableCell> 
-                    <StyledTableCell
+                    {/* <StyledTableCell
                     sx={{width:'18%'}}
                     >
                       Unit Cost
-                    </StyledTableCell>
-                    <StyledTableCell
+                    </StyledTableCell> */}
+                    {/* <StyledTableCell
                     align="center"
                     sx={{width:'15%'}}
                     >
                      Total Cost
-                   </StyledTableCell>
+                   </StyledTableCell> */}
                    <StyledTableCell
                       align="center"
                       sx={{width:'7%'}}
@@ -737,7 +737,7 @@ useEffect(()=>{
                    }
                    </>
              </StyledTableCell>
-                      <StyledTableCell>
+                      {/* <StyledTableCell>
                       <TableTextField
                             name={`unitCost`}
                             onChange={(e)=>{
@@ -749,12 +749,12 @@ useEffect(()=>{
                             readOnly:!row?.itemCode
                             }}
                     /> 
-                      </StyledTableCell>
-                    <StyledTableCell >
+                      </StyledTableCell> */}
+                    {/* <StyledTableCell >
                       {
                         new Intl.NumberFormat('en-us',{maximumFractionDigits:3}).format(Number(row?.unitCost) * Number(row?.qty))
                       }
-                   </StyledTableCell>
+                   </StyledTableCell> */}
                 <StyledTableCell>
                  <Tooltip
                  title={onlyOneItemLeft?"":"Remove"}

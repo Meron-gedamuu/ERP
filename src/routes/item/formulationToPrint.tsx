@@ -56,13 +56,14 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
     }}    
     ref={printRef}
     >
-        <img
-           src="/logo_small2.png"
-           height={60}
+         <img
+           src="/decentHeader.png"
+          //  height={60}
            style={{
-            objectFit:'contain',
-            alignSelf:'center'
+            // objectFit:'contain',
+            // alignSelf:'center'
            }}
+           width={'100%'}
           />
     <Divider/>
     <Grid
@@ -137,7 +138,7 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
                   p:.5,
                  }}
                  >
-                    Product Formulation
+                    Product Mix Design
                   </Typography>
       </Divider>
         <Stack
@@ -167,12 +168,12 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
                  <StyledTableCell>
                     Uom
                 </StyledTableCell>
-                <StyledTableCell>
+                {/* <StyledTableCell>
                     Unit Cost
-                </StyledTableCell>
-                 <StyledTableCell>
+                </StyledTableCell> */}
+                 {/* <StyledTableCell>
                     Total Cost
-                </StyledTableCell>
+                </StyledTableCell> */}
             </StyledTableRow>
             </TableHead>
             <TableBody>
@@ -196,16 +197,16 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
                                 item?.uomDesc
                             }
                         </StyledTableCell>
-                        <StyledTableCell>
+                        {/* <StyledTableCell>
                             {
                                 item?.unitCost
                             }
-                        </StyledTableCell>
-                        <StyledTableCell>
+                        </StyledTableCell> */}
+                        {/* <StyledTableCell>
                             {
                                 item?.totalCost
                             }
-                        </StyledTableCell>
+                        </StyledTableCell> */}
                     </StyledTableRow>
                 ))
             }
@@ -213,7 +214,21 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
             </Table>
         </TableContainer>
         </Stack>
+        <Box
+        sx={{
+          display:'block',
+          marginTop:'auto',
+          textalign:'center',
+          background:'white'
+        }}
+      >
+          <img
+           src="/decentFooter.png"
+           width={'100%'}
+           />
+      </Box>
     </Box>
+      
      </Stack>
     )
 }

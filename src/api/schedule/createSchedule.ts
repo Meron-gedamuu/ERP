@@ -7,6 +7,7 @@ interface ScheduleData {
     startTime:string,
     endTime:string,
     scheduledBy:string,
+    formulation:string,
 }
 async function createSchedule(inputData:ScheduleData[]){
 const url = `${BASE_URL}schedule`

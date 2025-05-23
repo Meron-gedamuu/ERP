@@ -137,27 +137,7 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         xs={12}
         sm={12}
     >
-        {
-        formulation ? (
-        <Box
-            sx={{
-                background:'white',
-            
-            }}
-        >
-            <Button 
-            variant="text"
-            onClick={()=>{
-                setFormulation(null)
-            }}
-            >
-            {
-                `Formula - ${formulation?.Description}`
-            }
-            </Button>
-        </Box>
-        ):
-        (
+      
         <Stack 
             direction={'row'}
             alignItems={'center'}
@@ -186,37 +166,14 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         <AddCircle/>
         </IconButton> */}
         </Stack>
-        )
-        }
+       
     </Grid>
         <Grid
         item
         xs={12}
         sm={6}
         >
-        {
-
-        machine?.id ? (
-            <Box
-            sx={{
-                background:'white',
-                
-            }}
-            >
-                <Button 
-                variant="text"
-                onClick={()=>{
-                setMachine(null);
-                }}
-                >
-                {
-                `Machine - ${machine?.name}`
-                }
-            </Button>
-            </Box>
-        ):
-        (
-            <Autocomplete
+         <Autocomplete
             options={productionMachines||[]}
             renderInput={(params) => <TextField {...params} label="Machine"/>}
             getOptionLabel={(option:any)=> `${option?.name}`}
@@ -230,8 +187,6 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
                 setMachine(newValue)
             }}
             />
-        )
-        }
     </Grid>
     <Grid
         item

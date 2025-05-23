@@ -26,12 +26,12 @@ export default function ProductFormulation(props:IProductFormulation) {
             <TableCell>
               Description
             </TableCell>
-            <TableCell>
+            {/* <TableCell>
               Total Cost
-            </TableCell>
-            <TableCell>
+            </TableCell> */}
+            {/* <TableCell>
              Portion
-            </TableCell>
+            </TableCell> */}
             <TableCell/>
           </TableRow>
         </TableHead>
@@ -51,16 +51,16 @@ export default function ProductFormulation(props:IProductFormulation) {
                     data?.description
                   }
                 </TableCell>
-                <TableCell>
+                {/* <TableCell>
                   {
                     data?.totalCost
                   }
-                </TableCell>
-                <TableCell>
+                </TableCell> */}
+                {/* <TableCell>
                   {
                     data?.portion
                   }
-                </TableCell>
+                </TableCell> */}
                   <TableCell>
                    <Tooltip title="View formulation detail">
                       <IconButton

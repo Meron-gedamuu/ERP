@@ -28,8 +28,7 @@ export interface IScheduleItem {
     itemName:string,
     totalQty:number,
     qtyToSchedule:number, // remaining quantity to be scheduled
-
-
+    formulations:any[],
 }
 export default function ScheduleForm(props:ItemsFromReferencedProps){
     const {handleClose} = props
@@ -483,6 +482,12 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                                 itemName:item?.name,
                                 totalQty:item?.quantity,
                                 qtyToSchedule:item?.remainingQuantity,
+                                formulations:item?.formulationDefintion?.map((fDef:any)=>(
+                                  {
+                                    name:fDef?.formulationDefintionDescription,
+                                    id:fDef?.formulationDefintionCode,
+                                  }
+                                ))
                             }))
                          }
                         />

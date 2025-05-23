@@ -105,7 +105,8 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
         quantity:lineItem.finalQty,
         startTime:lineItem.startDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
         endTime:lineItem.endDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
-        scheduledBy:localStorage.getItem('code') as string
+        scheduledBy:localStorage.getItem('code') as string,
+        formulation:lineItem?.formulation?.id || ''
       }
       scheduleMutation.mutate([payload])
     }
@@ -126,7 +127,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
                       id:'',
                       name:'',
                     },
-                    formulations:[],
+                    formulations:item?.formulations||[],
                     productCode:item?.itemCode
                 }))
             )
