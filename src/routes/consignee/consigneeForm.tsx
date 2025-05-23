@@ -244,6 +244,8 @@ const handleCustomerSave = ()=>{
       objectStateDefinition:selectedStates,
       user:localStorage.getItem('code'),
       identification:{idNumber:tinNumber} ,
+      address:[],
+      relation:[],
   }
   if(address.length > 0){
     const addressWithValue = address?.filter((address)=>address?.value)
@@ -256,7 +258,14 @@ const handleCustomerSave = ()=>{
       ))
     }
   }
- 
+   if(relations.length > 0){
+    const relationData = relations.map((relation)=>({
+      relationType:relation.relationType,
+      // description:relation.relationDescription,
+      code:relation.relationValueCode,
+    }))
+    consigneeData.relation = relationData
+   }
    if(creditLimit){
     consigneeData.transactionLimit = {"limitFactor":limitFactor ? Number(limitFactor) : 0,"value":Number(creditLimit)}
   }
