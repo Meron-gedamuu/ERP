@@ -141,7 +141,7 @@ export default function ScheduleList(props:IScheduleListProps) {
             width:150,
         },
         {
-          field:'Name',
+          field:'customerName',
           headerName:'Consignee',
           flex:2,
       },
@@ -272,7 +272,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           start: dayjs(row.startTime).format('YYYY-MM-DD HH:mm'),
           end: dayjs(row.endTime).format('YYYY-MM-DD HH:mm'),
           location: row.machineName,
-          people: [row?.Name],
+          people: [row?.customerName],
           calendarId:row?.status
         }));
         calendar?.events.set(formattedEvents);
