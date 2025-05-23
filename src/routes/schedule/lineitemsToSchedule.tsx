@@ -266,7 +266,7 @@ useEffect(()=>{
                                           }}
                                           >
                                             {
-                                              `Formula - ${lineItem?.formulation?.name}`
+                                              `Mix-Design - ${lineItem?.formulation?.name}`
                                             }
                                           </Button>
                                         </Box>
@@ -282,7 +282,7 @@ useEffect(()=>{
                                           width:'100%'
                                         }}
                                         options={lineItem?.formulations || []}
-                                        renderInput={(params) => <TextField {...params} label="Formula"/>}
+                                        renderInput={(params) => <TextField {...params} label="Mix Design"/>}
                                         getOptionLabel={(option:any)=> `${option?.name}`}
                                         value={formula?.rowId === lineItem?.lineitemCode ? formula : null}
                                         inputValue={formulaInputValue}
