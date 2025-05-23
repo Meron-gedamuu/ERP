@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,createFilterOptions,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Stack, Fade, Paper, CircularProgress, Grid, Tabs, Tab, List, ListItemButton, ListItemIcon } from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton,Chip,FormControl,Table,InputLabel,OutlinedInput,MenuItem,ListItemText, Typography, Stack, Fade, Paper, CircularProgress, Grid, Tabs, Tab, List, ListItemButton, ListItemIcon, Modal, TableContainer, TableHead, TableRow, TableCell } from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import InputMask from 'react-input-mask';
@@ -20,7 +20,9 @@ import { Alert } from '../item/itemForm';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import getLookups from '../../api/common/getLookups';
 import toast,{Toaster} from 'react-hot-toast';
-import { Add } from '@mui/icons-material';
+import { Add, Delete, Edit } from '@mui/icons-material';
+import getRelationList from '../../api/common/getRelationsList';
+import { randomId } from '@mui/x-data-grid-generator';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -30,6 +32,13 @@ interface IAddress {
   description:string,
   preference:string,
   value:string,
+}
+interface IRelation {
+  relationType:string,
+  relationDescription:string,
+  relationValueCode:string,
+  relationValueDescription:string,
+  id:string,
 }
 function CustomTabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
@@ -84,12 +93,19 @@ const [selectedRelation,setSelectedRelation] = React.useState<{
    code:string,
    type:string,
    reference:number,
+   description:string,
 }>({
   code:'',
   type:'',
-  reference:0
+  reference:0,
+  description:'',
 })
+const [relations,setRelations] = React.useState<IRelation[]>([]) 
+const selectedRelationValues = relations.filter((relation)=> relation.relationType === selectedRelation.code)
 const [openRelationForm,setOpenRelatioForm] = React.useState(false)
+const [relationDescription,setRelationDescription] = React.useState('')
+const [relationValue,setRelationValue] = React.useState<any>(null)
+const [relationValueInput,setRelationValueInput] = React.useState('')
 const [remark,setRemark] = React.useState('')
 const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000021'])
 const {activeBranch} = React.useContext(BranchContext)
@@ -98,7 +114,47 @@ const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
+const [relationToEdit,setRelationToEdit] = React.useState<IRelation|null>(null)
+const [relationFormMode,setRelationFormMode] = React.useState<'CREATE'|'EDIT'>('CREATE')
+const handleRelationsSave = ()=>{
+  if(!relationDescription || !relationValue){
+    toast.error('Please fill all the fields')
+    return;
+  }
 
+  const relationData:IRelation = {
+    id:randomId(),
+    relationType:selectedRelation?.code,
+    relationDescription,
+    relationValueCode:relationValue?.code,
+    relationValueDescription:relationValue?.name,
+  }
+  if(relationToEdit){
+    relationData.id = relationToEdit.id
+    const copy = [...relations]
+    const index = relations.findIndex((relation)=>relation.id === relationToEdit.id)
+    if(index !== -1){
+      copy.splice(index,1,relationData)
+      setRelations(copy);
+    }
+  }
+  else {
+    setRelations((prev)=>[...prev,relationData])
+  }
+  setOpenRelatioForm(false)
+  setRelationDescription('')
+  setRelationValue(null);
+  setRelationToEdit(null);
+  setRelationFormMode('CREATE');
+}
+const handleRelationEdit = (relation:IRelation)=>{
+ setRelationToEdit(relation)
+ setRelationFormMode('EDIT');
+ setOpenRelatioForm(true)
+}
+const handleRelatonDelete = (id:string)=>{
+  setRelations(relations.filter(relation=>relation.id !== id))
+}
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
@@ -113,6 +169,14 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const {data:consigneeInfo,isLoading:consigneeInfoLoading,refetch,error} = useQuery(({
     queryKey:['consignee_info',type],
     queryFn:()=>getConsigneeInfo(type)
+  }))
+   const {data:relationList,isLoading:relationListLoading} = useQuery(({
+    queryKey:['relation_List',selectedRelation],
+    queryFn:()=>getRelationList({
+      relationType:selectedRelation?.type,
+      gslType:selectedRelation?.reference,
+    }),
+    // enabled:Boolean(selectedRelation.type && selectedRelation.reference)
   }))
 const [creditLimit,setCreditLimit] = React.useState('')
 const [limitFactor,setLimitFactor] = React.useState('0')
@@ -208,6 +272,17 @@ React.useEffect(()=>{
     setAddress(addressList)
   }
 },[consigneeInfo])
+React.useEffect(()=>{
+  if(relationToEdit){
+    setRelationDescription(relationToEdit.relationDescription);
+    if(Array.isArray(relationList) && relationList.length > 0){
+      const providedRelationValue = relationList?.find((rList:any)=>rList?.code === relationToEdit.relationValueCode)
+      if(providedRelationValue){
+      setRelationValue(providedRelationValue)
+    }
+    }
+  }
+},[relationToEdit,relationList])
     return (
     <>
      <Stack>
@@ -483,12 +558,19 @@ React.useEffect(()=>{
         <Grid
          container
          spacing={1}
+         columnSpacing={2}
         >
           <Grid
            item
            xs={12}
            sm={3}
           >
+           <Box
+            sx={{
+            backgroundColor:'#f3f3f3',
+            p:1,
+           }}
+           >
           {
             relationTypeFetching ? (
               <Typography variant='body2'>
@@ -521,7 +603,8 @@ React.useEffect(()=>{
                         setSelectedRelation({
                           code:relation?.code,
                           type:relation?.type,
-                          reference:relation?.remark ? relation?.remark : 0
+                          reference:relation?.remark ? relation?.remark : 0,
+                          description:relation?.description,
                         })
                       }}
                       sx={{
@@ -546,7 +629,8 @@ React.useEffect(()=>{
                           setSelectedRelation({
                             code:relation?.code,
                             type:relation?.type,
-                            reference:relation?.remark ? relation?.remark : 0
+                            reference:relation?.remark ? relation?.remark : 0,
+                            description:relation?.description,
                           })
                           setOpenRelatioForm(true)
                         }}
@@ -564,7 +648,59 @@ React.useEffect(()=>{
               </List>
             )
           }
+
+           </Box>
           </Grid>
+           {
+            selectedRelation && selectedRelationValues?.length>0 && (
+               <Grid
+           item
+           xs={12}
+           sm={4}
+          >
+           <Box
+            sx={{
+            p:1,
+            backgroundColor:'#f3f3f3'
+           }}
+           >
+               <List
+                sx={{
+                  height:300,
+                  overflowY:'auto',
+                }}
+               >
+                 {
+                  selectedRelationValues.map((relation)=>(
+                    <ListItemButton>
+                      <ListItemText
+                       key={relation.id}
+                       primary={relation.relationDescription}
+                       secondary={relation.relationValueDescription}
+                    />
+                     <Stack
+                      direction={'row'}
+                      alignItems={'center'}
+                     >
+                      <ListItemIcon
+                       onClick={()=>handleRelationEdit(relation)}
+                      >
+                      <Edit fontSize='small'/>
+                    </ListItemIcon>
+                      <ListItemIcon
+                        onClick={()=>handleRelatonDelete(relation.id)}
+                      >
+                      <Delete fontSize='small' color="error"/>
+                    </ListItemIcon>
+                     </Stack>
+                    </ListItemButton >
+                  ))
+                 }
+               </List>
+           </Box>
+          </Grid>
+            )
+           }
         </Grid>
       </CustomTabPanel>
     </Box>
@@ -648,6 +784,115 @@ React.useEffect(()=>{
       </Box>
      </Stack>
      <Toaster/>
+     <Modal
+      open={openRelationForm}
+      onClose={()=>setOpenRelatioForm(false)}
+      >
+      <Box
+        sx={{
+          position: 'absolute',
+          top: '40%',
+          left: '60%',
+          transform: 'translate(-50%, -50%)',
+          width: 600,
+          bgcolor: 'background.paper',
+          border: '2px solid #000',
+          boxShadow: 24,
+          p: 1,
+          px:2,
+        }}
+      >
+        <Stack spacing={1}>
+        <Stack
+         direction={'row'}
+         alignItems={'center'}
+          justifyContent={'space-between'}
+        >
+          <Typography variant='body1'>
+            {
+              `${relationFormMode === 'CREATE' ? 'Add' : 'Update'} ${selectedRelation?.description}`
+            }
+          </Typography>
+          <IconButton
+           onClick={()=>{
+                setOpenRelatioForm(false)
+              }}
+          >
+            <CloseIcon color='error'/>
+          </IconButton>
+        </Stack>
+        <Divider/>
+          <TextField
+            label={'Description'}
+            value={relationDescription}
+            onChange={(e)=>setRelationDescription(e.target.value)}
+            required
+          />
+            <Autocomplete
+              options={relationList||[]}
+              value={relationValue}
+              inputValue={relationValueInput}
+              onInputChange={(event, newInputValue) => {
+                setRelationValueInput(newInputValue);
+              }}
+              onChange={(event: any, newValue: any) => {
+                setRelationValue(newValue);
+              }}
+              renderInput={(params) => <TextField required {...params} label={selectedRelation.description} />}
+              getOptionLabel={(option:any)=>option?.name}
+              renderOption={(props, option, { inputValue })=>{
+                const descriptionMatches = match(option.name, inputValue, { insideWords: true });
+                const descriptionParts = parse(option.name, descriptionMatches);
+                return (
+                  
+                  <Box component='li' sx={{display:"flex"}} {...props} >
+                      <li style={{flexGrow:1}}>
+                    <div>
+                      {descriptionParts?.map((part:any, index:number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toUpperCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                  </Box>
+                );
+              }}
+              />
+            <Divider/>
+            <Stack
+              direction={'row'}
+              justifyContent={'space-between'}
+              alignItems={'center'}
+              alignSelf={'flex-end'}
+              >
+                <Button
+                 size='small'
+                 onClick={handleRelationsSave}
+                >
+                  Save
+                </Button>
+                <Button
+                 size='small'
+                 variant='text'
+                 onClick={()=>{
+                  setOpenRelatioForm(false)
+                  setRelationDescription('')
+                  setRelationValue(null);
+                 }}
+                >
+                  Cancel
+                </Button>
+              </Stack>
+        </Stack>
+      </Box>
+     </Modal>
     </>
     )
 }
