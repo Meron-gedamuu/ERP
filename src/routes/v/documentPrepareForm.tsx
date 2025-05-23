@@ -3393,9 +3393,7 @@ return(
                   value={row?.Qty}
                   type="number"
                   InputProps={{
-                  // readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode,
-                  readOnly:!row?.itemCode,
-
+                  readOnly:!row?.itemCode || referredQtyRule === 'Fixed',
                   }}
                   inputProps={{
                     max:row.maxQty ? row.maxQty : undefined
@@ -3758,7 +3756,7 @@ return(
                        inputProps={{
                          min:0
                        }} 
-                       InputProps={{readOnly: valueRule === 'Fixed' } || (itemsAreFromReference && referredPriceRule === 'Fixed')}
+                       InputProps={{readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed')}}
                        onBlur={()=>{
                          setShowUnitPrice({
                            status:true,
@@ -3799,7 +3797,7 @@ return(
                     >
                     {
                       new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                      .format(row?.totalAmount as number + row?.taxAmount as number)
+                      .format(row?.totalAmount as number + (row?.taxAmount ?? 0))
                     }
                     </Typography>
                   </StyledTableCell>
