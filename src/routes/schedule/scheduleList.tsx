@@ -1,6 +1,6 @@
 import { GridActionsCellItem, GridColDef, GridRenderCellParams } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Modal, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -13,7 +13,7 @@ import { createEventsServicePlugin } from '@schedule-x/events-service'
  
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Delete, Edit, List, NoteAdd } from "@mui/icons-material";
+import { CalendarMonthOutlined, Delete, Edit, EventAvailable, List, NoteAdd } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getSchedules from "../../api/schedule/getSchedules";
 import { FadingBalls } from "react-cssfx-loading";
@@ -51,6 +51,11 @@ export default function ScheduleList(props:IScheduleListProps) {
     const queryClient = useQueryClient();
     const [openDeleteConfirmation,setOpenDeleteConfirmation] = useState(false)
     const [scheduleToDelete,setScheduleToDelete] = useState('');
+    const [selectedRow,setSelectedRow] = useState<string>()
+    const [contextMenu, setContextMenu] = useState<{
+        mouseX: number;
+        mouseY: number;
+      } | null>(null);
     const handleOpendDeleteConfirmation = (code:string)=>{
         setScheduleToDelete(code)
         setOpenDeleteConfirmation(true);
@@ -73,6 +78,22 @@ export default function ScheduleList(props:IScheduleListProps) {
         toast.error(`Something Went Wrong : ${error.message}`)
       }
     })
+      const handleContextMenu = (event: React.MouseEvent) => {
+        // if(selectedDocument?.LastObjectState === 'OSD000000044'){
+        //   return 
+        // }
+        event.preventDefault();
+        setSelectedRow(String(event.currentTarget.getAttribute('data-id')));
+        setContextMenu(
+          contextMenu === null
+            ? { mouseX: event.clientX - 2, mouseY: event.clientY - 4 }
+            : null,
+        );
+      };
+     
+      const handleContextMenuClose = () => {
+        setContextMenu(null);
+      };
     const handleScheduleDeleteion = ()=>{
       if(!scheduleToDelete || deleteScheduleMutation.isPending){
         return;
@@ -112,37 +133,47 @@ export default function ScheduleList(props:IScheduleListProps) {
       return [
         {
             field:'productCode',
-            headerName:'Code',
+            headerName:'Product Code',
             width:150
         },
         {
             field:'name',
-            headerName:'Name',
-            flex:1,
+            headerName:'Product Name',
+            flex:2,
         },
         {
-            field:'machineName',
+            field:'machineName', 
             headerName:'Machine',
             width:150,
         },
         {
             field:'startTime',
             headerName:'Start Date & Time',
-            flex:1,
+            flex:2,
         },
         {
             field:'endTime',
             headerName:'End Date & Time',
-            flex:1,
+            flex:2,
         },
         {
             field:'quantity',
             headerName:'Qty',
-            width:150,
+            width:100,
+        },
+          {
+            field:'remainingQty',
+            headerName:'Remaining Qty',
+            width:100,
+            valueGetter:(_,row)=>{
+                const producedQty = row?.producedQuantity || 0;
+                const quantity = row?.quantity || 0;
+                return Number(quantity) - Number(producedQty)
+            }
         },
         {
           field:'customerName',
-          headerName:'Consignee',
+          headerName:'Customer',
           flex:2,
       },
         {
@@ -152,7 +183,7 @@ export default function ScheduleList(props:IScheduleListProps) {
         },
         {
           field:'status',
-          headerName:'Status',
+          headerName:'Production Status',
           width:150,
           renderCell:(params:GridRenderCellParams)=>{
               const status = params.value;
@@ -164,15 +195,16 @@ export default function ScheduleList(props:IScheduleListProps) {
       {
         field:'actions',
         type:'actions',
+
         getActions:(params)=>[
           <GridActionsCellItem
-          icon={<NoteAdd/>}
+          icon={<NoteAdd fontSize="small"/>}
           label="New Document"
           onClick={()=>handleProductionNavigation(params.row)}
           disabled={params.row?.status === 'completed'}
         />,
          <GridActionsCellItem
-          icon={<Edit/>}
+          icon={<Edit fontSize="small"/>}
           label="Edit"
           onClick={()=>{
             const row = params.row;
@@ -190,7 +222,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           disabled={params.row?.status !== 'pending'}
         />,
           <GridActionsCellItem
-          icon={<Delete/>}
+          icon={<Delete fontSize="small"/>}
           label="Delete"
           onClick={()=>{
           const row = params.row
@@ -199,6 +231,14 @@ export default function ScheduleList(props:IScheduleListProps) {
           disabled={params.row?.status !== 'pending'}
           color="error"
         />,
+        //  <GridActionsCellItem
+        //   icon={<EventAvailable fontSize="small"/>}
+        //   label="Approve"
+        //   onClick={()=>{
+        //   const row = params.row
+        //    handleOpendDeleteConfirmation(row?.code as string)
+        //   }}
+        // />,
         ]
       }
       ]
@@ -338,7 +378,25 @@ export default function ScheduleList(props:IScheduleListProps) {
             rows={schedules||[]}
             density="compact"
             getRowClassName={(params) =>  `row-style--sch-${params.row.status}`} 
-            
+             slotProps={
+                  {
+                  row: {
+                    onContextMenu: handleContextMenu,
+                    style: { 
+                      cursor: 'context-menu',
+                    },
+                  },
+                }
+              }
+            initialState={{
+              columns:{
+                columnVisibilityModel:{
+                  productCode:false,
+                  scheduledBy:false,
+                  remainingQty:false,
+                }
+              }
+            }}
            />
         ):
         (
@@ -403,6 +461,31 @@ export default function ScheduleList(props:IScheduleListProps) {
           </Button>
       </DialogActions>
     </Dialog>
+      <Menu
+        open={contextMenu !== null}
+        onClose={handleContextMenuClose}
+        anchorReference="anchorPosition"
+        anchorPosition={
+          contextMenu !== null
+            ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
+            : undefined
+        }
+        slotProps={{
+          root: {
+            onContextMenu: (e) => {
+              e.preventDefault();
+              handleContextMenuClose();
+            },
+          },
+        }}
+      >
+      <MenuItem>
+        Approve Schedule
+      </MenuItem>
+      <MenuItem>
+        View Mix Design
+      </MenuItem>
+      </Menu>
     <Toaster/>
      </>
     )
