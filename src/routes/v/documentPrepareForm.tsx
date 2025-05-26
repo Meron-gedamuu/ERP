@@ -362,7 +362,7 @@ const enableUomConversion = documentSettings?.configuration.find((conf:any)=>con
 const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
 const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
 const useAutomaticLifeSpan = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
-const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule') // Fixed or Flexible
+const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule')?.currentValue // Fixed or Flexible
 const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
 const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
 const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
@@ -3354,7 +3354,7 @@ return(
                   value={row?.Qty}
                   type="number"
                   InputProps={{
-                  readOnly:!row?.itemCode || referredQtyRule === 'Fixed',
+                  readOnly:(!row?.itemCode || referredQtyRule === 'Fixed'),
                   }}
                   inputProps={{
                     max:row.maxQty ? row.maxQty : undefined
