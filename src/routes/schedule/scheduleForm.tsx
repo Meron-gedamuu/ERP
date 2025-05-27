@@ -482,10 +482,10 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                                 itemName:item?.name,
                                 totalQty:item?.quantity,
                                 qtyToSchedule:item?.remainingQuantity,
-                                formulations:item?.formulationDefintion?.map((fDef:any)=>(
+                                formulations:item?.formulation?.map((fDef:any)=>(
                                   {
-                                    name:fDef?.formulationDefintionDescription,
-                                    id:fDef?.formulationDefintionCode,
+                                    name:fDef?.description,
+                                    id:fDef?.code,
                                   }
                                 ))
                             }))

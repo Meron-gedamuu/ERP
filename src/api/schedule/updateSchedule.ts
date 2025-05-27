@@ -9,7 +9,7 @@ interface ScheduleData {
     code:string,
     formulation:string,
 }
-async function updateSchedule(inputData:ScheduleData){
+async function updateSchedule(inputData:any){
 const url = `${BASE_URL}schedule`
 try {
     const {data} = await axios.put(

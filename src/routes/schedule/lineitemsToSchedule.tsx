@@ -107,6 +107,7 @@ export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
         endTime:lineItem.endDate?.format('YYYY-MM-DD HH:mm:ss.SSS') as string,
         scheduledBy:localStorage.getItem('code') as string,
         formulation:lineItem?.formulation?.id || ''
+        approvedBy:'',
       }
       scheduleMutation.mutate([payload])
     }

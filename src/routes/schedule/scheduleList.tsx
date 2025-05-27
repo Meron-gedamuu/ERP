@@ -1,6 +1,6 @@
 import { GridActionsCellItem, GridColDef, GridRenderCellParams } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -10,12 +10,10 @@ import {
   viewWeek,
 } from '@schedule-x/calendar'
 import { createEventsServicePlugin } from '@schedule-x/events-service'
- 
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Delete, Edit, EventAvailable, List, NoteAdd } from "@mui/icons-material";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import getSchedules from "../../api/schedule/getSchedules";
+import { CalendarMonthOutlined, Delete, Edit, EventAvailable, List, NoteAdd, Visibility } from "@mui/icons-material";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
@@ -24,7 +22,10 @@ import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
 import toast,{Toaster} from 'react-hot-toast'
-import { error } from "console";
+import { IFormulationData } from "../item/itemForm";
+import { randomId } from "@mui/x-data-grid-generator";
+import FormulationToPrint from "../item/formulationToPrint";
+import updateSchedule from "../../api/schedule/updateSchedule";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample:any)=>sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit{
@@ -52,6 +53,8 @@ export default function ScheduleList(props:IScheduleListProps) {
     const [openDeleteConfirmation,setOpenDeleteConfirmation] = useState(false)
     const [scheduleToDelete,setScheduleToDelete] = useState('');
     const [selectedRow,setSelectedRow] = useState<string>()
+    const [mixDesignToPrint, setMixDesignToPrint] = useState<IFormulationData | null>(null);
+    const [selectedProductName,setSelectedProductName] = useState<string>('');
     const [contextMenu, setContextMenu] = useState<{
         mouseX: number;
         mouseY: number;
@@ -60,7 +63,7 @@ export default function ScheduleList(props:IScheduleListProps) {
         setScheduleToDelete(code)
         setOpenDeleteConfirmation(true);
     }
-   
+   const [openMixDesign,setOpenMixDesign] = useState(false);
     const handleScheduleEdit = useCallback((scheduleEditData:IScheduleToEdit)=>{
          console.log(scheduleEditData)
          setScheduleToEdit(scheduleEditData)
@@ -78,6 +81,25 @@ export default function ScheduleList(props:IScheduleListProps) {
         toast.error(`Something Went Wrong : ${error.message}`)
       }
     })
+      const updateScheduleMutation = useMutation({
+            mutationKey:['approve_schedule'],
+            mutationFn:updateSchedule,
+            onSuccess:()=>{
+                toast.success('Schedule Approved Successfully')
+                queryClient.invalidateQueries({queryKey:['get_schedules']})
+            }
+        })
+        const handleScheduleUpdate = (code:string)=> {
+            if(updateScheduleMutation.isPending) {
+                 return;
+            }
+        const payload = {
+            code,
+            approved:true,
+            approvedBy:localStorage.getItem('code') as string,
+        }
+        updateScheduleMutation.mutate(payload)
+        }
       const handleContextMenu = (event: React.MouseEvent) => {
         // if(selectedDocument?.LastObjectState === 'OSD000000044'){
         //   return 
@@ -93,6 +115,7 @@ export default function ScheduleList(props:IScheduleListProps) {
      
       const handleContextMenuClose = () => {
         setContextMenu(null);
+        setMixDesignToPrint(null);
       };
     const handleScheduleDeleteion = ()=>{
       if(!scheduleToDelete || deleteScheduleMutation.isPending){
@@ -195,7 +218,7 @@ export default function ScheduleList(props:IScheduleListProps) {
       {
         field:'actions',
         type:'actions',
-
+        width:200,
         getActions:(params)=>[
           <GridActionsCellItem
           icon={<NoteAdd fontSize="small"/>}
@@ -231,14 +254,49 @@ export default function ScheduleList(props:IScheduleListProps) {
           disabled={params.row?.status !== 'pending'}
           color="error"
         />,
-        //  <GridActionsCellItem
-        //   icon={<EventAvailable fontSize="small"/>}
-        //   label="Approve"
-        //   onClick={()=>{
-        //   const row = params.row
-        //    handleOpendDeleteConfirmation(row?.code as string)
-        //   }}
-        // />,
+         <GridActionsCellItem
+          icon={<EventAvailable fontSize="small"/>}
+          label="Approve"
+          onClick={()=>{
+          const row = params.row
+           handleScheduleUpdate(row?.code)
+          }}
+          disabled={updateScheduleMutation.isPending}
+        />,
+          <GridActionsCellItem
+          icon={<Visibility fontSize="small"/>}
+          label="View mix design"
+          onClick={()=>{
+          const row = params.row
+          const formulation = row?.formulation
+            if(formulation){
+            setOpenMixDesign(true)
+            setMixDesignToPrint(
+              {
+                 id:formulation.code,
+                  description:formulation.description,
+                  totalCost:formulation.cost,
+                  rawMaterials:formulation?.consumptions?.map((consumption:any)=>(
+                    {
+                      id:randomId(),
+                      itemCode:consumption?.article,
+                      itemName:consumption?.name,
+                      uomCode:consumption?.uom,
+                      uomDesc:consumption?.uomDescription,
+                      qty:consumption?.quantity,
+                      unitCost:consumption?.unitCost,
+                      totalCost:consumption?.totalCost,
+                      itemCategory:'',
+                      conversionUomCodes:[],
+                    }
+                  )),
+                  portion:1,
+                  
+              }
+            )
+          }
+          }}
+        />,
         ]
       }
       ]
@@ -322,7 +380,43 @@ export default function ScheduleList(props:IScheduleListProps) {
         // get all events
         eventsService.getAll()
       }, [])
-     
+     useEffect(()=>{
+      if(selectedRow && Array.isArray(schedules) && schedules.length>0){
+        const selectedSchedule = schedules.find((schedule:any)=>String(schedule?.id) === selectedRow);
+        if(selectedSchedule){
+          const formulation = selectedSchedule?.formulation
+          const productName = selectedSchedule?.name;
+          if(productName){
+            setSelectedProductName(productName)
+          }
+          if(formulation){
+            setMixDesignToPrint(
+              {
+                 id:formulation.code,
+                  description:formulation.description,
+                  totalCost:formulation.cost,
+                  rawMaterials:formulation?.consumptions?.map((consumption:any)=>(
+                    {
+                      id:randomId(),
+                      itemCode:consumption?.article,
+                      itemName:consumption?.name,
+                      uomCode:consumption?.uom,
+                      uomDesc:consumption?.uomDescription,
+                      qty:consumption?.quantity,
+                      unitCost:consumption?.unitCost,
+                      totalCost:consumption?.totalCost,
+                      itemCategory:'',
+                      conversionUomCodes:[],
+                    }
+                  )),
+                  portion:1,
+                  
+              }
+            )
+          }
+        }
+      }
+     },[selectedRow,schedules])
     return (
      <>
         <Box
@@ -378,16 +472,16 @@ export default function ScheduleList(props:IScheduleListProps) {
             rows={schedules||[]}
             density="compact"
             getRowClassName={(params) =>  `row-style--sch-${params.row.status}`} 
-             slotProps={
-                  {
-                  row: {
-                    onContextMenu: handleContextMenu,
-                    style: { 
-                      cursor: 'context-menu',
-                    },
-                  },
-                }
-              }
+            //  slotProps={
+            //       {
+            //       row: {
+            //         onContextMenu: handleContextMenu,
+            //         style: { 
+            //           cursor: 'context-menu',
+            //         },
+            //       },
+            //     }
+            //   }
             initialState={{
               columns:{
                 columnVisibilityModel:{
@@ -482,10 +576,46 @@ export default function ScheduleList(props:IScheduleListProps) {
       <MenuItem>
         Approve Schedule
       </MenuItem>
-      <MenuItem>
+      <MenuItem
+       onClick={()=>setOpenMixDesign(true)}
+      >
         View Mix Design
       </MenuItem>
       </Menu>
+         {
+              mixDesignToPrint && (
+            <Modal
+              open={openMixDesign}
+             >
+              <Box
+              sx={{
+              position: 'absolute',
+              left: 100,
+              width: '85%',
+              bgcolor: 'background.paper',
+              p: 2,
+              pl:3,
+              pr:8,
+              display:'flex',
+              flexDirection:'column',
+              gap:1,
+              overflowY:'auto',
+              height:'100vh',
+              }}
+              >
+                <FormulationToPrint 
+                items={mixDesignToPrint?.rawMaterials} 
+                productName={selectedProductName}
+                onClose={()=>{
+                  setOpenMixDesign(false);
+                  handleContextMenuClose();
+                  // setMixDesignToPrint(null);
+                }}
+                />
+              </Box>
+             </Modal>
+              )
+             }
     <Toaster/>
      </>
     )
