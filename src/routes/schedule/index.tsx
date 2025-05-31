@@ -22,8 +22,11 @@ export const Transition = React.forwardRef(function Transition(
  ) {
    return <Slide direction="up" ref={ref} {...props} />;
  });
- 
-export default function Schedule() {
+ interface IScheduleProps {
+  showHeader:boolean
+ }
+export default function Schedule(props:IScheduleProps) {
+const {showHeader} = props
 const [openScheduleForm,setOpenScheduleForm] = React.useState(false)
 const handleClickOpen = () => {
    setOpenScheduleForm(true);
@@ -89,14 +92,16 @@ const handleEndTimeChange = (newValue:Dayjs|null)=>{
      }),
    })
 const handleFilterClick = ()=>{
-   if(product || machine || user || customer || status || startTime || endTime){
+  //  if(product || machine || user || customer || status || startTime || endTime){
       refetchSchedule();
-   }
+  //  }
 }
  return(
    <>
     <Stack spacing={1} sx={{ padding: 1 }}>
-       <Paper
+       {
+        showHeader && (
+           <Paper
          sx={{
          display:'flex',
          alignItems:'center',
@@ -145,6 +150,8 @@ const handleFilterClick = ()=>{
          
       </Stack>
       </Paper>
+        )
+       }
       <ScheduleList
        schedules={schedules}
        schedulesLoading = {schedulesLoading}

@@ -53,9 +53,8 @@ import ConsigneeForm from './routes/consignee/consigneeForm';
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
-    // if(query.state.data !== undefined){
-      toast.error(`Something went Wrong : ${error.message}`,{position:'top-right'})
-    // }
+    
+      // toast.error(`Something went Wrong : ${error.message}`,{position:'top-right'})
   }
  }),
 })
@@ -175,7 +174,7 @@ const router = createBrowserRouter(
         },
         {
           path:'schedule',
-          element:<AuthLayout><Schedule/></AuthLayout>
+          element:<AuthLayout><Schedule showHeader/></AuthLayout>
         },
        
         {

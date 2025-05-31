@@ -33,6 +33,7 @@ import { AttachFile, Delete, DeleteOutlined, DeleteOutlineOutlined, Upload, Uplo
 import { useDropzone } from 'react-dropzone';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import CustomAlert from '../../common/alert';
+import formatNumbers from '../../../Utils/formatNumbers';
 // import Html2Pdf from 'js-html2pdf';
 const PrintContainer = styled.div`
   @media print {
@@ -646,7 +647,7 @@ interface previewProps {
                 ):
                 (
                   <Button
-                  onClick={handlePdfClick}
+                  onClick={handlePrinting}
                   size="small"
                   variant="text"
                   sx={{
@@ -660,72 +661,13 @@ interface previewProps {
                   >
                     <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
                     <Typography variant="body2">
-                      Print/PDF
+                      Print
                     </Typography>
-                    <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+                    {/* <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/> */}
                   </Button>
                 )
               }
-            <Popover
-               id={pdfId}
-               open={openPdf}
-               anchorEl={pdfAnchorEl}
-               onClose={handlePdfClose}
-               anchorOrigin={{
-                 vertical: 'bottom',
-                 horizontal: 'left',
-               }}
-               slotProps={{
-                paper:{
-                  sx:{
-                    width:110,
-                    p:1,
-                  }
-                }
-               }}
-            >
-             <Button
-               sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-               }}
-               variant='text'
-               color='inherit'
-               fullWidth
-               onClick={handlePrinting}
-              >
-              <PrintIcon fontSize='small' sx={{fontSize:'1rem'}}/>
-              <Typography variant='body2'>
-                Print
-              </Typography>
-              </Button>
-              {/* <Button
-               sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-               }}
-               variant='text'
-               color='inherit'
-               fullWidth
-               onClick={()=>{
-                handlePdfClose();
-                generatePDF(false)
-               }}
-              >
-              <PictureAsPdfIcon fontSize='small' sx={{fontSize:'1rem'}}/>
-              <Typography variant='body2'>
-                Pdf
-              </Typography>
-              </Button> */}
-            </Popover>
+            
             <Divider orientation="vertical" variant="middle" flexItem />
             </Box>
             <Divider/>
@@ -920,228 +862,251 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             {documentAttachment?.voucher_data?.voucherDefinitionName?.toUpperCase()}
         </Typography>
     </Divider>
-     <Grid
-                 container
-                 spacing={1}
-                >
-                  <Grid
-                   item
-                   xs={12}
-                   sm={4}
-                  >
-               <Stack spacing={.5}>
-               <Typography variant='body2'>
-                   <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
-                 </Typography>
-                 <Typography variant='body2'>
-                 <span style={{fontWeight:'bold'}}>Date </span>
-                      {
-                       dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY')
-                      }
-                  </Typography>
-               
-                    
-                          {
-                          documentAttachment?.voucher_data?.branch && (
-                           
-                            <Typography  variant='body2'>
-                            <span style={{fontWeight:'bold'}}>Branch </span>
-                            {
-                            documentAttachment?.voucher_data?.branch
-                            }
-                          </Typography>
-                           
-                          )
+    <Stack>
+       <Grid
+      container
+      spacing={1}
+      >
+      <Grid
+        item
+        xs={12}
+        sm={4}
+      >
+    <Stack spacing={.5}>
+    <Typography variant='body2'>
+        <span style={{fontWeight:'bold'}}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
+      </Typography>
+      <Typography variant='body2'>
+      <span style={{fontWeight:'bold'}}>Date </span>
+          {
+            dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY')
+          }
+      </Typography>
+    
+        
+              {
+              documentAttachment?.voucher_data?.branch && (
+                
+                <Typography  variant='body2'>
+                <span style={{fontWeight:'bold'}}>Branch </span>
+                {
+                documentAttachment?.voucher_data?.branch
+                }
+              </Typography>
+                
+              )
+            }
+        
+    </Stack>
+      </Grid>
+      <Grid
+        item
+        xs={12}
+        sm={4}
+      >
+        {
+          (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
+            <Box>
+                <Stack>
+                  <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
+                {
+                  documentAttachment?.voucher_data?.main_consignee && (
+                    <>
+                    <Typography fontWeight={'bold'} variant='body2'>
+                        {
+                          `${documentAttachment?.voucher_data?.main_consignee?.gslName} : ${documentAttachment?.voucher_data?.main_consignee?.name}`
                         }
-                    
-               </Stack>
-                  </Grid>
-                  <Grid
-                   item
-                   xs={12}
-                   sm={4}
-                  >
+                    </Typography>
                     {
-                      (documentAttachment?.voucher_data?.main_consignee || documentAttachment?.voucher_data?.first_consignee) && (
-                        <Box>
-                           <Stack>
-                             <Box sx={{display:'flex',flexDirection:'column',padding:theme.spacing(.5),gap:.5}}>
-                           {
-                             documentAttachment?.voucher_data?.main_consignee && (
-                               <>
-                                <Typography fontWeight={'bold'} variant='body2'>
-                                   {
-                                     `${documentAttachment?.voucher_data?.main_consignee?.gslName} : ${documentAttachment?.voucher_data?.main_consignee?.name}`
-                                   }
-                               </Typography>
-                               {
-                                 documentAttachment?.voucher_data?.main_consignee?.idNumber&&(
-                                   <>
-                                      <Typography variant='body2'>
-                                      <span style={{fontWeight:'bold'}}>Tin </span>
-                                      {
-                                      documentAttachment?.voucher_data?.main_consignee?.idNumber
-                                      }
-                                  </Typography>
-                                   </>
-                                 )
-                               }
-                               {
-                                 documentAttachment?.voucher_data?.main_consignee?.Address&&(
-                                   <Typography variant='body2'>
-                                   <span style={{fontWeight:'bold'}}>Phone </span>
-                                   {
-                                       documentAttachment?.voucher_data?.main_consignee?.Address
-                                   }
-                               </Typography>
-                                 )
-                               }
-                               </>
-                             )
-                           }
-                          </Box>
-                          <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-                           {
-                             documentAttachment?.voucher_data?.first_consignee&&(
-                               <>
-                                <Typography variant="body2" fontWeight={'bold'}>
-                                   {
-                                     documentAttachment?.voucher_data?.first_consignee?.gslName
-                                   }
-                               </Typography>
-                                {
-                               documentAttachment?.voucher_data?.first_consignee.name&&(
-                                 <>
-                                   <Typography variant="body2" >
-                                   {documentAttachment?.voucher_data?.first_consignee.name}
-                               </Typography>
-                                 </>
-                               )
-                                }
-                             
-                               </>
-                             )
-                           }
-                          </Box>
-                           </Stack>
-                       </Box>
+                      documentAttachment?.voucher_data?.main_consignee?.idNumber&&(
+                        <>
+                          <Typography variant='body2'>
+                          <span style={{fontWeight:'bold'}}>Tin </span>
+                          {
+                          documentAttachment?.voucher_data?.main_consignee?.idNumber
+                          }
+                      </Typography>
+                        </>
                       )
                     }
-                  </Grid>
-                  <Grid
-                   item
-                   xs={12}
-                   sm={4}
-                  >
-                     {
-                    Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
-                    <Box>
-                    <Stack>
-                      <Typography
-                      variant='body2'
-                      fontWeight={'bold'}
-                      >
-                        Additional Info
-                      </Typography>
-                        <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-                       {
-                        
-                        (
-                          <>
-                          {
-                              
-                              documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
-                              <Typography variant="body2" key={ext?.name}>
-                              {`${ext?.name}: ${ext.number}`}
-                          </Typography>
-                            ))
-                          
-                          }
-                          </>
-                        )
-                      }
-                       </Box>
-                      </Stack>
-                    
-                </Box>
+                    {
+                      documentAttachment?.voucher_data?.main_consignee?.Address&&(
+                        <Typography variant='body2'>
+                        <span style={{fontWeight:'bold'}}>Phone </span>
+                        {
+                            documentAttachment?.voucher_data?.main_consignee?.Address
+                        }
+                    </Typography>
+                      )
+                    }
+                    </>
+                  )
+                }
+              </Box>
+              <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+                {
+                  documentAttachment?.voucher_data?.first_consignee&&(
+                    <>
+                    <Typography variant="body2" fontWeight={'bold'}>
+                        {
+                          documentAttachment?.voucher_data?.first_consignee?.gslName
+                        }
+                    </Typography>
+                    {
+                    documentAttachment?.voucher_data?.first_consignee.name&&(
+                      <>
+                        <Typography variant="body2" >
+                        {documentAttachment?.voucher_data?.first_consignee.name}
+                    </Typography>
+                      </>
                     )
-                   }
-                  </Grid>
+                    }
+                  
+                    </>
+                  )
+                }
+              </Box>
+                </Stack>
+            </Box>
+          )
+        }
+      </Grid>
+      <Grid
+        item
+        xs={12}
+        sm={4}
+      >
+          {
+        Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length>0 && (
+        <Box>
+        <Stack>
+          <Typography
+          variant='body2'
+          fontWeight={'bold'}
+          >
+            Additional Info
+          </Typography>
+            <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+            {
+            
+            (
+              <>
+              {
+                  
+                  documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
+                  <Typography variant="body2" key={ext?.name}>
+                  {`${ext?.name}: ${ext.number}`}
+              </Typography>
+                ))
+              
+              }
+              </>
+            )
+          }
+            </Box>
+          </Stack>
+        
+    </Box>
+        )
+        }
+      </Grid>
     </Grid>
+    </Stack>
        <Stack
-                  spacing={.5}
-                >
-                   {
-                  documentAttachment?.referening?.length>0 && (
-                    <Box>
-                     <Stack direction={'row'} alignItems={'center'} spacing={1}>
-                      <Typography variant='body2' fontWeight={'bold'}>
-                        References: 
-                    </Typography>
-                    <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                        {
-                          [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                              <Typography
-                                variant='body2'
-                                sx={{
-                                cursor:'pointer',
-                                color:'#2E84CC',
-                                textDecoration:'underline'
-                                }}
-                                onClick={()=>{
-                                if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
-                                  updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
-                                }
-                                }}
-                                key={ref?.code as string}
-                                >
-                                  {
-                                    `${ref?.code}`
-                                  }
-                            </Typography>
-                          ))
-                        }
-                    </Stack>
-                    </Stack>
-                  </Box>
-                    )
-                   }
-                   {
-                    documentAttachment?.referedBy?.length>0 && (
-                      <Box>
-                       <Stack direction={'row'} alignItems={'center'} gap={.5}>
-                      <Typography variant='body2' fontWeight={'bold'}>
-                        Refered by : 
-                    </Typography>
-                    <Stack direction={'row'} alignItems={'center'} spacing={1}>
-                        {
-                          [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
-                              <Typography
-                                variant='body2'
-                                sx={{
-                                cursor:'pointer',
-                                textDecoration:'underline',
-                                color:'#2E84CC',
-                                }}
-                                onClick={()=>{
-                                if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
-                                updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
-                                }
-                                }}
-                                key={ref?.code as string}
-                                >
-                                  {
-                                    `${ref?.code}`
-                                  }
-                            </Typography>
-                          ))
-                        }
-                    </Stack>
-                    </Stack>
-                    </Box>
-                    )
-                   }
+      spacing={.5}
+        >
+        {
+      documentAttachment?.referening?.length>0 && (
+        <Box>
+          <Stack direction={'row'} alignItems={'center'} spacing={1}>
+          <Typography variant='body2' fontWeight={'bold'}>
+            References: 
+        </Typography>
+        <Stack direction={'row'} alignItems={'center'} gap={.5}>
+            {
+              [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
+                  <Typography
+                    variant='body2'
+                    sx={{
+                    cursor:'pointer',
+                    color:'#2E84CC',
+                    textDecoration:'underline'
+                    }}
+                    onClick={()=>{
+                    if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
+                      updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                    }
+                    }}
+                    key={ref?.code as string}
+                    >
+                      {
+                        `${ref?.code}`
+                      }
+                </Typography>
+              ))
+            }
         </Stack>
+        </Stack>
+      </Box>
+        )
+        }
+        {
+        documentAttachment?.referedBy?.length>0 && (
+          <Box>
+            <Stack direction={'row'} alignItems={'center'} gap={.5}>
+          <Typography variant='body2' fontWeight={'bold'}>
+            Refered by : 
+        </Typography>
+        <Stack direction={'row'} alignItems={'center'} spacing={1}>
+            {
+              [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                  <Typography
+                    variant='body2'
+                    sx={{
+                    cursor:'pointer',
+                    textDecoration:'underline',
+                    color:'#2E84CC',
+                    }}
+                    onClick={()=>{
+                    if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
+                    updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                    }
+                    }}
+                    key={ref?.code as string}
+                    >
+                      {
+                        `${ref?.code}`
+                      }
+                </Typography>
+              ))
+            }
+        </Stack>
+        </Stack>
+        </Box>
+        )
+        }
+    </Stack>
+    <br/>
+      {
+        documentAttachment?.voucher_data?.grandTotal && (
+          <>
+          <Typography fontWeight={'bold'}>
+            {
+              `Sum of birr : ${new Intl.NumberFormat('en-us',{maximumFractionDigits:3}).format(documentAttachment?.voucher_data?.grandTotal)}`
+            }
+          </Typography>
+           <Typography 
+            sx={{
+              fontStyle:'italic'
+            }}
+           >
+            {
+              `Amount in words : ${convertToWords(documentAttachment?.voucher_data?.grandTotal)}`
+            }
+          </Typography>
+          </>
+        )
+      }
     </Stack>
   <Stack
   >
@@ -1195,8 +1160,6 @@ export const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             </Box>
         )
       }
-       
-      
       </Box>     
   )
 

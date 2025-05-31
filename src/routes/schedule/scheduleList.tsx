@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Delete, Edit, EventAvailable, List, NoteAdd, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, Delete, Edit, EventAvailable, List, NoteAdd, Visibility } from "@mui/icons-material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -139,7 +139,7 @@ export default function ScheduleList(props:IScheduleListProps) {
         maxQty:Number(row?.quantity) - Number(row?.producedQuantity),
         referencedLineitem:row?.lineitemId,
         referencedDocumentCode:row?.voucher,
-        formulation:row?.formulation
+        formulation:row?.formulation?.code||'',
       }]
       navigate(`/document/${sample.name.replace(/\s/g, '-')}/new?schedule=${row?.code}`,
       {
@@ -204,6 +204,22 @@ export default function ScheduleList(props:IScheduleListProps) {
             headerName:'Scheduled By',
             width:150,
         },
+         {
+            field:'approved',
+            headerName:'Approval Status',
+            width:150,
+            renderCell:(prams:GridRenderCellParams)=>{
+              const approved = prams.value
+              return (
+                approved ? <Check color="success"/> : <Close color="error"/>
+              )
+            }
+        },
+         {
+            field:'approvedBy',
+            headerName:'Approved By',
+            width:150,
+        },
         {
           field:'status',
           headerName:'Production Status',
@@ -224,7 +240,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           icon={<NoteAdd fontSize="small"/>}
           label="New Document"
           onClick={()=>handleProductionNavigation(params.row)}
-          disabled={params.row?.status === 'completed'}
+          disabled={params.row?.status === 'completed' && params?.row?.approved}
         />,
          <GridActionsCellItem
           icon={<Edit fontSize="small"/>}
@@ -261,7 +277,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           const row = params.row
            handleScheduleUpdate(row?.code)
           }}
-          disabled={updateScheduleMutation.isPending}
+          disabled={updateScheduleMutation.isPending || params.row?.approved}
         />,
           <GridActionsCellItem
           icon={<Visibility fontSize="small"/>}
@@ -488,6 +504,7 @@ export default function ScheduleList(props:IScheduleListProps) {
                   productCode:false,
                   scheduledBy:false,
                   remainingQty:false,
+                  approvedBy:false,
                 }
               }
             }}

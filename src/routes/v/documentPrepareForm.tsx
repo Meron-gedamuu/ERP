@@ -77,6 +77,8 @@ import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import taxes from '../../Utils/taxes';
+import ScheduleIcon  from '@mui/icons-material/Schedule';
+import Schedule from '../schedule';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -109,7 +111,8 @@ export interface ROW {
   referringLineitemCode?:string,
   taxDescription?:string
   source?:'reference'|'bulk'|'fromItems'|'newRow',
-  defaultValue?:number
+  defaultValue?:number,
+  formulation?:string,
 }
 export interface BatchRow {
   id:string;
@@ -342,6 +345,7 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE
  })
 
 // document settings   
+const [showProductionSchedules,setShowProductionSchedules] = React.useState(false);
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
 const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
@@ -1562,11 +1566,11 @@ const handleVSave = async ()=>{
         }:null,
         fnb:enableRawMaterialConsumption ? 
         {
-          formulationCode:null,
+          formulationCode:row?.formulation ? row?.formulation :  null,
           relationCode: null,
           uom:row?.uomCode,
           valueExtn:null,
-          store:sourceStore?.store
+          store:sourceStore?.store,
       }
       :
       undefined,
@@ -2123,9 +2127,9 @@ React.useEffect(()=>{
       imageUrl:'',
       maxQty:item?.maxQty ? item?.maxQty : undefined,
       referencedLineitem:item?.referencedLineitem,
-      referencedDocumentCode:item?.referencedDocumentCode
+      referencedDocumentCode:item?.referencedDocumentCode,
+      formulation:item?.formulation,
     })))
-
   }
   if(location?.state?.refInfo){
     const refInfo = location?.state?.refInfo
@@ -3012,12 +3016,27 @@ return(
           borderRadius:0,
           borderBottom:'1px solid #e5e5e4',
           borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px'
+          borderTopLeftRadius:'8px',
+          display:'flex',
+          flexDirection:'row',
+          alignItems:'center',
+          justifyContent:'space-between'
         }}
         >
           <Typography fontWeight={'bold'} variant="subtitle1">
             Item Table
           </Typography>
+           {
+            dId === '103' && (
+            <Tooltip title="View your production schedules">
+            <IconButton
+             onClick={()=>setShowProductionSchedules(true)}
+            >
+              <ScheduleIcon/>
+            </IconButton>
+           </Tooltip>
+            )
+           }
         </Paper>
         <Box sx={{backgroundColor:'white',p:1,display:'flex',flexDirection:'column'}}>
         <TableContainer>
@@ -4832,7 +4851,34 @@ return(
        </Box>
      </Modal>
        }
-       
+        {
+       <Modal
+       open={showProductionSchedules}
+       onClose={()=>setShowProductionSchedules(false)}
+       >
+       <Box sx={{
+         position: 'absolute',
+         left: 100,
+         width: '85%',
+         bgcolor: 'background.paper',
+         p: 2,
+         height:'98vh',
+         overflowY:'auto',
+       }}>
+        <Stack spacing={1}>
+          <IconButton
+           onClick={()=>setShowProductionSchedules(false)}
+           sx={{
+            alignSelf:'flex-end'
+           }}
+          >
+            <CloseIcon color='error'/>
+          </IconButton>
+          <Schedule showHeader={false}/>
+        </Stack>
+       </Box>
+     </Modal>
+       }
        <Drawer
         open={openReference}
         onClose={()=>setOpenReference(false)}

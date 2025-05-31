@@ -14,7 +14,7 @@ const url = `${BASE_URL}schedule`
 try {
     const {data} = await axios.post(
         url,
-        {inputData},
+        inputData,
     )
     return data
 } catch (error:any) {
