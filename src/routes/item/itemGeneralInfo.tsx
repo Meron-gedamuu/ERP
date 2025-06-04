@@ -85,7 +85,7 @@ const {reference} = props
 const [code,setCode] = useState('')
 const {activeBranch} = React.useContext(BranchContext)
 const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
-  queryKey:['item'],
+  queryKey:['item',reference],
   queryFn:()=>getArticleInfo(activeBranch,reference),
 })
 const [state, setState] = React.useState('');

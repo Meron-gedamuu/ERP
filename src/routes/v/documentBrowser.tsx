@@ -343,9 +343,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
         headerName:format?.caption,
         width:format?.width||150,
         valueGetter:(_,row)=>{
-          if(format?.fieldComponent === 'IssuedDate'){
-            return dayjs(row?.IssuedDate)
-          }
+          // if(format?.fieldComponent === 'IssuedDate'){
+          //   return dayjs(row?.IssuedDate)
+          // }
           return row[format?.fieldComponent]
         },
       }))

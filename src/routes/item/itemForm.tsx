@@ -134,7 +134,7 @@ export default function ItemForm(props:ItemFormProps){
   const [defaultPrice,setDefaultPrice] = React.useState('')
   const [formulationData,setFormulationData] = React.useState<IFormulationData[]>([])
   const {data:itemInfo,isFetching:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
-    queryKey:['item',activeBranch],
+    queryKey:['item',activeBranch,reference],
     queryFn:()=>getArticleInfo(activeBranch,reference),
     enabled:Boolean(activeBranch)
   })
@@ -320,6 +320,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
             currency:'Curr000000001',
             priority:1,
             remark:'4loop price',
+            branch:activeBranch,
           }
         ]
       ))

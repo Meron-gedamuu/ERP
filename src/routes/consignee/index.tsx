@@ -17,6 +17,7 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import CloseIcon from '@mui/icons-material/Close'
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { BranchContext } from '../../components/context/branchContext';
 const columns:GridColDef[] = [
     {field:'OrganizationCode',headerName:'Code',width:150},
     {field:'tradeName',headerName:'Customer Name',width:150},
@@ -38,6 +39,7 @@ const [phone,setPhone] =React.useState('')
 const handleStateChange = (event: SelectChangeEvent) => {
   setState(event.target.value as string);
 };
+const {activeBranch} = React.useContext(BranchContext)
 const {smallScreen} = useSmallScreen();
 const [openFilter,setOpenFilter] = React.useState(false)
 const [openDrawer,setOPenDrawer] = React.useState(false)
@@ -63,8 +65,9 @@ handleFromDate,
 handleToDate,
 } = useDate(dateCriterion)
 const {data:consigneeInfo,} = useQuery(({
-    queryKey:['consignee_info',type],
-    queryFn:()=>getConsigneeInfo(type)
+    queryKey:['consignee_info',type,activeBranch],
+    queryFn:()=>getConsigneeInfo(type,activeBranch),
+    enabled:Boolean(activeBranch)
   }))
 const {data:consigneeList,isLoading,refetch,isRefetching} = useQuery({
     queryKey:['consigneeList',state,type],

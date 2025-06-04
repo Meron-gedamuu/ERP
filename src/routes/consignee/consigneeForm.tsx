@@ -167,8 +167,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const {data:consigneeInfo,isLoading:consigneeInfoLoading,refetch,error} = useQuery(({
-    queryKey:['consignee_info',type],
-    queryFn:()=>getConsigneeInfo(type)
+    queryKey:['consignee_info',type,activeBranch],
+    queryFn:()=>getConsigneeInfo(type,activeBranch),
+    enabled:Boolean(activeBranch)
   }))
    const {data:relationList,isLoading:relationListLoading} = useQuery(({
     queryKey:['relation_List',selectedRelation],
