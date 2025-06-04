@@ -289,14 +289,14 @@ export const documentExpirationValueFactorList = [
     value:'week',
     description:'Week'
   },
-  {
-    value:'month',
-    description:'Month'
-  },
-  {
-    value:'year',
-    description:'Year'
-  }
+  // {
+  //   value:'month',
+  //   description:'Month'
+  // },
+  // {
+  //   value:'year',
+  //   description:'Year'
+  // }
 ]
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
   const loggedinUserCode = localStorage.getItem('code')
@@ -2890,7 +2890,7 @@ return(
                 spacing={.5}
                 >
                 <Typography variant="body2">
-                  Required Completion Date
+                  Initial delivery date
                 </Typography>
                 <DatePicker
                sx={{width:'100%'}}
@@ -4415,6 +4415,9 @@ return(
                   value={terms?terms[term?.code]:''}
                   onChange={handleTermsChange}
                   name={term?.code}
+                  InputProps={{
+                    readOnly:true,
+                  }}
                   />
                     </Stack>
                 </Grid>

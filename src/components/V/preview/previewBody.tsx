@@ -114,7 +114,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             </Typography>
             <Typography variant='body2'>
               {
-              `Address : ${companyInfo?.cityAddress || 'Addis Abbaba Ethiopia'}`
+              `Address : ${companyInfo?.cityAddress || 'Addis Ababa Ethiopia'}`
               }
             
             </Typography>
@@ -871,7 +871,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                spacing={.5}
                >
                <Typography            >
-                Please don't hesitate to contact us if you have any questions about the terms stated above.
+                We appreciate the opportunity to supply your concrete needs. Quality and timely delivery guaranteed.
               </Typography>
               <Typography>
                 Best Regards !
