@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
+import {GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbar} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
@@ -38,6 +38,7 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
+import { Refresh } from '@mui/icons-material';
 dayjs.extend(utc)
 // Grid columns
 
@@ -423,6 +424,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
             <KeyboardArrowDownIcon/>
             </Button>
             <Divider flexItem orientation='vertical'/>
+             <Button
+            onClick={()=>refetch()}
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            
+            }}
+            size="small"
+            >
+            <Refresh fontSize='small'/>
+              <Typography variant='body2'>
+                Refresh
+              </Typography>
+            </Button>
+            <Divider flexItem orientation='vertical'/>
             <Tooltip title="Show Advanced Filter Options">
             <Button
             onClick={()=>setOpenAdvancedFilter(true)}
@@ -514,6 +531,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 disableRowSelectionOnClick
                 checkboxSelection
                 density='compact'
+                disableColumnFilter
+                disableColumnSelector
+                disableDensitySelector
                 onRowSelectionModelChange={(newRowSelectionModel) => {  
                   setRowSelectionModel(newRowSelectionModel);
                 }}
@@ -532,8 +552,20 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       cursor: 'context-menu',
                     },
                   },
+                  toolbar:{
+                  showQuickFilter:true,
+                  printOptions:{
+                      disableToolbarButton:true
+                  },
+                  csvOptions:{
+                      utf8WithBom:true,
+                      fileName:`${title?.replace(/-/g, ' ')} list`
+                  }
+              
+              }
                 }
               }
+                slots={{ toolbar: GridToolbar }}
                 rowSelectionModel={rowSelectionModel}
                 rows={documents ? documents : []}
                 columns={columns}  
@@ -885,8 +917,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   <MenuItem value="">none</MenuItem>
                   {
                       documetnSates?.map((state:any)=>(
-                          <MenuItem key = {state?.objectstateDefCode} value={state?.description}>
-                              {state?.description}
+                          <MenuItem key = {state?.objectstateDefCode} value={state?.ObjectState}>
+                              {state?.ObjectState}
                           </MenuItem>
                       ))
                   }

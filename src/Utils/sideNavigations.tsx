@@ -18,6 +18,7 @@ import CategoryIcon from '@mui/icons-material/Category';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
+import { CalendarMonth, Diversity1, PunchClock } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -88,8 +89,34 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/products/category',
                 name:'product_category',
-                // hidden:!hasProductCategoryAccess,
-                hidden:true,
+                hidden:!hasProductCategoryAccess,
+                // hidden:false,
+                dataToPass:null,
+            }
+        ]
+    },
+    {
+        description:"Hr Setup",
+        icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'hr_setup',
+        dataToPass:null,
+        hidden:false,
+        children:[
+            {
+                description:"Session",
+                icon:<Tooltip placement='right' title="Session"><PunchClock fontSize='small' color='inherit'/></Tooltip>,
+                path:'/hr/session',
+                name:'session',
+                dataToPass:null,
+                hidden:false,
+            },
+            {
+                description:"Shift",
+                icon:<Tooltip placement='right' title="Shift"><CalendarMonth fontSize='small' color='inherit'/></Tooltip>,
+                path:'/hr/shift',
+                name:'shift',
+                hidden:false,
                 dataToPass:null,
             }
         ]
@@ -120,10 +147,10 @@ const sideNavs = [
                 dataToPass:null,
             },
             {
-                description:"Users",
-                icon:<Tooltip placement='right' title="Users"><BadgeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/users',
-                name:'users',
+                description:"Employees",
+                icon:<Tooltip placement='right' title="Employees"><BadgeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/employees',
+                name:'employees',
                 hidden:!hasEmployeeGeneralAccess,
                 dataToPass:null,
             },

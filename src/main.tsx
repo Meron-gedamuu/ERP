@@ -21,10 +21,15 @@ import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
 import { MyPrintableComponent } from './routes/test/printTest';
+import Signin from './routes/auth/signin';
+import  { Toaster } from 'react-hot-toast';
+import EmployeeForm from './routes/employee/employeeForm';
+import HrSession from './routes/hr/session';
+import HrShift from './routes/hr/shift';
+import HrShiftForm from './routes/hr/shift/shiftForm';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
-const Signin = React.lazy(()=>import('./routes/auth/signin'))
 const Employees = React.lazy(()=>import('./routes/employee'))
 // const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
 const Consignees = React.lazy(()=>import('./routes/consignee'))
@@ -47,8 +52,7 @@ const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
 const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
 const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
-import toast, { Toaster } from 'react-hot-toast';
-import ConsigneeForm from './routes/consignee/consigneeForm';
+const  ConsigneeForm  = React.lazy(()=>import('./routes/consignee/consigneeForm'))
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -137,8 +141,16 @@ const router = createBrowserRouter(
           element:<AuthLayout><ReportPage/></AuthLayout>
         },
         {
-          path:'users',
+          path:'employees',
           element:<AuthLayout><Employees/></AuthLayout>
+        },
+         {
+          path:'employees/new',
+          element:<AuthLayout><EmployeeForm mode='CREATE' makeUser/></AuthLayout>
+        },
+         {
+          path:'employees/edit/:code',
+          element:<AuthLayout><EmployeeForm mode='EDIT' makeUser/></AuthLayout>
         },
         {
           path:'items',
@@ -172,11 +184,18 @@ const router = createBrowserRouter(
           path:'products/editProduct/:code',
           element:<AuthLayout><ItemForm mode='EDIT' reference={2}/></AuthLayout>
         },
-        // {
-        //   path:'period',
-        //   element:<AuthLayout><PeriodList/></AuthLayout>
-        // },
-       
+        {
+          path:'hr/session',
+          element:<AuthLayout><HrSession/></AuthLayout>
+        },
+        {
+          path:'hr/shift',
+          element:<AuthLayout><HrShift/></AuthLayout>
+        },
+         {
+          path:'hr/shift/new',
+          element:<AuthLayout><HrShiftForm/></AuthLayout>
+        },
         {
           path:'suppliers',
           element:<AuthLayout><Consignees type={7}/></AuthLayout>
@@ -192,6 +211,14 @@ const router = createBrowserRouter(
          {
           path:'suppliers/new',
           element:<AuthLayout><ConsigneeForm mode='CREATE' type={7}/></AuthLayout>
+        },
+         {
+          path:'customers/edit/:code',
+          element:<AuthLayout><ConsigneeForm mode='EDIT' type={6}/></AuthLayout>
+        },
+         {
+          path:'suppliers/edit/:code',
+          element:<AuthLayout><ConsigneeForm mode='EDIT' type={7}/></AuthLayout>
         },
         {
           path:'stores',

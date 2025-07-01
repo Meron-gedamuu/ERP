@@ -1,6 +1,6 @@
 import * as React from 'react'
-import {Stack,Drawer, Divider,Box, Paper, Typography, Button} from '@mui/material'
-import {GridColDef } from '@mui/x-data-grid';
+import {Stack,Drawer, Divider,Box, Paper, Typography, Button, Modal} from '@mui/material'
+import {GridActionsCellItem, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTheme } from '@mui/material/styles'
@@ -9,31 +9,24 @@ import { useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-const columns: GridColDef[] = [
-    { field: 'firstName', headerName: 'First Name',flex:1 },
-    {field:'lastName',headerName:'Last Name',flex:0.5,},
-    {field:'genderdesc',headerName:'Gender',width:150},
-    {field:'branchdesc',headerName:'Branch',flex:1,
-        valueGetter:((_,row)=>{
-            const branachDescriptions = row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
-            return branachDescriptions
-        })
-    },  
-    {field:'objdesc',headerName:'State',flex:0.5,
-        valueFormatter:((_,row)=>{
-          const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
-          return states
-        })
-    },  
-  ];
+import { useNavigate } from 'react-router-dom';
+import { Fingerprint } from '@mui/icons-material';
+import SaveToMachineForm from './saveToMachineForm';
 export default function Employees(){
     const {activeBranch} = React.useContext(BranchContext)
+    const navigate = useNavigate()
     const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
         queryFn:()=>getUsersForDb(activeBranch),
         queryKey:['userForDb']
       })
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
+const [openSaveToMachine,setOpenSaveToMachine] = React.useState(false)
+const inputForMachineFormRef = React.useRef<{name:string,id:string}|null>(null)
+const handleSaveToMachineClose = ()=>{
+  setOpenSaveToMachine(false)
+  inputForMachineFormRef.current = null;
+}
 // const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
 // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
 //   setDateCriterion(e.target.value)
@@ -44,8 +37,46 @@ const [openDrawer,setOPenDrawer] = React.useState(false)
 // handleFromDate,
 // handleToDate,
 // } = useDate(dateCriterion)
-const access = JSON.parse(localStorage.getItem('access') as string)
-const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Employee General Tab')
+const columns: GridColDef[] = React.useMemo(()=>(
+   [
+  { field: 'titleDescription', headerName: 'Title',flex:.5},
+    { field: 'firstName', headerName: 'First Name',flex:1 },
+    { field: 'middleName', headerName: 'Middle Name',flex:1 },
+    {field:'lastName',headerName:'Last Name',flex:0.5,},
+    {field:'genderdesc',headerName:'Gender',width:150},
+    {field:'branchdesc',headerName:'Branch',flex:1,
+        valueGetter:((_,row)=>{
+            const branachDescriptions = row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
+            return branachDescriptions
+        })
+    },  
+    {
+      field:'objdesc',
+      headerName:'State',flex:0.5,
+      valueFormatter:((_,row)=>{
+          const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
+          return states
+        })
+    },  
+    {
+      field:'actions',
+      type:'actions',
+      flex:.5,
+      getActions:({id,row})=>{
+         return [
+          <GridActionsCellItem
+            icon={<Fingerprint color='primary'/>}
+            label="Assign Bio id"
+            onClick={()=>{
+              inputForMachineFormRef.current = {name:`${row?.firstName}.${row?.middleName?.at(0)||''}`,id:id as string,}
+              setOpenSaveToMachine(true)
+            }}
+          />
+        ]
+      }
+    }
+  ]
+),[])
 React.useEffect(()=>{
     document.title = `Employees | For Loop Inventory`
     },[])
@@ -65,7 +96,7 @@ React.useEffect(()=>{
       }}
     >
      <Typography>
-        Users
+        Employees
      </Typography>
      <Stack
        direction={'row'}
@@ -90,7 +121,7 @@ React.useEffect(()=>{
             </Button>
                <Divider orientation='vertical' flexItem/>
                  <Button
-            onClick={()=>setOPenDrawer(true)}
+            onClick={()=>navigate('/employees/new')}
             sx={{
               display:'flex',
               alignItems:'center',
@@ -174,6 +205,25 @@ React.useEffect(()=>{
              rows={userForDb?userForDb:[]}
              getRowId={(row)=>row.personcode}
              density='compact'
+             disableColumnFilter
+             disableColumnSelector
+             disableDensitySelector
+              slotProps={
+                  {
+                  toolbar:{
+                  showQuickFilter:true,
+                  printOptions:{
+                      disableToolbarButton:true
+                  },
+                  csvOptions:{
+                      utf8WithBom:true,
+                      fileName:`employees`
+                  }
+              
+              }
+                }
+              }
+                slots={{ toolbar: GridToolbar }}
              />
                 {
                         openDrawer&&(
@@ -185,11 +235,41 @@ React.useEffect(()=>{
                             <EmployeeForm 
                             closeForm={()=>setOPenDrawer(false)}
                             makeUser
+                            mode='CREATE'
                             />
                             </Drawer>
                         )
                     }
-    </Box>        
+            {
+              openSaveToMachine && (
+                <Modal
+                 open={openSaveToMachine}
+                 onClose={handleSaveToMachineClose}
+                >
+                <Box
+                  sx={{
+                  position: 'absolute',
+                  top: '35%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: 600,
+                  bgcolor: 'background.paper',
+                  border: '2px solid #000',
+                  boxShadow: 24,
+                  p: 1,
+                  px:2,
+                }}
+                >
+                  <SaveToMachineForm
+                    onClose={handleSaveToMachineClose}
+                    name={inputForMachineFormRef.current?.name||''}
+                    id={inputForMachineFormRef.current?.id||''}
+                  />
+                </Box>
+                </Modal>
+              )
+            }
+          </Box>        
        
       </Stack>
     )

@@ -1,9 +1,10 @@
+/* eslint-disable no-extra-boolean-cast */
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton} from '@mui/material'
+import { Box, TextField,Autocomplete, Divider, Button,IconButton, Stack} from '@mui/material'
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
-import { useMutation,QueryClient,useQuery,QueryCache } from '@tanstack/react-query';
+import { useMutation,QueryClient,useQuery } from '@tanstack/react-query';
 import saveCategory from '../../api/Warehouse/category/addCategory';
 import CustomAlert from '../../components/common/alert';
 import getCategories from '../../api/Warehouse/category/getCategories';
@@ -13,6 +14,46 @@ import match from 'autosuggest-highlight/match';
 import updateCategory from '../../api/Warehouse/category/updateCategory';
 import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
+import getDevicesByType from '../../api/common/getDevicesByType';
+import { GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
+import { StyledDataGrid } from '../../components/common/styledDataGrid';
+import { RemoveCircle } from '@mui/icons-material';
+interface IOrderStationMap {
+  deviceCode:string,
+  deviceName:string,
+  printerName:string,
+  printerCode:string,
+}
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+
+function CustomTabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`category-tabpanel-${index}`}
+      aria-labelledby={`category-tab-${index}`}
+      {...other}
+    >
+      {value === index && <Box sx={{ p: 1 }}>{children}</Box>}
+    </div>
+  );
+}
+
+function a11yProps(index: number) {
+  return {
+    id: `category-tab-${index}`,
+    'aria-controls': `category-tabpanel-${index}`,
+  };
+}
+
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
@@ -22,6 +63,27 @@ type formProps = {
 
 export default function CategoryForm(props:formProps){
     const {closeForm,refetch,reference} = props
+    const columns:GridColDef[] = [
+    { field: 'deviceName', headerName: 'Device', flex: 1 },
+    { field: 'printerName', headerName: 'Order Printer', flex: 1 },
+    {
+      field:'actions',
+      type:'actions',
+      flex:1,
+      getActions:({id,row})=>{
+        return [
+          <GridActionsCellItem
+           icon={<RemoveCircle color='error' />}
+           label="Delete"
+           onClick={()=>{
+            const newOrderStationMap = orderStationMap.filter(station=>station.deviceCode !== row?.deviceCode)
+            setOrderStationMap(newOrderStationMap)
+          }}
+          />
+        ]
+      }
+    }
+   ]
     const theme = useTheme()
     const [description,setDescription] = React.useState('')
     const [remark,setRemark] = React.useState('')
@@ -34,25 +96,63 @@ export default function CategoryForm(props:formProps){
     const [selectedCategory,setSelectedCategory] = React.useState<any>(null)
     const [selectedCategoryInputValue,setSelectedCategoryInputValue] = React.useState('')
     const {activeBranch} = React.useContext(BranchContext)
+    const [device,setDevice] = React.useState<any>(null)
+    const [deviceInputValue,setDeviceInputValue] = React.useState('')
+    const [orderPrinter,setOrderPrinter] = React.useState<any>(null)
+    const [orderPrinterInputValue,setOrderPrinterInputValue] = React.useState('')
+    const [openDevices,setOpenDevices] = React.useState(false)
+    const [openOrderPrinter,setOpenOrderPrinter] = React.useState(false)
+    const [orderStationMap,setOrderStationMap] = React.useState<IOrderStationMap[]>([])
+    const handleOrderStationMapAdd = ()=>{
+      if(orderPrinter && device){
+        const existing = orderStationMap.find(station=>station.deviceCode === device.code)
+        if(!existing){
+          setOrderStationMap([...orderStationMap,{
+             deviceCode:device?.code,
+             deviceName:device?.name,
+             printerCode:orderPrinter?.code,
+             printerName:orderPrinter?.name
+        }])
+      }
+        setDevice(null);
+        setOrderPrinter(null)
+      }
+    }
     const {data:categories} = useQuery({
       queryKey:['category',queryData],
       queryFn:()=>getCategories(queryData),
     })
+    const {data:devices,isFetching:deviceLoading} = useQuery({
+      queryKey:['get_device'],
+      queryFn:()=>getDevicesByType('PREFE000000027'),
+      enabled:openDevices
+    }) 
+    const {data:orderPrinters,isFetching:printerLoading} = useQuery({
+      queryKey:['get_order_printers'],
+      queryFn:()=>getDevicesByType('PREFE000000036'),
+      enabled:openOrderPrinter
+    }) 
+
     const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(false)
     }
+      const [value, setValue] = React.useState(0);
+      const handleChange = (event: React.SyntheticEvent, newValue: number) => {
+        setValue(newValue);
+      };
     const mutation = useMutation({
         //networkMode:'always',
-        mutationFn:Boolean(selectedCategory)?updateCategory:saveCategory,
-        onSuccess:(newData)=>{
-            setNotficationSeverity('success')
+        mutationFn:Boolean(selectedCategory) ? updateCategory:saveCategory,
+        onSuccess:()=>{
+           setNotficationSeverity('success')
            setRemark(''),
            setDescription(''),
            setParent(null)
+           setDevice(null)
+           setOrderPrinter(null)
+           setOrderStationMap([]);
           queryClient.invalidateQueries({
-            // predicate:query => 
-            //     query.queryKey[0] === 'category'
-            queryKey:['category']
+          queryKey:['category']
           })
           refetch()
         },
@@ -64,7 +164,7 @@ export default function CategoryForm(props:formProps){
         }
       })
     const handleCategorySave = ()=>{
-        let categoryData:any = {
+        const categoryData:any = {
             code:'cat-1',
             component:'CoMP000000060',
             reference,
@@ -83,7 +183,15 @@ export default function CategoryForm(props:formProps){
           delete categoryData.isImport
           categoryData.code = selectedCategory.code
         }
-        mutation.mutate(categoryData)
+        if(orderStationMap && orderStationMap.length>0){
+          categoryData.order_station_map = orderStationMap.map((station)=>{
+            return {
+            "posDevice":station.deviceCode,
+            "stationDevice":station.printerCode
+            }
+          })
+        }
+      mutation.mutate(categoryData)
     }
   React.useEffect(()=>{
    const selectedParent = categories.find((cat:any)=>cat.code === selectedCategory?.parent)
@@ -94,71 +202,76 @@ export default function CategoryForm(props:formProps){
   },[selectedCategory])
   
     return (
-       <>
-       <DrawerHeader/>
-       <Box sx={{padding:1,width:455}}>
-
-<Box sx={{display:'flex',alignItems:'center',gap:3}}>
-<Box>
-<h3 style={{fontWeight:'bold',flexGrow:1}}>Category</h3>
-</Box>
-<Box sx={{flexGrow:1}}>
-<Autocomplete
-          options={categories?categories:[]}
-          value={selectedCategory}
-          onChange={(event: any, newValue: any) => {
-            if(newValue === null) {
-              setDescription('')
-              setRemark('')
-              setParent(null)
-            }
-            setSelectedCategory(newValue)
-          }}
-          inputValue={selectedCategoryInputValue}
-          onInputChange={(event, newInputValue) => {
-            setSelectedCategoryInputValue(newInputValue);
-          }}
-          renderInput={(params) => <TextField {...params} label="Select Category" />}
-          getOptionLabel={(option:any)=>option?.description}
-          renderOption={(props, option, { inputValue })=>{
-            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-            const descriptionParts = parse(option.description, descriptionMatches);
-            return (
-             
-              <Box component='li' sx={{display:"flex"}} {...props} >
-                 <li style={{flexGrow:1}}>
-                <div>
-                  {descriptionParts?.map((part:any, index:number) => (
-                    <span
-                      key={index}
-                      style={{
-                        fontWeight: part.highlight ? 700 : 400,
-                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                      }}
-                    >
-                      {part.text.toUpperCase()}
-                    </span>
-                  ))}
-                </div>
-              </li>
-              </Box>
-             
-            );
-          }}
-          />
-</Box>
-<IconButton onClick={()=>closeForm()}>
-<CloseIcon color='primary'/>
-</IconButton>
-</Box>
-<Divider/>
-        <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
+  <>
+    <DrawerHeader/>
+    <Stack sx={{padding:1,width:500,position:'relative',height:'calc(100vh - 80px)'}}>
+    <Box sx={{display:'flex',alignItems:'center',gap:3}}>
+    <Box>
+    <h3 style={{fontWeight:'bold',flexGrow:1}}>Category</h3>
+    </Box>
+    <Box sx={{flexGrow:1}}>
+    <Autocomplete
+            options={categories?categories:[]}
+            value={selectedCategory}
+            onChange={(event: any, newValue: any) => {
+              if(newValue === null) {
+                setDescription('')
+                setRemark('')
+                setParent(null)
+              }
+              setSelectedCategory(newValue)
+            }}
+            inputValue={selectedCategoryInputValue}
+            onInputChange={(event, newInputValue) => {
+              setSelectedCategoryInputValue(newInputValue);
+            }}
+            renderInput={(params) => <TextField {...params} label="Select Category" />}
+            getOptionLabel={(option:any)=>option?.description}
+            renderOption={(props, option, { inputValue })=>{
+              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.description, descriptionMatches);
+              return (
+                
+                <Box component='li' sx={{display:"flex"}} {...props} >
+                    <li style={{flexGrow:1}}>
+                  <div>
+                    {descriptionParts?.map((part:any, index:number) => (
+                      <span
+                        key={index}
+                        style={{
+                          fontWeight: part.highlight ? 700 : 400,
+                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                        }}
+                      >
+                        {part.text.toUpperCase()}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+                </Box>
+                
+              );
+            }}
+            />
+    </Box>
+    <IconButton onClick={()=>closeForm()}>
+    <CloseIcon color='primary'/>
+    </IconButton>
+    </Box>
+    <Divider/>
+     <Box>
+      <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
+        <Tab label="Basic" {...a11yProps(0)} />
+        <Tab label="Order Station Mapping" {...a11yProps(1)} />
+      </Tabs>
+      <CustomTabPanel value={value} index={0}>
+          <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
         <TextField 
         value={description}
         onChange={(e)=>setDescription(e.target.value)}
         label="Description"/>
-       
-       <Autocomplete
+        
+        <Autocomplete
           options={categories?categories:[]}
           value={parent}
           onChange={(event: any, newValue: any) => {
@@ -175,9 +288,9 @@ export default function CategoryForm(props:formProps){
             const descriptionMatches = match(option.description, inputValue, { insideWords: true });
             const descriptionParts = parse(option.description, descriptionMatches);
             return (
-             
+              
               <Box component='li' sx={{display:"flex"}} {...props} >
-                 <li style={{flexGrow:1}}>
+                  <li style={{flexGrow:1}}>
                 <div>
                   {descriptionParts?.map((part:any, index:number) => (
                     <span
@@ -193,7 +306,7 @@ export default function CategoryForm(props:formProps){
                 </div>
               </li>
               </Box>
-             
+              
             );
           }}
           />
@@ -201,30 +314,158 @@ export default function CategoryForm(props:formProps){
         value={remark}
         onChange={(e)=>setRemark(e.target.value)}
         label="Remark"/>
-       <FormControlLabel control={<Checkbox checked={isActive}   onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
-          <Button 
-          onClick={handleCategorySave}
-          disabled={mutation.isPending}
-          disableElevation sx={{height:'40px'}}>
-            Save
-          </Button>
+        <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
           
         </Box>
-        {
-notificationSnackbarOpen&&(
-<CustomAlert
-open = {notificationSnackbarOpen}
-severity={notificationSeverity}
-handleSnackBarClose = {handleNotificationSnackbarClose}
-errorMessage = {mutation.error?.message as string}
-position={{
-  horizontal:'center',
-  veritcal:'bottom'
-}}
-/>
-)
-}
-        </Box>
-       </>
+      </CustomTabPanel>
+      <CustomTabPanel value={value} index={1}>
+          <Stack spacing={2}>
+           <Autocomplete
+          options={devices?devices:[]}
+          value={device}
+          onChange={(event: any, newValue: any) => {
+          setDevice(newValue)
+          }}
+          inputValue={deviceInputValue}
+          onInputChange={(event, newInputValue) => {
+            setDeviceInputValue(newInputValue);
+          }}
+          loading={deviceLoading}
+          open={openDevices}
+          onOpen={()=>setOpenDevices(true)}
+          onClose={()=>setOpenDevices(false)}
+          renderInput={(params) => <TextField {...params} label="Device" />}
+          getOptionLabel={(option:any)=>option?.name}
+          renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.name, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.name, descriptionMatches);
+            return (
+              
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                  <li style={{flexGrow:1}}>
+                <div>
+                  {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+              </Box>
+              
+            );
+          }}
+          />
+          <Autocomplete
+          options={orderPrinters?orderPrinters:[]}
+          value={orderPrinter}
+          onChange={(event: any, newValue: any) => {
+          setOrderPrinter(newValue)
+          }}
+          inputValue={orderPrinterInputValue}
+          onInputChange={(event, newInputValue) => {
+            setOrderPrinterInputValue(newInputValue);
+          }}
+          loading={printerLoading}
+          open={openOrderPrinter}
+          onOpen={()=>setOpenOrderPrinter(true)}
+          onClose={()=>setOpenOrderPrinter(false)}
+          renderInput={(params) => <TextField {...params} label="Order Printer" />}
+          getOptionLabel={(option:any)=>option?.name}
+          renderOption={(props, option, { inputValue })=>{
+            const descriptionMatches = match(option.name, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.name, descriptionMatches);
+            return (
+              
+              <Box component='li' sx={{display:"flex"}} {...props} >
+                  <li style={{flexGrow:1}}>
+                <div>
+                  {descriptionParts?.map((part:any, index:number) => (
+                    <span
+                      key={index}
+                      style={{
+                        fontWeight: part.highlight ? 700 : 400,
+                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                      }}
+                    >
+                      {part.text.toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              </li>
+              </Box>
+              
+            );
+          }}
+          />
+          <Button
+            variant='contained'
+            size='small'
+            sx={{
+              alignSelf:'flex-end'
+            }}
+            onClick={()=>handleOrderStationMapAdd()}
+          >
+            Add
+          </Button>
+           <Box
+            sx={{
+              height:150,
+            }}
+            >
+             <StyledDataGrid
+              columns={columns}
+              rows = {orderStationMap}
+              density='compact'
+              getRowId={(row)=>row?.deviceCode}
+              hideFooter
+            />
+           </Box>
+          </Stack>
+      </CustomTabPanel>
+    </Box>
+       <Stack 
+       spacing={.5}
+         sx={{
+          position:'absolute',
+          bottom:1,
+          width:'97%'
+        }}
+       >
+        <Divider/>
+         <Button 
+        onClick={handleCategorySave}
+        disabled={mutation.isPending}
+        disableElevation 
+        sx={{
+          // alignSelf:'flex-end'
+        }}
+        // size='small'
+        >
+          Save
+      </Button>
+       </Stack>
+          {
+    notificationSnackbarOpen&&(
+    <CustomAlert
+    open = {notificationSnackbarOpen}
+    severity={notificationSeverity}
+    handleSnackBarClose = {handleNotificationSnackbarClose}
+    errorMessage = {mutation.error?.message as string}
+    position={{
+    horizontal:'center',
+    veritcal:'bottom'
+    }}
+    />
+    )
+    }
+    </Stack>
+ </>
     )
 }

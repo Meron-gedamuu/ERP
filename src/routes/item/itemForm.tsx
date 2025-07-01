@@ -36,6 +36,7 @@ import StockBegnnings from './stockBeggnings';
 import ItemStockLevel from './stockLevel';
 import ItemSerialInfo from './itemSerialInfo';
 import CustomCollapse from '../../components/common/customCollapse';
+import getOrganizationDef from '../../api/User/getOrganizationDef';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasItemBalanceAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const hasItemStockLevelAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
@@ -143,6 +144,10 @@ export default function ItemForm(props:ItemFormProps){
     queryKey:['item_detail',code,activeBranch],
     queryFn:()=>getItemDetail(code as string),
     enabled:Boolean(code)
+})
+const {data:branches} = useQuery({
+  queryKey:['branches'],
+  queryFn:()=>getOrganizationDef('LKUP000000491')
 })
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
 const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
@@ -916,7 +921,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                     onInputChange={(event, newInputValue) => {
                     setBranchInputValue(newInputValue);
                     }}
-                    options={itemInfo?.branch ? itemInfo?.branch : []}
+                    options={branches || []}
                     getOptionLabel={(option:any)=>option?.description}
                     renderInput={(params) => <TextField {...params} size='small'/>}
                     renderOption={(props, option, { inputValue,selected })=>{

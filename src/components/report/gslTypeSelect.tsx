@@ -1,8 +1,8 @@
 import { FormControl, InputLabel, MenuItem, Select, SelectChangeEvent } from "@mui/material";
 import gslTypes from "../../Utils/gslTypes";
 interface GslTypeSelectProps {
-    type: 1|2;
-    onChange: (e: SelectChangeEvent<1 | 2>) => void
+    type: 1|2|0;
+    onChange: (e: SelectChangeEvent<1 | 2 | 0>) => void
 }
 
 export default function GslTypeSelect(props:GslTypeSelectProps) {

@@ -440,6 +440,7 @@ React.useEffect(()=>{
                 sx={{
                   color:'white'
                 }}
+                aria-describedby={accountMenuId}
                >
                  <Avatar 
                   sx={{
@@ -459,7 +460,7 @@ React.useEffect(()=>{
                     vertical: 'bottom',
                     horizontal: 'left',
                   }}
-              >
+                >
                 <Stack
                 spacing={1}
                 sx={{
@@ -517,8 +518,10 @@ React.useEffect(()=>{
                 <ListItemButton
                  onClick={(e)=>{
                   e.stopPropagation();
-                  navigate('/accountSettings')
-                  handleAccountMenuClose()
+                  handleAccountMenuClose();
+                  setTimeout(() => {
+                    navigate('/accountSettings');
+                  }, 100);
                 }}
                 >
                   <ListItemIcon>

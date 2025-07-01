@@ -996,7 +996,6 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
              onInputChange={(e:any,newValue:any)=>{
               setUserInputValue(newValue)
              }}
-             
              options={forLoopUsers?forLoopUsers:[]}
              getOptionLabel={(option:any)=>option?.userName}
              renderInput={(params) => <TextField {...params} label="Users"/>}

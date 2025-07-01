@@ -31,7 +31,7 @@ if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&end
 if(user) url = `${url}&userCode=${user}`
 if(item) url = `${url}&articleCode=${item}`
 if(consignee) url = `${url}&consigneeCode=${consignee}`
-// if(voidState) url = `${url}&voidSate=${voidState}`
+if(voidState) url = `${url}&voidSate=${voidState}`
 if(category) url = `${url}&artChildCategory=${category}`
 if(lastState) url = `${url}&objectStateCode=${lastState}`
 if(sourceStore) url = `${url}&sourceStoreCode=${sourceStore}`

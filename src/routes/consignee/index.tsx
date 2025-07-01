@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {Stack,IconButton,Drawer,TextField, Divider,Box,FormControl,InputLabel,MenuItem, Paper, Typography, Button, Modal} from '@mui/material'
-import { GridColDef } from '@mui/x-data-grid';
+import { GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import Grid from '@mui/material/Grid'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -18,19 +18,41 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import CloseIcon from '@mui/icons-material/Close'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BranchContext } from '../../components/context/branchContext';
-const columns:GridColDef[] = [
-    {field:'OrganizationCode',headerName:'Code',width:150},
-    {field:'tradeName',headerName:'Customer Name',width:150},
-    {field:'taxTypeDesc',headerName:'Tax',width:150},
-    {field:'TIN',headerName:'Tin Number',width:150},
-    { field: 'PhoneNumber', headerName: 'Phone Number', width: 150 },
-    { field: 'objectStateDefnDesc', headerName: 'State', width: 150 },
-]
+import { Edit } from '@mui/icons-material';
+
 interface ConsigneeProps {
   type:6|7
 }
 export default function Consignees(props:ConsigneeProps){
 const {type} = props
+const columns:GridColDef[] = [
+    {field:'OrganizationCode',headerName:'Code',width:150},
+    {field:'tradeName',headerName:'Customer Name',flex:1},
+    {field:'taxTypeDesc',headerName:'Tax',flex:.5},
+    {field:'TIN',headerName:'Tin Number',flex:1,},
+    { field: 'PhoneNumber', headerName: 'Phone Number', flex: 1 },
+    { field: 'objectStateDefnDesc', headerName: 'State', flex:.5 },
+      {
+          field:'actions',
+          type:'actions',
+          flex:.5,
+          getActions:({id,row})=>{
+            return [
+              <GridActionsCellItem
+               icon={<Edit color='primary' />}
+               label="Edit"
+               onClick={()=>{
+                navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${row?.OrganizationCode}`,{
+                  state:{     
+                    consignee:row
+                  }       
+                })
+              }}
+              />
+            ]
+          }
+        }
+]
 const navigate = useNavigate()
 const [tin,setTin] = React.useState('')
 const [code,setCode] = React.useState('')

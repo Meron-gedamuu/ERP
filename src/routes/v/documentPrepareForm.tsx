@@ -296,6 +296,7 @@ export const documentExpirationValueFactorList = [
 ]
 export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
   const loggedinUserCode = localStorage.getItem('code')
+  const personCode = localStorage.getItem('personCode')
   const {title,documentCode} = useParams()
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
@@ -337,7 +338,11 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE
   queryKey:['document_references',dId],
   queryFn:()=>getDocumentReference(String(dId)),
  })
+ const [useCurrentUserAsConsignee, setUseCurrentUserAsConsignee] = React.useState(false);
 
+  const handleUseConsigneeAsCurrentUserChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setUseCurrentUserAsConsignee(event.target.checked);
+  };
 // document settings   
 const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
 const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
@@ -2149,6 +2154,14 @@ React.useEffect(()=>{
     }
   }
 },[paymentMethods])
+React.useEffect(()=>{
+  if(useCurrentUserAsConsignee && Array.isArray(documentSettings?.first_consignee?.consignee) && documentSettings?.first_consignee?.consignee?.length > 0){
+    const personDetail = documentSettings?.first_consignee?.consignee?.find((person:any)=>person?.code === personCode);
+    if(personDetail) {
+      setConsignee(personDetail)
+    }
+  }
+},[useCurrentUserAsConsignee,documentSettings,personCode])
 return(
       <Box
       sx={{
@@ -2332,7 +2345,7 @@ return(
           backgroundColor:'#f9f9fb',
         }}
         >
-          <Grid item xs={12} sm={7}>
+          <Grid item xs={12} sm={7.5}>
           <Box
           sx={{
             display:'flex',
@@ -2358,11 +2371,12 @@ return(
              >
             
                    <Stack
-                   sx={{width:'100%'}}
-                  //  spacing={1}
+                    sx={{
+                      flexGrow:1,
+                    }}
                    >
-                     <Autocomplete
-                    fullWidth
+                  <Autocomplete
+                    
                     options={
                       documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
                       index === self.findIndex((t:any) => t.name === obj.name)):[]
@@ -2438,7 +2452,8 @@ return(
                 </Box>   
     
                    </Stack>
-                 {
+                
+                    {
                   enableNewConsignee&&(
                     <IconButton
                     onClick={()=>setOPenNewConsigneeModal({
@@ -2449,6 +2464,24 @@ return(
                     <AddIcon color="primary"/>
                   </IconButton>
                   )
+                 }
+                 {
+                   documentSettings?.first_consignee?.gslType === 14 && (
+                    <Stack
+                      direction={'row'}
+                      alignItems={'center'}
+
+                    >
+                      <Typography variant='body2'>
+                        Use Current User ?
+                      </Typography>
+                      <Checkbox
+                        checked={useCurrentUserAsConsignee}
+                        onChange={handleUseConsigneeAsCurrentUserChange}
+                      />
+                    </Stack>
+                   )
+                  
                  }
              </Box>
               </Stack>
