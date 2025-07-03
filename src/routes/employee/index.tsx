@@ -42,8 +42,13 @@ const columns: GridColDef[] = React.useMemo(()=>(
   { field: 'titleDescription', headerName: 'Title',flex:.5},
     { field: 'firstName', headerName: 'First Name',flex:1 },
     { field: 'middleName', headerName: 'Middle Name',flex:1 },
-    {field:'lastName',headerName:'Last Name',flex:0.5,},
-    {field:'genderdesc',headerName:'Gender',width:150},
+    {field:'lastName',headerName:'Last Name',flex:1,},
+    {field:'genderdesc',headerName:'Gender',flex:.5},
+    {field:'department',headerName:'Department',flex:1,
+         valueGetter:((_,row)=>{
+            return row?.department?.description
+        })
+    },
     {field:'branchdesc',headerName:'Branch',flex:1,
         valueGetter:((_,row)=>{
             const branachDescriptions = row?.organizationunitdefinition?.map((org:any)=>org?.branchdesc)?.join(',')
@@ -56,6 +61,15 @@ const columns: GridColDef[] = React.useMemo(()=>(
       valueFormatter:((_,row)=>{
           const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
           return states
+        })
+    },  
+     {
+      field:'identification',
+      headerName:'Bio id',
+      flex:.5,
+      valueFormatter:((_,row)=>{
+          const bioMetricId = row?.identification?.find((id:any)=>id?.typeDescription === 'Biometric Id')
+          return bioMetricId ? bioMetricId?.idNumber : '-'
         })
     },  
     {

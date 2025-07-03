@@ -5,6 +5,7 @@ import Typography from "@mui/material/Typography";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import shiftComponents from "../../../Utils/shiftComponents";
+import Shift from "./shift";
 export default function HrShift() {
     const navigate = useNavigate();
     const [shiftComponent,setShiftComponent] = useState(shiftComponents[0])
@@ -44,6 +45,7 @@ export default function HrShift() {
             </Typography>
             </Button>
         </Paper>
+        <Shift/>
      </Stack>
     )
 }

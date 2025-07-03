@@ -27,6 +27,7 @@ import EmployeeForm from './routes/employee/employeeForm';
 import HrSession from './routes/hr/session';
 import HrShift from './routes/hr/shift';
 import HrShiftForm from './routes/hr/shift/shiftForm';
+import AttendanceLog from './routes/hr/attendanceSheet/attendanceLog';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -195,6 +196,10 @@ const router = createBrowserRouter(
          {
           path:'hr/shift/new',
           element:<AuthLayout><HrShiftForm/></AuthLayout>
+        },
+        {
+          path:'hr/attendance/attendanceLog',
+          element:<AuthLayout><AttendanceLog/></AuthLayout>
         },
         {
           path:'suppliers',

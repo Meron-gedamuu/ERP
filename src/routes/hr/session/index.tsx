@@ -231,7 +231,7 @@ export default function HrSession(){
               },
               csvOptions:{
                   utf8WithBom:true,
-                  fileName:`item list`
+                  fileName:`session list`
               }
           
           }

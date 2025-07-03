@@ -27,11 +27,11 @@ type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 's
 
 type Session = string; // or replace `string` with a union like: 'morning' | 'afternoon' | 'night'
 
-type WeeklySessions = {
+export type WeeklySessions = {
   [key in DayOfWeek]: Session[];
 };
 type Day = string; // could be 1 to 31 depending on the month
-type MonthlySessions = {
+export type MonthlySessions = {
   [date in Day]?: Session[];
 };
 const employeeColumns:GridColDef[] = [
@@ -293,8 +293,16 @@ const handleShiftCreation = ()=>{
     }
   ))
   const references = shiftComponent.id === 1 ? empRef : deptRef
-  const type = tabValue === 0 ? 'weekly' : 'monthly'
-  const shiftData = generateShiftAssignments(references,type)
+  const type:'weekly'|'monthly' = tabValue === 0 ? 'weekly' : 'monthly'
+  // const shiftData = generateShiftAssignments(references,type)
+  const shiftData = {
+    selectedReferences: references,
+    type,
+    from:from?.toISOString() as string,
+    to:to?.toISOString() as string,
+    selectedMonthlySessions,
+    selectedWeeklySessions,
+  }
   shiftMutation.mutate(shiftData)
 }
   return(

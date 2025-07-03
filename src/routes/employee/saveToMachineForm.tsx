@@ -56,8 +56,8 @@ export default function SaveToMachineForm(props:ISaveToMachineProps){
             name: employeeName,
             userId: employeeId,
             identification: employeeId,
-            startDate: startDate?.format('DD-MM-YYYY') as string,
-            endDate:endDate?.format('DD-MM-YYYY') as string,
+            startDate: startDate?.format('YYYY-MM-DD') as string,
+            endDate:endDate?.format('YYYY-MM-DD') as string,
             devices:[{
                 name:attendanceMachine?.name as string,
                 code:attendanceMachine?.code as string,
