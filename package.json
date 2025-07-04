@@ -24,7 +24,7 @@
     "@mui/x-date-pickers": "^6.8.0",
     "@mui/x-tree-view": "^6.17.0",
     "@react-pdf/renderer": "^3.4.5",
-    "@schedule-x/current-time": "^2.29.0",
+    "@schedule-x/current-time": "^2.35.0",
     "@schedule-x/events-service": "^2.29.0",
     "@schedule-x/react": "^2.29.0",
     "@schedule-x/theme-default": "^2.29.0",
