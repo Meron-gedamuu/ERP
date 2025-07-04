@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {Stack,Drawer, Divider,Box, Paper, Typography, Button, Modal} from '@mui/material'
+import {Stack,Drawer, Divider,Box, Paper, Typography, Button, Modal, Menu, MenuItem} from '@mui/material'
 import {GridActionsCellItem, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -13,12 +13,12 @@ import { useNavigate } from 'react-router-dom';
 import { Fingerprint } from '@mui/icons-material';
 import SaveToMachineForm from './saveToMachineForm';
 export default function Employees(){
-    const {activeBranch} = React.useContext(BranchContext)
-    const navigate = useNavigate()
-    const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
-        queryFn:()=>getUsersForDb(activeBranch),
-        queryKey:['userForDb']
-      })
+  const {activeBranch} = React.useContext(BranchContext)
+  const navigate = useNavigate()
+  const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
+      queryFn:()=>getUsersForDb(activeBranch),
+      queryKey:['userForDb']
+    })
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [openSaveToMachine,setOpenSaveToMachine] = React.useState(false)
@@ -27,6 +27,7 @@ const handleSaveToMachineClose = ()=>{
   setOpenSaveToMachine(false)
   inputForMachineFormRef.current = null;
 }
+
 // const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
 // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
 //   setDateCriterion(e.target.value)
@@ -91,6 +92,25 @@ const columns: GridColDef[] = React.useMemo(()=>(
     }
   ]
 ),[])
+  const [contextMenu, setContextMenu] = React.useState<{
+    mouseX: number;
+    mouseY: number;
+  } | null>(null);
+  const handleContextMenu = (event: React.MouseEvent) => {
+    // if(selectedDocument?.LastObjectState === 'OSD000000044'){
+    //   return 
+    // }
+    event.preventDefault();
+    setContextMenu(
+      contextMenu === null 
+        ? { mouseX: event.clientX - 2, mouseY: event.clientY - 4 }
+        : null,
+    );
+  };
+ 
+  const handleContextMenuClose = () => {
+    setContextMenu(null);
+  };
 React.useEffect(()=>{
     document.title = `Employees | For Loop Inventory`
     },[])
@@ -224,6 +244,12 @@ React.useEffect(()=>{
              disableDensitySelector
               slotProps={
                   {
+                  row: {
+                    onContextMenu: handleContextMenu,
+                    style: { 
+                      cursor: 'context-menu',
+                    },
+                  },
                   toolbar:{
                   showQuickFilter:true,
                   printOptions:{
@@ -233,7 +259,6 @@ React.useEffect(()=>{
                       utf8WithBom:true,
                       fileName:`employees`
                   }
-              
               }
                 }
               }
@@ -246,7 +271,7 @@ React.useEffect(()=>{
                             open={openDrawer}
                             onClose={()=>setOPenDrawer(false)}
                             >
-                            <EmployeeForm 
+                           <EmployeeForm 
                             closeForm={()=>setOPenDrawer(false)}
                             makeUser
                             mode='CREATE'
@@ -283,6 +308,37 @@ React.useEffect(()=>{
                 </Modal>
               )
             }
+                 <Menu
+                          open={contextMenu !== null}
+                          onClose={handleContextMenuClose}
+                          anchorReference="anchorPosition"
+                          anchorPosition={
+                            contextMenu !== null
+                              ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
+                              : undefined
+                          }
+                          slotProps={{
+                            root: {
+                              onContextMenu: (e) => {
+                                e.preventDefault();
+                                handleContextMenuClose();
+                              },
+                            },
+                          }}
+                        >
+                         <MenuItem>
+                            <Button
+                             variant='text'
+                             size='small'
+                             sx={{
+                              width:'100%'
+                             }}
+                            //  onClick={()=>navigate(`/employees/edit/:code`)}
+                            >
+                              Edit
+                          </Button>
+                         </MenuItem>
+                </Menu>
           </Box>        
        
       </Stack>
