@@ -68,9 +68,10 @@ const modifiedData = constructData(data,'consigneeCode')
                 <StyledTableCell/>
              </TableRow>
              {
-                    modifiedData[key]?.map((data:any)=>(
+            modifiedData[key]?.map((data:any)=>(
              <TableRow>
                     
+                    <TableCell/>
                     <TableCell/>
                     <TableCell>
                         {data?.articleCode}
@@ -87,7 +88,7 @@ const modifiedData = constructData(data,'consigneeCode')
                     <TableCell>
                         {data?.totalAmount}
                     </TableCell>
-                    
+                    <TableCell/>
                   
              </TableRow>
              ))

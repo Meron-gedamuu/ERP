@@ -19,7 +19,7 @@ import { DrawerHeader } from '../root';
 import { FadingBalls } from 'react-cssfx-loading';
 import { BranchContext } from '../../components/context/branchContext';
 import FormWrapper from '../../components/common/formWrapper';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { DatePicker } from '@mui/x-date-pickers';
 import getLookups from '../../api/common/getLookups';
 import Add from '@mui/icons-material/Add';
@@ -63,6 +63,7 @@ type formProps = {
     makeUser?:boolean,
     mode:'EDIT'|'CREATE',
     enableDrawerHeader?:boolean,
+    initialValues?: any // Add initialValues prop
 }
 const ITEM_HEIGHT = 48;
 const ITEM_PADDING_TOP = 8;
@@ -97,10 +98,12 @@ function a11yProps(index: number) {
 }
 
 export default function EmployeeForm(props:formProps){
-const {closeForm,documentId,doucumentSourceBranch,makeUser,enableDrawerHeader,mode} = props
+const {documentId,doucumentSourceBranch,makeUser,enableDrawerHeader,mode,initialValues} = props
 const queryClient = useQueryClient();
+const {code} = useParams();
 const theme = useTheme()
 const navigate = useNavigate()
+const location = useLocation(); // get navigation state
 const identificationColumns : GridColDef[] = [
   {
     field:'description',
@@ -191,9 +194,6 @@ const {data:martialStatusList} = useQuery({
 const [role,setRole] = React.useState<any>(null)
 const [branch,setBranch] = React.useState<string[]>([])
 // const [branchInputValue,setBranchInputValue] = React.useState('')
-
-const [employee,setEmployee] = React.useState<any>(null)
-const [employeeInputValue,setEmployeeInputValue] = React.useState('')
 const [title,setTitle] = React.useState<any>(null)
 const [titleInputValue,setTitleInputValue] = React.useState('')
 const [martialStatus,setMartialStatus] = React.useState<any>(null)
@@ -439,7 +439,6 @@ const clearFields = ()=>{
   setRoleInputValue('')
   setPassword('')
   setUserName('')
-  setEmployee(null)
 }
 const handleStateChange = (event: SelectChangeEvent<typeof branch>) => {
   const {
@@ -461,7 +460,7 @@ const handleBranchChange = (event: SelectChangeEvent<typeof branch>) => {
 };
 const mutation = useMutation({
   //networkMode:'always',
-  mutationFn:employee ? updateUser : saveUser,
+  mutationFn:mode == 'EDIT' ? updateUser : saveUser,
   onSuccess:()=>{
   toast.success('Employee Successfuly Saved')
   clearFields()
@@ -535,31 +534,57 @@ const handleEmployeeSave = ()=>{
         }
       ))
     }
+   if(mode === 'EDIT' && code) {
+    userData.empCode = code
+   }
    if(mutation.isPending){
     return
    }
    mutation.mutate(userData)
   // console.log(userData)
 }
-// React.useEffect(()=>{
-// if(Boolean(employee)){
-//   const providedRole = roles?.find((role:any)=>role?.code === employee?.role)
-//   const userBranchCodes = employee?.organizationunitdefinition?.map((oud:any)=>oud?.code)
-//   const providedBranches = branches?.filter((branch:any)=>userBranchCodes?.includes(branch?.code))?.map((b:any)=>b?.code)
-//   setFirstName(employee?.firstName)
-//   setLastName(employee?.lastName)
-//   setUserName(employee?.userName)
-//   setGender(employee?.gender)
-//   setRole(providedRole)
-//   setBranch(providedBranches)
-// }
-// if(employee===null){
-//   setFirstName('')
-//   setLastName('')
-//   setUserName('')
-//   setBranch([]);
-// }
-// },[employee,branches])
+const effectiveInitialValues = mode === 'EDIT' && location.state ? location.state : initialValues;
+React.useEffect(() => {
+  if (mode === 'EDIT' && effectiveInitialValues) {
+    setFirstName(effectiveInitialValues.firstName || '');
+    setMiddleName(effectiveInitialValues.middleName || '');
+    setLastName(effectiveInitialValues.lastName || '');
+    setGender(effectiveInitialValues.gender || '');
+    setDateOfBirth(effectiveInitialValues.DOB ? new Date(effectiveInitialValues.DOB) : null);
+    setUserName(effectiveInitialValues.username || '');
+    setIsActive(typeof effectiveInitialValues.isActive === 'boolean' ? effectiveInitialValues.isActive : true);
+    setRole(effectiveInitialValues.role ? { code: effectiveInitialValues.role, description: effectiveInitialValues.roleDescription } : null);
+    setBranch(effectiveInitialValues.organizationunitdefinition ? effectiveInitialValues.organizationunitdefinition.map((b:any) => b.code) : []);
+    setTitle(effectiveInitialValues.title ? { code: effectiveInitialValues.title, description: effectiveInitialValues.titleDescription } : null);
+    setMartialStatus(effectiveInitialValues.martialStatus ? { code: effectiveInitialValues.martialStatus, description: effectiveInitialValues.martialStatusDescription } : null);
+    setDepartment(effectiveInitialValues.department ? { code: effectiveInitialValues.department, description: effectiveInitialValues.departmentDescription } : null);
+    setTax(effectiveInitialValues.tax || []);
+    setSelctedStates(effectiveInitialValues.objState ? effectiveInitialValues.objState.map((s:any) => s.code) : ["OSD000000041"]);
+    setIdentification(effectiveInitialValues.identification || []);
+    setBankAccntDetail(effectiveInitialValues.bank || []);
+    setRelations(effectiveInitialValues.relation || []);
+    // Add more fields as needed
+  }
+  if (mode === 'CREATE') {
+    setFirstName('');
+    setMiddleName('');
+    setLastName('');
+    setGender('');
+    setDateOfBirth(null);
+    setUserName('');
+    setIsActive(true);
+    setRole(null);
+    setBranch([]);
+    setTitle(null);
+    setMartialStatus(null);
+    setDepartment(null);
+    setTax([]);
+    setSelctedStates(["OSD000000041"]);
+    setIdentification([]);
+    setBankAccntDetail([]);
+    setRelations([]);
+  }
+}, [effectiveInitialValues, mode]);
 React.useEffect(()=>{
   if(Array.isArray(identifications) && identifications?.length > 0){
     const idList = identifications?.map((id:any)=>({
@@ -1055,7 +1080,7 @@ fullWidth
 />
 <TextField 
 InputProps={{
-readOnly:Boolean(employee),
+// readOnly:mode === 'EDIT',
 endAdornment:(
 <InputAdornment position="end">
 <IconButton

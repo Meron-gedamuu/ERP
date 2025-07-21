@@ -285,7 +285,7 @@ return (
                <>
                {
                 (
-                  selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'removedItem' ?  Array.isArray(reportData) && reportData?.length > 0 :
+                  selectedReportType?.key === 'summerizedByPaymentMethod'  ?  Array.isArray(reportData) && reportData?.length > 0 :
                   Array.isArray(reportData?.result) && reportData?.result?.length > 0
                 )  ? (
                   // Array.isArray(reportData) && reportData?.length > 0  ? (
@@ -312,7 +312,7 @@ return (
                   <Button
                     size='small'
                     onClick={()=>{
-                      exportTableToExcel(selectedReportType?.key as string,`${selectedReportType?.name}.xlsx`)
+                      exportTableToExcel(selectedReportType?.key as string,`${selectedReportType?.name} From ${reportData?.filter?.startDateTime||'-'} To ${reportData?.filter?.endDateTime||'-'}.xlsx`)
                     }}
                     >
                     Export
@@ -354,7 +354,9 @@ return (
                         }
                       </Typography>
                      
-                       <Typography
+                       {
+                        reportData?.filter?.startDateTime && reportData?.filter?.endDateTime && (
+                            <Typography
                          sx={{
                           alignSelf:'center'
                         }}
@@ -365,9 +367,11 @@ return (
                          `From ${reportData?.filter?.startDateTime} To ${reportData?.filter?.endDateTime}`
                         }
                       </Typography>
+                        )
+                       }
                        </Stack>
                       {
-                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ||  selectedReportType?.key === 'removedItem' ? reportData : reportData?.result,selectedReportType?.key)
+                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod"  ? reportData : reportData?.result,selectedReportType?.key)
                       }
   
                   </Box>

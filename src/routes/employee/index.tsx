@@ -12,6 +12,7 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { useNavigate } from 'react-router-dom';
 import { Fingerprint } from '@mui/icons-material';
 import SaveToMachineForm from './saveToMachineForm';
+import EditIcon from '@mui/icons-material/Edit';
 export default function Employees(){
   const {activeBranch} = React.useContext(BranchContext)
   const navigate = useNavigate()
@@ -85,6 +86,13 @@ const columns: GridColDef[] = React.useMemo(()=>(
             onClick={()=>{
               inputForMachineFormRef.current = {name:`${row?.firstName}.${row?.middleName?.at(0)||''}`,id:id as string,}
               setOpenSaveToMachine(true)
+            }}
+          />,
+          <GridActionsCellItem
+            icon={<EditIcon color='primary'/>}
+            label="Edit"
+            onClick={()=>{
+              navigate(`/employees/edit/${row.personcode}`, { state: row })
             }}
           />
         ]
