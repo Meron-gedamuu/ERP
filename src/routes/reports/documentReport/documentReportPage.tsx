@@ -154,6 +154,7 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
     filterName:string,
     filterValue:string
   }[]>([])
+  console.log(selectedReportType?.key)
   const {data:reportData,isFetching,refetch,isError,error} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
@@ -162,7 +163,7 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
      user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
      consignee:consignee?.code,
-     voidState:'False',
+     voidState: selectedReportType?.key === 'removedItem' ? undefined :   'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
      category:category?.map((cat:any)=>cat?.code)?.join(','),

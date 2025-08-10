@@ -1,7 +1,7 @@
 import { Close } from "@mui/icons-material";
 import { Autocomplete, Box, Button, Divider, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import getDevicesByType from "../../api/common/getDevicesByType";
+import getDevicesByType from "../../api/device/getDevicesByType";
 import React from "react";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";

@@ -581,7 +581,7 @@ const handleShiftCreation = ()=>{
           density="compact"
           rows={employees||[]}
           columns={employeeColumns}
-          hideFooter
+          // hideFooter
           checkboxSelection
           disableRowSelectionOnClick
           loading={employeesLoading}

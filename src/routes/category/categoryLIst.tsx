@@ -1,9 +1,8 @@
 import * as React from 'react'
 import { useTheme } from '@mui/material/styles'
 import Box from '@mui/material/Box'
-import { Button, IconButton, Paper, Stack, Typography} from '@mui/material'
+import { Button, Paper, Stack, Typography} from '@mui/material'
 import AddIcon from '@mui/icons-material/Add';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import Drawer from '@mui/material/Drawer'
 import CategoryForm from './categoryForm';
 import getCategories from '../../api/Warehouse/category/getCategories';
@@ -17,19 +16,11 @@ import { ICellTextProps } from 'ka-table/props';
 import { FadingBalls } from 'react-cssfx-loading';
   export default function CategoryList(props:{reference:number}){
     const {reference} = props
-    const theme = useTheme()
-    const [openDrawer,setOpenDrawer] = React.useState(false)
     const queryData = {component:'CoMP000000060',reference:`${reference}`}
-    const {data:categories,refetch,isFetching} = useQuery({
-      queryKey:['category',queryData],
+    const {data:categories,isFetching} = useQuery({
+      queryKey:['category_list',reference],
       queryFn:()=>getCategories(queryData),
     })
-    const handleNewStoreModalOpen = ()=>{
-        setOpenDrawer(true)
-    }
-    const handleNewCategoryModalClose = ()=>{
-        setOpenDrawer(false)
-    }
     const CustomCell = ({
       column,
       rowKeyValue,
@@ -54,41 +45,10 @@ import { FadingBalls } from 'react-cssfx-loading';
     <>
     
     <Stack
-      spacing={1}
       sx={{
         p:1,
       }}
     >
-      <Paper
-        sx={{
-        p:1,
-        display:'flex',
-        alignItems:'center',
-        justifyContent:'space-between'
-      }}
-      >
-      <Typography>
-        {
-          reference === 1 ? 'Item Category' : 'Product Category'
-        }
-      </Typography>
-      <Button
-sx={{
-    display:'flex',
-    alignItems:'center',
-    gap:.5,
-}}
-size='small'
-onClick={handleNewStoreModalOpen}
->
-<AddIcon fontSize='small' />
-<Typography
-variant='body2'
->
-    New
-</Typography>
-</Button>
-    </Paper>
        {
         isFetching ? (
           <Box
@@ -100,7 +60,7 @@ variant='body2'
           </Box>
         ):
         (
-           <Box
+      <Box
       sx={{
       height:'calc(100vh - 133px)'
       }}
@@ -125,17 +85,7 @@ variant='body2'
         )
        }
     </Stack>
-      {
-        openDrawer&&(
-            <Drawer
-            open={openDrawer}
-            anchor='right'
-            onClose={()=>setOpenDrawer(false)}
-            >
-                <CategoryForm closeForm={handleNewCategoryModalClose} refetch = {refetch} reference={reference}/>
-            </Drawer>
-        )
-      }
+    
         </>
     )
 }

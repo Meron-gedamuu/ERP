@@ -3,7 +3,6 @@ import {Stack,Drawer, Divider,Box, Paper, Typography, Button, Modal, Menu, MenuI
 import {GridActionsCellItem, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { useTheme } from '@mui/material/styles'
 import EmployeeForm from './employeeForm';
 import { useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
@@ -20,7 +19,6 @@ export default function Employees(){
       queryFn:()=>getUsersForDb(activeBranch),
       queryKey:['userForDb']
     })
-const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [openSaveToMachine,setOpenSaveToMachine] = React.useState(false)
 const inputForMachineFormRef = React.useRef<{name:string,id:string}|null>(null)
@@ -41,6 +39,7 @@ const handleSaveToMachineClose = ()=>{
 // } = useDate(dateCriterion)
 const columns: GridColDef[] = React.useMemo(()=>(
    [
+  { field: 'personcode', headerName: 'Code',flex:.5},
   { field: 'titleDescription', headerName: 'Title',flex:.5},
     { field: 'firstName', headerName: 'First Name',flex:1 },
     { field: 'middleName', headerName: 'Middle Name',flex:1 },

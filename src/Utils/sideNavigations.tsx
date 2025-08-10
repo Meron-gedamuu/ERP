@@ -18,7 +18,7 @@ import CategoryIcon from '@mui/icons-material/Category';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -61,8 +61,8 @@ const sideNavs = [
             {
                 description:"Category",
                 icon:<Tooltip placement='right' title="Category"><CategoryIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/category',
-                name:'category',
+                path:'items/category',
+                name:'item_category',
                 hidden:!hasCategoryAccess,
                 dataToPass:null,
             }
@@ -96,6 +96,40 @@ const sideNavs = [
         ]
     },
     {
+        description:"Device",
+        icon:<Tooltip placement='right' title="Device"><DeviceHub fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'device',
+        dataToPass:null,
+        hidden:false,
+        children:[
+            {
+                description:"RMS Device",
+                icon:<Tooltip placement='right' title="RMS Device"><PointOfSale fontSize='small' color='inherit'/></Tooltip>,
+                path:'/device/rms',
+                name:'rms_device',
+                dataToPass:null,
+                hidden:false,
+            },
+            {
+                description:"Order Printer",
+                icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
+                path:'/device/order-printer',
+                name:'order_printer',
+                hidden:false,
+                dataToPass:null,
+            },
+            {
+                description:"Attendance Machine",
+                icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
+                path:'/device/attendance-machine',
+                name:'attendance_machine',
+                hidden:false,
+                dataToPass:null,
+            }
+        ]
+    },
+    {
         description:"Hr Setup",
         icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
@@ -118,6 +152,42 @@ const sideNavs = [
                 name:'shift',
                 hidden:false,
                 dataToPass:null,
+            },
+            {
+                description:"Hr Rules",
+                icon:<Tooltip placement='right' title="Shift"><Rule fontSize='small' color='inherit'/></Tooltip>,
+                path:'/hr/hrRules',
+                name:'hr_rules',
+                hidden:false,
+                dataToPass:null,
+            },
+            {
+                description:"Attendance Sheet",
+                icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
+                path:'*',
+                name:'attendanceSheet',
+                hidden:false,
+                dataToPass:null,
+                children:[
+                    {
+                        description:"Attendance Log",
+                        icon:<Tooltip placement='right' title="Log"><AccessTime fontSize='small' color='inherit'/></Tooltip>,
+                        path:'/hr/attendance/attendanceLog',
+                        name:'attendanceLog',
+                        hidden:false,
+                        dataToPass:null,
+                        hasNewPrevilage:false,
+                    },
+                    {
+                        description:"Attendance Analysis",
+                        icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
+                        path:'/hr/attendance/attendanceAnalysis',
+                        name:'attendanceAnalysis',
+                        hidden:false,
+                        dataToPass:null,
+                        hasNewPrevilage:false,
+                    }
+                ]
             }
         ]
     },
@@ -238,6 +308,40 @@ const sideNavs = [
         dataToPass:null,
         hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
         // hidden:true,
+    },
+    {
+        description:"Restaurant",
+        icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'restaurant',
+        dataToPass:null,
+        hidden:false,
+        children:[
+            {
+                description:"Dashboard",
+                icon:<Tooltip placement='right' title="Dashboard"><DashboardIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/restaurant/dashboard',
+                name:'restaurant_dashboard',
+                hidden:false,
+                dataToPass:null,
+            },
+            {
+                description:"Table Management",
+                icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/restaurant/tables',
+                name:'restaurant_tables',
+                hidden:false,
+                dataToPass:null,
+            },
+            {
+                description:"Waiter Management",
+                icon:<Tooltip placement='right' title="Waiter Management"><PersonIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/restaurant/waiters',
+                name:'restaurant_waiters',
+                hidden:false,
+                dataToPass:null,
+            }
+        ]
     },
     {
         description:"Inventory Count",

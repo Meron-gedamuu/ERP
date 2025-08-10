@@ -16,7 +16,7 @@ import { DrawerHeader } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
-import getDevicesByType from '../../api/common/getDevicesByType';
+import getDevicesByType from '../../api/device/getDevicesByType';
 import { GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { RemoveCircle } from '@mui/icons-material';
@@ -57,12 +57,11 @@ function a11yProps(index: number) {
 const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
-    refetch:any,
     reference:number,
 }
 
 export default function CategoryForm(props:formProps){
-    const {closeForm,refetch,reference} = props
+    const {closeForm,reference} = props
     const columns:GridColDef[] = [
     { field: 'deviceName', headerName: 'Device', flex: 1 },
     { field: 'printerName', headerName: 'Order Printer', flex: 1 },
@@ -118,8 +117,18 @@ export default function CategoryForm(props:formProps){
         setOrderPrinter(null)
       }
     }
+    const clearFields = () => {
+      setSelectedCategory(null)
+      setSelectedCategoryInputValue('')
+      setRemark('');
+      setDescription('');
+      setParent(null);
+      setDevice(null);
+      setOrderPrinter(null);
+      setOrderStationMap([]);
+    };
     const {data:categories} = useQuery({
-      queryKey:['category',queryData],
+      queryKey:['category_list',reference],
       queryFn:()=>getCategories(queryData),
     })
     const {data:devices,isFetching:deviceLoading} = useQuery({
@@ -145,16 +154,15 @@ export default function CategoryForm(props:formProps){
         mutationFn:Boolean(selectedCategory) ? updateCategory:saveCategory,
         onSuccess:()=>{
            setNotficationSeverity('success')
-           setRemark(''),
-           setDescription(''),
-           setParent(null)
-           setDevice(null)
-           setOrderPrinter(null)
-           setOrderStationMap([]);
+           clearFields();
+          // queryClient.invalidateQueries({
+          //   predicate:(query)=>{
+          //     return query.queryKey[0] === 'category_list' && query.queryKey[1] === `${reference}`
+          //   }
+          // })
           queryClient.invalidateQueries({
-          queryKey:['category']
+            queryKey:['category_list']
           })
-          refetch()
         },
         onError:()=>{
             setNotficationSeverity('error')
@@ -173,7 +181,7 @@ export default function CategoryForm(props:formProps){
             font:null,
             value:null,
             parent:parent?.code,
-            isActive,
+            isActive:isActive,
             color:null,
             remark,
             isImport:false,
@@ -199,7 +207,19 @@ export default function CategoryForm(props:formProps){
    setRemark(selectedCategory?.remark)
    setIsActive(selectedCategory?.isActive)
    setParent(selectedParent)
-  },[selectedCategory])
+   if(Array.isArray(selectedCategory?.orderStationMap) && selectedCategory?.orderStationMap.length > 0){
+    setOrderStationMap(
+      selectedCategory?.orderStationMap.map((station:any)=>{
+        return {
+          deviceCode:station?.posDevice,
+          deviceName:station?.posDeviceName,
+          printerCode:station?.stationDevice,
+          printerName:station?.stationDeviceName
+        }
+      })  
+    )
+   }
+  },[selectedCategory,categories])
   
     return (
   <>
@@ -262,14 +282,15 @@ export default function CategoryForm(props:formProps){
      <Box>
       <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
         <Tab label="Basic" {...a11yProps(0)} />
-        <Tab label="Order Station Mapping" {...a11yProps(1)} />
+        <Tab label="Order Station Routing" {...a11yProps(1)} />
       </Tabs>
       <CustomTabPanel value={value} index={0}>
           <Box sx={{display:"flex",flexDirection:'column',gap:2,}}>
         <TextField 
         value={description}
         onChange={(e)=>setDescription(e.target.value)}
-        label="Description"/>
+        label="Description"
+        />
         
         <Autocomplete
           options={categories?categories:[]}

@@ -544,6 +544,7 @@ const handleEmployeeSave = ()=>{
   // console.log(userData)
 }
 const effectiveInitialValues = mode === 'EDIT' && location.state ? location.state : initialValues;
+console.log(effectiveInitialValues)
 React.useEffect(() => {
   if (mode === 'EDIT' && effectiveInitialValues) {
     setFirstName(effectiveInitialValues.firstName || '');
@@ -553,7 +554,10 @@ React.useEffect(() => {
     setDateOfBirth(effectiveInitialValues.DOB ? new Date(effectiveInitialValues.DOB) : null);
     setUserName(effectiveInitialValues.username || '');
     setIsActive(typeof effectiveInitialValues.isActive === 'boolean' ? effectiveInitialValues.isActive : true);
-    setRole(effectiveInitialValues.role ? { code: effectiveInitialValues.role, description: effectiveInitialValues.roleDescription } : null);
+    // setRole(effectiveInitialValues.role ? { code: effectiveInitialValues.code, description: effectiveInitialValues.description } : null);
+    if(effectiveInitialValues?.role){
+      setRole(roles?.find((role:any)=>role?.code === effectiveInitialValues?.role?.code))
+    }
     setBranch(effectiveInitialValues.organizationunitdefinition ? effectiveInitialValues.organizationunitdefinition.map((b:any) => b.code) : []);
     setTitle(effectiveInitialValues.title ? { code: effectiveInitialValues.title, description: effectiveInitialValues.titleDescription } : null);
     setMartialStatus(effectiveInitialValues.martialStatus ? { code: effectiveInitialValues.martialStatus, description: effectiveInitialValues.martialStatusDescription } : null);
@@ -584,7 +588,7 @@ React.useEffect(() => {
     setBankAccntDetail([]);
     setRelations([]);
   }
-}, [effectiveInitialValues, mode]);
+}, [effectiveInitialValues, mode,roles]);
 React.useEffect(()=>{
   if(Array.isArray(identifications) && identifications?.length > 0){
     const idList = identifications?.map((id:any)=>({
