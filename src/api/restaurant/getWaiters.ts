@@ -1,26 +1,15 @@
-import axios from '../axios';
+import axios from '../axios'
+import BASE_URL from '../apiConfig'
+async function getWaiters(branch:string){
 
-interface Waiter {
-  id: string;
-  name: string;
-  employeeCode: string;
-  phone?: string;
-  email?: string;
-  isActive: boolean;
-  assignedTables?: string[];
+try {
+    const {data} = await axios.get(
+         `${BASE_URL}user/rms/waiter?branch=${branch}`
+    )
+    return data
+} catch (error:any) {
+    console.log(error)
+    throw new Error(error?.response.data.message)
 }
-
-import { demoWaiters } from '../../Utils/restaurantDemoData';
-
-const getWaiters = async (): Promise<Waiter[]> => {
-  try {
-    // For demo purposes, return mock data
-    // In production, this would be: const response = await axios.get('/restaurant/waiters');
-    return demoWaiters;
-  } catch (error) {
-    console.error('Error fetching waiters:', error);
-    throw error;
-  }
-};
-
-export default getWaiters;
+}
+export default getWaiters

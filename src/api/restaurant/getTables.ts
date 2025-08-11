@@ -1,28 +1,15 @@
 import axios from '../axios';
+import BASE_URL from '../apiConfig';
 
-interface Table {
-  id: string;
-  name: string;
-  capacity: number;
-  status: 'available' | 'occupied' | 'reserved' | 'cleaning';
-  assignedWaiter?: string;
-  waiterName?: string;
-  location?: string;
-  description?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-import { demoTables } from '../../Utils/restaurantDemoData';
-
-const getTables = async (): Promise<Table[]> => {
+const getTables = async (branch:string)=> {
   try {
-    // For demo purposes, return mock data
-    // In production, this would be: const response = await axios.get('/restaurant/tables');
-    return demoTables;
-  } catch (error) {
-    console.error('Error fetching tables:', error);
-    throw error;
+    const {data} = await axios.get(
+      `${BASE_URL}user/rms/table?branch=${branch}`
+  )
+    return data;
+  } catch (error:any) {
+    console.error(error);
+    throw new Error(error?.response.data.message)
   }
 };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import {
   Box,
   Grid,
@@ -18,29 +18,24 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  Alert,
-  Snackbar,
   Fab,
   Tooltip,
   Avatar,
-  Divider,
-  Badge,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Autocomplete,
+  Stack
 } from '@mui/material';
 import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
-  Person as PersonIcon,
   TableRestaurant as TableIcon,
   Assignment as AssignmentIcon,
-  LocationOn as LocationIcon,
   Group as GroupIcon,
   CheckCircle as CheckCircleIcon,
-  Warning as WarningIcon,
+  Close,
   Error as ErrorIcon,
-  Info as InfoIcon
 } from '@mui/icons-material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import getTables from '../../api/restaurant/getTables';
@@ -49,91 +44,70 @@ import createTable from '../../api/restaurant/createTable';
 import updateTable from '../../api/restaurant/updateTable';
 import deleteTable from '../../api/restaurant/deleteTable';
 import { FadingBalls } from 'react-cssfx-loading';
-
+import { BranchContext } from '../../components/context/branchContext';
+import getOrganizationDef from '../../api/User/getOrganizationDef';
+import toast,{Toaster} from 'react-hot-toast'
+import { useNavigate } from 'react-router-dom';
 interface Table {
   id: string;
   name: string;
   capacity: number;
-  status: 'available' | 'occupied' | 'reserved' | 'cleaning';
-  assignedWaiter?: string;
-  waiterName?: string;
-  location?: string;
+  branch: string;
   description?: string;
-  createdAt: string;
-  updatedAt: string;
+  waiters:{name:string,id:string}[];
 }
 
-interface Waiter {
-  id: string;
-  name: string;
-  employeeCode: string;
-  phone?: string;
-  email?: string;
-  isActive: boolean;
-  assignedTables?: string[];
-}
 
 interface TableFormData {
   name: string;
   capacity: number;
-  location: string;
-  description: string;
-  assignedWaiter: string;
+  branch: string;
+  description?: string;
+  waiterIds: string[];
 }
 
 const TableManagement: React.FC = () => {
   const theme = useTheme();
+  const navigate = useNavigate();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const queryClient = useQueryClient();
-  
+  const {activeBranch} = useContext(BranchContext)
   const [openDialog, setOpenDialog] = useState(false);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
   const [formData, setFormData] = useState<TableFormData>({
     name: '',
     capacity: 4,
-    location: '',
+    branch: '',
     description: '',
-    assignedWaiter: ''
-  });
-  const [snackbar, setSnackbar] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'warning' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'info'
+    waiterIds: []
   });
 
   // Fetch tables and waiters
   const { data: tables, isLoading: tablesLoading } = useQuery({
-    queryKey: ['restaurant-tables'],
-    queryFn: getTables
+    queryKey: ['restaurant-tables',activeBranch],
+    queryFn: ()=>getTables(activeBranch),
+    enabled:Boolean(activeBranch)
   });
 
   const { data: waiters, isLoading: waitersLoading } = useQuery({
-    queryKey: ['restaurant-waiters'],
-    queryFn: getWaiters
+    queryKey: ['restaurant-waiters',activeBranch],
+    queryFn: ()=>getWaiters(activeBranch),
+    enabled:Boolean(activeBranch)
   });
-
+  const {data:branches} = useQuery({
+    queryKey:['branches'],
+    queryFn:()=>getOrganizationDef('LKUP000000491')
+  })
   // Mutations
   const createTableMutation = useMutation({
     mutationFn: createTable,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-tables'] });
-      setSnackbar({
-        open: true,
-        message: 'Table created successfully!',
-        severity: 'success'
-      });
+      toast.success('Table created successfully!',)
       handleCloseDialog();
     },
     onError: (error) => {
-      setSnackbar({
-        open: true,
-        message: 'Failed to create table. Please try again.',
-        severity: 'error'
-      });
+     toast.error(error.message)
     }
   });
 
@@ -141,19 +115,11 @@ const TableManagement: React.FC = () => {
     mutationFn: ({ id, data }: { id: string; data: any }) => updateTable(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-tables'] });
-      setSnackbar({
-        open: true,
-        message: 'Table updated successfully!',
-        severity: 'success'
-      });
+      toast.success('Table updated successfully!',)
       handleCloseDialog();
     },
     onError: (error) => {
-      setSnackbar({
-        open: true,
-        message: 'Failed to update table. Please try again.',
-        severity: 'error'
-      });
+    toast.error(error.message)
     }
   });
 
@@ -161,18 +127,10 @@ const TableManagement: React.FC = () => {
     mutationFn: deleteTable,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-tables'] });
-      setSnackbar({
-        open: true,
-        message: 'Table deleted successfully!',
-        severity: 'success'
-      });
+     toast.success('Table deleted successfully!',)
     },
     onError: (error) => {
-      setSnackbar({
-        open: true,
-        message: 'Failed to delete table. Please try again.',
-        severity: 'error'
-      });
+     toast.error(error.message)
     }
   });
 
@@ -182,18 +140,18 @@ const TableManagement: React.FC = () => {
       setFormData({
         name: table.name,
         capacity: table.capacity,
-        location: table.location || '',
+        branch: table.branch || '',
         description: table.description || '',
-        assignedWaiter: table.assignedWaiter || ''
+        waiterIds: table.waiters?.map((waiter)=>waiter?.id)
       });
     } else {
       setEditingTable(null);
       setFormData({
         name: '',
         capacity: 4,
-        location: '',
+        branch: '',
         description: '',
-        assignedWaiter: ''
+        waiterIds:[]
       });
     }
     setOpenDialog(true);
@@ -205,19 +163,15 @@ const TableManagement: React.FC = () => {
     setFormData({
       name: '',
       capacity: 4,
-      location: '',
+      branch: '',
       description: '',
-      assignedWaiter: ''
+      waiterIds: [],
     });
   };
 
   const handleSubmit = () => {
     if (!formData.name.trim()) {
-      setSnackbar({
-        open: true,
-        message: 'Table name is required',
-        severity: 'warning'
-      });
+     toast.error( 'Table name is required');
       return;
     }
 
@@ -237,62 +191,32 @@ const TableManagement: React.FC = () => {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'available':
-        return 'success';
-      case 'occupied':
-        return 'error';
-      case 'reserved':
-        return 'warning';
-      case 'cleaning':
-        return 'info';
-      default:
-        return 'default';
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'available':
-        return <CheckCircleIcon />;
-      case 'occupied':
-        return <ErrorIcon />;
-      case 'reserved':
-        return <WarningIcon />;
-      case 'cleaning':
-        return <InfoIcon />;
-      default:
-        return <InfoIcon />;
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
-
   if (tablesLoading || waitersLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="400px">
-        <FadingBalls />
+        <FadingBalls color='black' />
       </Box>
     );
   }
-
   return (
-    <Box sx={{ p: 3 }}>
+   <>
+    <Box sx={{ p:1,display:'flex',flexDirection:'column',gap:1,}}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom sx={{ fontWeight: 'bold' }}>
-          Restaurant Table Management
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Manage your restaurant tables and assign waiters for efficient service
-        </Typography>
-      </Box>
-
+      <Paper sx={{p:1,}}>
+      <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+        <Stack direction="row" spacing={1.5} alignItems="center">
+        <Typography >Restaurant Tables</Typography>
+        </Stack>
+        <IconButton
+          onClick={()=>navigate(-1)}
+          size='small'
+        >
+            <Close color='error'/>
+        </IconButton>
+    </Stack>
+      </Paper>
       {/* Stats Cards */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
+      <Grid container spacing={3} sx={{ mb:2 }}>
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={2} sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="primary">
@@ -306,7 +230,7 @@ const TableManagement: React.FC = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={2} sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="success.main">
-              {tables?.filter(t => t.status === 'available').length || 0}
+              {tables?.filter((t:any) => !t?.isServing).length || 0}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Available
@@ -316,7 +240,7 @@ const TableManagement: React.FC = () => {
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={2} sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="error.main">
-              {tables?.filter(t => t.status === 'occupied').length || 0}
+            {tables?.filter((t:any) => t?.isServing).length || 0}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Occupied
@@ -325,8 +249,8 @@ const TableManagement: React.FC = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={3}>
           <Paper elevation={2} sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="warning.main">
-              {waiters?.length || 0}
+            <Typography variant="h6" color="secondary">
+            {waiters?.length || 0}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Active Waiters
@@ -337,7 +261,7 @@ const TableManagement: React.FC = () => {
 
       {/* Tables Grid */}
       <Grid container spacing={3}>
-        {tables?.map((table) => (
+        {tables?.map((table:any) => (
           <Grid item xs={12} sm={6} md={4} lg={3} key={table.id}>
             <Card 
               elevation={3}
@@ -363,7 +287,14 @@ const TableManagement: React.FC = () => {
                   <Box>
                     <IconButton
                       size="small"
-                      onClick={() => handleOpenDialog(table)}
+                      onClick={() => handleOpenDialog({
+                        id: table?.id,
+                        name: table?.name,
+                        capacity: table?.capacity,
+                        branch: table?.branch||activeBranch,
+                        description : table?.description||'',
+                        waiters:table?.waiters?.map((w:any)=>({name:w?.fullName,id:w?.code}))
+                      })}
                       sx={{ color: 'primary.main' }}
                     >
                       <EditIcon />
@@ -377,7 +308,6 @@ const TableManagement: React.FC = () => {
                     </IconButton>
                   </Box>
                 </Box>
-
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                   <GroupIcon fontSize="small" color="action" />
                   <Typography variant="body2" color="text.secondary">
@@ -385,26 +315,26 @@ const TableManagement: React.FC = () => {
                   </Typography>
                 </Box>
 
-                {table.location && (
+                {/* {table?.branch && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                     <LocationIcon fontSize="small" color="action" />
                     <Typography variant="body2" color="text.secondary">
-                      {table.location}
+                      {table?.bar}
                     </Typography>
                   </Box>
-                )}
+                )} */}
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                   <AssignmentIcon fontSize="small" color="action" />
                   <Typography variant="body2" color="text.secondary">
-                    {table.waiterName || 'No waiter assigned'}
+                    {Array.isArray(table?.waiters) && table?.waiters?.length>0 ? table?.waiters?.map((w:any)=>w?.fullName).join(',') : 'No waiter assigned'}
                   </Typography>
                 </Box>
 
                 <Chip
-                  icon={getStatusIcon(table.status)}
-                  label={getStatusText(table.status)}
-                  color={getStatusColor(table.status) as any}
+                  icon={table?.isServing ? <CheckCircleIcon/> : <ErrorIcon/>}
+                  label={table?.isServing ? 'Occupied' : 'Available'}
+                  color={table?.isServing ? 'error' : 'success'}
                   size="small"
                   sx={{ width: '100%' }}
                 />
@@ -461,14 +391,24 @@ const TableManagement: React.FC = () => {
               margin="normal"
               inputProps={{ min: 1, max: 20 }}
             />
-            <TextField
-              fullWidth
-              label="Location (Optional)"
-              value={formData.location}
-              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              margin="normal"
-              placeholder="e.g., Main Floor, Patio, VIP Area"
-            />
+            <FormControl fullWidth margin="normal">
+              <InputLabel id="branch-select-label">Branch</InputLabel>
+              <Select
+                labelId="branch-select-label"
+                value={formData.branch}
+                label="Branch"
+                onChange={(e) => setFormData({ ...formData, branch: e.target.value })}
+              >
+                <MenuItem value="">
+                  <em>Select a branch</em>
+                </MenuItem>
+                {branches?.map((branch: any) => (
+                  <MenuItem key={branch.code} value={branch.code}>
+                    {branch.description}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <TextField
               fullWidth
               label="Description (Optional)"
@@ -479,23 +419,44 @@ const TableManagement: React.FC = () => {
               rows={3}
               placeholder="Additional notes about the table"
             />
-            <FormControl fullWidth margin="normal">
-              <InputLabel>Assign Waiter (Optional)</InputLabel>
-              <Select
-                value={formData.assignedWaiter}
-                onChange={(e) => setFormData({ ...formData, assignedWaiter: e.target.value })}
-                label="Assign Waiter (Optional)"
-              >
-                <MenuItem value="">
-                  <em>No waiter assigned</em>
-                </MenuItem>
-                {waiters?.map((waiter) => (
-                  <MenuItem key={waiter.id} value={waiter.id}>
-                    {waiter.name} ({waiter.employeeCode})
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <Autocomplete
+              multiple
+              options={waiters || []}
+              getOptionLabel={(option: any) => `${option.firstName} (${option.userCode})`}
+              value={
+                (waiters || []).filter((waiter: any) =>
+                  formData.waiterIds.includes(waiter.userCode)
+                )
+              }
+              onChange={(_, newValue) => {
+                setFormData({
+                  ...formData,
+                  waiterIds: newValue.map((waiter: any) => waiter.userCode)
+                });
+              }}
+              isOptionEqualToValue={(option: any, value: any) => option.userCode === value.userCode}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Assign Waiter (Optional)"
+                  placeholder="Select waiter(s)"
+                  margin="normal"
+                  fullWidth
+                />
+              )}
+              renderTags={(tagValue, getTagProps) =>
+                tagValue.length === 0
+                  ? <em style={{ marginLeft: 8, color: '#888' }}>No waiter assigned</em>
+                  : tagValue.map((option, index) => (
+                      <Chip
+                        label={`${option.firstName} (${option.userCode})`}
+                        {...getTagProps({ index })}
+                        key={option.userCode}
+                      />
+                    ))
+              }
+              sx={{ mt: 2, mb: 1 }}
+            />
           </Box>
         </DialogContent>
         <DialogActions>
@@ -509,22 +470,9 @@ const TableManagement: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
-
-      {/* Snackbar */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-      >
-        <Alert 
-          onClose={() => setSnackbar({ ...snackbar, open: false })} 
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
     </Box>
+    <Toaster/>
+   </>
   );
 };
 

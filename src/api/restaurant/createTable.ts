@@ -1,33 +1,21 @@
+import BASE_URL from '../apiConfig';
 import axios from '../axios';
 
 interface CreateTableData {
   name: string;
   capacity: number;
-  location?: string;
+  branch: string;
   description?: string;
-  assignedWaiter?: string;
+  waiterIds?: string[];
 }
 
-interface Table {
-  id: string;
-  name: string;
-  capacity: number;
-  status: 'available' | 'occupied' | 'reserved' | 'cleaning';
-  assignedWaiter?: string;
-  waiterName?: string;
-  location?: string;
-  description?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-const createTable = async (tableData: CreateTableData): Promise<Table> => {
+const createTable = async (tableData: CreateTableData) => {
   try {
-    const response = await axios.post('/restaurant/tables', tableData);
+    const response = await axios.post(`${BASE_URL}/user/rms/table`, tableData);
     return response.data;
-  } catch (error) {
-    console.error('Error creating table:', error);
-    throw error;
+  } catch (error:any) {    
+  throw new Error(error?.response.data.message)
+  
   }
 };
 
