@@ -77,7 +77,7 @@ const TableManagement: React.FC = () => {
   const [formData, setFormData] = useState<TableFormData>({
     name: '',
     capacity: 4,
-    branch: '',
+    branch: activeBranch || '',
     description: '',
     waiterIds: []
   });
@@ -155,7 +155,7 @@ const TableManagement: React.FC = () => {
       setFormData({
         name: '',
         capacity: 4,
-        branch: '',
+        branch: activeBranch || '',
         description: '',
         waiterIds:[]
       });
@@ -386,7 +386,7 @@ const TableManagement: React.FC = () => {
       </Grid>
 
       {/* Add Table FAB */}
-      <Tooltip title="Add New Table" placement="left">
+      <Tooltip title="New Table" placement="left">
         <Fab
           color="primary"
           aria-label="add table"
@@ -411,10 +411,48 @@ const TableManagement: React.FC = () => {
         fullScreen={isMobile}
       >
         <DialogTitle>
-          {editingTable ? 'Edit Table' : 'Add New Table'}
+          {editingTable ? 'Edit Table' : 'Table Assignment'}
         </DialogTitle>
         <DialogContent>
-          <Box sx={{ pt: 1 }}>
+          <Box>
+          <Autocomplete
+              multiple
+              options={waiters || []}
+              getOptionLabel={(option: any) => `${option.firstName} (${option.userCode})`}
+              value={
+                (waiters || []).filter((waiter: any) =>
+                  formData.waiterIds.includes(waiter.userCode)
+                )
+              }
+              onChange={(_, newValue) => {
+                setFormData({
+                  ...formData,
+                  waiterIds: newValue.map((waiter: any) => waiter.userCode)
+                });
+              }}
+              isOptionEqualToValue={(option: any, value: any) => option.userCode === value.userCode}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Waiter (Optional)"
+                  placeholder="Select waiter(s)"
+                  margin="normal"
+                  fullWidth
+                />
+              )}
+              renderTags={(tagValue, getTagProps) =>
+                tagValue.length === 0
+                  ? <em style={{ marginLeft: 8, color: '#888' }}>No waiter assigned</em>
+                  : tagValue.map((option, index) => (
+                      <Chip
+                        label={`${option.firstName} (${option.userCode})`}
+                        {...getTagProps({ index })}
+                        key={option.userCode}
+                      />
+                    ))
+              }
+            
+            />
             <TextField
               fullWidth
               label="Table Prefix"
@@ -478,7 +516,7 @@ const TableManagement: React.FC = () => {
                 ))}
               </Select>
             </FormControl>
-            <TextField
+            {/* <TextField
               fullWidth
               label="Description (Optional)"
               value={formData.description}
@@ -487,45 +525,8 @@ const TableManagement: React.FC = () => {
               multiline
               rows={3}
               placeholder="Additional notes about the table"
-            />
-            <Autocomplete
-              multiple
-              options={waiters || []}
-              getOptionLabel={(option: any) => `${option.firstName} (${option.userCode})`}
-              value={
-                (waiters || []).filter((waiter: any) =>
-                  formData.waiterIds.includes(waiter.userCode)
-                )
-              }
-              onChange={(_, newValue) => {
-                setFormData({
-                  ...formData,
-                  waiterIds: newValue.map((waiter: any) => waiter.userCode)
-                });
-              }}
-              isOptionEqualToValue={(option: any, value: any) => option.userCode === value.userCode}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  label="Assign Waiter (Optional)"
-                  placeholder="Select waiter(s)"
-                  margin="normal"
-                  fullWidth
-                />
-              )}
-              renderTags={(tagValue, getTagProps) =>
-                tagValue.length === 0
-                  ? <em style={{ marginLeft: 8, color: '#888' }}>No waiter assigned</em>
-                  : tagValue.map((option, index) => (
-                      <Chip
-                        label={`${option.firstName} (${option.userCode})`}
-                        {...getTagProps({ index })}
-                        key={option.userCode}
-                      />
-                    ))
-              }
-              sx={{ mt: 2, mb: 1 }}
-            />
+            /> */}
+          
           </Box>
         </DialogContent>
         <DialogActions>
@@ -535,7 +536,7 @@ const TableManagement: React.FC = () => {
             variant="contained"
             disabled={createTableMutation.isPending || updateTableMutation.isPending}
           >
-            {editingTable ? 'Update Table' : (startNumber && endNumber ? 'Create Tables' : 'Create Table')}
+            {editingTable ? 'Update Table' : formData.waiterIds.length===0 ? 'Create Tables' : (startNumber && endNumber ? 'Assign Tables' : 'Assign Table')}
           </Button>
         </DialogActions>
       </Dialog>
