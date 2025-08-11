@@ -130,6 +130,24 @@ const sideNavs = [
         ]
     },
     {
+        description:"Restaurant Setup",
+        icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'restaurant',
+        dataToPass:null,
+        hidden:false,
+        children:[
+            {
+                description:"Table Management",
+                icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
+                path:'/restaurant/tables',
+                name:'restaurant_tables',
+                hidden:false,
+                dataToPass:null,
+            },
+        ]
+    },
+    {
         description:"Hr Setup",
         icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
         path:'*',
@@ -308,40 +326,6 @@ const sideNavs = [
         dataToPass:null,
         hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
         // hidden:true,
-    },
-    {
-        description:"Restaurant",
-        icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'restaurant',
-        dataToPass:null,
-        hidden:false,
-        children:[
-            {
-                description:"Dashboard",
-                icon:<Tooltip placement='right' title="Dashboard"><DashboardIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/restaurant/dashboard',
-                name:'restaurant_dashboard',
-                hidden:false,
-                dataToPass:null,
-            },
-            {
-                description:"Table Management",
-                icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/restaurant/tables',
-                name:'restaurant_tables',
-                hidden:false,
-                dataToPass:null,
-            },
-            {
-                description:"Waiter Management",
-                icon:<Tooltip placement='right' title="Waiter Management"><PersonIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/restaurant/waiters',
-                name:'restaurant_waiters',
-                hidden:false,
-                dataToPass:null,
-            }
-        ]
     },
     {
         description:"Inventory Count",

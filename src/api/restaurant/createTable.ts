@@ -9,7 +9,7 @@ interface CreateTableData {
   waiterIds?: string[];
 }
 
-const createTable = async (tableData: CreateTableData) => {
+const createTable = async (tableData: CreateTableData[]) => {
   try {
     const response = await axios.post(`${BASE_URL}/user/rms/table`, tableData);
     return response.data;

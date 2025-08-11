@@ -198,7 +198,7 @@ const router = createBrowserRouter(
           element:<AuthLayout><HrSession/></AuthLayout>
         },
         {
-          path:'/restables',
+          path:'/restaurant/tables',
           element:<AuthLayout><TableManagement/></AuthLayout>
         },
         {

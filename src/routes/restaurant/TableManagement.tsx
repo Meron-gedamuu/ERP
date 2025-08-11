@@ -81,6 +81,9 @@ const TableManagement: React.FC = () => {
     description: '',
     waiterIds: []
   });
+  // Range for bulk table creation (create mode only)
+  const [startNumber, setStartNumber] = useState<string>('');
+  const [endNumber, setEndNumber] = useState<string>('');
 
   // Fetch tables and waiters
   const { data: tables, isLoading: tablesLoading } = useQuery({
@@ -144,6 +147,9 @@ const TableManagement: React.FC = () => {
         description: table.description || '',
         waiterIds: table.waiters?.map((waiter)=>waiter?.id)
       });
+      // Hide/ignore range inputs in edit mode
+      setStartNumber('');
+      setEndNumber('');
     } else {
       setEditingTable(null);
       setFormData({
@@ -153,6 +159,9 @@ const TableManagement: React.FC = () => {
         description: '',
         waiterIds:[]
       });
+      // Reset range for create mode
+      setStartNumber('');
+      setEndNumber('');
     }
     setOpenDialog(true);
   };
@@ -167,22 +176,54 @@ const TableManagement: React.FC = () => {
       description: '',
       waiterIds: [],
     });
+    setStartNumber('');
+    setEndNumber('');
   };
 
   const handleSubmit = () => {
     if (!formData.name.trim()) {
-     toast.error( 'Table name is required');
+      toast.error('Table prefix is required');
       return;
     }
 
     if (editingTable) {
-      updateTableMutation.mutate({
-        id: editingTable.id,
-        data: formData
-      });
-    } else {
-      createTableMutation.mutate(formData);
+      // Single update flow
+      updateTableMutation.mutate({ id: editingTable.id, data: formData });
+      return;
     }
+
+    // Create flow: if start/end provided and valid, create multiple tables
+    const hasRange = startNumber !== '' && endNumber !== '';
+    if (hasRange) {
+      const start = parseInt(startNumber, 10);
+      const end = parseInt(endNumber, 10);
+      if (Number.isNaN(start) || Number.isNaN(end)) {
+        toast.error('Start and End numbers must be integers');
+        return;
+      }
+      if (start < 1 || end < 1) {
+        toast.error('Start and End numbers must be at least 1');
+        return;
+      }
+      if (start > end) {
+        toast.error('Start number cannot be greater than End number');
+        return;
+      }
+
+      const payloads = Array.from({ length: end - start + 1 }, (_, idx) => {
+        const num = start + idx;
+        return {
+          ...formData,
+          // Name format: PrefixInteger e.g., T1, T2, ...
+          name: `${formData.name}${num}`,
+        };
+      });
+      // console.log(payloads)
+      createTableMutation.mutate(payloads);
+
+    }
+
+    // Fallback: single create if no range
   };
 
   const handleDeleteTable = (tableId: string) => {
@@ -376,12 +417,40 @@ const TableManagement: React.FC = () => {
           <Box sx={{ pt: 1 }}>
             <TextField
               fullWidth
-              label="Table Name"
+              label="Table Prefix"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               margin="normal"
               required
             />
+            {!editingTable && (
+              <Grid container spacing={2}>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    fullWidth
+                    label="Start Number"
+                    type="number"
+                    value={startNumber}
+                    onChange={(e) => setStartNumber(e.target.value.replace(/[^0-9]/g, ''))}
+                    margin="normal"
+                    inputProps={{ min: 1 }}
+                    required
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    fullWidth
+                    label="End Number"
+                    type="number"
+                    value={endNumber}
+                    onChange={(e) => setEndNumber(e.target.value.replace(/[^0-9]/g, ''))}
+                    margin="normal"
+                    inputProps={{ min: 1 }}
+                    required
+                  />
+                </Grid>
+              </Grid>
+            )}
             <TextField
               fullWidth
               label="Capacity"
@@ -466,7 +535,7 @@ const TableManagement: React.FC = () => {
             variant="contained"
             disabled={createTableMutation.isPending || updateTableMutation.isPending}
           >
-            {editingTable ? 'Update' : 'Create'} Table
+            {editingTable ? 'Update Table' : (startNumber && endNumber ? 'Create Tables' : 'Create Table')}
           </Button>
         </DialogActions>
       </Dialog>
