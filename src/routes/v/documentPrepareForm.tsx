@@ -183,12 +183,12 @@ let withHoldAmnt = 0
   else {
      total = subTotal + taxAmnt
   }
-  if(total >= 10000 && calculateWithholding){
+  if(subTotal >= 20000 && calculateWithholding){
     if (withHoldAmnt > 0 && !calculateWithholding){
       withHoldAmnt = 0
     }
      else {
-      withHoldAmnt = (2/100) * subTotal
+      withHoldAmnt = (3/100) * subTotal
      }
   }
   return {
@@ -4389,7 +4389,7 @@ return(
                 <>
                 {
                     documentSettings?.voucher_term?.map((term:any)=>(
-                        <Grid item sm = {12} key={term?.code}>
+                    <Grid item sm = {12} key={term?.code}>
                     <Stack spacing={.5}>
                     <Stack
                     direction={'row'}
@@ -4416,7 +4416,7 @@ return(
                   onChange={handleTermsChange}
                   name={term?.code}
                   InputProps={{
-                    readOnly:true,
+                    readOnly:false,
                   }}
                   />
                     </Stack>

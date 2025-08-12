@@ -86,7 +86,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           />
          
          <Divider/>
-          <Box>
+          <Box
+           sx={{
+            px:1,
+           }}
+          >
           <Stack
           spacing={1}
           >
@@ -845,7 +849,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               mt:4,
               display:'flex',
               flexDirection:'column',
-              gap:2
+              gap:2,
+              px:1,
               }}>
              <Stack>
               {
