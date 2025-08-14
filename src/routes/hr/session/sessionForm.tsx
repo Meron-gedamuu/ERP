@@ -8,6 +8,8 @@ import createSession, { ISessionData } from "../../../api/hr/session/createSessi
 import dayjs, { Dayjs } from "dayjs";
 import toast,{Toaster} from 'react-hot-toast'
 import updateSession from "../../../api/hr/session/updateSession";
+import utc from "dayjs/plugin/utc";
+dayjs.extend(utc);
 interface IsessionFormProps {
     mode:'EDIT' | 'CREATE';
     onClose:()=>void
@@ -89,8 +91,8 @@ if (inTime && outTime) {
 useEffect(()=>{
   if(mode === 'EDIT' && sessionToEdit){
     setDescription(sessionToEdit.description);
-    setIntime(dayjs(sessionToEdit.inTime));
-    setOuttime(dayjs(sessionToEdit.outTime));
+    setIntime(dayjs.utc(sessionToEdit.inTime));
+    setOuttime(dayjs.utc(sessionToEdit.outTime));
     setInMandatory(sessionToEdit.inMandatory);
     setOutMandatory(sessionToEdit.outMandatory);
     setIsCrossDay(sessionToEdit.isCrossDay);
@@ -149,6 +151,7 @@ useEffect(()=>{
         sx={{flexGrow:1}}
         value={inTime}
         onChange={(newValue) => setIntime(newValue)}
+        ampm={false}
         slotProps={{
             textField:{
                 required:true
@@ -172,6 +175,7 @@ useEffect(()=>{
                 required:true
             }
         }}
+        ampm={false}
         />
          <FormControlLabel  control={<Checkbox size="small" defaultChecked value={outMandatory} onChange={(e)=>setOutMandatory(e.target.checked)} />} label="Mandatory ? " />
        </Stack>

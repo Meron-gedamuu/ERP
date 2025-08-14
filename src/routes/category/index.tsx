@@ -32,12 +32,23 @@ function CustomTabPanel(props: TabPanelProps) {
 export default function Category(props:{reference:number}){
     const {reference} = props
     const [openDrawer,setOpenDrawer] = React.useState(false)
+    const [categoryToEdit, setCategoryToEdit] = React.useState<any>(null)
+    
     const handleNewStoreModalOpen = ()=>{
+        setCategoryToEdit(null)
         setOpenDrawer(true)
     }
+    
     const handleNewCategoryModalClose = ()=>{
         setOpenDrawer(false)
+        setCategoryToEdit(null)
     }
+
+    const handleEditCategory = (category: any) => {
+        setCategoryToEdit(category)
+        setOpenDrawer(true)
+    }
+    
     const [tabValue, setTabValue] = React.useState(0);
     const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
       setTabValue(newValue);
@@ -93,7 +104,7 @@ export default function Category(props:{reference:number}){
   </Tabs>
  </Box>
  <CustomTabPanel value={tabValue} index={0}>
-    <CategoryList reference={reference}/>
+    <CategoryList reference={reference} onEditCategory={handleEditCategory}/>
  </CustomTabPanel>
  <CustomTabPanel value={tabValue} index={1}>
    <App/>
@@ -106,7 +117,11 @@ openDrawer&&(
     anchor='right'
     onClose={()=>setOpenDrawer(false)}
     >
-        <CategoryForm closeForm={handleNewCategoryModalClose}  reference={reference}/>
+        <CategoryForm 
+            closeForm={handleNewCategoryModalClose} 
+            reference={reference}
+            categoryToEdit={categoryToEdit}
+        />
     </Drawer>
         )
       }

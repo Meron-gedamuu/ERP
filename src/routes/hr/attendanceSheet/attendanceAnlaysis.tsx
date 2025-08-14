@@ -3,7 +3,6 @@ import { Box, Button, Divider, FormControl, Grid,MenuItem,  IconButton, Paper, S
 import { useQuery } from "@tanstack/react-query";
 import { GridColDef, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../../components/common/styledDataGrid";
-import getAttendace from "../../../api/hr/attendance/getAttendaceLog";
 import { Close, FilterList } from "@mui/icons-material";
 import { useContext, useState } from "react";
 import dateCriteria from "../../../Utils/dateCriteria";
@@ -16,264 +15,36 @@ import { BranchContext } from "../../../components/context/branchContext";
 import getUsersForDb from "../../../api/User/getUsersForDB";
 import getDevicesByType from "../../../api/device/getDevicesByType";
 import dayjs from "dayjs";
+import getAttendaceAnalysis from "../../../api/hr/attendance/getAttendanceAnalysis";
 const columns: GridColDef[] = [
-    { field: 'employeeName', headerName: 'Employee', flex: 1 },
-    { field: 'code', headerName: 'Code', flex: .5 },
+  { field: 'personCode', headerName: 'Code', flex: .5 },
+    { field: 'fullName', headerName: 'Employee', flex: 1 },
     { field: 'date', headerName: 'Date', flex: 1,
         valueGetter:(value)=>{
             return new Date(value)},
         valueFormatter:(value)=>{
             return new Date(value).toUTCString();}
      },
-    { field: 'session', headerName: 'Session', flex: 1 },
-    { field: 'inTime', headerName: 'In Time', flex: .5 },
+    { field: 'sessionName', headerName: 'Session', flex: 1 },
+    { field: 'firstIn', headerName: 'In Time', flex: .5,
+      valueGetter:(value)=>{
+        return new Date(value)},
+    valueFormatter:(value)=>{
+        return value !== 'Invalid Date' ? new Date(value).toTimeString():'-'
+      }
+     },
     { field: 'inStatus', headerName: 'In Status', flex: .5 },
-    { field: 'outTime', headerName: 'Out Time', flex: .5 },
-    { field: 'outStatus', headerName: 'Out Status', flex: .5},    
-    { field: 'workHour', headerName: 'Work Hour', flex: .5},    
+    { field: 'lastOut', headerName: 'Out Time', flex: .5,
+      valueGetter:(value)=>{
+        return new Date(value)},
+    valueFormatter:(value)=>{
+        return value !== 'Invalid Date' ? new Date(value).toTimeString():'-'}
+     },
+    { field: 'outStatus', headerName: 'Out Status', flex: .5},  
+    { field: 'lateInMinutes', headerName: 'Late Minutes', flex: .5},  
+    { field: 'totalWorkHour', headerName: 'Work Hour', flex: .5},    
 ];
-const sampleRows = [
-    {
-      id: 1,
-      employeeName: "John Doe",
-      code: "EMP001",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:05",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:55"
-    },
-    {
-      id: 2,
-      employeeName: "Jane Smith",
-      code: "EMP002",
-      date: "2024-06-01T08:10:00Z",
-      session: "Morning",
-      inTime: "08:10",
-      inStatus: "Late",
-      outTime: "17:05",
-      outStatus: "On Time",
-      workHour: "8:55"
-    },
-    {
-      id: 3,
-      employeeName: "Alice Johnson",
-      code: "EMP003",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "16:50",
-      outStatus: "Early",
-      workHour: "8:50"
-    },
-    {
-      id: 4,
-      employeeName: "Bob Lee",
-      code: "EMP004",
-      date: "2024-06-01T08:20:00Z",
-      session: "Morning",
-      inTime: "08:20",
-      inStatus: "Late",
-      outTime: "17:10",
-      outStatus: "On Time",
-      workHour: "8:50"
-    },
-    {
-      id: 5,
-      employeeName: "Charlie Kim",
-      code: "EMP005",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "9:00"
-    },
-    {
-      id: 6,
-      employeeName: "Diana Prince",
-      code: "EMP006",
-      date: "2024-06-01T08:15:00Z",
-      session: "Morning",
-      inTime: "08:15",
-      inStatus: "Late",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:45"
-    },
-    {
-      id: 7,
-      employeeName: "Ethan Hunt",
-      code: "EMP007",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "16:45",
-      outStatus: "Early",
-      workHour: "8:45"
-    },
-    {
-      id: 8,
-      employeeName: "Fiona Gallagher",
-      code: "EMP008",
-      date: "2024-06-01T08:05:00Z",
-      session: "Morning",
-      inTime: "08:05",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:55"
-    },
-    {
-      id: 9,
-      employeeName: "George Michael",
-      code: "EMP009",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "17:10",
-      outStatus: "Late",
-      workHour: "9:10"
-    },
-    {
-      id: 10,
-      employeeName: "Hannah Brown",
-      code: "EMP010",
-      date: "2024-06-01T08:30:00Z",
-      session: "Morning",
-      inTime: "08:30",
-      inStatus: "Late",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:30"
-    },
-    {
-      id: 11,
-      employeeName: "Ian Curtis",
-      code: "EMP011",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "9:00"
-    },
-    {
-      id: 12,
-      employeeName: "Julia Roberts",
-      code: "EMP012",
-      date: "2024-06-01T08:10:00Z",
-      session: "Morning",
-      inTime: "08:10",
-      inStatus: "Late",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:50"
-    },
-    {
-      id: 13,
-      employeeName: "Kevin Hart",
-      code: "EMP013",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "16:55",
-      outStatus: "Early",
-      workHour: "8:55"
-    },
-    {
-      id: 14,
-      employeeName: "Laura Palmer",
-      code: "EMP014",
-      date: "2024-06-01T08:05:00Z",
-      session: "Morning",
-      inTime: "08:05",
-      inStatus: "On Time",
-      outTime: "17:05",
-      outStatus: "On Time",
-      workHour: "9:00"
-    },
-    {
-      id: 15,
-      employeeName: "Mike Ross",
-      code: "EMP015",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "9:00"
-    },
-    {
-      id: 16,
-      employeeName: "Nina Simone",
-      code: "EMP016",
-      date: "2024-06-01T08:20:00Z",
-      session: "Morning",
-      inTime: "08:20",
-      inStatus: "Late",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:40"
-    },
-    {
-      id: 17,
-      employeeName: "Oscar Wilde",
-      code: "EMP017",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "17:15",
-      outStatus: "Late",
-      workHour: "9:15"
-    },
-    {
-      id: 18,
-      employeeName: "Paula Abdul",
-      code: "EMP018",
-      date: "2024-06-01T08:10:00Z",
-      session: "Morning",
-      inTime: "08:10",
-      inStatus: "Late",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:50"
-    },
-    {
-      id: 19,
-      employeeName: "Quentin Blake",
-      code: "EMP019",
-      date: "2024-06-01T08:00:00Z",
-      session: "Morning",
-      inTime: "08:00",
-      inStatus: "On Time",
-      outTime: "16:40",
-      outStatus: "Early",
-      workHour: "8:40"
-    },
-    {
-      id: 20,
-      employeeName: "Rachel Green",
-      code: "EMP020",
-      date: "2024-06-01T08:05:00Z",
-      session: "Morning",
-      inTime: "08:05",
-      inStatus: "On Time",
-      outTime: "17:00",
-      outStatus: "On Time",
-      workHour: "8:55"
-    }
-  ];
+
 export default function AttendanceAnalysis() {
     const {activeBranch} = useContext(BranchContext)
     const theme = useTheme()
@@ -304,9 +75,9 @@ export default function AttendanceAnalysis() {
         queryFn:()=>getDevicesByType('PREFE000000057'),
         enabled:openMachine
       });
-    const { data: attendance, isFetching,refetch } = useQuery({
-        queryKey: ['get_attendance'],
-        queryFn:()=>getAttendace({
+    const { data: attendanceAnalysisData, isFetching,refetch } = useQuery({
+        queryKey: ['get_attendance_analysis'],
+        queryFn:()=>getAttendaceAnalysis({
             personCode:person?.personcode,
             deviceCode:device?.code,
             startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
@@ -344,12 +115,11 @@ export default function AttendanceAnalysis() {
             <Box sx={{ width: '100%', background: 'white', height: 'calc(100vh - 133px)' }}>
                 <StyledDataGrid
                     columns={columns}
-                    rows={sampleRows}
+                    rows={attendanceAnalysisData||[]}
                     loading={isFetching}
+                    getRowId={(row)=>row?.uniqueId}
                     disableRowSelectionOnClick
                     density="compact"
-                    disableColumnFilter
-                    disableColumnSelector
                     disableDensitySelector
                     slots={{ toolbar: GridToolbar }}
                     slotProps={{

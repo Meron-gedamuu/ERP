@@ -3,7 +3,7 @@ import FormWrapper from "../../../components/common/formWrapper";
 import { useNavigate } from "react-router-dom";
 import { Autocomplete, Box, Button, Checkbox, Chip, Divider, FormControlLabel, Grid, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Paper, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography, useTheme } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers";
-import { GridColDef, GridRowSelectionModel } from "@mui/x-data-grid";
+import { GridColDef, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../../components/common/styledDataGrid";
 import React, { useCallback, useContext, useState } from "react";
 import { TabPanelProps } from "../../employee/employeeForm";
@@ -581,7 +581,9 @@ const handleShiftCreation = ()=>{
           density="compact"
           rows={employees||[]}
           columns={employeeColumns}
-          // hideFooter
+          disableDensitySelector
+          disableColumnFilter
+          disableColumnSelector   
           checkboxSelection
           disableRowSelectionOnClick
           loading={employeesLoading}
@@ -590,6 +592,17 @@ const handleShiftCreation = ()=>{
           onRowSelectionModelChange={(newRowSelectionModel) => {  
           setRowSelectionModel(newRowSelectionModel);    
        }}
+       slots={{ toolbar: GridToolbar }}
+       slotProps={{
+           toolbar:{
+           showQuickFilter:true,
+           printOptions:{
+               disableToolbarButton:true,
+               disableCsvExport:true,
+           },
+          
+       }
+   }}
     />
           </Box>
             ):

@@ -1,10 +1,9 @@
 /* eslint-disable no-extra-boolean-cast */
 import * as React from 'react'
-import { Box, TextField,Autocomplete, Divider, Button,IconButton, Stack} from '@mui/material'
-import FormControlLabel from '@mui/material/FormControlLabel';
+import { Box, TextField,Autocomplete, Divider, Button,IconButton, Stack, Typography} from '@mui/material'
 import Checkbox from '@mui/material/Checkbox';
 import CloseIcon from '@mui/icons-material/Close';
-import { useMutation,QueryClient,useQuery } from '@tanstack/react-query';
+import { useMutation,useQueryClient,useQuery } from '@tanstack/react-query';
 import saveCategory from '../../api/Warehouse/category/addCategory';
 import CustomAlert from '../../components/common/alert';
 import getCategories from '../../api/Warehouse/category/getCategories';
@@ -54,14 +53,14 @@ function a11yProps(index: number) {
   };
 }
 
-const queryClient = new QueryClient()
 type formProps = {
     closeForm:()=>void,
     reference:number,
+    categoryToEdit?:any,
 }
 
 export default function CategoryForm(props:formProps){
-    const {closeForm,reference} = props
+    const {closeForm,reference,categoryToEdit} = props
     const columns:GridColDef[] = [
     { field: 'deviceName', headerName: 'Device', flex: 1 },
     { field: 'printerName', headerName: 'Order Printer', flex: 1 },
@@ -84,6 +83,7 @@ export default function CategoryForm(props:formProps){
     }
    ]
     const theme = useTheme()
+    const queryClient = useQueryClient();
     const [description,setDescription] = React.useState('')
     const [remark,setRemark] = React.useState('')
     const [isActive,setIsActive] = React.useState(true)
@@ -207,6 +207,8 @@ export default function CategoryForm(props:formProps){
    setRemark(selectedCategory?.remark)
    setIsActive(selectedCategory?.isActive)
    setParent(selectedParent)
+   setSelectedCategoryInputValue(selectedCategory?.description || '')
+   setParentValue(selectedParent?.description || '')
    if(Array.isArray(selectedCategory?.orderStationMap) && selectedCategory?.orderStationMap.length > 0){
     setOrderStationMap(
       selectedCategory?.orderStationMap.map((station:any)=>{
@@ -220,8 +222,14 @@ export default function CategoryForm(props:formProps){
     )
    }
   },[selectedCategory,categories])
-  
-    return (
+  React.useEffect(()=>{
+    if(categoryToEdit){
+      setSelectedCategory(categoryToEdit)
+    } else {
+      clearFields()
+    }
+  },[categoryToEdit])
+  return (
   <>
     <DrawerHeader/>
     <Stack sx={{padding:1,width:500,position:'relative',height:'calc(100vh - 80px)'}}>
@@ -293,7 +301,7 @@ export default function CategoryForm(props:formProps){
         />
         
         <Autocomplete
-          options={categories?categories:[]}
+          options={categories?categories?.filter((cat:any)=>cat?.code !== selectedCategory?.code):[]}
           value={parent}
           onChange={(event: any, newValue: any) => {
           
@@ -335,8 +343,14 @@ export default function CategoryForm(props:formProps){
         value={remark}
         onChange={(e)=>setRemark(e.target.value)}
         label="Remark"/>
-        <FormControlLabel control={<Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)} />} label="Active" />
-          
+         <Stack
+          direction={'row'}
+          alignItems={'center'}
+          spacing={1}
+         >
+          <Typography>Is Active ?</Typography>
+          <Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)}/>
+         </Stack>
         </Box>
       </CustomTabPanel>
       <CustomTabPanel value={value} index={1}>

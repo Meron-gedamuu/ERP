@@ -46,12 +46,10 @@ export default function HrSession(){
             field:'inTime',
             headerName:'In Time',
             flex:1,
-            valueGetter:(value)=>{
-              return new Date(value)
+            valueGetter:(value:any)=>{
+              const timeOnly = value?.split("T")[1].split("Z")[0]; 
+              return timeOnly
             },
-            valueFormatter:(value)=>{
-              return new Date(value).toTimeString();
-            }
         },
         {
             field:'inMandatory',
@@ -69,12 +67,10 @@ export default function HrSession(){
             field:'outTime',
             headerName:'Out Time',
             flex:1,
-             valueGetter:(value)=>{
-              return new Date(value)
+             valueGetter:(value:any)=>{
+              const timeOnly = value?.split("T")[1].split("Z")[0]; 
+              return timeOnly
             },
-            valueFormatter:(value)=>{
-              return new Date(value).toTimeString();
-            }
         },
          {
             field:'outMandatory',

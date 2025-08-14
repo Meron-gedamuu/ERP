@@ -103,22 +103,22 @@ const sideNavs = [
         dataToPass:null,
         hidden:false,
         children:[
-            {
-                description:"RMS Device",
-                icon:<Tooltip placement='right' title="RMS Device"><PointOfSale fontSize='small' color='inherit'/></Tooltip>,
-                path:'/device/rms',
-                name:'rms_device',
-                dataToPass:null,
-                hidden:false,
-            },
-            {
-                description:"Order Printer",
-                icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
-                path:'/device/order-printer',
-                name:'order_printer',
-                hidden:false,
-                dataToPass:null,
-            },
+            //{
+            //     description:"RMS Device",
+            //     icon:<Tooltip placement='right' title="RMS Device"><PointOfSale fontSize='small' color='inherit'/></Tooltip>,
+            //     path:'/device/rms',
+            //     name:'rms_device',
+            //     dataToPass:null,
+            //     hidden:false,
+            // },
+            // {
+            //     description:"Order Printer",
+            //     icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
+            //     path:'/device/order-printer',
+            //     name:'order_printer',
+            //     hidden:false,
+            //     dataToPass:null,
+            // },
             {
                 description:"Attendance Machine",
                 icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
@@ -129,24 +129,24 @@ const sideNavs = [
             }
         ]
     },
-    {
-        description:"Restaurant Setup",
-        icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'restaurant',
-        dataToPass:null,
-        hidden:false,
-        children:[
-            {
-                description:"Table Management",
-                icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/restaurant/tables',
-                name:'restaurant_tables',
-                hidden:false,
-                dataToPass:null,
-            },
-        ]
-    },
+    // {
+    //     description:"Restaurant Setup",
+    //     icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'*',
+    //     name:'restaurant',
+    //     dataToPass:null,
+    //     hidden:false,
+    //     children:[
+    //         {
+    //             description:"Table Management",
+    //             icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/restaurant/tables',
+    //             name:'restaurant_tables',
+    //             hidden:false,
+    //             dataToPass:null,
+    //         },
+    //     ]
+    // },
     {
         description:"Hr Setup",
         icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
