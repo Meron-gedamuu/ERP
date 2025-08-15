@@ -175,12 +175,12 @@ let withHoldAmnt = 0
   else {
      total = subTotal + taxAmnt
   }
-  if(total >= 10000 && calculateWithholding){
+  if(subTotal >= 20000 && calculateWithholding){
     if (withHoldAmnt > 0 && !calculateWithholding){
       withHoldAmnt = 0
     }
      else {
-      withHoldAmnt = (2/100) * subTotal
+      withHoldAmnt = (3/100) * subTotal
      }
   }
   return {
@@ -2007,26 +2007,26 @@ if(defaultDestinationStore && (enableDestinationStore||(enableItemReservation &&
 setDestinationStore(defaultDestinationStore)
 }
 },[documentSettings,reserveItemsInStore])
-React.useEffect(()=>{
-  const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
-  const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
-    if(amountIsDifferent && enablePaymentOption){
-      setPaymentValidationErrors(
-        [{
-        name:'amountIsDifferent',
-        errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-      }]
-    )
-    }
-    else {
-      const currentEroorStateCopy = [...paymentvalidationErros]
-      const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
-      if(advanceErrorIndex !== -1){
-      currentEroorStateCopy.splice(advanceErrorIndex,1)
-      setPaymentValidationErrors(currentEroorStateCopy)
-      }
-    }
-},[paymentRows,total,withHoldAmnt])
+// React.useEffect(()=>{
+//   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
+//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
+//     if(amountIsDifferent && enablePaymentOption){
+//       setPaymentValidationErrors(
+//         [{
+//         name:'amountIsDifferent',
+//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+//       }]
+//     )
+//     }
+//     else {
+//       const currentEroorStateCopy = [...paymentvalidationErros]
+//       const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
+//       if(advanceErrorIndex !== -1){
+//       currentEroorStateCopy.splice(advanceErrorIndex,1)
+//       setPaymentValidationErrors(currentEroorStateCopy)
+//       }
+//     }
+// },[paymentRows,total,withHoldAmnt])
 React.useEffect(()=>{
   if(location?.state?.items){
     setLineItemRows(location?.state?.items?.map((item:any)=>({
