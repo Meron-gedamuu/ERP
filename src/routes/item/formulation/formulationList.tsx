@@ -1,11 +1,12 @@
 import { Button, CircularProgress, Dialog, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material"
 import { useState } from "react"
 import CloseIcon from '@mui/icons-material/Close'
-import FormulationForm, { IRawMaterialsRow } from "./formulationForm"
+import FormulationForm from "./formulationForm"
 import { IFormulationData } from "../itemForm"
 import { useParams } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
 import deleteFormulation from "../../../api/menu/deleteFormulation"
+import EditIcon from '@mui/icons-material/Edit'
 interface FormulationListProps {
     formulationData:IFormulationData[],
     setFormulationData:React.Dispatch<React.SetStateAction<IFormulationData[]>>
@@ -109,18 +110,31 @@ const handleRemoveFormulationData = (id:string)=>{
                         <CircularProgress/>
                       ):
                       (
-                        <IconButton
-                        size='small'
-                        onClick={()=>{
-                          handleRemoveFormulationData(data?.id)
-                        }}
-                        disabled={removeFormulationMutation.isPending}
-                        >
-                          <CloseIcon
-                          fontSize='small'
-                          color='error'
-                          />
-                        </IconButton>
+                        <>
+                          <IconButton
+                            size='small'
+                            onClick={(e)=>{
+                              e.stopPropagation()
+                              setFormulationFormMode('EDIT')
+                              setOpenFormulationForm(true)
+                              setFormulationToUpdate(data)
+                            }}
+                          >
+                            <EditIcon fontSize='small' color='primary'/>
+                          </IconButton>
+                          <IconButton
+                          size='small'
+                          onClick={()=>{
+                            handleRemoveFormulationData(data?.id)
+                          }}
+                          disabled={removeFormulationMutation.isPending}
+                          >
+                            <CloseIcon
+                            fontSize='small'
+                            color='error'
+                            />
+                          </IconButton>
+                        </>
                       )
                     }
                 </TableCell>

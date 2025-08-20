@@ -458,7 +458,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           const fromUnit = uoms?.find((uom:any)=>uom?.code === conversion?.fromUOM)
           const toUnit = uoms?.find((uom:any)=>uom?.code === conversion?.toUOM)
           return {
-            id:conversion?.id,
+            id:conversion?.code,
             index:conversion?.index,
             fromUnit,
             toUnit,

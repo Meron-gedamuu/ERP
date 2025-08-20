@@ -453,14 +453,23 @@ const TableManagement: React.FC = () => {
               }
             
             />
-            <TextField
-              fullWidth
-              label="Table Prefix"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              margin="normal"
-              required
-            />
+            <FormControl fullWidth margin="normal" required>
+              <InputLabel id="table-prefix-label">Table Prefix</InputLabel>
+              <Select
+                labelId="table-prefix-label"
+                label="Table Prefix"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value as string })}
+              >
+                <MenuItem value=""><em>Select prefix</em></MenuItem>
+                {['RED','IND','GRNS','GRNL','COF','BAK','ROOM'].map(opt => (
+                  <MenuItem key={opt} value={opt}>{opt}</MenuItem>
+                ))}
+                {editingTable && formData.name && !['RED','IND','GRNS','GRNL','COF','BAK','ROOM'].includes(formData.name) && (
+                  <MenuItem value={formData.name}>{formData.name}</MenuItem>
+                )}
+              </Select>
+            </FormControl>
             {!editingTable && (
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>

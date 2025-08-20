@@ -122,6 +122,7 @@ export default function CategoryForm(props:formProps){
       setSelectedCategoryInputValue('')
       setRemark('');
       setDescription('');
+      setIsActive(true);
       setParent(null);
       setDevice(null);
       setOrderPrinter(null);
@@ -181,7 +182,7 @@ export default function CategoryForm(props:formProps){
             font:null,
             value:null,
             parent:parent?.code,
-            isActive:isActive,
+            isActive:Boolean(isActive),
             color:null,
             remark,
             isImport:false,
@@ -349,7 +350,7 @@ export default function CategoryForm(props:formProps){
           spacing={1}
          >
           <Typography>Is Active ?</Typography>
-          <Checkbox defaultChecked value={isActive} onChange={(e)=>setIsActive(e.target.checked)}/>
+          <Checkbox checked={isActive} onChange={(e)=>setIsActive(e.target.checked)}/>
          </Stack>
         </Box>
       </CustomTabPanel>

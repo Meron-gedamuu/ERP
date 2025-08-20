@@ -36,6 +36,7 @@ import AttendanceAnalysis from './routes/hr/attendanceSheet/attendanceAnlaysis';
 import HrRules from './routes/hr/rules';
 import TableManagement from './routes/restaurant/TableManagement';
 import WaiterManagement from './routes/restaurant/WaiterManagement';
+import UOM from './routes/uom';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -200,6 +201,10 @@ const router = createBrowserRouter(
         {
           path:'/restaurant/tables',
           element:<AuthLayout><TableManagement/></AuthLayout>
+        },
+        {
+          path:'/uom',
+          element:<AuthLayout><UOM/></AuthLayout>
         },
         {
           path:'/reswaiters',
