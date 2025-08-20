@@ -14,7 +14,6 @@ interface TabPanelProps {
   
 function CustomTabPanel(props: TabPanelProps) {
     const { children, value, index, ...other } = props;
-    const navigate = useNavigate()
     return (
       <div
         role="tabpanel"
@@ -37,6 +36,7 @@ function CustomTabPanel(props: TabPanelProps) {
 export default function AccountSettings(){
     const [value, setValue] = React.useState(0);
     const {userDetail} = useContext(BranchContext)
+    console.log(userDetail)
     const navigate = useNavigate()
     const theme = useTheme();
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -123,13 +123,16 @@ export default function AccountSettings(){
          <Stack>
             <Typography>
              {
-                `${userDetail?.firstName || ''} ${userDetail?.lastName || ''}`
+                `${userDetail?.firstName || ''} ${userDetail?.middleName || ''} ${userDetail?.lastName || ''}`
              } 
             </Typography>
             <Typography
             variant="caption"
+            color={'primary'}
             >
-                User Role
+              {
+                userDetail?.role?.description||''
+              }
             </Typography>
          </Stack>
         </Stack>

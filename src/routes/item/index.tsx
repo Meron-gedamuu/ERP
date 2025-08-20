@@ -77,7 +77,7 @@ export default function ItemList(props:{reference:number}){
               setcategoryInputValue(newInputValue);
           }
           const {data:itemInfo,isLoading:itemInfoLoading} = useQuery({
-            queryKey:['item'],
+            queryKey:['item',reference],
             queryFn:()=>getArticleInfo(activeBranch,reference),
             enabled:Boolean(activeBranch)
           })
@@ -160,7 +160,6 @@ const processRowUpdate = useCallback(
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });
   }, []);
-
 useEffect(()=>{
   if(fromDate){
     addSearchParam('startDate',dayjs(fromDate)?.format('YYYY-MM-DD'))

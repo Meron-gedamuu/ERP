@@ -1,15 +1,16 @@
 import { Alert, Autocomplete, Box, Button, Divider, IconButton, Stack, TextField, Typography, useTheme } from "@mui/material";
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close'
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useContext, useEffect, useState } from "react";
-import { randomId } from "@mui/x-data-grid-generator";
 import addValueExtn from "../../../api/Warehouse/item/addValueExtn";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
-import { PriceContext } from "./priceContext";
 import updateValueExtn from "../../../api/Warehouse/item/updateValueExtn";
+import getOrganizationDef from "../../../api/User/getOrganizationDef";
+import { BranchContext } from "../../../components/context/branchContext";
+import toast,{Toaster} from 'react-hot-toast'
 interface PriceProps {
     closeForm:()=>void
     formulationData:any[],
@@ -20,10 +21,9 @@ interface PriceProps {
 }
 export default function PriceForm(props:PriceProps){
 const {closeForm,mode,dataToUpdate,formulationData,relationData,conversionData} = props;
-console.log(dataToUpdate)
-const {handlePriceDataAddition} = useContext(PriceContext)
 const queryClient = useQueryClient()
 const {smallScreen} = useSmallScreen();
+const {activeBranch} = useContext(BranchContext)
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
 const [extnDescription,setExtnDescription] = useState('');
@@ -34,32 +34,34 @@ const [formulationInputValue,setFormulationInputValue] = useState('')
 const [uomForPrice,setUomForPrice] = useState<any|null>(null)
 const [uomFormPriceInputValue,setUomForPriceInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
+const [branch,setBranch] = useState<any>(null)
+const [branchInputValue,setBranchInputValue] = useState('')
 const theme = useTheme()
+const {data:branches} = useQuery({
+    queryKey:['branches'],
+    queryFn:()=>getOrganizationDef('LKUP000000491')
+  })
 const valueExtnMutation = useMutation({
     mutationFn:mode === 'EDIT' ? updateValueExtn : addValueExtn,
     mutationKey:['value_extn_mutation'],
-    onSuccess:(data,variables,context)=>{
-        console.log(variables)
-        // const stateData = {
-        //     id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
-        //     value:Number(priceValue),
-        //     isDefault:false,
-        //     currency:'Curr000000001',
-        //     priority:1,
-        //     description:extnDescription,
-        //     formulation:formulation?.formulationCode,    
-        //     conversion:uomForPrice?.fromUOM
-        //   }
-        // handlePriceDataAddition(stateData)
+    onSuccess:()=>{
+        toast.success('Saved Successfuly')
         queryClient.invalidateQueries({
             predicate:(query)=>(
                 query.queryKey[0] === 'item_detail' && query.queryKey[1] === itemCode
             )
         })
         closeForm();
+    },
+    onError:(error)=>{
+        toast.error(error.message)
     }
 })
 const handleSubmit = ()=> {
+    if(!branch){
+        toast.error('Branch is Required');
+        return;
+    }
     const valueTypeStructure:any = {}
     if(formulation?.formulationCode){
         valueTypeStructure['Formulation'] = formulation.formulationCode
@@ -74,6 +76,7 @@ const handleSubmit = ()=> {
         code:mode === 'EDIT' ? dataToUpdate?.valueExtnCode : itemCode,
         currency:'Curr000000001',
         priority:1,
+        branch:branch?.code||''
     }
     if(mode === 'EDIT' && dataToUpdate?.valueCode){
         serverPaylod.valueCode = dataToUpdate?.valueCode
@@ -105,7 +108,16 @@ useEffect(()=>{
         }
     }
 },[dataToUpdate,mode,conversionData,formulationData])
+useEffect(()=>{
+    if(activeBranch && Array.isArray(branches)&&branches?.length > 0){
+        const defaultBranch = branches?.find((branch:any)=>branch?.code === activeBranch)
+        if(defaultBranch){
+            setBranch(defaultBranch)
+        }
+    }
+},[activeBranch,branches])
     return (
+     <>
      <Box
      sx={{
         width:smallScreen ? '100%' : 500,
@@ -196,6 +208,45 @@ useEffect(()=>{
           value={extnDescription}
           onChange={(e)=>setExtnDescription(e.target.value)}
         />
+         <Autocomplete
+            disableClearable
+            disableCloseOnSelect
+            value={branch}
+            onChange={(event: any, newValue: any) => {
+            setBranch(newValue);
+            }}
+            inputValue={branchInputValue}
+            onInputChange={(event, newInputValue) => {
+            setBranchInputValue(newInputValue);
+            }}
+            options={branches || []}
+            getOptionLabel={(option:any)=>option?.description}
+            renderInput={(params) => <TextField {...params} size='small' label="Branch"/>}
+            renderOption={(props, option, { inputValue,selected })=>{
+            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+            const descriptionParts = parse(option.description, descriptionMatches);
+            return (
+            <Box component='li' sx={{display:"flex"}} {...props} >
+            <li style={{flexGrow:1}}>
+            <div> 
+                {descriptionParts?.map((part:any, index:number) => (
+                <span
+                    key={index}
+                    style={{
+                    fontWeight: part.highlight ? 700 : 400,
+                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                    }}
+                >
+                    {part.text.toLowerCase()}
+                </span>
+                ))}
+            </div>
+            </li>
+            </Box>
+
+            );
+            }}
+            />
         <Autocomplete
             fullWidth
             value={outlet}
@@ -342,5 +393,7 @@ useEffect(()=>{
          </Button>
         </Stack>
      </Box>
+     <Toaster/>
+     </>
     )
 }

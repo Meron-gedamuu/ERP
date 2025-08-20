@@ -6,11 +6,12 @@ interface IValueExtnData {
     valueType:string,
     code:string,
     currency:string,
-    priority:number
+    priority:number,
+    branch:string,
 }
 async function addValueExtn(extnData:IValueExtnData){
 try {
-    return await axios.post(`${BASE_URL}article/value/extension`,{...extnData})
+    return await axios.post(`${BASE_URL}article/value/extension`,extnData)
 } catch (error:any) {
     console.log(error)
     throw new Error(error?.response.data.message)

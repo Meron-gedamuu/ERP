@@ -1,14 +1,15 @@
 import { FormControl, InputLabel, MenuItem, Select, SelectChangeEvent } from "@mui/material";
 import gslTypes from "../../Utils/gslTypes";
 interface GslTypeSelectProps {
-    type: 1|2;
-    onChange: (e: SelectChangeEvent<1 | 2>) => void
+    type: 1|2|0;
+    onChange: (e: SelectChangeEvent<1 | 2 | 0>) => void
+    fullWidth?:boolean
 }
 
 export default function GslTypeSelect(props:GslTypeSelectProps) {
-const {type,onChange} = props
+const {type,onChange,fullWidth=true} = props
 return (
-    <FormControl fullWidth>
+    <FormControl fullWidth={fullWidth}>
     <InputLabel id="type-select-label">Type</InputLabel>
     <Select
        labelId="type-select-label"
@@ -16,7 +17,7 @@ return (
        value={type}
        onChange={onChange}
        label="Type"
-       fullWidth
+       fullWidth={fullWidth}
        placeholder="Select Type"
      >
        {

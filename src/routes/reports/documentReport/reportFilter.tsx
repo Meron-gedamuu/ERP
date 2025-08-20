@@ -19,6 +19,8 @@ import getDocumentStates from "../../../api/document/getDocumentStateList";
 import { MenuProps } from "../../item/itemForm";
 import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
 import GslTypeSelect from "../../../components/report/gslTypeSelect";
+import getParentPreferences from "../../../Utils/getParentCategories";
+import getChildPreferences from "../../../Utils/getChildCategories";
 export default function DocumentReportFilter(props:any){
     const {
         dateCriterion,
@@ -96,11 +98,12 @@ export default function DocumentReportFilter(props:any){
     const {data:items,isFetching:ItemsFetching} = useQuery({
         queryKey:['allItems',activeBranch,type],
         queryFn:()=>getItems({branch:activeBranch,type}),
-        enabled:openItem
+        enabled:openItem && Boolean(type)
       })
       const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
         queryKey:['item',activeBranch,type],
         queryFn:()=>getArticleInfo(activeBranch,type),
+        enabled:Boolean(type)
       })
       const queryData = {component:'CoMP000000060',reference:`${type}`}
       const {data:categories} = useQuery({
@@ -141,7 +144,7 @@ export default function DocumentReportFilter(props:any){
           }
         }
       },[userDetail,activeBranch])
-console.log(userDocuments)
+
     return (
     <Stack
     spacing={1}
@@ -480,7 +483,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               sm={4}
               >
                <Autocomplete
-                                options={categories?categories:[]}
+                                options={categories?getChildPreferences(categories):[]}
                                 value={category}
                                 multiple
                                 onChange={handleCategoryChange}
@@ -513,6 +516,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
                                    
                                   );
                                 }}
+                                
                                 />
               </Grid>
               <Grid
@@ -521,7 +525,7 @@ disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion =
               sm={4}
               >
                <Autocomplete
-                                options={categories?categories:[]}
+                                options={categories?getParentPreferences(categories):[]}
                                 value={parentCategory}
                                 // multiple
                                 onChange={handleParentCategoryChange}

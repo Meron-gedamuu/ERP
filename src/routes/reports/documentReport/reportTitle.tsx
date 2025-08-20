@@ -7,7 +7,9 @@ export default function ReportTitle(props:titleProps){
     const {title} = props
     return (
         <Box sx={{display:'flex',justifyContent:'center'}}>
-        <Typography>
+        <Typography 
+          fontWeight={'bold'}
+        >
             {title}
         </Typography>
       </Box>

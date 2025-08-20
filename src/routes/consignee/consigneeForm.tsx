@@ -15,7 +15,7 @@ import updateConsignee from '../../api/consignees/updateConsignee';
 import {drawerStateContext, drawerWidth } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { FadingBalls } from 'react-cssfx-loading';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Alert } from '../item/itemForm';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import getLookups from '../../api/common/getLookups';
@@ -33,7 +33,7 @@ interface IAddress {
   preference:string,
   value:string,
 }
-interface IRelation {
+export interface IRelation {
   relationType:string,
   relationDescription:string,
   relationValueCode:string,
@@ -81,8 +81,9 @@ type formProps = {
     mode?:'EDIT'|'CREATE',
 }
 export default function ConsigneeForm(props:formProps){
-const {closeForm,documentId,branch,type,mode} = props
+const {documentId,branch,type,mode} = props;
 const navigate = useNavigate()
+const location = useLocation();
 const theme = useTheme();
 const queryClient = useQueryClient();
 const [tradeName,setTradeName] = React.useState('')
@@ -167,8 +168,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
   const [tax,setTax] = React.useState<any>(null)
   const [taxInputValue,setTaxInputValue] = React.useState('')
   const {data:consigneeInfo,isLoading:consigneeInfoLoading,refetch,error} = useQuery(({
-    queryKey:['consignee_info',type],
-    queryFn:()=>getConsigneeInfo(type)
+    queryKey:['consignee_info',type,activeBranch],
+    queryFn:()=>getConsigneeInfo(type,activeBranch),
+    enabled:Boolean(activeBranch)
   }))
    const {data:relationList,isLoading:relationListLoading} = useQuery(({
     queryKey:['relation_List',selectedRelation],
@@ -269,6 +271,9 @@ const handleCustomerSave = ()=>{
    if(creditLimit){
     consigneeData.transactionLimit = {"limitFactor":limitFactor ? Number(limitFactor) : 0,"value":Number(creditLimit)}
   }
+  if(mode === 'EDIT'){
+    consigneeData.code = code;
+  }
   mutation.mutate(consigneeData)
 }
 React.useEffect(()=>{
@@ -292,6 +297,24 @@ React.useEffect(()=>{
     }
   }
 },[relationToEdit,relationList])
+React.useEffect(()=>{
+  if(mode === 'EDIT' && location.state){
+    const {consignee:consigneeToUpdate} = location.state
+    if(consigneeToUpdate){
+      setTradeName(consigneeToUpdate?.tradeName||'')
+      setTinNumber(consigneeToUpdate?.TIN||'')
+      setCode(consigneeToUpdate?.OrganizationCode)
+      // setRemark(consigneeToUpdate?.remark)
+      setSelctedStates(consigneeToUpdate?.objectStateDefnCode ? [consigneeToUpdate?.objectStateDefnCode as string] : [])
+      // setAddress(consigneeToUpdate?.address || [])
+      // setRelations(consigneeToUpdate?.relation || [])
+      if(consigneeToUpdate?.transactionLimit){
+        setCreditLimit(String(consigneeToUpdate?.transactionLimit.value))
+        setLimitFactor(String(consigneeToUpdate?.transactionLimit.limitFactor))
+      }
+    }
+  }
+},[mode,location])
     return (
     <>
      <Stack>
@@ -517,8 +540,7 @@ React.useEffect(()=>{
         label="Credit Valid for in Days"
         fullWidth
         />
-
-              </>
+    </>
             )
           }
          <TextField

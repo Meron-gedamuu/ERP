@@ -1,10 +1,18 @@
-import { Button, Dialog, DialogContent, DialogTitle, Stack, Table, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import { Button, Dialog, DialogContent, DialogTitle, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { useState } from "react";
 import { PaperComponent } from "../../v/documentPrepareForm";
 import RelationForm from "./relationForm";
-
+interface IRelationData {
+    id:string,
+    relationTypeCode:string,
+    relationTypeDesc:string,
+    relationObjectCode:string,
+    relationObjectDesc:string,
+    remark:string,
+}
 export default function RelationList(){
     const [openRelationForm,setOpenRelationForm] = useState(false)
+    const [relationData,setRelationData] = useState<IRelationData[]>([])
     return (
        <Stack
         spacing={1}
@@ -26,6 +34,15 @@ export default function RelationList(){
                     </TableCell>
                 </TableRow>
             </TableHead> 
+            <TableBody>
+               {
+                relationData?.map((rData)=>(
+                <TableRow>
+                    
+                </TableRow>
+                ))
+               }
+            </TableBody>
             </Table>
         </TableContainer>
         <Button

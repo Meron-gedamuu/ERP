@@ -1,10 +1,6 @@
 import * as React from 'react'
 import Box from '@mui/material/Box'
 import {Button, SelectChangeEvent, Stack, Typography } from '@mui/material'
-import { styled } from '@mui/material/styles';
-import { Paper } from '@mui/material';
-import Slide from '@mui/material/Slide';
-import { TransitionProps } from '@mui/material/transitions';
 import documentReportTypes from '../../../Utils/documentReportTypes';
 import getDocumentReports from '../../../api/report/document report/getDocumentReports';
 import { useQuery } from '@tanstack/react-query';
@@ -21,7 +17,6 @@ export default function NewDocumentReport(){
   const {reportType} = useParams()
   const {companyDetail} = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report)=>report.key === reportType)
-  
   // report criteria props
 const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
 const {
@@ -159,7 +154,7 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
     filterName:string,
     filterValue:string
   }[]>([])
-  
+  console.log(selectedReportType?.key)
   const {data:reportData,isFetching,refetch,isError,error} = useQuery({
     queryKey:['documentReport',selectedReportType],
     queryFn:()=>getDocumentReports({
@@ -168,7 +163,7 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
      user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
      item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
      consignee:consignee?.code,
-     voidState:'False',
+     voidState: selectedReportType?.key === 'removedItem' ? undefined :   'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,
      endDateTime:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):undefined,
      category:category?.map((cat:any)=>cat?.code)?.join(','),
@@ -177,12 +172,17 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
      destinationStore:destinationStore?.map((destination:any)=>`'${destination?.code}'`)?.join(','),
      priceType:priceType?.code,
      branch:branch ? branch?.map((b:any)=>b?.code)?.join(',') : undefined,
-     lastState:lastObjectState.length>0?`'${lastObjectState?.join(',')}'`:'',
+     lastState:lastObjectState.length>0?`${lastObjectState?.join(',')}`:'',
      paymentMethod:paymentMethod?.code,
      parentCategory:parentCategory?.code
     }),
     enabled:false,
   })
+  const handleRefetch = ()=>{
+    if(documentDef && documentDef?.length>0) {
+      refetch();
+    }
+  }
   // console.log(reportData,isError,error)
 React.useEffect(()=>{
   setLastObjectState([])
@@ -249,7 +249,7 @@ return (
             setBranch={setBranch}
             handleBranchChange={handleBranchChange}
             handleBranchInputChange={handleBranchInputChange}
-            fetch = {refetch}
+            fetch = {handleRefetch}
             priceType={priceType}
             handlePriceTypeChange={handlePriceTypeChange}
             priceTypeInputValue = {priceTypeInputValue}
@@ -286,7 +286,7 @@ return (
                <>
                {
                 (
-                  selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'removedItem' ?  Array.isArray(reportData) && reportData?.length > 0 :
+                  selectedReportType?.key === 'summerizedByPaymentMethod'  ?  Array.isArray(reportData) && reportData?.length > 0 :
                   Array.isArray(reportData?.result) && reportData?.result?.length > 0
                 )  ? (
                   // Array.isArray(reportData) && reportData?.length > 0  ? (
@@ -313,7 +313,7 @@ return (
                   <Button
                     size='small'
                     onClick={()=>{
-                      exportTableToExcel(selectedReportType?.key as string,`${selectedReportType?.name}.xlsx`)
+                      exportTableToExcel(selectedReportType?.key as string,`${selectedReportType?.name} From ${reportData?.filter?.startDateTime||'-'} To ${reportData?.filter?.endDateTime||'-'}.xlsx`)
                     }}
                     >
                     Export
@@ -328,7 +328,15 @@ return (
                         gap:1,
                       }}
                       >
-                      <Typography
+                       <Stack
+                        sx={{
+                          alignSelf:'center',
+                          backgroundColor:'#f2f3f1',
+                          width:'100%',
+                          p:1,
+                        }}
+                       >
+                         <Typography
                         sx={{
                           alignSelf:'center'
                         }}
@@ -337,9 +345,36 @@ return (
                           companyDetail?.name
                         }
                       </Typography>
+                      <Typography
+                         sx={{
+                          alignSelf:'center'
+                        }}
+                      >
+                        {
+                         documentDef?.map((def:any)=>def?.name).join(',')
+                        }
+                      </Typography>
+                     
+                       {
+                        reportData?.filter?.startDateTime && reportData?.filter?.endDateTime && (
+                            <Typography
+                         sx={{
+                          alignSelf:'center'
+                        }}
+                        variant='body2'
+                        fontWeight={'bold'}
+                      >
+                        {
+                         `From ${reportData?.filter?.startDateTime} To ${reportData?.filter?.endDateTime}`
+                        }
+                      </Typography>
+                        )
+                       }
+                       </Stack>
                       {
-                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ||  selectedReportType?.key === 'removedItem' ? reportData : reportData?.result,selectedReportType?.key)
+                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod"  ? reportData : reportData?.result,selectedReportType?.key)
                       }
+  
                   </Box>
                 </Stack>
                 ):

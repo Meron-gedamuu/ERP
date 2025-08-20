@@ -27,7 +27,7 @@ try {
     const {data} = await axios.get(
         url
     )
-    return data
+    return [...new Map((data?.map((d:any)=>[d?.article,d]))).values()]
 } catch (error:any) {
     console.log(error)
     throw new Error(error?.response.data.message)

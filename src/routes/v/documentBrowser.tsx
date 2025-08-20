@@ -1,8 +1,8 @@
 import * as React from 'react';
-import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
+import {GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbar} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
@@ -38,9 +38,20 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
+import { Refresh } from '@mui/icons-material';
+import Slide from '@mui/material/Slide';
+import { TransitionProps } from '@mui/material/transitions';
+import ManualConsumption from '../../components/V/manualConsumption';
 dayjs.extend(utc)
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement<unknown>;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
 // Grid columns
-
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -75,6 +86,14 @@ export default function DocumentBrowser() {
       handleContextMenuClose()
     }
   })
+  const [openManualConsumption, setOpenManualConsumption] = React.useState(false);
+  const handleClickOpenManualConsumption = () => {
+    setOpenManualConsumption(true);
+  };
+  const handleCloseManualConsumption = () => {
+    setOpenManualConsumption(false);
+  };
+
   const [referenceError,setReferenceError] = React.useState({
     error:false,
     errorMessage:'Test Error',
@@ -343,9 +362,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
         headerName:format?.caption,
         width:format?.width||150,
         valueGetter:(_,row)=>{
-          if(format?.fieldComponent === 'IssuedDate'){
-            return dayjs(row?.IssuedDate)
-          }
+          // if(format?.fieldComponent === 'IssuedDate'){
+          //   return dayjs(row?.IssuedDate)
+          // }
           return row[format?.fieldComponent]
         },
       }))
@@ -423,6 +442,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
             <KeyboardArrowDownIcon/>
             </Button>
             <Divider flexItem orientation='vertical'/>
+             <Button
+            onClick={()=>refetch()}
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            
+            }}
+            size="small"
+            >
+            <Refresh fontSize='small'/>
+              <Typography variant='body2'>
+                Refresh
+              </Typography>
+            </Button>
+            <Divider flexItem orientation='vertical'/>
             <Tooltip title="Show Advanced Filter Options">
             <Button
             onClick={()=>setOpenAdvancedFilter(true)}
@@ -442,7 +477,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             </Tooltip>
             <Divider flexItem orientation='vertical'/>
             {
-              (dId !== '109') && userHasPreparePrevilage && (
+              (dId !== '109' || dId !== '161') && userHasPreparePrevilage && (
                 <Button
                 sx={{
                   display:'flex',
@@ -457,6 +492,24 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   <AddIcon fontSize='small'/>
                   <Typography variant='body2'>
                   New Document
+                  </Typography>
+                </Button>
+              )
+            }
+            {
+              dId === '161' && (
+                <Button
+                sx={{
+                  display:'flex',
+                  alignItems:'center',
+                  gap:.5
+                }}
+                onClick={handleClickOpenManualConsumption}
+                size='small'
+                >
+                  <AddIcon fontSize='small'/>
+                  <Typography variant='body2'>
+                     Manual
                   </Typography>
                 </Button>
               )
@@ -514,6 +567,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 disableRowSelectionOnClick
                 checkboxSelection
                 density='compact'
+                disableColumnFilter
+                disableColumnSelector
+                disableDensitySelector
                 onRowSelectionModelChange={(newRowSelectionModel) => {  
                   setRowSelectionModel(newRowSelectionModel);
                 }}
@@ -532,8 +588,20 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       cursor: 'context-menu',
                     },
                   },
+                  toolbar:{
+                  showQuickFilter:true,
+                  printOptions:{
+                      disableToolbarButton:true
+                  },
+                  csvOptions:{
+                      utf8WithBom:true,
+                      fileName:`${title?.replace(/-/g, ' ')} list`
+                  }
+              
+              }
                 }
               }
+                slots={{ toolbar: GridToolbar }}
                 rowSelectionModel={rowSelectionModel}
                 rows={documents ? documents : []}
                 columns={columns}  
@@ -885,8 +953,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   <MenuItem value="">none</MenuItem>
                   {
                       documetnSates?.map((state:any)=>(
-                          <MenuItem key = {state?.objectstateDefCode} value={state?.description}>
-                              {state?.description}
+                          <MenuItem key = {state?.objectstateDefCode} value={state?.ObjectState}>
+                              {state?.ObjectState}
                           </MenuItem>
                       ))
                   }
@@ -980,6 +1048,16 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   />
                  )
                 }
+        <Dialog
+         fullScreen
+         open={openManualConsumption}
+         onClose={handleCloseManualConsumption}
+         TransitionComponent={Transition}
+        >
+          <ManualConsumption
+         onClose={handleCloseManualConsumption}
+          />
+        </Dialog>
     </Stack>
    
   );
