@@ -4,7 +4,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import convertToWords from '../../../Utils/towords'
 import formatToBirr from '../../../Utils/formatInBirr';
-import  {forwardRef} from 'react'
+import  {forwardRef, useContext} from 'react'
 import {Grid,Box,Divider, useTheme, Stack, Typography} from '@mui/material'
 import TaxEnums from '../../../Utils/taxEnums';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -16,6 +16,7 @@ import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
 import utc from 'dayjs/plugin/utc'
+import { BranchContext } from '../../context/branchContext';
 dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -66,6 +67,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
+    const {activeBranch} = useContext(BranchContext)
+    const isEmbasku = activeBranch === 'OUD100007990' || activeBranch === 'OUD100007984' || activeBranch === 'OUD100007985'
     return (
       <Box sx={{
         display:'flex',
@@ -76,7 +79,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         ref={ref}
         >
        
-         <img
+          {
+            !isEmbasku && (
+            <>
+          <img
            src="/logo_small2.png"
            height={60}
            style={{
@@ -86,6 +92,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           />
          
          <Divider/>
+              </>
+            )
+          }
           <Box>
           <Stack
           spacing={1}
@@ -104,12 +113,16 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Typography 
           fontWeight={'bold'}
           >
-            {companyInfo?.name}
+            {
+              isEmbasku ? 'Embasku Trading plc' : companyInfo?.name
+            }
             
             </Typography>
             <Typography variant='body2'>
                 {
-                  `Tin : ${companyInfo?.TIN}`
+                  `Tin : ${
+                    isEmbasku ? '0043267334' : companyInfo?.TIN
+                  }`
                 }
             </Typography>
             <Typography variant='body2'>

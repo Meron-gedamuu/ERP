@@ -116,7 +116,8 @@ const NotificationBadge = styled(Badge)`
   }
 `;
 export default function Root() {
-  const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail} = useContext(BranchContext)
+  const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail,activeBranch} = useContext(BranchContext)
+  const isEmbasku = activeBranch === 'OUD100007990' || activeBranch === 'OUD100007984' || activeBranch === 'OUD100007985'
   const {data:companyInfo,isLoading} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
@@ -280,10 +281,9 @@ React.useEffect(()=>{
                   isLoading?
                   <Skeleton animation="wave" width={120}/>
                   :
-                  companyDetail?.name
+                  isEmbasku ? 'Embasku Trading plc' : companyDetail?.name||''
                  }
                </Typography>
-                 
                  </Box>
                </Box>
                <Box
