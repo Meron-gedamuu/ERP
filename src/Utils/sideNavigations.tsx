@@ -42,24 +42,24 @@ const sideNavs = [
         dataToPass:null,
         hidden:false
     },
-    {
-        description:"Common Masters",
-        icon:<Tooltip placement='right' title="Common Masters"><Public fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'common_masters',
-        dataToPass:null,
-        hidden:!(hasCategoryAccess || hasItemGeneralTab),
-        children:[
-            {
-                description:"UOM",
-                icon:<Tooltip placement='right' title="item"><Scale fontSize='small' color='inherit'/></Tooltip>,
-                path:'/uom',
-                name:'uom',
-                hidden:false,
-                dataToPass:null,
-            },
-        ]
-    },
+    // {
+    //     description:"Common Masters",
+    //     icon:<Tooltip placement='right' title="Common Masters"><Public fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'*',
+    //     name:'common_masters',
+    //     dataToPass:null,
+    //     hidden:!(hasCategoryAccess || hasItemGeneralTab),
+    //     children:[
+    //         {
+    //             description:"UOM",
+    //             icon:<Tooltip placement='right' title="item"><Scale fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/uom',
+    //             name:'uom',
+    //             hidden:false,
+    //             dataToPass:null,
+    //         },
+    //     ]
+    // },
     {
         description:"Warehouse",
         icon:<Tooltip placement='right' title="Warehouse"><WarehouseIcon fontSize='small' color='inherit'/></Tooltip>,
@@ -137,14 +137,14 @@ const sideNavs = [
                 hidden:false,
                 dataToPass:null,
             },
-            {
-                description:"Attendance Machine",
-                icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
-                path:'/device/attendance-machine',
-                name:'attendance_machine',
-                hidden:false,
-                dataToPass:null,
-            }
+            // {
+            //     description:"Attendance Machine",
+            //     icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
+            //     path:'/device/attendance-machine',
+            //     name:'attendance_machine',
+            //     hidden:false,
+            //     dataToPass:null,
+            // }
         ]
     },
     {

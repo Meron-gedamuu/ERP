@@ -147,6 +147,12 @@ export default function InventoryCount(){
                 
             },
             {
+              field: 'categoryName',
+              headerName: 'Category',
+              flex:1,
+              
+          },
+            {
               field: 'uomDescription',
               headerName: 'UOM',
               width:150,
@@ -812,7 +818,7 @@ export default function InventoryCount(){
         }}>
        <StyledDataGrid
         density="compact"
-        disableColumnFilter
+        // disableColumnFilter
         disableColumnSelector
         disableDensitySelector
         disableRowSelectionOnClick   

@@ -75,10 +75,30 @@ export default function DocumentHistory(props:HistoryProps){
              <Typography fontWeight={'bold'}>
              {history?.user_name}
              </Typography>
+             <Stack
+              direction={'row'}
+              // alignItems={'center'}
+              spacing={.5}
+             >
              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
              {
-                `${history?.ActivitiyDefinition_Desc?.toLowerCase()} , ${history?.remark||''} ${history?.reference} @ ${history?.organizationUnitDefnDesc}`
+                `${history?.ActivitiyDefinition_Desc?.toLowerCase()}`
              }
+             </Typography>
+               {
+                history?.remark && (
+                  <Typography variant="body2" color={'primary'} sx={{textTransform:'lowercase'}}>
+                  {
+                     `${history?.remark||''}`
+                  }
+                  </Typography>
+                )
+               }
+             </Stack>
+             <Typography>
+              {
+                `${history?.reference} on ${history?.DeviceName||''} @ ${history?.organizationUnitDefnDesc}`
+              }
              </Typography>
         </TimelineContent>
       </TimelineItem>
