@@ -563,7 +563,7 @@ React.useEffect(() => {
     setMartialStatus(effectiveInitialValues.martialStatus ? { code: effectiveInitialValues.martialStatus, description: effectiveInitialValues.martialStatusDescription } : null);
     setDepartment(effectiveInitialValues.department ? { code: effectiveInitialValues.department, description: effectiveInitialValues.departmentDescription } : null);
     setTax(effectiveInitialValues.tax || []);
-    setSelctedStates(effectiveInitialValues.objState ? effectiveInitialValues.objState.map((s:any) => s.code) : ["OSD000000041"]);
+    setSelctedStates(effectiveInitialValues.objectStateDefinition ? effectiveInitialValues.objectStateDefinition.map((s:any) => s.code) : ["OSD000000041"]);
     setIdentification(effectiveInitialValues.identification || []);
     setBankAccntDetail(effectiveInitialValues.bank || []);
     setRelations(effectiveInitialValues.relation || []);

@@ -223,7 +223,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     )
     setFormulationData([])
   }
-  const mutation = useMutation({
+  const itemMutation = useMutation({
     //networkMode:'always',
     mutationFn:mode === 'EDIT' ? updateItem : saveItemInfo,
     // mutationFn:saveBasicItemInfo,
@@ -378,7 +378,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         }))
       ))
     }
-    mutation.mutate(formData)
+    itemMutation.mutate(formData)
   }
  
   React.useEffect(()=>{
@@ -1082,11 +1082,11 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                 >
                   <Typography variant='body2'>
                     {
-                      mutation.isPending?'Saving':'Save'
+                      itemMutation.isPending?'Saving':'Save'
                     }
                   </Typography>
                   {
-                    mutation.isPending && (<CircularProgress  size={'1rem'} color='inherit'/>)
+                    itemMutation.isPending && (<CircularProgress  size={'1rem'} color='inherit'/>)
                   }
                 </Button>
                 <Button
@@ -1325,7 +1325,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
           open={notificationSnackbarOpen}
           handleSnackBarClose = {handleNotificationSnackbarClose}
           severity={notificationSeverity}
-          errorMessage={mutation.error?.message as string}
+          errorMessage={itemMutation.error?.message as string}
           />
          ) 
       }

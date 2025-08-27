@@ -132,7 +132,7 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
                         }}
                        >
                          <Typography>
-                           No Notifications Yet ? 
+                           No Notifications Yet
                          </Typography>
                        </Box>
                     )

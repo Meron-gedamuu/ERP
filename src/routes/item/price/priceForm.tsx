@@ -11,6 +11,7 @@ import updateValueExtn from "../../../api/Warehouse/item/updateValueExtn";
 import getOrganizationDef from "../../../api/User/getOrganizationDef";
 import { BranchContext } from "../../../components/context/branchContext";
 import toast,{Toaster} from 'react-hot-toast'
+import getStores from "../../../api/Warehouse/store/getStores";
 interface PriceProps {
     closeForm:()=>void
     formulationData:any[],
@@ -41,6 +42,11 @@ const {data:branches} = useQuery({
     queryKey:['branches'],
     queryFn:()=>getOrganizationDef('LKUP000000491')
   })
+  const {data:stores,isLoading:storesLoading} = useQuery({
+    queryKey:['get_stores'],
+    queryFn:()=>getStores(),
+  })
+
 const valueExtnMutation = useMutation({
     mutationFn:mode === 'EDIT' ? updateValueExtn : addValueExtn,
     mutationKey:['value_extn_mutation'],
@@ -68,6 +74,9 @@ const handleSubmit = ()=> {
     }
     if(uomForPrice?.fromUOM){
         valueTypeStructure['UOM'] = uomForPrice?.fromUOM
+    }
+    if(outlet?.code){
+        valueTypeStructure['Relation'] = outlet?.code
     }
     const serverPaylod:any = {
         description:extnDescription,
@@ -257,7 +266,7 @@ useEffect(()=>{
             onInputChange={(event, newInputValue) => {
             setOutletInputValue(newInputValue);
             }}
-            options={relationData}
+            options={stores||[]}
             getOptionLabel={(option:any)=>option?.description}
             renderInput={(params) => <TextField {...params} label="Outlet"/>}
             renderOption={(props, option, { inputValue })=>{

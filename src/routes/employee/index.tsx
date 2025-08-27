@@ -57,10 +57,10 @@ const columns: GridColDef[] = React.useMemo(()=>(
         })
     },  
     {
-      field:'objdesc',
+      field:'objectStateDefinition',
       headerName:'State',flex:0.5,
       valueFormatter:((_,row)=>{
-          const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
+          const states = row?.objectStateDefinition?.map((state:any)=>state?.description)?.join(',')
           return states
         })
     },  
