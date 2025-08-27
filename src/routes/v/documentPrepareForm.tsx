@@ -1101,6 +1101,7 @@ const getDetailOfItem = (itemCode:string) => {
   return itemDetail
 }
 const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
+console.log(validationErrors)
 const [zeroPriceError,setZeroPriceError] = React.useState<{name:string,errorDescription:string}[]>([])
 const [invalidUomError,setInvalidUomError] = React.useState<{name:string,errorDescription:string}[]>([])
 const [insuffcientBalanceError,setInsuffcientBalanceError] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -1714,14 +1715,32 @@ React.useEffect(()=>{
    setInvalidUomError(invalidUomErrorCopy)
   }
 },[lineItemRows,documentSettings])
+// React.useEffect(()=>{
+//   if((!sourceStore) && mandatorySourceStore && enableSourceStore) {
+//     handleValidationErrors({
+//       name:'sourceStore',
+//       errorDescription:'Source Store is mandatory'
+//     })
+//   }
+//   else {
+//     const currentEroorStateCopy = [...validationErrors]
+//     const sourceStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'sourceStore')
+//     if(sourceStoreErrorIndex !== -1){
+//     currentEroorStateCopy.splice(sourceStoreErrorIndex,1)
+//     setValidationErros(currentEroorStateCopy)
+//     }
+//   }
+// },[sourceStore,documentSettings])
 React.useEffect(()=>{
-  if(!sourceStore && mandatorySourceStore && enableSourceStore) {
+  if((!sourceStore) && mandatorySourceStore && enableSourceStore){
+    console.log('fdkfdkfd is running ?')
     handleValidationErrors({
       name:'sourceStore',
       errorDescription:'Source Store is mandatory'
     })
   }
   else {
+    console.log('whats their vlaue',sourceStore,mandatorySourceStore,enableSourceStore)
     const currentEroorStateCopy = [...validationErrors]
     const sourceStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'sourceStore')
     if(sourceStoreErrorIndex !== -1){
@@ -1729,7 +1748,7 @@ React.useEffect(()=>{
     setValidationErros(currentEroorStateCopy)
     }
   }
-},[sourceStore])
+},[sourceStore,enableSourceStore,mandatorySourceStore,validationErrors])
 React.useEffect(()=>{
   if((!destinationStore) && mandatoryDestinationStore && enableDestinationStore){
     handleValidationErrors({
@@ -3830,7 +3849,7 @@ return(
           >
           <Typography variant="body2">
             {
-             `Withholding [2%]` 
+             `Withholding [3%]` 
             }
           </Typography>
           <Checkbox value={enableWithHolding} onChange={(e)=>setEnableWithHolding(e.target.checked)}/>
