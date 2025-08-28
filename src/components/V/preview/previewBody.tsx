@@ -533,79 +533,85 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
          {
           // for subsitution 
         Array.isArray(lt?.replacement_info) && lt?.replacement_info.length>0 && (
-          <StyledTableRow
-          key={lt?.replacement_info}
-          sx={{
-            backgroundColor:'#feecec'
-          }}
-        >
-          <StyledTableCell component="th" scope="row" align='right'>
-            {'sub'}
-          </StyledTableCell>
-          <StyledTableCell align='right'>
-            <Stack spacing={.5}>
-            <Typography variant='caption'>
-            {lt?.replacement_info?.name}
-            </Typography>
-              {
-               Array.isArray(lt?.replacement_info?.serial_definition) && lt?.replacement_info?.serial_definition?.length>0 &&(
-                 <Typography variant='caption'>
-                {
-                  `[ ${lt?.replacement_info?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
-                }
-              </Typography> 
-               )
-              }
-            </Stack>
-          </StyledTableCell>
-          <StyledTableCell align='center'>
-           <Stack
-           spacing={.2}
-           >
-            <Typography
-            variant='caption'
+          <>
+          {
+            lt?.replacement_info?.map((rLineitem:any)=>(
+              <StyledTableRow
+              key={rLineitem?.code}
+              sx={{
+                backgroundColor:'#feecec'
+              }}
             >
-            {`${lt?.replacement_info?.quantity} ${lt.replacement_info?.unit?.toLowerCase()}`}
-            </Typography>
-             {
-              lt?.replacement_info?.conversion && (
+              <StyledTableCell component="th" scope="row" align='right'>
+                {'sub'}
+              </StyledTableCell>
+              <StyledTableCell align='right'>
+                <Stack spacing={.5}>
+                <Typography variant='caption'>
+                {rLineitem?.name}
+                </Typography>
+                  {
+                   Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.length>0 &&(
+                     <Typography variant='caption'>
+                    {
+                      `[ ${rLineitem?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+                    }
+                  </Typography> 
+                   )
+                  }
+                </Stack>
+              </StyledTableCell>
+              <StyledTableCell align='center'>
+               <Stack
+               spacing={.2}
+               >
                 <Typography
                 variant='caption'
-                textTransform={'lowercase'}
-              >
+                >
+                {`${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}`}
+                </Typography>
+                 {
+                  rLineitem?.conversion && (
+                    <Typography
+                    variant='caption'
+                    textTransform={'lowercase'}
+                  >
+                    {
+                      `[${rLineitem?.conversion?.balance} ${rLineitem?.conversion?.defaultUomDescription}]`
+                    }
+                  </Typography>
+                  )
+                 }
+               </Stack>
+              </StyledTableCell>
+               {
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.unitAmt)
+                  }
+                  </StyledTableCell>
+                )
+               }
                 {
-                  `[${lt?.replacement_info?.conversion?.balance} ${lt?.replacement_info?.conversion?.defaultUomDescription}]`
-                }
-              </Typography>
-              )
-             }
-           </Stack>
-          </StyledTableCell>
-           {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.unitAmt)
-              }
-              </StyledTableCell>
-            )
-           }
-            {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.taxAmount)
-              }
-              </StyledTableCell>
-            )
-           }
-           {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.totalAmount + lt?.replacement_info?.taxAmount)
-              }
-              </StyledTableCell>
-            )
-           }
-        </StyledTableRow>
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.taxAmount)
+                  }
+                  </StyledTableCell>
+                )
+               }
+               {
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.totalAmount + rLineitem?.taxAmount)
+                  }
+                  </StyledTableCell>
+                )
+               }
+            </StyledTableRow>
+            ))
+          }
+          </>
         )
          }
        </>
