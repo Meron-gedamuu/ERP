@@ -1088,7 +1088,7 @@ React.useEffect(()=>{
   if(enablePaymentOption){
   const stateCopy = [...paymentRows]
   const firstEl = stateCopy[0]
-  const updatedRow = {...firstEl,amount:String(total-withHoldAmnt)}
+  const updatedRow = {...firstEl,amount:(total-withHoldAmnt).toFixed(3)}
   stateCopy.splice(0,1,updatedRow)
   setPaymentRows(stateCopy)
   }
@@ -1955,7 +1955,8 @@ React.useEffect(()=>{
       method:paymentDetail?.paymentMethod,
       amount:paymentDetail?.amount,
       referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
-      remark:'',
+      description:paymentDetail?.description,
+      remark:'',  
     })))
   }
   const totalTaxAmount = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
@@ -1972,6 +1973,16 @@ React.useEffect(()=>{
           ...acc, [cv?.term]:cv?.value
         }),{})
       )
+}
+const providedDateExtn = documentInfo?.date_extension
+console.log(providedDateExtn)
+if(Array.isArray(providedDateExtn) && providedDateExtn.length > 0){
+const validityDate = providedDateExtn.find((dExtn:any)=>dExtn?.description === 'Valid Untill')
+if(validityDate){
+setDocumentExpirationTimeFactor('day')
+setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
+}
+
 }
   if(prodIdedNote){
     setDocumentNote(prodIdedNote)
@@ -2014,7 +2025,7 @@ React.useEffect(()=>{
         }),{})
       )
 }
-
+  
 },[documentCode,documentInfo,documentSettings,mode])
 React.useEffect(()=>{
 const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
@@ -4209,7 +4220,12 @@ return(
                      </Table>
                     </TableContainer>
                  
-                 <Button
+                  <Stack
+                   direction={'row'}
+                   alignItems={'center'}
+                   justifyContent={'space-between'}
+                  >
+                  <Button
                    size="small"
                    disableRipple
                    onClick={handlePaymentRowAdd}
@@ -4231,6 +4247,16 @@ return(
                    Add
                  </Typography>
                  </Button>
+                 {
+                  paymentRows.filter((pRow)=>Number(pRow.amount)>0).length>1 && (
+                    <Typography variant='body2'>
+                    {
+                      `Sum - ${paymentRows.reduce((acc,cv)=>acc+Number(cv?.amount),0).toFixed(3)}`
+                    }
+                   </Typography>
+                  )
+                 }
+                  </Stack>
                  </Stack>
                  <Divider/>
    

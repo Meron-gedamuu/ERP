@@ -534,7 +534,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           // for subsitution 
         Array.isArray(lt?.replacement_info) && lt?.replacement_info.length>0 && (
           <StyledTableRow
-          key={lt?.lineItemCode}
+          key={lt?.replacement_info}
           sx={{
             backgroundColor:'#feecec'
           }}
@@ -545,13 +545,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <StyledTableCell align='right'>
             <Stack spacing={.5}>
             <Typography variant='caption'>
-            {lt?.remark ? lt?.remark : lt?.articleName}
+            {lt?.replacement_info?.name}
             </Typography>
               {
-               Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
+               Array.isArray(lt?.replacement_info?.serial_definition) && lt?.replacement_info?.serial_definition?.length>0 &&(
                  <Typography variant='caption'>
                 {
-                  `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+                  `[ ${lt?.replacement_info?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
                 }
               </Typography> 
                )
@@ -565,16 +565,16 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             <Typography
             variant='caption'
             >
-            {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+            {`${lt?.replacement_info?.quantity} ${lt.replacement_info?.unit?.toLowerCase()}`}
             </Typography>
              {
-              lt?.conversion && (
+              lt?.replacement_info?.conversion && (
                 <Typography
                 variant='caption'
                 textTransform={'lowercase'}
               >
                 {
-                  `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+                  `[${lt?.replacement_info?.conversion?.balance} ${lt?.replacement_info?.conversion?.defaultUomDescription}]`
                 }
               </Typography>
               )
@@ -584,7 +584,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
            {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.unitAmt)
               }
               </StyledTableCell>
             )
@@ -592,7 +592,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.taxAmount)
               }
               </StyledTableCell>
             )
@@ -600,7 +600,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
            {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.replacement_info?.totalAmount + lt?.replacement_info?.taxAmount)
               }
               </StyledTableCell>
             )

@@ -241,7 +241,7 @@ useEffect(()=>{
                     keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection
-                    disableRowSelectionOnClick
+                    // disableRowSelectionOnClick
                     slotProps={{
                         toolbar:{
                             showQuickFilter:true,
