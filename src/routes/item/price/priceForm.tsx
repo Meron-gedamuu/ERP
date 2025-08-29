@@ -12,6 +12,8 @@ import getOrganizationDef from "../../../api/User/getOrganizationDef";
 import { BranchContext } from "../../../components/context/branchContext";
 import toast,{Toaster} from 'react-hot-toast'
 import getStores from "../../../api/Warehouse/store/getStores";
+import { BranchContext } from "../../../components/context/branchContext";
+
 interface PriceProps {
     closeForm:()=>void
     formulationData:any[],
@@ -27,6 +29,7 @@ const {smallScreen} = useSmallScreen();
 const {activeBranch} = useContext(BranchContext)
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
+const {activeBranch} = useContext(BranchContext)
 const [extnDescription,setExtnDescription] = useState('');
 const [outlet,setOutlet] = useState<any|null>(null)
 const [outletInputValue,setOutletInputValue] = useState('')
@@ -37,6 +40,7 @@ const [uomFormPriceInputValue,setUomForPriceInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
 const [branch,setBranch] = useState<any>(null)
 const [branchInputValue,setBranchInputValue] = useState('')
+const [servingPlace, setServingPlace] = useState('')
 const theme = useTheme()
 const {data:branches} = useQuery({
     queryKey:['branches'],
@@ -76,6 +80,12 @@ const handleSubmit = ()=> {
         valueTypeStructure['UOM'] = uomForPrice?.fromUOM
     }
     if(outlet?.code){
+        valueTypeStructure['Relation'] = outlet.code
+    }
+    if(servingPlace){
+        valueTypeStructure['ServingPlace'] = servingPlace
+    }
+    if(outlet?.code){
         valueTypeStructure['Relation'] = outlet?.code
     }
     const serverPaylod:any = {
@@ -87,10 +97,17 @@ const handleSubmit = ()=> {
         priority:1,
         branch:branch?.code||''
     }
+    if(activeBranch){
+        serverPaylod.branch = activeBranch
+    }
     if(mode === 'EDIT' && dataToUpdate?.valueCode){
         serverPaylod.valueCode = dataToUpdate?.valueCode
     }
-    if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation)){
+    // mandatory: description and price; optional group: at least one of UOM/Formulation/Relation/Serving Place
+    if(!extnDescription || !priceValue){
+        return;
+    }
+    if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation || valueTypeStructure?.ServingPlace)){
         return;
     }
     valueExtnMutation.mutateAsync(serverPaylod)
@@ -102,6 +119,15 @@ useEffect(()=>{
         }
         if(dataToUpdate?.description){
             setExtnDescription(dataToUpdate?.description)
+        }
+        if(dataToUpdate?.servingPlace){
+            setServingPlace(dataToUpdate?.servingPlace)
+        }
+        if(dataToUpdate?.relation){
+            const givenOutlet = relationData?.find((rel:any)=>rel?.code === dataToUpdate?.relation)
+            if(givenOutlet){
+                setOutlet(givenOutlet)
+            }
         }
         if(dataToUpdate?.formulation){
             const givenFormulation = formulationData?.find((fData:any)=>fData?.formulationCode === dataToUpdate.formulation)
@@ -116,7 +142,7 @@ useEffect(()=>{
             }
         }
     }
-},[dataToUpdate,mode,conversionData,formulationData])
+},[dataToUpdate,mode,conversionData,formulationData,relationData])
 useEffect(()=>{
     if(activeBranch && Array.isArray(branches)&&branches?.length > 0){
         const defaultBranch = branches?.find((branch:any)=>branch?.code === activeBranch)
@@ -173,6 +199,7 @@ useEffect(()=>{
         <Stack
         spacing={2}
         >
+        
         {/* <Autocomplete
             fullWidth
             loading={isLoading} 
@@ -255,7 +282,13 @@ useEffect(()=>{
 
             );
             }}
-            />
+              required
+        />
+        <TextField
+          label="Serving Place"
+          value={servingPlace}
+          onChange={(e)=>setServingPlace(e.target.value)}
+        />
         <Autocomplete
             fullWidth
             value={outlet}
