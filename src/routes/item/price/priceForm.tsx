@@ -10,6 +10,8 @@ import addValueExtn from "../../../api/Warehouse/item/addValueExtn";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
 import { PriceContext } from "./priceContext";
 import updateValueExtn from "../../../api/Warehouse/item/updateValueExtn";
+import { BranchContext } from "../../../components/context/branchContext";
+
 interface PriceProps {
     closeForm:()=>void
     formulationData:any[],
@@ -26,6 +28,7 @@ const queryClient = useQueryClient()
 const {smallScreen} = useSmallScreen();
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
+const {activeBranch} = useContext(BranchContext)
 const [extnDescription,setExtnDescription] = useState('');
 const [outlet,setOutlet] = useState<any|null>(null)
 const [outletInputValue,setOutletInputValue] = useState('')
@@ -34,11 +37,12 @@ const [formulationInputValue,setFormulationInputValue] = useState('')
 const [uomForPrice,setUomForPrice] = useState<any|null>(null)
 const [uomFormPriceInputValue,setUomForPriceInputValue] = useState('')
 const [priceValue,setPriceValue] = useState('0')
+const [servingPlace, setServingPlace] = useState('')
 const theme = useTheme()
 const valueExtnMutation = useMutation({
     mutationFn:mode === 'EDIT' ? updateValueExtn : addValueExtn,
     mutationKey:['value_extn_mutation'],
-    onSuccess:(data,variables,context)=>{
+    onSuccess:(data,variables)=>{
         console.log(variables)
         // const stateData = {
         //     id:(mode === 'EDIT' && Boolean(dataToUpdate?.id)) ? dataToUpdate?.id :randomId(),
@@ -67,6 +71,12 @@ const handleSubmit = ()=> {
     if(uomForPrice?.fromUOM){
         valueTypeStructure['UOM'] = uomForPrice?.fromUOM
     }
+    if(outlet?.code){
+        valueTypeStructure['Relation'] = outlet.code
+    }
+    if(servingPlace){
+        valueTypeStructure['ServingPlace'] = servingPlace
+    }
     const serverPaylod:any = {
         description:extnDescription,
         value:Number(priceValue),
@@ -75,10 +85,17 @@ const handleSubmit = ()=> {
         currency:'Curr000000001',
         priority:1,
     }
+    if(activeBranch){
+        serverPaylod.branch = activeBranch
+    }
     if(mode === 'EDIT' && dataToUpdate?.valueCode){
         serverPaylod.valueCode = dataToUpdate?.valueCode
     }
-    if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation)){
+    // mandatory: description and price; optional group: at least one of UOM/Formulation/Relation/Serving Place
+    if(!extnDescription || !priceValue){
+        return;
+    }
+    if(!(valueTypeStructure?.UOM || valueTypeStructure?.Formulation || valueTypeStructure?.Relation || valueTypeStructure?.ServingPlace)){
         return;
     }
     valueExtnMutation.mutateAsync(serverPaylod)
@@ -90,6 +107,15 @@ useEffect(()=>{
         }
         if(dataToUpdate?.description){
             setExtnDescription(dataToUpdate?.description)
+        }
+        if(dataToUpdate?.servingPlace){
+            setServingPlace(dataToUpdate?.servingPlace)
+        }
+        if(dataToUpdate?.relation){
+            const givenOutlet = relationData?.find((rel:any)=>rel?.code === dataToUpdate?.relation)
+            if(givenOutlet){
+                setOutlet(givenOutlet)
+            }
         }
         if(dataToUpdate?.formulation){
             const givenFormulation = formulationData?.find((fData:any)=>fData?.formulationCode === dataToUpdate.formulation)
@@ -104,7 +130,7 @@ useEffect(()=>{
             }
         }
     }
-},[dataToUpdate,mode,conversionData,formulationData])
+},[dataToUpdate,mode,conversionData,formulationData,relationData])
     return (
      <Box
      sx={{
@@ -152,6 +178,7 @@ useEffect(()=>{
         <Stack
         spacing={2}
         >
+        
         {/* <Autocomplete
             fullWidth
             loading={isLoading} 
@@ -195,6 +222,12 @@ useEffect(()=>{
           label="Description"
           value={extnDescription}
           onChange={(e)=>setExtnDescription(e.target.value)}
+          required
+        />
+        <TextField
+          label="Serving Place"
+          value={servingPlace}
+          onChange={(e)=>setServingPlace(e.target.value)}
         />
         <Autocomplete
             fullWidth
