@@ -75,6 +75,10 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
+import { PriceCheckOutlined } from '@mui/icons-material';
+import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
+import toast, { Toaster } from 'react-hot-toast';
+import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -271,6 +275,7 @@ export interface PaymentRow  {
   referenceNumber?:string;
   remark?:string,
   description:string
+  value?:string
 }
 const documentExpirationValueFactorList = [
   {
@@ -394,11 +399,18 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     amount:'0',
     referenceNumber:'',
     remark:'',
-    description:''
+    description:'',
+    value:'',
   }
 ])
 console.log(paymentRows)
 const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
+const [imageModalOpen, setImageModalOpen] = React.useState(false);
+const [verificationImage, setVerificationImage] = React.useState<string>('');
+const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+const [receiptUrl, setReceiptUrl] = React.useState<string>('');
+const [iframeError, setIframeError] = React.useState(false);
+
 const openAttachments = (acceptedImages:any) => {
   const newFiles = acceptedImages.map((file:any,index:number) => file);
   setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
@@ -449,6 +461,7 @@ const handlePaymentRowAdd = ()=>{
     referenceNumber:'',
     remark:'',
     description:'',
+    value:'',
   }])
   // setValue(null)
 }
@@ -1226,6 +1239,24 @@ const addDocumentMutation = useMutation({
     setNotificationSnackbarOpen(true)
   }
 })
+
+const verifyPaymentMutation = useMutation({
+  mutationFn: verifyPaymentAmount,
+  onSuccess: (response) => {
+    // Convert the image buffer to a data URL
+    console.log('response',response)
+    const imageBuffer = response.data?.receiptImage;
+    const blob = new Blob([imageBuffer], { type: 'image/png' });
+    const imageUrl = URL.createObjectURL(blob);
+    setVerificationImage(imageUrl);
+    setImageModalOpen(true);
+    toast.success('Payment verification successful');
+  },
+  onError: (error: any) => {
+    toast.error(error.message || 'Failed to verify payment');
+  }
+});
+
 const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic print preview
 const mainContentRef = React.useRef<null|HTMLElement>(null)
 const footerRef = React.useRef<null|HTMLElement>(null)
@@ -2118,6 +2149,7 @@ React.useEffect(()=>{
             referenceNumber:'',
             remark:'',
             description:defaultPaymentMethod?.description,
+            value:defaultPaymentMethod?.value,
           }
         ]
       )
@@ -4096,22 +4128,7 @@ return(
                    paymentRows?.map((paymentRow)=>(
                      <StyledTableRow key={paymentRow.id}>
                      <StyledTableCell>
-                     {/* <TableTextField
-                     name="method"
-                      fullWidth
-                      onChange={(e)=>{
-                        handlePaymentRowChange(paymentRow.id,'method',e.target.value)
-                        console.log(e.target.value)
-                      }}
-                      select
-                      value={paymentRow.method}  
-              >
-                {paymentMethods?.map((method:any) => (
-                  <MenuItem key={method.code} value={method.code}>
-                    {method.description}
-                  </MenuItem>
-                ))}
-                    </TableTextField> */}
+                  
                      {
                       paymentRow?.method ? (
                         <Button 
@@ -4138,6 +4155,10 @@ return(
                             {
                               name:'description',
                               value:value?.description
+                            },
+                            {
+                              name:'value',
+                              value:value?.value||''
                             }
                           )
                         }}
@@ -4184,11 +4205,57 @@ return(
                       />
                      </StyledTableCell>
                      <TableCell>
-                     <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                     <Tooltip
+                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                    {
+                      Number(paymentRow?.amount)>0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                        <Tooltip
+                        title={'Verify Amount'}
+                        arrow={false}
+                        placement="bottom"
+                        >
+                          <IconButton
+                            onClick={() => {
+                              // if (paymentRow?.method && paymentRow?.referenceNumber) {
+                              //   verifyPaymentMutation.mutate({
+                              //     paymentType: paymentRow.method,
+                              //     reference: paymentRow.referenceNumber
+                              //   });
+                              // } else {
+                              //   toast.error('Reference number is required');
+                              // }
+                              // if(paymentRow?.description?.includes('CBE')){
+                              //   const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value||''}`;
+                              //   console.log(url);
+                              //   setReceiptUrl(url);
+                              //   setIframeError(false);
+                              //   setReceiptModalOpen(true);
+                              // }else if(paymentRow?.description?.includes('Tele Birr')){
+                              //   const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                              //   setReceiptUrl(url);
+                              //   setIframeError(false);
+                              //   setReceiptModalOpen(true);
+                              // }
+                              
+                              // Open receipt URLs directly in new tab
+                              if(paymentRow?.description?.includes('CBE')){
+                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value||''}`;
+                                window.open(url, '_blank');
+                              }else if(paymentRow?.description?.includes('Tele Birr')){
+                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                window.open(url, '_blank');
+                              }
+                            }}
+                            disabled={verifyPaymentMutation.isPending}
+                          >
+                            <PriceCheckOutlined  color="primary" />
+                          </IconButton>
+                        </Tooltip>
+                      )
+                    }
+                   <Tooltip
                     title={onlyOnePaymentRowLeft?"":"Remove"}
                     arrow={false}
-                    placement="right-end"
+                    placement="bottom"
                     >
                     <IconButton
                     onClick={()=>{
@@ -4201,7 +4268,7 @@ return(
                     <Tooltip
                     title={"Clear"}
                     arrow={false}
-                    placement="right-end"
+                    placement="bottom"
                     >
                     <IconButton
                     onClick={()=>{
@@ -5112,6 +5179,177 @@ return(
       )
      }
     
+      {/* Image Modal for Payment Verification */}
+      <Modal
+        open={imageModalOpen}
+        onClose={() => {
+          setImageModalOpen(false);
+          if (verificationImage) {
+            URL.revokeObjectURL(verificationImage);
+            setVerificationImage('');
+          }
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: 'auto',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
+            bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Stack direction="row" justifyContent="space-between" alignItems="center" width="100%" mb={2}>
+            <Typography variant="h6">Payment Verification</Typography>
+            <IconButton
+              onClick={() => {
+                setImageModalOpen(false);
+                if (verificationImage) {
+                  URL.revokeObjectURL(verificationImage);
+                  setVerificationImage('');
+                }
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          {verificationImage && (
+            <img
+              src={verificationImage}
+              alt="Payment Verification"
+              style={{
+                maxWidth: '100%',
+                maxHeight: '70vh',
+                objectFit: 'contain'
+              }}
+            />
+          )}
+        </Box>
+      </Modal>
+
+      {/* Receipt Modal for CBE/Tele Birr */}
+      <Modal
+        open={receiptModalOpen}
+        onClose={() => {
+          setReceiptModalOpen(false);
+          setReceiptUrl('');
+          setIframeError(false);
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '90vw',
+            height: '90vh',
+            bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+            <Typography variant="h6">Payment Receipt</Typography>
+            <IconButton
+              onClick={() => {
+                setReceiptModalOpen(false);
+                setReceiptUrl('');
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          {receiptUrl && (
+            <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
+              {!iframeError ? (
+                <iframe
+                  src={receiptUrl}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 'none'
+                  }}
+                  title="Payment Receipt"
+                  onError={() => {
+                    console.error('Failed to load receipt in iframe');
+                    setIframeError(true);
+                  }}
+                  onLoad={() => {
+                    console.log('Receipt loaded successfully');
+                  }}
+                />
+              ) : (
+                <Box sx={{ 
+                  height: '100%', 
+                  display: 'flex', 
+                  flexDirection: 'column', 
+                  alignItems: 'center', 
+                  justifyContent: 'center',
+                  p: 3
+                }}>
+                  <Typography variant="h6" color="error" sx={{ mb: 2 }}>
+                    Unable to display receipt
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
+                    The receipt cannot be displayed in an embedded view due to security restrictions.
+                    Please click the button below to open it in a new tab.
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={() => {
+                      window.open(receiptUrl, '_blank');
+                      setReceiptModalOpen(false);
+                      setReceiptUrl('');
+                      setIframeError(false);
+                    }}
+                  >
+                    Open Receipt in New Tab
+                  </Button>
+                </Box>
+              )}
+              <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  If the receipt doesn't load, you can:
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => window.open(receiptUrl, '_blank')}
+                  sx={{ mr: 1 }}
+                >
+                  Open in New Tab
+                </Button>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    setReceiptModalOpen(false);
+                    setReceiptUrl('');
+                  }}
+                >
+                  Close
+                </Button>
+              </Box>
+            </Box>
+          )}
+        </Box>
+      </Modal>
+
+      <Toaster />
       </Box>
     )
 }
