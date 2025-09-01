@@ -41,14 +41,17 @@ interface IPreviewBodyProps {
     companyInfo:any,
     isFromPreparation:boolean,
     showGrandTotalInfo?:boolean
+    dId?:string
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
       printValues,
       documentAttachment,
       companyInfo,
-      showGrandTotalInfo
+      showGrandTotalInfo,
+      dId,
     } = props
+    
     const theme = useTheme()
     const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
     const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
@@ -439,6 +442,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             <StyledTableCell align='center'>Total Amount</StyledTableCell>
           )
         }
+         {
+          dId === '264' && (
+            <StyledTableCell >Queue Number</StyledTableCell>
+          )
+         }
       </TableRow>
     </TableHead>
     <TableBody>
@@ -515,6 +523,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               }
               </StyledTableCell>
             )
+           }
+           {
+            <StyledTableCell>
+              {
+                lt?.queueNumber||'-'
+              }
+            </StyledTableCell>
            }
         </StyledTableRow>
          {

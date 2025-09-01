@@ -12,7 +12,6 @@ import getOrganizationDef from "../../../api/User/getOrganizationDef";
 import { BranchContext } from "../../../components/context/branchContext";
 import toast,{Toaster} from 'react-hot-toast'
 import getStores from "../../../api/Warehouse/store/getStores";
-import { BranchContext } from "../../../components/context/branchContext";
 
 interface PriceProps {
     closeForm:()=>void
@@ -29,7 +28,6 @@ const {smallScreen} = useSmallScreen();
 const {activeBranch} = useContext(BranchContext)
 const query = useReactRouterQuery()
 const itemCode = query.get('selectedItem')!
-const {activeBranch} = useContext(BranchContext)
 const [extnDescription,setExtnDescription] = useState('');
 const [outlet,setOutlet] = useState<any|null>(null)
 const [outletInputValue,setOutletInputValue] = useState('')
@@ -282,7 +280,7 @@ useEffect(()=>{
 
             );
             }}
-              required
+              
         />
         <TextField
           label="Serving Place"

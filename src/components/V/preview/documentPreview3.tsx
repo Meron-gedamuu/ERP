@@ -1322,6 +1322,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
                ref={mainContentRef}
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
+               dId={dId}
                />
               </Content>
               <PrintFooter>
