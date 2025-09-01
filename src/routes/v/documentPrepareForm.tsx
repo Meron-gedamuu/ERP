@@ -4245,7 +4245,7 @@ return(
                                 window.open(url, '_blank');
                               }
                             }}
-                            disabled={verifyPaymentMutation.isPending}
+                            disabled={!paymentRow?.referenceNumber}
                           >
                             <PriceCheckOutlined  color="primary" />
                           </IconButton>
