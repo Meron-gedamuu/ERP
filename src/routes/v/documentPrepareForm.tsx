@@ -4236,18 +4236,41 @@ return(
                               //   setReceiptModalOpen(true);
                               // }
                               
-                              // Open receipt URLs directly in new tab
+                              // Handle CBE PDF and Tele Birr receipt
                               if(paymentRow?.description?.includes('CBE')){
-                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value||''}`;
-                                window.open(url, '_blank');
-                              }else if(paymentRow?.description?.includes('Tele Birr')){
+                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value?.slice(-8)||''}`;
+                                // const url = 'https://apps.cbe.com.et:100/?id=FT252417TJFM31441518'
+                                // Try to fetch the PDF and display it
+                                fetch(url)
+                                  .then(response => {
+                                    if (response.ok) {
+                                      return response.blob();
+                                    }
+                                    throw new Error('Failed to fetch PDF');
+                                  })
+                                  .then(blob => {
+                                    const pdfUrl = URL.createObjectURL(blob);
+                                    setReceiptUrl(pdfUrl);
+                                    setReceiptModalOpen(true);
+                                  })
+                                  .catch(error => {
+                                    toast.error('Error fetching PDF:', error);
+                                    // Fallback to opening in new tab
+                                    // window.open(url, '_blank');
+                                  });
+                              }
+                              else if(paymentRow?.description?.includes('Tele Birr')){
+                                // const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                // window.open(url, '_blank');
                                 const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
-                                window.open(url, '_blank');
+                                setReceiptUrl(url);
+                                setIframeError(false);
+                                setReceiptModalOpen(true);
                               }
                             }}
                             disabled={!paymentRow?.referenceNumber}
                           >
-                            <PriceCheckOutlined  color="primary" />
+                            <PriceCheckOutlined color="primary"/>
                           </IconButton>
                         </Tooltip>
                       )
@@ -5241,6 +5264,9 @@ return(
         open={receiptModalOpen}
         onClose={() => {
           setReceiptModalOpen(false);
+          if (receiptUrl && receiptUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(receiptUrl);
+          }
           setReceiptUrl('');
           setIframeError(false);
         }}
@@ -5274,53 +5300,22 @@ return(
           </Stack>
           {receiptUrl && (
             <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
-              {!iframeError ? (
-                <iframe
-                  src={receiptUrl}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    border: 'none'
-                  }}
-                  title="Payment Receipt"
-                  onError={() => {
-                    console.error('Failed to load receipt in iframe');
-                    setIframeError(true);
-                  }}
-                  onLoad={() => {
-                    console.log('Receipt loaded successfully');
-                  }}
-                />
-              ) : (
-                <Box sx={{ 
-                  height: '100%', 
-                  display: 'flex', 
-                  flexDirection: 'column', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  p: 3
-                }}>
-                  <Typography variant="h6" color="error" sx={{ mb: 2 }}>
-                    Unable to display receipt
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
-                    The receipt cannot be displayed in an embedded view due to security restrictions.
-                    Please click the button below to open it in a new tab.
-                  </Typography>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    onClick={() => {
-                      window.open(receiptUrl, '_blank');
-                      setReceiptModalOpen(false);
-                      setReceiptUrl('');
-                      setIframeError(false);
-                    }}
-                  >
-                    Open Receipt in New Tab
-                  </Button>
-                </Box>
-              )}
+              <iframe
+                src={receiptUrl}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none'
+                }}
+                title="Payment Receipt"
+                onError={() => {
+                  console.error('Failed to load receipt in iframe');
+                  setIframeError(true);
+                }}
+                onLoad={() => {
+                  console.log('Receipt loaded successfully');
+                }}
+              />
               <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                   If the receipt doesn't load, you can:
