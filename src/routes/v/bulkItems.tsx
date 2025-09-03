@@ -12,10 +12,30 @@ import parse from "autosuggest-highlight/parse";
 import { GridColDef,GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
+import { ROW } from "./documentPrepareForm";
 interface BulkItemsProps {
     handleClose:()=>void,
     documentDef:string,
-    handleAddItemsInbulk:(items:{
+    viewMode:'inPage'|'modal',
+    setRowItemDetail?: (rowId: string, ...rowDetails: {
+      [key: string]: any;
+  }[]) => void,
+    addLineItemWithValues?: (values: {
+    unitAmnt: string;
+    itemCategory: string;
+    itemCode: string;
+    uomCode: string;
+    uomDesc: string;
+    taxableAmount: number;
+    taxAmount: number;
+    totalAmount: number;
+    taxValue: number;
+    taxId: string;
+    unitPrice: number;
+    defaultUomCode: string;
+    description: string;
+},appendExisting?:boolean) => void,
+    handleAddItemsInbulk?:(items:{
       code:string,
       name:string,
       qty:number,
@@ -28,6 +48,12 @@ interface BulkItemsProps {
       category:string,
     }[]
   )=>void,
+  handleEmptyLineItemAdd?: () => void,
+  existingLineItems?: ROW[],
+  valueIsTaxInclusive:boolean,
+  valueType:string,
+  handleLineItemRemove?: (id: string, removeAll: boolean) => void,
+  clearItems?:boolean;
 }
 const columns: GridColDef[] = [
     { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -43,16 +69,16 @@ const columns: GridColDef[] = [
     {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk,documentDef} = props
+    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemRemove,setRowItemDetail,clearItems} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
-     const [category,setcategory] = useState<any>(null)
-    const [categoryInputValue,setcategoryInputValue] = useState('')
-    const handlecategoryChange = (event: any, newValue: any) => {
-    setcategory(newValue);
+     const [category,setCategory] = useState<any>(null)
+    const [categoryInputValue,setCategoryInputValue] = useState('')
+    const handleCategoryChange = (event: any, newValue: any) => {
+    setCategory(newValue);
     };
-    const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
-        setcategoryInputValue(newInputValue);
+    const handleCategoryInputValueChange = (event:any, newInputValue:any) => {
+        setCategoryInputValue(newInputValue);
     }
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const [selectedItems,setSelectedItems] = useState<any[]>([])
@@ -62,7 +88,19 @@ export default function BulkItems(props:BulkItemsProps){
         row.ArticleCode === newRow.ArticleCode ? newRow : row
       );
       setSelectedItems(updatedData);
-  
+      if(setRowItemDetail){
+        const id = existingLineItems?.find((item)=>item?.itemCode === newRow?.ArticleCode)?.id
+        if(id){
+          const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(newRow?.defaultPriceValue)/(1+Number(newRow?.taxTypeValue)/100)) : Number(newRow?.defaultPriceValue)
+          const taxAmount = valueType==='NotApplicable'?0:
+          valueIsTaxInclusive?
+          (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))/(1+(Number(newRow?.taxTypeValue)/100))*(Number(newRow?.taxTypeValue)/100)
+          :
+          (Number(newRow?.taxTypeValue)/100)*(Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
+          const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))/(1+(Number(newRow?.taxTypeValue)/100)) : (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
+          setRowItemDetail(id,{name:'Qty',value:newRow?.qty},{name:'unitAmnt',value:newRow?.defaultPriceValue},{name:'unitPrice',value:calculatedUnitPrice},{name:'taxAmount',value:taxAmount},{name:'totalAmount',value:totalAmount},{name:'taxableAmount',value:totalAmount})
+        }
+      }
       return newRow; // Return the updated row
     };
      const {data:categories} = useQuery({
@@ -86,7 +124,7 @@ export default function BulkItems(props:BulkItemsProps){
         enabled:Boolean(activeBranch) && Boolean(category),
       })
 const onContinueClick = ()=>{
-  if(selectedItems.length > 0 ){
+  if(selectedItems.length > 0 && handleAddItemsInbulk ){
     handleAddItemsInbulk(
       selectedItems.map((item:any)=>(
         {
@@ -108,22 +146,99 @@ const onContinueClick = ()=>{
 useEffect(()=>{
   if(rowSelectionModel.length === 0){
     setSelectedItems([])
+    if(handleEmptyLineItemAdd){
+      handleEmptyLineItemAdd()
+    }
     return;
   }
+  // new insertion to selected items
   if(selectedItems.length === 0){
     const selectedItemDetails = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
     setSelectedItems(selectedItemDetails?.map((item:any)=>({...item,qty:1})))
+    if(addLineItemWithValues){
+      const selectedItem = selectedItemDetails?.[0];
+      const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
+      const taxAmount = valueType==='NotApplicable'?0:
+      valueIsTaxInclusive?
+      (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100))*(selectedItem?.taxTypeValue/100)
+      :
+      (selectedItem?.taxTypeValue/100)*(Number(selectedItem?.defaultPriceValue))
+      const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100)) : (Number(selectedItem?.defaultPriceValue))
+      addLineItemWithValues(
+        {
+          unitAmnt:selectedItem?.defaultPriceValue,
+          itemCategory:selectedItem?.preferenceDesc,
+          itemCode:selectedItem?.ArticleCode,
+          uomCode:selectedItem?.uomCode,
+          uomDesc:selectedItem?.uomDesc,
+          taxableAmount:totalAmount,
+          taxAmount:taxAmount,
+          totalAmount:totalAmount,
+          taxValue:selectedItem?.taxTypeValue,
+          taxId:selectedItem?.taxTypeCode,
+          unitPrice:calculatedUnitPrice,
+          defaultUomCode:selectedItem?.uomCode,
+          description:selectedItem?.ArticleName,
+        },
+        false
+      )
+    }
     return;
   }
+  // remove items from selected items
   if(selectedItems.length > rowSelectionModel.length){
     setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
+    const itemToRemove = selectedItems.filter((selected:any)=>!rowSelectionModel.includes(selected?.ArticleCode))
+    if(handleLineItemRemove && itemToRemove[0]){
+      const id = existingLineItems?.find((item)=>item?.itemCode === itemToRemove[0]?.ArticleCode)?.id
+      if(id){
+        handleLineItemRemove(id,true)
+      }
+    }
     return;
   }
+  // add new items to selected items
   const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)
   const newIds = rowSelectionModel.filter((id:any)=>!selectedItemCodes.includes(id)) // fiter items that are not selected already
   const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1}))
   setSelectedItems([...selectedItems,...newItemDetails])
+  if(addLineItemWithValues){
+    const selectedItem = newItemDetails?.[0];
+    const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
+    const taxAmount = valueType==='NotApplicable'?0:
+    valueIsTaxInclusive?
+    (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100))*(selectedItem?.taxTypeValue/100)
+    :
+    (selectedItem?.taxTypeValue/100)*(Number(selectedItem?.defaultPriceValue))
+    const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100)) : (Number(selectedItem?.defaultPriceValue))
+    addLineItemWithValues(
+      {
+        unitAmnt:selectedItem?.defaultPriceValue,
+        itemCategory:selectedItem?.preferenceDesc,
+        itemCode:selectedItem?.ArticleCode,
+        uomCode:selectedItem?.uomCode,
+        uomDesc:selectedItem?.uomDesc,
+        taxableAmount:totalAmount,
+        taxAmount:taxAmount,
+        totalAmount:totalAmount,
+        taxValue:selectedItem?.taxTypeValue,
+        taxId:selectedItem?.taxTypeCode,
+        unitPrice:calculatedUnitPrice,
+        defaultUomCode:selectedItem?.uomCode,
+        description:selectedItem?.ArticleName,
+      },
+      true,
+    )
+  }
 },[rowSelectionModel])
+useEffect(()=>{
+  if(clearItems){
+    setSelectedItems([]);
+    setRowSelectionModel([]);
+    setCategory(null);
+    setCategoryInputValue('')
+  }
+},[clearItems])
     return (
        <>
         <Box
@@ -132,8 +247,11 @@ useEffect(()=>{
             flexDirection:'column'
         }}
         >
+        {
+          viewMode === 'modal' && (
+        <>
         <Box
-        sx={{
+         sx={{
             display:'flex',
             alignItems:'center',
             justifyContent:'space-between',
@@ -152,6 +270,9 @@ useEffect(()=>{
             
         </Box>
         <Divider/>
+            </>
+          )
+        }
       
             
             <Grid container>
@@ -184,9 +305,9 @@ useEffect(()=>{
                     </div>
                     )}
                     value={category}
-                    onChange={handlecategoryChange}
+                    onChange={handleCategoryChange}
                     inputValue={categoryInputValue}
-                    onInputChange={handlecategoryInputValueChange}
+                    onInputChange={handleCategoryInputValueChange}
                     renderInput={(params) => <TextField {...params}  label="Category"/>}
                     getOptionLabel={(option:any)=>option?.description}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
@@ -235,9 +356,9 @@ useEffect(()=>{
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                         setRowSelectionModel(newRowSelectionModel);    
                     }}
-                    // onRowDoubleClick={(params)=>{
-                    //   setRowSelectionModel([...rowSelectionModel,params.row.code])
-                    // }}
+                    onRowDoubleClick={(params)=>{
+                      console.log(params)
+                    }}
                     keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection
@@ -300,7 +421,9 @@ useEffect(()=>{
         
       
         </Box>
-          <TrapFocus open disableAutoFocus disableEnforceFocus>
+          {
+            viewMode === 'modal' && (
+              <TrapFocus open disableAutoFocus disableEnforceFocus>
                 <Fade appear={false} in={true}>
                   <Paper
                     role="dialog"
@@ -358,6 +481,8 @@ useEffect(()=>{
                   </Paper>
                 </Fade>
               </TrapFocus>
+            )
+          }
        </>
     )
 }
