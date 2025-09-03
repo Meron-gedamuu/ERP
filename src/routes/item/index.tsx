@@ -66,8 +66,6 @@ export default function ItemList(props:{reference:number}){
         params.delete(name);
         setSearchParams(params);
       };
-    
-      
       const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
