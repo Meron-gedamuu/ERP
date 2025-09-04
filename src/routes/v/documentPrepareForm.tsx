@@ -64,7 +64,7 @@ import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForD
 import utc from 'dayjs/plugin/utc'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import PreviewFooterComponent from '../../components/V/preview/footerComponent';
-import { PdfModal} from '../../components/V/preview/documentPreview3';
+import DocumentPreview3, { PdfModal} from '../../components/V/preview/documentPreview3';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import UploadIcon from '@mui/icons-material/Upload';
@@ -375,6 +375,7 @@ const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)
 const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
 const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
 const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Currency').currentValue === 'True'
+const defaultBulkView = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Denomination')?.currentValue === 'True'
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -1345,7 +1346,6 @@ const [openBulkItem,setOpenBulkItem] = React.useState(false)
 const [openReference,setOpenReference] = React.useState(false)
 const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
 const [changesWereMade,setChangesWereMade] = React.useState(false)
-const defaultBulkView = true;
 const shouldBlock = React.useCallback<BlockerFunction>(
   ({ currentLocation, nextLocation }) =>
     changesWereMade && currentLocation.pathname !== nextLocation.pathname,
@@ -5232,7 +5232,7 @@ return(
              
             }}
           >
-       <Stack
+       {/* <Stack
          direction={'row'}
          alignItems={'center'}
          spacing={1}
@@ -5287,7 +5287,13 @@ return(
            {
      pdfUrl && (
         <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
-        }
+        } */}
+        <DocumentPreview3
+        handlePreviewClose={()=>setShowAttachment(false)}
+        origin='documentCreation'
+        providedDocumentCode={documentToPreview}
+        providedDocumentDef={dId}
+        />
         </Stack>
         </Drawer>
       )

@@ -37,6 +37,8 @@ import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
 import { useReactToPrint } from 'react-to-print';
 import styled from '@emotion/styled';
+import getDocumentPrivelages from '../../../api/document/getDocumentPrivielages';
+import updateDocumentState from '../../../api/document/upateDocumentState';
 const PrintContainer = styled.div`
   padding:8px;
   @media print {
@@ -126,32 +128,33 @@ export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
 }
 interface previewProps {
   handlePreviewClose:()=>void,
-  onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
-  localData?:any;
-  activities?:any;
-  handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
+  // onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
+  // localData?:any;
+  // activities?:any;
+  // handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentDef?:string,
   providedDocumentCode?:string,
   origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference',
-  activityUpdatePending?:boolean
+  // activityUpdatePending?:boolean
 }
- const DocumentPreview2 = (props:previewProps)=>{
+ const DocumentPreview3 = (props:previewProps)=>{
     const {
-      onEdit,
+      // onEdit,
       handlePreviewClose,
       origin,
-      localData,
-      activities,
-      handleActivityUpdate,
+      // localData,
+      // activities,
+      // handleActivityUpdate,
       providedDocumentDef,
-      activityUpdatePending,
+      // activityUpdatePending, 
+      providedDocumentCode
     } = props
     const theme = useTheme()
     const {title:documentTitle} = useParams()   
     const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
     const query = useReactRouterQuery()
-    const documentCode = query.get('selectedDocument')!
+    const documentCode = providedDocumentCode ? providedDocumentCode : query.get('selectedDocument')!
     const [sourceStoreCode,setSourceStoreCode] = useState('')
     const [lineItems,setLineitems] = React.useState<SubsitutionRow[]>([])
     const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
@@ -165,6 +168,11 @@ interface previewProps {
       const handleInstantNotificationSnackbarClose = ()=>{
         setInstantNotificationSnackbarOpen(false)
       }
+         const {data:activities} = useQuery({
+          queryKey:['documentPrevilages',dId],
+          queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
+         })
+      
       const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
         queryKey:['configuration_settings',dId],
         queryFn:()=>getConfiguration({reference:String(dId)}),
@@ -181,11 +189,20 @@ interface previewProps {
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const enableDirectReferencing = configuration?.find((conf:any)=>conf?.attribute == 'Print Journal')?.currentValue === 'True'
-  const [documentOriginBranch,setDocumentOriginBranch] = useState('')
+   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+    const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+    const handleNotificationSnackbarClose = ()=>{
+      setNotificationSnackbarOpen(false)
+    }
+     const [referenceError,setReferenceError] = React.useState({
+        error:false,
+        errorMessage:'Test Error',
+      })
+
     const {data:documentAttachmentInfo,isFetching} = useQuery({
-      queryKey:['document_info',documentCode,origin,dId],
+      queryKey:['document_info',documentCode,dId],
       queryFn:()=>getDocumentInfoByCode(documentCode),
-      enabled:Boolean(documentCode) && !(origin==='documentCreation')
+      enabled:Boolean(documentCode)
     })
     const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
       queryKey:['reference_info',documentCode,dId],
@@ -224,6 +241,60 @@ interface previewProps {
         setDocumentDefTobeRefered(undefined)
       }
     })
+     const stateUpdateMutation = useMutation({
+        mutationFn:updateDocumentState,
+        onSuccess:()=>{
+          setNotficationSeverity('success')
+          queryClient.invalidateQueries({
+            predicate:(query)=>(
+              query.queryKey[0] === 'document_list'
+            )
+          })
+          queryClient.invalidateQueries({
+            predicate:(query)=>(
+              query.queryKey[0] === 'document_info'
+            )
+          })
+          queryClient.invalidateQueries({
+            predicate:(query)=>
+              query.queryKey[0] === 'reference_info'
+          })
+        },
+        onError:()=>{
+          setNotficationSeverity('error')
+        },
+        onSettled:()=>{
+          setNotificationSnackbarOpen(true)
+        }
+      })
+    const handleActivityUpdate = (
+      os:any,
+      documentToUpdate?:string
+      )=>{
+      if(!documentToUpdate){
+        return 
+      }
+      const updateData =  {
+        ids:[documentToUpdate],
+        isvoid:os?.objectstateCode==='OSD000000044' ? true : false,
+        isissued:os.hasIssuingEffect,
+        objectstate:os?.objectstateCode,
+        user:localStorage.getItem('code') as string,
+        activitiyDefinition:os.activityDefinition,
+        orgUnitDef:activeBranch,
+      }
+      stateUpdateMutation.mutate(updateData)
+    }
+    const onEdit = (documentTitle:string,documentCode:string,isEditable:boolean)=>{
+      if(!isEditable){
+        setReferenceError({
+          error:true,
+          errorMessage:'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
+        })
+        return;
+      }
+      navigate(`/document/${documentTitle}/${documentCode}/edit`)
+    }
     const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
     const [generatingPdf,setGeneratingPdf] = React.useState(false)
     const componentRef = React.useRef<null|HTMLElement>(null)
@@ -285,100 +356,6 @@ interface previewProps {
          "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
        },
      })
- 
-    // const generatePDF = async (isPrint:boolean) => {``
-    //   setGeneratingPdf(true)
-    //   const doc = new jsPDF("p", "mm", paperSize);
-    //   const pageHeight = doc.internal.pageSize.height;
-    //   const pageWidth = doc.internal.pageSize.width;
-    //   // Capture component content with html2canvas
-    //   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-    //   const imgData = canvas.toDataURL("image/png");
-    //   const imageHeight = (canvas.height * pageWidth) / canvas.width;
-    //   // Capture the footer as an image
-    //   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-    //   const footerImgData = footerCanvas.toDataURL("image/png");
-    //   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-    //   // Add content and footer to each page
-    //   let yOffset = 1; // Initial Y offset after header
-    //   let pageNumber = 1;
-    //   // addHeader();
-    //   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-    //   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-    //   // Add pages if needed
-    //   while (yOffset + imageHeight > pageHeight) {
-    //     doc.addPage();
-    //     pageNumber += 1;
-    //     yOffset = 15;
-    //     // addHeader();
-    //     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-    //     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-    //   }
-  
-    //   if(isPrint){
-    //     const pdfBlob = doc.output("blob");
-    //     const pdfUrl = URL.createObjectURL(pdfBlob);
-    //     setPdfUrl(pdfUrl);
-    //     setGeneratingPdf(false)
-    //     return;
-    //   }
-    //   doc.save(`${documentCode}.pdf`);
-    //   setGeneratingPdf(false)
-    // };
-    // const generatePDF = async (isPrint: boolean) => {
-    //   try {
-    //     setGeneratingPdf(true);
-    
-    //     const doc = new jsPDF("p", "mm", paperSize);
-    //     const pageHeight = doc.internal.pageSize.height;
-    //     const pageWidth = doc.internal.pageSize.width;
-    //     const marginX = 10;
-    //     const marginY = 15;
-    
-    //     // Capture main content
-    //     const scale = window.devicePixelRatio || 1;
-    //     const canvas = await html2canvas(mainContentRef.current as HTMLElement, { scale });
-    //     const imgData = canvas.toDataURL("image/png");
-    //     const imageHeight = (canvas.height * pageWidth) / canvas.width;
-    
-    //     // Capture footer
-    //     const footerCanvas = await html2canvas(footerRef.current as HTMLElement, { scale });
-    //     const footerImgData = footerCanvas.toDataURL("image/png");
-    //     const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-    
-    //     // Add content and footer to PDF
-    //     let yOffset = marginY;
-    //     let pageNumber = 1;
-    
-    //     const addImageToPDF = (imgData:string, x:number, y:number, width:number, height:number) => {
-    //       doc.addImage(imgData, "PNG", x, y, width, height, undefined, "SLOW");
-    //     };
-    
-    //     addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
-    //     addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
-    
-    //     // Add pages if needed
-    //     while (yOffset + imageHeight > pageHeight) {
-    //       doc.addPage();
-    //       pageNumber += 1;
-    //       yOffset = marginY;
-    //       addImageToPDF(imgData, marginX, yOffset, pageWidth - 2 * marginX, imageHeight);
-    //       addImageToPDF(footerImgData, marginX, pageHeight - footerHeight - marginY, pageWidth - 2 * marginX, footerHeight);
-    //     }
-    
-    //     if (isPrint) {
-    //       const pdfBlob = doc.output("blob");
-    //       const pdfUrl = URL.createObjectURL(pdfBlob);
-    //       setPdfUrl(pdfUrl);
-    //     } else {
-    //       doc.save(`${documentCode}.pdf`);
-    //     }
-    //   } catch (error) {
-    //     console.error("Error generating PDF:", error);
-    //   } finally {
-    //     setGeneratingPdf(false);
-    //   }
-    // };
     const closeModal = () => {
       setPdfUrl(null);
       URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -762,7 +739,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
       }}
       >
         {
-          (origin !== 'documentCreation') && (isFetching || configurationFetching) 
+           (isFetching || configurationFetching) 
           ?
           (
            <Box sx={{alignSelf:'center'}}>
@@ -795,7 +772,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             spacing={.5}
             >
             {
-              (origin === 'documentBrowser')&&(
+              (
                 <Stack
                 spacing={.5}
                 direction={'row'}
@@ -953,7 +930,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                 !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
                 <>
                 {
-                  activityUpdatePending ? (
+                  stateUpdateMutation.isPending ? (
                     <CircularProgress/>
                   ):
                   (
@@ -1054,7 +1031,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             sx={{display:'flex',alignItems:'center',gap:1,}}
             >
            {
-            (origin === 'documentBrowser') && (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000051')) && (
+            (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000051')) && (
               <Button
               size="small"
               variant="text"
@@ -1140,31 +1117,10 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                }}
             >
            
-              {/* <Button
-               sx={{
-                display:'flex',
-                alignItems:'center',
-                gap:1,
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-               }}
-               variant='text'
-               color='inherit'
-               fullWidth
-               onClick={()=>{
-                handlePdfClose();
-                generatePDF(false)
-               }}
-              >
-              <PictureAsPdfIcon fontSize='small' sx={{font`Size:'1rem'}}/>
-              <Typography variant='body2'>
-                Pdf
-              </Typography>
-              </Button> */}
+            
             </Popover>
               {
-               (!userHasViewWorkFlow && origin=='documentBrowser') && (
+               !userHasViewWorkFlow  && (
                   <>
                    <Divider orientation="vertical" variant="middle" flexItem />
                   <Tooltip title="Hide Amount Information">
@@ -1193,7 +1149,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                   )
             }
              {
-              (directReferenceEligiableDocuments?.length > 0 && origin === 'documentBrowser') && enableDirectReferencing && (
+              (directReferenceEligiableDocuments?.length > 0 ) && enableDirectReferencing && (
                 <>
              {
               (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
@@ -1269,6 +1225,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                     const title = directRef?.name
                     navigate(`/document/${title}/${documentCode}/${directRef?.isLineitem ? 'reference' : 'referenceNL'}`)
                     handleReferenceClose();
+                    handlePreviewClose();
                   }}
                     >
                       Partial
@@ -1289,7 +1246,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
             >
               <Content>
               {
-                (isVoid || !isIssued || (origin==='documentCreation')) && (
+                (isVoid || !isIssued) && (
                   <Box
                   sx={{
                     position:'absolute',
@@ -1297,7 +1254,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                     top:0,
                     p:.4,
                     minWidth:100,
-                    background: isVoid ? 'red' : (!isIssued && (origin !== 'documentCreation')) ? '#FC9534' : (origin === 'documentCreation') ? 'gray':'',
+                    background: isVoid ? 'red' : (!isIssued) ? '#FC9534' : 'gray',
                     color:"white"
                   }}
                   >
@@ -1309,7 +1266,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                     }}
                     >
                      {
-                      isVoid ? 'Void' : (origin === 'documentCreation') ? 'Draft': !isIssued ? 'Invalid' : ''
+                      isVoid ? 'Void' : !isIssued ? 'Invalid' : ''
                      }
                     </Typography>
                   </Box>
@@ -1317,8 +1274,8 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               }
                <PreviewBody
                companyInfo={companyDetail} 
-               documentAttachment={origin==='documentCreation' ? localData:documentAttachmentInfo}
-               isFromPreparation={origin === 'documentCreation'}
+               documentAttachment={documentAttachmentInfo}
+               isFromPreparation={false}
                printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
                ref={mainContentRef}
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
@@ -1326,7 +1283,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
               </Content>
               <PrintFooter>
               <PreviewFooterComponent
-                 activity_data={origin==='documentCreation' ? localData ?.activity_data : documentAttachmentInfo?.activity_data}
+                 activity_data={documentAttachmentInfo?.activity_data}
                  documentDef={dId}
                  ref={footerRef}
                />
@@ -1380,6 +1337,36 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                  />
                 ) 
              }
+             {
+              notificationSnackbarOpen&&(
+                <CustomAlert
+                successMessage='Document successfully updated'
+                open={notificationSnackbarOpen}
+                handleSnackBarClose = {handleNotificationSnackbarClose}
+                severity={notificationSeverity}
+                errorMessage={stateUpdateMutation.error?.message as string}
+                position={{
+                  veritcal:'bottom',
+                  horizontal:'right'
+                }}
+                />
+              )
+              }
+               {
+                               referenceError?.error&&(
+                                <CustomAlert
+                                open={referenceError.error}
+                                handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
+                                severity={'error'}
+                                errorMessage={referenceError.errorMessage}
+                                hideDuration={6000}
+                                position={{
+                                  veritcal:'top',
+                                  horizontal:'right'
+                                }}
+                                />
+                               )
+                              }
       <Modal
         open={showSubstitutionModal}
       >
@@ -1420,4 +1407,4 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
       )
 }
 
-export default DocumentPreview2
+export default DocumentPreview3
