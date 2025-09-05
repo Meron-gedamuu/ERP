@@ -3994,7 +3994,7 @@ return(
           >
           <Typography variant="body2">
             {
-             `Withholding [2%]` 
+             `Withholding [3%]` 
             }
           </Typography>
           <Checkbox value={enableWithHolding} onChange={(e)=>setEnableWithHolding(e.target.checked)}/>
