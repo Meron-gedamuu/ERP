@@ -56,10 +56,10 @@ interface BulkItemsProps {
   clearItems?:boolean;
 }
 const columns: GridColDef[] = [
-    { field: 'ArticleCode', headerName: 'Code',width:100},
+    // { field: 'ArticleCode', headerName: 'Code',width:100},
     {field:'ArticleName',headerName:'Name',flex:1},
-    {field:'preferenceDesc',headerName:'Category',flex:1},
-    {field:'uomDesc',headerName:'UOM',flex:0.5},
+    // {field:'preferenceDesc',headerName:'Category',flex:1},
+    // {field:'uomDesc',headerName:'UOM',flex:0.5},
     {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
   const selectedItemsColumns: GridColDef[] = [
@@ -277,7 +277,7 @@ useEffect(()=>{
             
             <Grid container>
                 {/* item list grid */}
-            <Grid item xs={12} sm={7}>
+            <Grid item xs={12} sm={4}>
                 <Box
                 sx={{
                 // backgroundColor:'#f1efef',
@@ -377,7 +377,7 @@ useEffect(()=>{
                 </Box>
             </Grid>
             {/* selected items grid */}
-            <Grid item xs={12} sm={5}>
+            <Grid item xs={12} sm={8}>
              <Stack
               spacing={1}
               sx={{p:1,}}
