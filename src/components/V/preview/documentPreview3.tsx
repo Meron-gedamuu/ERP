@@ -1,4 +1,4 @@
-import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup} from '@mui/material'
+import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React, {useEffect, useState } from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -8,7 +8,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { IconButton } from '@mui/material';
 import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
@@ -22,12 +22,12 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { AttachFile, DeleteOutlineOutlined, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, AttachFile, Close, DeleteOutlineOutlined, DoDisturbOnOutlined, HighlightOffOutlined, PriceCheckOutlined, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
 import saveDocument from '../../../api/document/saveDocument';
-import { groupByTaxId } from '../../../routes/v/documentPrepareForm';
+import { groupByTaxId, PaymentRow, StyledTableCell, StyledTableRow, TableTextField } from '../../../routes/v/documentPrepareForm';
 import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
@@ -39,6 +39,13 @@ import { useReactToPrint } from 'react-to-print';
 import styled from '@emotion/styled';
 import getDocumentPrivelages from '../../../api/document/getDocumentPrivielages';
 import updateDocumentState from '../../../api/document/upateDocumentState';
+import InitializeDocument from '../../../api/document/initializeDocument';
+import { DatePicker } from '@mui/x-date-pickers';
+import getLookups from '../../../api/common/getLookups';
+import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../../Utils/const/receiptUrls';
+import toast,{Toaster} from 'react-hot-toast'
+import TrapFocus from '@mui/material/Unstable_TrapFocus';
+import Fade from '@mui/material/Fade';
 const PrintContainer = styled.div`
   padding:8px;
   @media print {
@@ -160,7 +167,8 @@ interface previewProps {
     const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
     const {activeBranch,companyDetail} = React.useContext(BranchContext) 
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
-    const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>()
+    const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>();
+    const [saveOnFullModalClicked,setSaveOnFullModalCicked] = useState(false)
     const [userHasViewWorkFlow,setUserHasViewWorkflow] = React.useState(false)
     const queryClient = useQueryClient();
       const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
@@ -178,6 +186,7 @@ interface previewProps {
         queryFn:()=>getConfiguration({reference:String(dId)}),
         enabled:Boolean(activeBranch)
        })
+     
   const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
   const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
   const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
@@ -228,6 +237,7 @@ interface previewProps {
       onSuccess:()=> {
         setInstantNotficationSeverity('success')
         setShowSubstitutionModal(false)
+        handleSpecialModalClose();
         queryClient.invalidateQueries({
           predicate:(query)=>
             query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
@@ -399,28 +409,128 @@ interface previewProps {
   const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
-   React.useEffect(()=>{
-    const userDocumentDefs = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
-    if(Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0) {
-      const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
-      const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
-      const uniqueDirectReferenceEligiable = Array.from(
-      new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
-      .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
-      if(directReferenceEligiable?.length > 0){
-        setDirectReferenceEligiableDocuments(
-          uniqueDirectReferenceEligiable?.map((directReference:any)=>(
-            {
-              name:directReference?.name,
-              documentDef:directReference?.voucherDefinition,
-              isLineitem:directReference?.isLineitem,
-              isFullAllowed:directReference?.isFullAllowed,
-            }
-          ))
-        )
-      }
-    }
-   },[documentReferenceInfo,documentCode])
+   const [isSpecialModalOpen, setIsSpecialModalOpen] = useState(false);
+   const handleSpecialModalClose = ()=>{
+     setIsSpecialModalOpen(false)
+     setPaymentRows([
+       {
+         id:randomId(),
+         method:'',
+         amount:'0',
+         referenceNumber:'',
+         remark:'',
+         description:'',
+       }
+      ])
+      setVoucherExtenssions((prev:any)=>{
+       const emptyExt:any = {}
+       for(const key in prev){
+         emptyExt[key] = ""
+       }
+       return emptyExt
+     })
+     setSelectedPaymentMethod(null)
+   }
+  const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
+     queryKey:['document_settings',dId,activeBranch],
+     queryFn:()=>InitializeDocument({voucherDef:String(documentDefTobeRefered),loggedInUserCode:localStorage.getItem('code') as string,branch:activeBranch}),
+     enabled:Boolean(activeBranch) && isSpecialModalOpen && Boolean(documentDefTobeRefered) 
+    })
+const paymentOptionForFull = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+const [paymentDate,setPaymentDate] = React.useState(dayjs())
+const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
+ {
+   id:randomId(),
+   method:'',
+   amount:'0',
+   referenceNumber:'',
+   remark:'',
+   description:'',
+   value:'',
+ }
+])
+const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
+const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
+const onlyOnePaymentRowLeft = paymentRows?.length === 1
+const handlePaymentRowRemove = (id:string)=>{
+if(onlyOnePaymentRowLeft){
+ return;
+}
+setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
+}
+const handlePaymentRowAdd = ()=>{
+ setSelectedPaymentMethod(null)
+ setPaymentMethodInputValue('')
+ setPaymentRows([...paymentRows,{
+   id:randomId(),
+   method:'',
+   amount:'0',
+   referenceNumber:'',
+   remark:'',
+   description:'',
+   value:'',
+ }])
+ // setValue(null)
+}
+const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
+ const rowsCopy = [...paymentRows]
+ const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+ const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+ let updatedRow:any = {}
+ if(rowIndexToUpdate !== -1 && rowToUpdate){
+  updatedRow = {...rowToUpdate,[name]:value}
+  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+  setPaymentRows(rowsCopy)
+ }
+}
+const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
+ const rowsCopy = [...paymentRows]
+ const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
+ const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
+ let updatedRow:any = rowToUpdate
+ if(rowIndexToUpdate !== -1 && rowToUpdate){
+   for (const detail of rowDetails){
+     updatedRow = {...updatedRow,[detail.name]:detail.value}
+   }
+   }
+ rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+ setPaymentRows(rowsCopy)
+}
+const resetPaymentRow = (rowId:string,)=>{
+ setSelectedPaymentMethod(null);
+ const rowsCopy = [...paymentRows]
+ const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
+ const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
+ let updatedRow:any = {}
+ if(rowIndexToUpdate !== -1 && rowToUpdate){
+    updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:'',description:''}
+  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+  setPaymentRows(rowsCopy)
+ }
+}
+const {data:paymentMethods,} = useQuery({
+ queryKey:['paymentMethods'],
+ queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
+ enabled:paymentOptionForFull && isSpecialModalOpen
+})
+const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+const [receiptUrl, setReceiptUrl] = React.useState<string>('');
+const [iframeError, setIframeError] = React.useState(false);
+const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
+const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
+ const value = e.target.value;
+ const name = e.target.name;
+ setVoucherExtenssions({
+   ...voucherExtenssions,
+   [name]:value
+ })
+}
+   const {data:dateExtns,} = useQuery({
+     queryKey:['dateExtns'],
+     queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
+     enabled:paymentOptionForFull && isSpecialModalOpen,
+   })
+ 
    const getDocumentDetailsForSubstitution = ()=>{
     const vData:any = {
         branch:activeBranch,
@@ -515,7 +625,23 @@ vData.iscinema = 'False'
 vData.objectType = "CoMP000000129"
 return vData
 }
-   useEffect(()=>{
+const createExtenssionObject = (extenssionDescriptonData:any)=>{
+  const extenssionValues = []
+  for(let i=0;i<extenssionDescriptonData?.length;i++){
+    const extD = extenssionDescriptonData[i]
+    if(!voucherExtenssions[extD]){
+      break;
+    }
+    extenssionValues.push({
+      voucherExtension:extD,
+      number:voucherExtenssions[extD],
+    })
+  }
+  return extenssionValues
+}
+const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
+const [showExtenssionError,setShowExtenssionError] = React.useState(false)
+useEffect(()=>{
     if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
       const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
       const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
@@ -537,6 +663,18 @@ return vData
           taxableAmount:withHoldingTaxInfo.taxableAmount,
         }]
       }
+      const dateExtension:{
+        type:string,
+        date:string,
+      }[] = []
+      if(paymentOptionForFull && paymentDate){
+        dateExtension.push({
+          type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
+          date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+        })
+      }
+      const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
+
       const vData:any = {
           branch:activeBranch,
           voucher_data:{
@@ -557,7 +695,7 @@ return vData
             type:'LKUP000000853',
             latestObj:"OSD000000043" 
           },
-          dateExtension:null,
+          dateExtension:dateExtension?.length>0 ? dateExtension : null,
           line_item_data:referenceLineItemDetails.map((row:any)=>(
             {
               article:row.article,
@@ -601,7 +739,7 @@ return vData
         source: documentAttachmentInfo?.store_taransaction_data?.source,
         destination:documentAttachmentInfo?.store_taransaction_data?.destination,
       },
-      voucher_extension_transaction_data:documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
+      voucher_extension_transaction_data:(documentDefTobeRefered === 106 || documentDefTobeRefered === 108) ? extenssionDescription?createExtenssionObject(extenssionDescription):null : documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
       documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
         {
           voucherExtension:ext?.voucherExtension,
@@ -617,6 +755,16 @@ return vData
                    ))
                    : null
       }
+      if(paymentOptionForFull && (documentDefTobeRefered === 108 || documentDefTobeRefered === 106) ){
+        vData.advancePayment = paymentRows.map((paymentRow)=>(
+          {
+            paymentMethod:paymentRow.method,
+            amount:Number(paymentRow.amount),
+            depositRef:paymentRow.referenceNumber,
+            remark:paymentRow.remark,
+          }
+        ))
+       }
       const otherConsignee:any[] = []
       if(documentAttachmentInfo?.first_consignee){
         otherConsignee.push(
@@ -652,10 +800,15 @@ return vData
   }
 },[referenceLineItemDetails,documentDefTobeRefered])
 React.useEffect(()=>{
-  if(documentDefTobeRefered){
+  if(documentDefTobeRefered && documentDefTobeRefered !== 108 && documentDefTobeRefered !== 106){
     getLineItemDetail();
   }
 },[documentDefTobeRefered])
+React.useEffect(()=>{
+  if(saveOnFullModalClicked){
+    getLineItemDetail();
+  }
+},[saveOnFullModalClicked])
 React.useEffect(()=>{
   if(documentAttachmentInfo){
     const providedLineitems = documentAttachmentInfo?.line_item_data
@@ -729,7 +882,88 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
   setFilteredActiviteis(actionableActivities)
 }
 },[activities])
-    return(
+React.useEffect(()=>{
+  const userDocumentDefs = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
+  if(Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0) {
+    const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
+    const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
+    const uniqueDirectReferenceEligiable = Array.from(
+    new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
+    .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
+    if(directReferenceEligiable?.length > 0){
+      setDirectReferenceEligiableDocuments(
+        uniqueDirectReferenceEligiable?.map((directReference:any)=>(
+          {
+            name:directReference?.name,
+            documentDef:Number(directReference?.voucherDefinition),
+            isLineitem:directReference?.isLineitem,
+            isFullAllowed:directReference?.isFullAllowed,
+          }
+        ))
+      )
+    }
+  }
+ },[documentReferenceInfo,documentCode])
+    // const [isReferenceOpen, setIsReferenceOpen] = useState(false);
+   
+React.useEffect(()=>{
+  if(Array.isArray(paymentMethods) && paymentMethods.length > 0 && isSpecialModalOpen){
+    const total = documentAttachmentInfo?.voucher_data?.grandTotal
+    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
+    if(defaultPaymentMethod){
+      setSelectedPaymentMethod(defaultPaymentMethod)
+      setPaymentRows(
+        [
+          {
+            id:randomId(),
+            method:defaultPaymentMethod.code,
+            amount:total.toFixed(3),
+            referenceNumber:'',
+            remark:'',
+            description:defaultPaymentMethod?.description,
+            value:defaultPaymentMethod?.value,
+          }
+        ]
+      )
+    }
+  }
+},[paymentMethods,isSpecialModalOpen])
+ React.useEffect(()=>{
+  const extenssionError:any = []
+  if(voucherExtenssions && isSpecialModalOpen && Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0){
+   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
+       const extenssion = documentSettings?.vouher_extension_by_defn[i]
+       if(extenssion?.IsMandatory){
+         if(!voucherExtenssions[`${extenssion?.code}`]){
+          extenssionError.push(
+            {
+              name:extenssion?.code as string,
+              errorDescription:`${extenssion?.description} is Mandantory`
+          }
+          )
+         }
+           const errorCopy = [...extenssionValidationErros]
+           const extErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
+           if(extErrorIndex !== -1){
+            errorCopy.splice(extErrorIndex,1)
+            setExtenssionValidationErrors(errorCopy)
+           }
+       }
+      }
+  }
+ setExtenssionValidationErrors(extenssionError)
+ },[voucherExtenssions,documentSettings,isSpecialModalOpen])
+ useEffect(()=>{
+ if(Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0 && isSpecialModalOpen){
+  setVoucherExtenssions(
+    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
+      ...acc, [cv?.code]:""
+    }),{})
+  )
+ }
+ },[documentSettings,isSpecialModalOpen])
+return(
+    <>
       <Box
       sx={{
         width:mediumScreen ? '100vw' : 800,
@@ -1212,7 +1446,14 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
                       variant='text'
                       size='small'
                       onClick={()=>{
-                        setDocumentDefTobeRefered(directRef?.documentDef)
+                        if (directRef?.documentDef === 108 || directRef?.documentDef === 106) {
+                          setDocumentDefTobeRefered(directRef?.documentDef);
+                          handleReferenceClose();
+                          setIsSpecialModalOpen(true);
+                        } else {
+                          setDocumentDefTobeRefered(directRef?.documentDef);
+                        }
+                        
                       }}
                       disabled={lineItemDetailLoading || !directRef?.isFullAllowed}
                     >
@@ -1404,6 +1645,666 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
         </Box>    
       </Modal>
       </Box>  
+      <Modal
+        open= {isSpecialModalOpen}
+        onClose={handleSpecialModalClose}
+      >
+        <Box
+          sx={{
+            position: 'relative',
+            left: mediumScreen ? 2 : 150,
+            // width: mediumScreen ? '100%' : '60%',
+            bgcolor: 'background.paper',
+            p: 2,
+            pl:3,
+            pr:8,
+            display:'flex',
+            flexDirection:'column',
+            gap:1,
+            width:mediumScreen ? '100%' : `calc(100vw - ${drawerWidth}px)`,
+            height:'90vh',
+            }}
+        >
+          <Stack
+            spacing={1}
+            sx={{
+              overflowY:'auto',
+              height:'calc(90vh - 90px)'
+            }}
+          >
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              justifyContent={'space-between'}
+            >
+              <Typography variant='h6'>
+                Full
+              </Typography>
+              <IconButton
+                size='small'
+                onClick={handleSpecialModalClose}
+              >
+                <Close color="error"/>
+              </IconButton>
+            </Stack>
+            <Divider/>
+             {
+              showExtenssionError && extenssionValidationErros?.length > 0 && (
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    justifyContent={'space-between'}
+                  >
+                    {
+                      extenssionValidationErros?.map((validationError)=>(
+                      <Typography key={validationError.name} variant='body2' color='error'>
+                        <strong>&bull;</strong> {validationError.errorDescription}
+                      </Typography>
+                      ))
+                    }
+                    <IconButton
+                     onClick={()=>setShowExtenssionError(false)}
+                     size='small'
+                    >
+                      <Close fontSize='small' color="error"/>
+                    </IconButton>
+                  </Stack>
+              )
+             }
+             {
+              documentSettingFetching  ? (
+                  <Box sx={{alignSelf:'center'}}>
+                    <FadingBalls color='black'/>
+                  </Box>
+              ):
+              (
+                <>
+                 {
+                  isError ? (
+                    <Box sx={{alignSelf:'center'}}>
+                      <Typography color={'error'}> 
+                        {
+                          error?.message
+                        }
+                      </Typography>
+                    </Box>
+                  ) 
+                  :
+                  (
+                    <>
+                     {
+                        paymentOptionForFull && (
+                            <Box>
+                              <Stack>
+                              <Box
+                               sx={{
+                                 p:1,
+                                 backgroundColor:'white',
+                                 borderTopRightRadius:'8px',
+                                 borderTopLeftRadius:'8px',
+                                 borderBottom:'1px solid #e5e5e4',
+                               }}
+                               >
+                                 <Typography fontWeight={'bold'} variant="subtitle1">
+                                   Payment Method
+                                 </Typography>
+                                       </Box>
+                                     <Stack
+                                       spacing={1}
+                                       sx={{
+                                        backgroundColor:'white',
+                                        p:1,
+                                       }}
+                                     >
+                                     <DatePicker
+                                      label="Payment Date"
+                                      sx={{
+                                        width:300,
+                                      }}
+                                      value={paymentDate}
+                                      onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
+                                     />
+                                     <TableContainer
+                                         sx={{
+                                          background:'white'
+                                         }}
+                                        >
+                                         <Table>
+                                         <TableHead>
+                                     <StyledTableRow>
+                                       <StyledTableCell
+                                       sx={{width:'35%'}}
+                                       >
+                                         Payment Method
+                                       </StyledTableCell>
+                                       <StyledTableCell
+                                       sx={{width:'20%'}}
+                                       >
+                                         Amount
+                                       </StyledTableCell>
+                                       <StyledTableCell 
+                                       sx={{width:'30%'}}
+                                       >
+                                         Reference 
+                                       </StyledTableCell>
+                                       <StyledTableCell
+                                       //  align="right"
+                                        sx={{width:'15%'}}
+                                        >
+                                         Remark
+                                       </StyledTableCell>
+                                     </StyledTableRow>
+                                   </TableHead>
+                                   <TableBody>
+                                     {
+                                       paymentRows?.map((paymentRow)=>(
+                                         <StyledTableRow key={paymentRow.id}>
+                                         <StyledTableCell>
+                                      
+                                         {
+                                          paymentRow?.method ? (
+                                            <Button 
+                                            variant='text'
+                                            onClick={()=>handlePaymentRowChange(paymentRow.id,'method','')}
+                                            >
+                                              {
+                                                paymentRow?.description
+                                              }
+                                            </Button>
+                                          ):
+                                          (
+                                            <Autocomplete
+                                            value={selectedPaymentMethod}
+                                            inputValue={paymentMethodInputValue}
+                                            onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
+                                            onChange={(event:any,value:any)=>{
+                                              setSelectedPaymentMethod(value)
+                                              setPaymentRowDetail(paymentRow.id,
+                                                {
+                                                  name:'method',
+                                                  value:value?.code,
+                                                },
+                                                {
+                                                  name:'description',
+                                                  value:value?.description
+                                                },
+                                                {
+                                                  name:'value',
+                                                  value:value?.value||''
+                                                }
+                                              )
+                                            }}
+                                            options={ paymentMethods||[] }
+                                            getOptionLabel={(option:any)=>option?.description}
+                                            // isOptionEqualToValue={(option, value) => option.code === value.code}
+                                            renderInput={(params) => <TextField {...params}  size='small'/>}
+                                            sx={{
+                                              width:'100%'
+                                            }}
+                                        />   
+                                          )
+                                         }
+                                         </StyledTableCell>
+                                         <StyledTableCell>
+                                          <TableTextField 
+                                           fullWidth 
+                                           value={paymentRow.amount}
+                                           onChange={(e)=>{
+                                            const value = e.target.value
+                                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                            handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
+                                          }}
+                                           name="amount"
+                                           placeholder='Amount'
+                                           />
+                                         </StyledTableCell>
+                                         <StyledTableCell>
+                                          <TableTextField
+                                           value={paymentRow.referenceNumber} 
+                                           onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
+                                           disabled={paymentRow.method === 'LKUP000000508'}
+                                           fullWidth
+                                           placeholder="Reference Number"
+                                           name="referenceNumber"
+                                           />
+                                         </StyledTableCell>
+                                         <StyledTableCell>
+                                          <TableTextField 
+                                          value={paymentRow.remark} 
+                                          onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
+                                          placeholder="Remark"
+                                          name="remark"
+                                          />
+                                         </StyledTableCell>
+                                         <TableCell>
+                                      <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                        {
+                                          Number(paymentRow?.amount)>0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                            <Tooltip
+                                            title={'Verify Amount'}
+                                            arrow={false}
+                                            placement="bottom"
+                                            >
+                                              <IconButton
+                                                onClick={() => {
+                                                  // if (paymentRow?.method && paymentRow?.referenceNumber) {
+                                                  //   verifyPaymentMutation.mutate({
+                                                  //     paymentType: paymentRow.method,
+                                                  //     reference: paymentRow.referenceNumber
+                                                  //   });
+                                                  // } else {
+                                                  //   toast.error('Reference number is required');
+                                                  // }
+                                                  // if(paymentRow?.description?.includes('CBE')){
+                                                  //   const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value||''}`;
+                                                  //   console.log(url);
+                                                  //   setReceiptUrl(url);
+                                                  //   setIframeError(false);
+                                                  //   setReceiptModalOpen(true);
+                                                  // }else if(paymentRow?.description?.includes('Tele Birr')){
+                                                  //   const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                                  //   setReceiptUrl(url);
+                                                  //   setIframeError(false);
+                                                  //   setReceiptModalOpen(true);
+                                                  // }
+                                                  
+                                                  // Handle CBE PDF and Tele Birr receipt
+                                                  if(paymentRow?.description?.includes('CBE')){
+                                                    const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value?.slice(-8)||''}`;
+                                                    // const url = 'https://apps.cbe.com.et:100/?id=FT252417TJFM31441518'
+                                                    // Try to fetch the PDF and display it
+                                                    fetch(url)
+                                                      .then(response => {
+                                                        if (response.ok) {
+                                                          return response.blob();
+                                                        }
+                                                        throw new Error('Failed to fetch PDF');
+                                                      })
+                                                      .then(blob => {
+                                                        const pdfUrl = URL.createObjectURL(blob);
+                                                        setReceiptUrl(pdfUrl);
+                                                        setReceiptModalOpen(true);
+                                                      })
+                                                      .catch(error => {
+                                                        toast.error('Error fetching PDF:', error);
+                                                        // Fallback to opening in new tab
+                                                        // window.open(url, '_blank');
+                                                      });
+                                                  }
+                                                  else if(paymentRow?.description?.includes('Tele Birr')){
+                                                    // const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                                    // window.open(url, '_blank');
+                                                    const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                                    setReceiptUrl(url);
+                                                    setIframeError(false);
+                                                    setReceiptModalOpen(true);
+                                                  }
+                                                }}
+                                                disabled={!paymentRow?.referenceNumber}
+                                              >
+                                                <PriceCheckOutlined color="primary"/>
+                                              </IconButton>
+                                            </Tooltip>
+                                          )
+                                        }
+                                       <Tooltip
+                                        title={onlyOnePaymentRowLeft?"":"Remove"}
+                                        arrow={false}
+                                        placement="bottom"
+                                        >
+                                        <IconButton
+                                        onClick={()=>{
+                                         handlePaymentRowRemove(paymentRow?.id)
+                                        }}
+                                        >
+                                           <DoDisturbOnOutlined sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                                         </IconButton>
+                                        </Tooltip>
+                                        <Tooltip
+                                        title={"Clear"}
+                                        arrow={false}
+                                        placement="bottom"
+                                        >
+                                        <IconButton
+                                        onClick={()=>{
+                                         resetPaymentRow(paymentRow?.id)
+                                        }}
+                                        >
+                                           <HighlightOffOutlined sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
+                                         </IconButton>
+                                        </Tooltip>
+                                         </Stack>
+                                       </TableCell>
+                                        </StyledTableRow>
+                                       ))
+                                     }
+                                   </TableBody>
+                                         </Table>
+                                        </TableContainer>
+                                     
+                                      <Stack
+                                       direction={'row'}
+                                       alignItems={'center'}
+                                       justifyContent={'space-between'}
+                                      >
+                                      <Button
+                                       size="small"
+                                       disableRipple
+                                       onClick={handlePaymentRowAdd}
+                                       sx={{
+                                         backgroundColor:'#f9f9fb',
+                                         color:'#212529',
+                                         display:'flex',
+                                         alignItems:'center',
+                                         gap:.5,
+                                         alignSelf:'flex-start',
+                                         '&:hover':{
+                                           backgroundColor:'#f9f9fb',
+                                           color:'#212529',
+                                         }
+                                       }}
+                               >
+                                     <Add color="primary" fontSize="small"/>
+                                     <Typography variant="body2">
+                                       Add
+                                     </Typography>
+                                     </Button>
+                                     {
+                                      paymentRows.filter((pRow)=>Number(pRow.amount)>0).length>1 && (
+                                        <Typography variant='body2'>
+                                        {
+                                          `Sum - ${paymentRows.reduce((acc,cv)=>acc+Number(cv?.amount),0).toFixed(3)}`
+                                        }
+                                       </Typography>
+                                      )
+                                     }
+                                      </Stack>
+                                     </Stack>
+                                     <Divider/>
+                       
+                                       </Stack>
+                                     </Box>
+                                )
+                               }
+                    </>
+                  )
+                 }
+                </>
+              )
+             }
+              {
+            documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
+                      
+                        return  (
+                          <React.Fragment
+                          key={ve?.code}
+                          >
+                            <Stack  spacing={.5}>
+                              <Stack
+                              direction={'row'}
+                              alignItems={'center'}
+                              spacing={1}
+                              >
+                                  <Typography variant="body2">
+                                    {ve.description}
+                                  </Typography>
+                                  {
+                                    ve?.IsMandatory && (
+                                      <Typography variant="body2" color={'red'}>
+                                      *
+                                  </Typography>
+                                    )
+                                  }
+                              </Stack>
+                                
+                                <Box>
+                                  {
+                                    ve.ExDataType === 'Date Time' && (
+                                      <input
+                                    key={ve.description}
+                                    id={ve.description}
+                                    style={{
+                                      borderRadius: 4,
+                                      position: 'relative',
+                                      backgroundColor: '#F3F6F9',
+                                      border: '1px solid',
+                                      borderColor: '#E0E3E7',
+                                      fontSize: 16,
+                                      padding: '10px 12px',
+                                      width:'100%'
+                                    }}
+                                    type='date' 
+                                    name={ve.code}
+                                    //  onFocus={(e)=>e.target.type="date"}
+                                    //  onBlur={(e)=>e.target.type="text"}
+                                    onChange={handleVoucherExtenssionChange} 
+                                    value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:null}
+                                      />
+                                    )
+                                    }
+                                    {
+                                      ve.ExDataType === 'String' && (
+                                        <TextField 
+                                      fullWidth
+                                      id={ve.description}
+                                      onChange={handleVoucherExtenssionChange} 
+                                      value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}
+                                      key={ve.description} 
+                                      name={ve.code}  
+                                      inputProps={{required:ve.IsMandatory}}
+                                      />
+                                      )
+                                    }
+                                    {
+                                      ve.ExDataType === 'Combo' && (
+                                        <TextField
+                                        name={ve?.code}
+                                        fullWidth
+                                        select
+                                        id={ve.description}
+                                        onChange={handleVoucherExtenssionChange} 
+                                        value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}   
+                                        >
+                                        {
+                                          ve?.combo?.map((comboValues:any)=>(
+                                          <MenuItem 
+                                          value={comboValues?.description}
+                                          key={comboValues?.code}
+                                          >
+                                            {
+                                              comboValues?.description
+                                            }
+                                          </MenuItem>
+                                          ))
+                                        }
+                                        </TextField>
+                                      )
+                                    }
+                                  
+                                </Box>
+                                </Stack>            
+                          </React.Fragment>
+                                )
+                      }
+                      )
+              }   
+                
+          </Stack>
+          <TrapFocus open disableAutoFocus disableEnforceFocus>
+                  <Fade appear={false} in={true}>
+                    <Paper
+                      role="dialog"
+                      aria-modal="false"
+                      aria-label="Cookie banner"
+                      square
+                      variant="outlined"
+                      tabIndex={-1}
+                      sx={{
+                        position: 'absolute',
+                        bottom: 0,
+                        // left: navDrawerOpened?drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
+                        left: 0,
+                        m: 0,
+                        p: 2,
+                        borderWidth: 0,
+                        borderTopWidth: 1,
+                        height:70,
+                        width:'100%'
+                      }}
+                    >
+                      <Stack
+                        direction={{ xs: 'column', sm: 'row' }}
+                        justifyContent="space-between"
+                        gap={2}
+                      >
+                        
+                        <Stack
+                          gap={2}
+                          direction={{
+                            xs: 'row-reverse',
+                            sm: 'row',
+                          }}
+                          sx={{
+                            flexShrink: 0,
+                            alignSelf: { xs: 'flex-end', sm: 'center' },
+                          }}
+                        >
+                          <Button 
+                          size="small"  variant="contained"
+                          onClick={()=>{
+                            if(extenssionValidationErros?.length > 0){
+                              // toast.error(`${extenssionValidationErros.map((error)=>error.errorDescription).join(', ')}`)
+                              setShowExtenssionError(true)
+                              return;
+                            }
+                            setSaveOnFullModalCicked(true)
+                          }}
+                          sx={{display:'flex',alignItems:'center',gap:.5}}
+                          disabled = {isError}
+                          >
+                            <Typography variant='body2'>
+                              {
+                                addDocumentMutation.isPending || attachmentMutation?.isPending || lineItemDetailLoading ? 'Saving':'Save'
+                              }
+                            </Typography>
+                            {
+                              (addDocumentMutation.isPending || attachmentMutation?.isPending || lineItemDetailLoading) &&(<CircularProgress  size={'1rem'} color='inherit'/>)
+                            }
+                          </Button>
+                          <Button
+                          sx={{
+                            color:'black'
+                          }}
+                          variant="text" size="small" 
+                          onClick={handleSpecialModalClose}
+                          >
+                            Cancel
+                          </Button>
+                        </Stack>
+                        {/* <Box
+                          sx={{
+                            flexShrink: 1,
+                            alignSelf: { xs: 'flex-start', sm: 'center' },
+                          }}
+                        >
+                          <Typography variant="body2" fontWeight="bold">Total Amount : {
+                            `ETB ${new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total)}`
+                          }</Typography>
+                          <Typography variant="caption">
+                            Total Quantity :{totalQuantity}
+                          </Typography>
+                        </Box> */}
+                      </Stack>
+                    </Paper>
+                  </Fade>
+            </TrapFocus>
+        </Box>
+      </Modal>
+        <Modal
+              open={receiptModalOpen}
+              onClose={() => {
+                setReceiptModalOpen(false);
+                if (receiptUrl && receiptUrl.startsWith('blob:')) {
+                  URL.revokeObjectURL(receiptUrl);
+                }
+                setReceiptUrl('');
+                setIframeError(false);
+              }}
+            >
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '90vw',
+                  height: '90vh',
+                  bgcolor: 'background.paper',
+                  border: '2px solid #000',
+                  boxShadow: 24,
+                  p: 2,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+                  <Typography variant="h6">Payment Receipt</Typography>
+                  <IconButton
+                    onClick={() => {
+                      setReceiptModalOpen(false);
+                      setReceiptUrl('');
+                    }}
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                </Stack>
+                {receiptUrl && (
+                  <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
+                    <iframe
+                      src={receiptUrl}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        border: 'none'
+                      }}
+                      title="Payment Receipt"
+                      onError={() => {
+                        console.error('Failed to load receipt in iframe');
+                        setIframeError(true);
+                      }}
+                      onLoad={() => {
+                        console.log('Receipt loaded successfully');
+                      }}
+                    />
+                    <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                        If the receipt doesn't load, you can:
+                      </Typography>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => window.open(receiptUrl, '_blank')}
+                        sx={{ mr: 1 }}
+                      >
+                        Open in New Tab
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        onClick={() => {
+                          setReceiptModalOpen(false);
+                          setReceiptUrl('');
+                        }}
+                      >
+                        Close
+                      </Button>
+                    </Box>
+                  </Box>
+                )}
+              </Box>
+            </Modal>
+      <Toaster/>
+    </>
       )
 }
 
