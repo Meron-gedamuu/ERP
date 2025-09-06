@@ -2180,7 +2180,7 @@ return(
                             setSaveOnFullModalCicked(true)
                           }}
                           sx={{display:'flex',alignItems:'center',gap:.5}}
-                          disabled = {isError}
+                          disabled = {isError || documentSettingFetching}
                           >
                             <Typography variant='body2'>
                               {
