@@ -224,13 +224,14 @@ interface previewProps {
       isLineitem:boolean,
       isFullAllowed:boolean,
     }[]>([])
-    const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail} = useQuery({
+    const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail,isSuccess,isError:lineitemsLoadError} = useQuery({
       queryKey:['lineitem_history',documentCode],
       queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${documentDefTobeRefered}`),
       enabled:false,
       staleTime:0,
       
     })
+    console.log(isSuccess,lineitemsLoadError)
     const addDocumentMutation = useMutation({
       //networkMode:'always',
       mutationFn:saveDocument ,
@@ -242,6 +243,10 @@ interface previewProps {
           predicate:(query)=>
             query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
         })
+        queryClient.invalidateQueries({
+          predicate:(query)=>
+            query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+        })
       }, 
       onError:()=>{
         setInstantNotficationSeverity('error')
@@ -249,6 +254,7 @@ interface previewProps {
       onSettled:()=>{
         setInstantNotificationSnackbarOpen(true)
         setDocumentDefTobeRefered(undefined)
+        setSaveOnFullModalCicked(false);
       }
     })
      const stateUpdateMutation = useMutation({
@@ -809,6 +815,12 @@ React.useEffect(()=>{
     getLineItemDetail();
   }
 },[saveOnFullModalClicked])
+React.useEffect(()=>{
+  if(isSuccess || lineitemsLoadError){
+    setSaveOnFullModalCicked(false)
+    console.log('is this running')
+  }
+},[isSuccess,lineitemsLoadError])
 React.useEffect(()=>{
   if(documentAttachmentInfo){
     const providedLineitems = documentAttachmentInfo?.line_item_data
@@ -2173,7 +2185,7 @@ return(
                           size="small"  variant="contained"
                           onClick={()=>{
                             if(extenssionValidationErros?.length > 0){
-                              // toast.error(`${extenssionValidationErros.map((error)=>error.errorDescription).join(', ')}`)
+                              console.log('are we here')
                               setShowExtenssionError(true)
                               return;
                             }
