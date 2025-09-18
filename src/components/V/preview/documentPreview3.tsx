@@ -198,9 +198,10 @@ interface previewProps {
   const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
   const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const enableDirectReferencing = configuration?.find((conf:any)=>conf?.attribute == 'Print Journal')?.currentValue === 'True'
-   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-    const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-    const handleNotificationSnackbarClose = ()=>{
+  const hideVatColumn = configuration?.find((conf:any)=>conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
+  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(false)
     }
      const [referenceError,setReferenceError] = React.useState({
@@ -231,7 +232,7 @@ interface previewProps {
       staleTime:0,
       
     })
-    console.log(isSuccess,lineitemsLoadError)
+    
     const addDocumentMutation = useMutation({
       //networkMode:'always',
       mutationFn:saveDocument ,
@@ -1532,6 +1533,7 @@ return(
                printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
                ref={mainContentRef}
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
+               hideVatColumn={hideVatColumn}
                />
               </Content>
               <PrintFooter>

@@ -3899,28 +3899,32 @@ return(
                 Add New Row
               </Typography>
             </Button>
-            <Button 
-            disableRipple
-            id="addRowMenuOpen"
-            aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
-            aria-haspopup="true"
-            aria-expanded={openAddRowMenu ? 'true' : undefined}
-            onClick={handleAddRowMenuClick}
-             sx={{
-              backgroundColor:'#f9f9fb',
-              color:'#212529',
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-              '&:hover':{
-                backgroundColor:'#f9f9fb',
-                color:'#212529',
-              }
-            }}
-             size='small'
-             >
-               <ArrowDropDownIcon fontSize='small'/>
-             </Button>
+            {
+              !onReference && (
+                <Button 
+                disableRipple
+                id="addRowMenuOpen"
+                aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
+                aria-haspopup="true"
+                aria-expanded={openAddRowMenu ? 'true' : undefined}
+                onClick={handleAddRowMenuClick}
+                 sx={{
+                  backgroundColor:'#f9f9fb',
+                  color:'#212529',
+                  display:'flex',
+                  alignItems:'center',
+                  gap:.5,
+                  '&:hover':{
+                    backgroundColor:'#f9f9fb',
+                    color:'#212529',
+                  }
+                }}
+                 size='small'
+                 >
+                   <ArrowDropDownIcon fontSize='small'/>
+                 </Button>
+              )
+            }
               </ButtonGroup>
             )
           }

@@ -60,7 +60,7 @@ const columns: GridColDef[] = [
     {field:'ArticleName',headerName:'Name',flex:1},
     // {field:'preferenceDesc',headerName:'Category',flex:1},
     // {field:'uomDesc',headerName:'UOM',flex:0.5},
-    {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
+    // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
   const selectedItemsColumns: GridColDef[] = [
     {field:'ArticleName',headerName:'Name',flex:1},

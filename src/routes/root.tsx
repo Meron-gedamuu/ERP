@@ -231,11 +231,41 @@ React.useEffect(()=>{
     }
   }
 },[companyInfo])
+// React.useEffect(()=>{
+//   socket.connect();
+//   if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+//     Notification.requestPermission()
+//   }
+//   socket.on('notification',(message)=>{
+//     console.log('message recieved',message)
+//     const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == message?.reference)
+//     const date = message?.createdAt
+//     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+//       navigator.serviceWorker.controller.postMessage({
+//         type: "NEW_MESSAGE",
+//         payload: {
+//           title:`New ${documentDetail?.name}  Prepared`,
+//           body:message?.contentEn,
+//           url:`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${message?.document}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`
+//         },
+//       });
+//     }
+//   })
+//   return ()=>{
+//     socket.off('notification')
+//     socket.disconnect();
+//   }
+// },[])
 React.useEffect(()=>{
   socket.connect();
-  if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
-    Notification.requestPermission()
-  }
+   if (typeof Notification !== 'undefined') {
+      if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+        Notification.requestPermission()
+      }
+   }
+   else {
+     console.warn("Notifications are not supported on this device or browser.");
+   }
   socket.on('notification',(message)=>{
     console.log('message recieved',message)
     const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == message?.reference)

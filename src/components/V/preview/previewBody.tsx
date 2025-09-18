@@ -41,14 +41,16 @@ interface IPreviewBodyProps {
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    showGrandTotalInfo?:boolean
+    showGrandTotalInfo?:boolean,
+    hideVatColumn?:boolean
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
       printValues,
       documentAttachment,
       companyInfo,
-      showGrandTotalInfo
+      showGrandTotalInfo,
+      hideVatColumn
     } = props
     const theme = useTheme()
     const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
@@ -69,6 +71,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
     const {activeBranch} = useContext(BranchContext)
     const isEmbasku = activeBranch === 'OUD100007990' || activeBranch === 'OUD100007984' || activeBranch === 'OUD100007985'
+    
     return (
       <Box sx={{
         display:'flex',
@@ -92,7 +95,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           />
          
          <Divider/>
-              </>
+            </>
             )
           }
           <Box>
@@ -443,7 +446,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           )
         }
            {
-          !(printValues === 'None') && (
+          !(printValues === 'None') && !hideVatColumn && (
             <StyledTableCell align='center'>Tax Amount</StyledTableCell>
           )
         }
@@ -514,7 +517,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
             {
-            !(printValues === 'None') && (
+            !(printValues === 'None') && !hideVatColumn && (
               <StyledTableCell align='center'>{
                 new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
               }
@@ -524,7 +527,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
            {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(hideVatColumn ? lt?.totalAmount :lt?.totalAmount + lt?.taxAmount)
               }
               </StyledTableCell>
             )
@@ -682,6 +685,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
        </>
       )
      }
+       {
+      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
+        <StyledTableRow>
+        <StyledTableCell colSpan={2}>Total</StyledTableCell>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_value_data?.discount + documentAttachment?.voucher_data?.grandTotal)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
+      )
+     }
       {
       (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
         <StyledTableRow>
@@ -697,7 +712,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
      {
       (printValues !== 'None' || showGrandTotalInfo) && (
         <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
-        <StyledTableCell >Total</StyledTableCell>
+        <StyledTableCell>
+          {documentAttachment?.voucher_value_data?.discount>0 ? `Net Total` : `Total`}
+          </StyledTableCell>
         <StyledTableCell/>
         <StyledTableCell>
           {
