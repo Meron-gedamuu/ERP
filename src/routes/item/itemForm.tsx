@@ -741,7 +741,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       Code
                     </Typography>
                     <TextField 
-                    // InputProps={{readOnly:true}}
+                    InputProps={{readOnly:true}}
                     value={itemCode}
                     onChange={(e)=>setItemCode(e.target.value)}
                     required
