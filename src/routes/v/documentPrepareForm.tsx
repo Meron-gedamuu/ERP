@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -323,9 +323,11 @@ export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE
     setAttachmentNotificationSnackbarOpen(false)
   }
   // to filter by tin number for suppliers and by code for articles
-  const consigneeFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.name + option.idNumber
-  });
+  const consigneeFilterOptions = createFilterOptions<{
+    inputValue?:string,
+    name:string,
+    idNumber?:string,
+  }>();
   const articleFilterOptions = createFilterOptions({
     stringify: (option:any) => option.ArticleName + option.ArticleCode
   });
@@ -510,6 +512,19 @@ const [showPreview,setShowPreview] = React.useState(false)
   navigate(path)
 }
  const [consignee,setConsignee] = React.useState<any>(null)
+ const [openNewConsigneeFromAutoComp,setOpenNewConsigneeFromAutoComp] = React.useState(false)
+ const handleClose = () => {
+  setDialogValue({
+    name: '',
+    idNumber: '',
+  });
+  setOpenNewConsigneeFromAutoComp(false);
+};
+
+const [dialogValue, setDialogValue] = React.useState({
+  name: '',
+  idNumber: '',
+});
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
  const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
@@ -1813,7 +1828,7 @@ React.useEffect(()=>{
     })
   }
   else {
-    console.log('whats their vlaue',sourceStore,mandatorySourceStore,enableSourceStore)
+    // console.log('whats their vlaue',sourceStore,mandatorySourceStore,enableSourceStore)
     const currentEroorStateCopy = [...validationErrors]
     const sourceStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'sourceStore')
     if(sourceStoreErrorIndex !== -1){
@@ -2410,7 +2425,7 @@ return(
                    sx={{width:'100%'}}
                   //  spacing={1}
                    >
-                     <Autocomplete
+                  <Autocomplete
                     fullWidth
                     options={
                       documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
@@ -2420,18 +2435,63 @@ return(
                     }
                     value={consignee}
                     disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : false}
-                    filterOptions = {consigneeFilterOptions}
-                    onChange={handleConsigneeChange}
-                    inputValue={consigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
+                    // filterOptions = {consigneeFilterOptions}
+                    filterOptions={(options, params) => {
+                      const filtered = consigneeFilterOptions(options, params);
+                      if (params.inputValue !== '') {
+                        filtered.push({
+                          inputValue: params.inputValue,
+                          name: `Add "${params.inputValue}"`,
+                        });
+                      }
+                      return filtered;
+                    }}
+                    // onChange={handleConsigneeChange}
+                    onChange={(event, newValue) => {
+                      if (typeof newValue === 'string') {
+                        // timeout to avoid instant validation of the dialog's form.
+                        setTimeout(() => {
+                          setOpenNewConsigneeFromAutoComp(true);
+                          setDialogValue({
+                            name: newValue,
+                            idNumber: '',
+                          });
+                        });
+                      } else if (newValue && newValue.inputValue) {
+                        setOpenNewConsigneeFromAutoComp(true);
+                        setDialogValue({
+                          name: newValue.inputValue,
+                          idNumber: '',
+                        });
+                      } else {
+                        setConsignee(newValue);
+                      }
+                    }}
+                    // inputValue={consigneeInputValue}
+                    // onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
+                    // getOptionLabel={(option:any)=> `${option?.name}`}
+                    getOptionLabel={(option) => {
+                      // for example value selected with enter, right from the input
+                      if (typeof option === 'string') {
+                        return option;
+                      }
+                      if (option.inputValue) {
+                        return option.inputValue;
+                      }
+                      return option.name;
+                    }}
+                    selectOnFocus
+                    clearOnBlur
+                    handleHomeEndKeys
+                    freeSolo
                     renderOption={(props, option, { inputValue })=>{
+                    const { key, ...optionProps } = props;
                     const nameMatches = match(option.name, inputValue, { insideWords: true });
                     const nameParts = parse(option.name, nameMatches);
                     const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
                     const idNumberParts = parse(option.idNumber, idNumberMatches);
                       return (
-                        <Box component='li' sx={{display:"flex"}} {...props} >
+                        <Box key={key} component='li' sx={{display:"flex"}} {...optionProps} >
                            <li style={{flexGrow:1}}>
                           <div>
                             {nameParts.map((part:any, index:number) => (
@@ -2463,11 +2523,17 @@ return(
                             ))}
                           </div>
                         </li>
-                          
                         </Box>
-                       
                       );
                     }}
+                    // renderOption={(props, option) => {
+                    //   const { key, ...optionProps } = props;
+                    //   return (
+                    //     <li key={key} {...optionProps}>
+                    //       {option.name}
+                    //     </li>
+                    //   );
+                    // }}
                   />
                   <Box sx={{p:1}}>
                    {
@@ -5444,7 +5510,47 @@ return(
           )}
         </Box>
       </Modal>
-
+      <Dialog open={openNewConsigneeFromAutoComp} onClose={handleClose}>
+        <form 
+        // onSubmit={handleSubmit}
+        >
+          <DialogTitle>Add New Customer</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              margin="dense"
+              id="name"
+              value={dialogValue.name}
+              onChange={(event) =>
+                setDialogValue({
+                  ...dialogValue,
+                  name: event.target.value,
+                })
+              }
+              label="Name"
+              type="text"
+              variant="standard"
+            />
+            <TextField
+              margin="dense"
+              id="idNumber"
+              value={dialogValue.idNumber}
+              onChange={(event) =>
+                setDialogValue({
+                  ...dialogValue,
+                  idNumber: event.target.value,
+                })
+              }
+              label="Tin Number"
+              variant="standard"
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button size='small' color='error' onClick={handleClose}>Cancel</Button>
+            <Button size='small' type="submit">Add</Button>
+          </DialogActions>
+        </form>
+      </Dialog>
       <Toaster />
       </Box>
     )

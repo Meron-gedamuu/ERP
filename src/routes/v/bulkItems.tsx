@@ -1,6 +1,7 @@
 import { Autocomplete, Button, Divider, Fade, Grid, IconButton, Paper, Stack, TextField, Typography,useTheme } from "@mui/material";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
+import DeleteIcon from '@mui/icons-material/Delete'
 import { useQuery } from "@tanstack/react-query";
 import { useContext, useEffect, useState } from "react";
 import getItemsForDocumentBrowser from "../../api/Warehouse/item/getItemsForDocumentBrowser";
@@ -62,12 +63,6 @@ const columns: GridColDef[] = [
     // {field:'uomDesc',headerName:'UOM',flex:0.5},
     // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
-  const selectedItemsColumns: GridColDef[] = [
-    {field:'ArticleName',headerName:'Name',flex:1},
-    {field:'uomDesc',headerName:'UOM',flex:0.5},
-    {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
-    {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},  
-  ];
 export default function BulkItems(props:BulkItemsProps){  
     const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemRemove,setRowItemDetail,clearItems} = props
     const theme = useTheme()
@@ -103,6 +98,66 @@ export default function BulkItems(props:BulkItemsProps){
       }
       return newRow; // Return the updated row
     };
+
+    const handleRemoveRow = (articleCode: string) => {
+      // Remove from selectedItems
+      setSelectedItems(selectedItems.filter(item => item.ArticleCode !== articleCode));
+      
+      // Remove from rowSelectionModel
+      setRowSelectionModel(rowSelectionModel.filter(id => id !== articleCode));
+      
+      // Handle line item removal if available
+      if(handleLineItemRemove){
+        const id = existingLineItems?.find((item)=>item?.itemCode === articleCode)?.id
+        if(id){
+          handleLineItemRemove(id, true);
+        }
+      }
+    };
+
+    const handleClearAll = () => {
+      // Clear all selected items
+      setSelectedItems([]);
+      setRowSelectionModel([]);
+      
+      // Handle line item removal for all items if available
+      if(handleLineItemRemove && existingLineItems){
+        existingLineItems.forEach((item) => {
+          if(item?.id){
+            handleLineItemRemove(item.id, true);
+          }
+        });
+      }
+      
+      // Call handleEmptyLineItemAdd if available
+      if(handleEmptyLineItemAdd){
+        handleEmptyLineItemAdd();
+      }
+    };
+
+    const selectedItemsColumns: GridColDef[] = [
+      {field:'ArticleName',headerName:'Name',flex:1},
+      {field:'uomDesc',headerName:'UOM',flex:0.5},
+      {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
+      {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},
+      {
+        field: 'actions',
+        headerName: 'Actions',
+        width: 80,
+        sortable: false,
+        filterable: false,
+        disableColumnMenu: true,
+        renderCell: (params) => (
+          <IconButton
+            size="small"
+            color="error"
+            onClick={() => handleRemoveRow(params.row.ArticleCode)}
+          >
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        ),
+      },
+    ];
      const {data:categories} = useQuery({
               queryKey:['category',],
               queryFn:()=>getCategories({
@@ -386,11 +441,25 @@ useEffect(()=>{
                sx={{
                 backgroundColor:'#f1efef',
                 p:1,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
                }}
               >
               <Typography>
                 Selected Items
               </Typography>
+              {selectedItems.length > 0 && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="error"
+                  onClick={handleClearAll}
+                  startIcon={<DeleteIcon />}
+                >
+                  Clear All
+                </Button>
+              )}
               </Box>
               <Box
                sx={{

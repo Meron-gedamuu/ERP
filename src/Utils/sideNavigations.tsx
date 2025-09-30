@@ -31,6 +31,7 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
 const hasCategoryAccess = access?.find((acc:any)=>acc.description === 'Item Category')
 const hasProductGeneralTab = access?.find((acc:any)=>acc.description === 'Product General Tab')
 const hasProductCategoryAccess = access?.find((acc:any)=>acc.description === 'Product Category')
+console.log(groupedDocuments)
 const sideNavs = [
     {
         description:"Dashboard",
@@ -146,7 +147,7 @@ const sideNavs = [
             children:module?.documents?.map((sv:any,index:number)=>(
                 {
                     description:sv.name,
-                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=daily&type=${sv?.isLineitem ? 'L' : 'NL'}`,
+                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=${sv?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${sv?.isLineitem ? 'L' : 'NL'}`,
                     addNewPath:sv?.isLineitem ? `/document/${sv.name.replace(/\s/g, '-')}/new` : `/document/${sv.name.replace(/\s/g, '-')}/newNL`,
                     name:sv.name,
                     hidden:false,
