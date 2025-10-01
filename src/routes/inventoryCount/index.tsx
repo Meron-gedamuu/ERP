@@ -130,11 +130,20 @@ export default function InventoryCount(){
     const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")  
     const userAllowedSalesReturnActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
     const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")  
+    
+    // Debug permissions (remove this after fixing)
+    console.log('User permissions:', {
+        userHasCountPreparePrevilage,
+        userHasSalesReturnEntryPrevilage,
+        userAllowedCountActivites,
+        userAllowedSalesReturnActivites,
+        userDocuments
+    });
+    
     const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
     const [salesType,setSalesType] = useState<'sales'|'return'>('return')
     const [includeCost,setIncludeCost] = useState(false)
-    const initialColumns:GridColDef[] = 
-        [
+    const initialColumns:GridColDef[] = useMemo(() => [
             {
                 field: 'article',
                 headerName: 'Item Code',
@@ -197,7 +206,7 @@ export default function InventoryCount(){
                     return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
                 },
             },
-        ]
+        ], [salesMode, salesType])
         const columns2:Column<any>[] = 
         [
             {
@@ -431,14 +440,14 @@ export default function InventoryCount(){
     },[stores])
     useEffect(()=>{
     if(Array.isArray(balanceInfo) && balanceInfo?.length > 0){
-        const b = balanceInfo[0]
+        const b = balanceInfo[0] as any
         const store = b?.store
         const storeDetail = stores?.find((s:any)=>s?.code === store)
         if(store?.code !== storeDetail?.code){
             setStore(storeDetail)
         }
     }
-    },[balanceInfo])
+    },[balanceInfo,stores])
     useEffect(()=>{
      const storeSpecialization = store?.specializationType
      const defaultSpecialization = storeSpecialization?.find((s:any)=>s?.isDefault)
@@ -454,7 +463,7 @@ export default function InventoryCount(){
         return;
         }
         setColumns(initialColumns)
-    },[includeCost])
+    },[includeCost,initialColumns])
     return (
        <>
        {
@@ -818,15 +827,15 @@ export default function InventoryCount(){
         }}>
        <StyledDataGrid
         density="compact"
-        // disableColumnFilter
+        disableColumnFilter
         disableColumnSelector
         disableDensitySelector
         disableRowSelectionOnClick   
         rowSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
         checkboxSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-       rows={balanceInfo && store && date
+        rows={balanceInfo && store && date
         ?
-        balanceInfo
+        balanceInfo as any
         :
         []
     }
