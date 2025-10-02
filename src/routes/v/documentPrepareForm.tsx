@@ -18,9 +18,10 @@ import * as React from 'react'
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 //imported for table 
 import TextField from '@mui/material/TextField';
+import saveConsignee from '../../api/consignees/saveConsignee';
 // import { useReactToPrint } from 'react-to-print'
 import InitializeDocument from '../../api/document/initializeDocument'
-import { useQuery,useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -525,6 +526,57 @@ const [dialogValue, setDialogValue] = React.useState({
   name: '',
   idNumber: '',
 });
+const customerMutation = useMutation({
+  mutationFn:saveConsignee,
+  onSuccess:(data)=>{
+    const customer = data?.data
+    if(customer){
+      setConsignee(
+        {
+          "code": customer?.code,
+          "gslType": 6,
+          "name": customer?.tradeName,
+          "IsActive": true,
+          "childPrefCode":customer?.preference,
+          "idNumber": customer?.identification?.idNumber,
+          "IdentficationType": "",
+          "objectStateDefinition": "OSD000000021",
+          "objectStateDefnDesc": "Active",
+          "Address": null,
+          "creditLimit": null,
+          "creditDueDate": null
+      }
+      )
+    }
+    queryClient.invalidateQueries({queryKey:['document_settings']})
+    handleClose();
+  },
+  onError:(error:any)=>{
+    toast.error(error?.message);
+  }
+})
+const addCustomer = ()=>{
+  if(customerMutation.isPending){
+    return;
+  }
+  const customerData:any = {
+    tradeName:dialogValue?.name,
+    brandName:dialogValue?.name,
+    businessType:'LKUP000000121',
+    type:6,
+    preference:'PREFE000001057',
+    isActive: true,
+    remark:'',
+    organizationUnit:activeBranch,
+    tax:1,
+    activitiyDefinition:'AD-000000009',
+    orgUnitDef:activeBranch,
+    objectStateDefinition:['OSD000000021'],
+    user:localStorage.getItem('code'),
+    identification:{idNumber:dialogValue?.idNumber} ,
+  }
+  customerMutation.mutate(customerData)
+}
  const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
  const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
  const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
@@ -2438,7 +2490,7 @@ return(
                     // filterOptions = {consigneeFilterOptions}
                     filterOptions={(options, params) => {
                       const filtered = consigneeFilterOptions(options, params);
-                      if (params.inputValue !== '') {
+                      if (params.inputValue !== '' && documentSettings?.first_consignee?.gslType === 6) {
                         filtered.push({
                           inputValue: params.inputValue,
                           name: `Add "${params.inputValue}"`,
@@ -2448,7 +2500,7 @@ return(
                     }}
                     // onChange={handleConsigneeChange}
                     onChange={(event, newValue) => {
-                      if (typeof newValue === 'string') {
+                      if (typeof newValue === 'string' && documentSettings?.first_consignee?.gslType === 6) {
                         // timeout to avoid instant validation of the dialog's form.
                         setTimeout(() => {
                           setOpenNewConsigneeFromAutoComp(true);
@@ -2457,7 +2509,7 @@ return(
                             idNumber: '',
                           });
                         });
-                      } else if (newValue && newValue.inputValue) {
+                      } else if (newValue && newValue.inputValue && documentSettings?.first_consignee?.gslType === 6) {
                         setOpenNewConsigneeFromAutoComp(true);
                         setDialogValue({
                           name: newValue.inputValue,
@@ -2467,15 +2519,15 @@ return(
                         setConsignee(newValue);
                       }
                     }}
-                    // inputValue={consigneeInputValue}
-                    // onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
+                    inputValue={documentSettings?.first_consignee?.gslType === 6 ? undefined : consigneeInputValue}
+                    onInputChange={documentSettings?.first_consignee?.gslType === 6 ? undefined : (e:any,newValue:any)=>setConsigneeInptValue(newValue)}
                     // getOptionLabel={(option:any)=> `${option?.name}`}
                     getOptionLabel={(option) => {
                       // for example value selected with enter, right from the input
-                      if (typeof option === 'string') {
+                      if (typeof option === 'string' && documentSettings?.first_consignee?.gslType === 6) {
                         return option;
                       }
-                      if (option.inputValue) {
+                      if (option.inputValue && documentSettings?.first_consignee?.gslType === 6) {
                         return option.inputValue;
                       }
                       return option.name;
@@ -2483,7 +2535,7 @@ return(
                     selectOnFocus
                     clearOnBlur
                     handleHomeEndKeys
-                    freeSolo
+                    freeSolo={documentSettings?.first_consignee?.gslType === 6}
                     renderOption={(props, option, { inputValue })=>{
                     const { key, ...optionProps } = props;
                     const nameMatches = match(option.name, inputValue, { insideWords: true });
@@ -5512,7 +5564,10 @@ return(
       </Modal>
       <Dialog open={openNewConsigneeFromAutoComp} onClose={handleClose}>
         <form 
-        // onSubmit={handleSubmit}
+        onSubmit={(e)=>{
+          e.preventDefault();
+          addCustomer();
+        }}
         >
           <DialogTitle>Add New Customer</DialogTitle>
           <DialogContent>
@@ -5530,6 +5585,7 @@ return(
               label="Name"
               type="text"
               variant="standard"
+              required
             />
             <TextField
               margin="dense"
@@ -5546,8 +5602,8 @@ return(
             />
           </DialogContent>
           <DialogActions>
-            <Button size='small' color='error' onClick={handleClose}>Cancel</Button>
-            <Button size='small' type="submit">Add</Button>
+            <Button size='small' color='error' onClick={handleClose} disabled={customerMutation.isPending}>Cancel</Button>
+            <Button size='small' type="submit" disabled={customerMutation.isPending}>Add</Button>
           </DialogActions>
         </form>
       </Dialog>

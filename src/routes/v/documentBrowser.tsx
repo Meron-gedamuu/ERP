@@ -60,6 +60,7 @@ const initialColumns: GridColDef[] = [
   {field:'sourceStoreName',headerName:'Source Store',width:150},
   {field:'destinationStoreName',headerName:'Destination Store',width:150},
 ];
+import { GridToolbar } from "@mui/x-data-grid";
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -514,7 +515,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
           }}
          >
          <StyledDataGrid
-                // autoHeight
+                disableColumnFilter
+                disableColumnSelector
+                disableDensitySelector
                 disableRowSelectionOnClick
                 checkboxSelection
                 density='compact'
@@ -536,6 +539,17 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       cursor: 'context-menu',
                     },
                   },
+                  toolbar:{
+                    showQuickFilter:true,
+                    printOptions:{
+                        disableToolbarButton:true
+                    },
+                    csvOptions:{
+                        utf8WithBom:true,
+                        fileName:`document list`
+                    }
+                
+                }
                 }
               }
                 rowSelectionModel={rowSelectionModel}
@@ -545,6 +559,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
+                slots={{ toolbar: GridToolbar }}
               />
          </Box>
           <Menu
