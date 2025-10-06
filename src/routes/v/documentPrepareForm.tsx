@@ -76,7 +76,7 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
-import { PriceCheckOutlined } from '@mui/icons-material';
+import { KeyboardArrowDown, PriceCheckOutlined } from '@mui/icons-material';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
 import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
@@ -87,6 +87,7 @@ export interface ROW {
   description:string,
   Qty:string,
   maxQty?:number,
+  defaultPrice?:string,
   referencedLineitem?:string;
   referencedDocumentCode?:string;
   unitAmnt:string
@@ -109,7 +110,8 @@ export interface ROW {
   qtyToEdit?:number,
   referringLineitemCode?:string,
   taxDescription?:string
-  source?:'reference'|'bulk'|'fromItems'|'newRow'
+  source?:'reference'|'bulk'|'fromItems'|'newRow',
+  lineitemCodeToEdit?:string
 }
 export interface BatchRow {
   id:string;
@@ -874,6 +876,7 @@ const handleLineItemAdd = ()=>{
 const addLineItemWithValues = (
   values:{
     unitAmnt:string,
+    defaultPrice?:string,
     itemCategory:string,
     itemCode:string,
     uomCode:string,
@@ -894,6 +897,7 @@ const addLineItemWithValues = (
     description:values?.description,
     Qty:'1',
     unitAmnt:values.unitAmnt,
+    defaultPrice:values?.defaultPrice,
     placeHolder:'click to select an item',
     itemCategory:values?.itemCategory,
     itemCode:values?.itemCode,
@@ -969,13 +973,80 @@ const handleDiscountTypeChange = (discountType:string) => {
 const [enableWithHolding,setEnableWithHolding] = React.useState(false)
 const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
 const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows,Number(transactionLevelDiscount),enableWithHolding);
+// Unit Amount Adjustment (applies to each line item's unitAmnt)
+const unitAdjTypes = ['Amount','%']
+const [selectedUnitAdjType,setSelectedUnitAdjType] = React.useState<'Amount'|'%'>('%')
+const [unitAmountToAdd,setUnitAmountToAdd] = React.useState('0')
+const [unitAdjBackup,setUnitAdjBackup] = React.useState<any[] | null>(null)
+const [unitAdjSignal,setUnitAdjSignal] = React.useState(0)
+const [unitAdjClearSignal,setUnitAdjClearSignal] = React.useState(0)
+const [unitAdjAnchorEl, setUnitAdjAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+const unitAdjOpen = Boolean(unitAdjAnchorEl);
+const unitAdjPopoverId = unitAdjOpen ? 'unitadj-popover' : undefined;
+const handleUnitAdjClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setUnitAdjAnchorEl(event.currentTarget);
+};
+const handleUnitAdjClose = () => {
+  setUnitAdjAnchorEl(null);
+};
+
+const handleApplyUnitAmountAdjustment = () => {
+  if(!Array.isArray(lineItemRows) || lineItemRows.length === 0){
+    return;
+  }
+  // keep a snapshot to allow clearing
+  setUnitAdjBackup(lineItemRows)
+  const addValue = Number(unitAmountToAdd) || 0
+  const updated = lineItemRows.map((row)=>{
+    if(!row?.itemCode){
+      return row
+    }
+    // const baseUnitAmnt = Number(row?.unitAmnt) || 0
+    const baseUnitAmnt = Number(row?.defaultPrice) || 0
+    const delta = selectedUnitAdjType === 'Amount' ? addValue : (baseUnitAmnt * (addValue/100))
+    const newUnitAmntNum = baseUnitAmnt + delta
+    const qtyNum = Number(row?.Qty) || 0
+    const taxVal = Number(row?.taxValue) || 0
+    const calculatedUnitPrice =  valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(newUnitAmntNum)/(1+taxVal/100)) : Number(newUnitAmntNum)
+    const taxAmount = valueType==='NotApplicable'?0:
+    valueIsTaxInclusive?
+    (qtyNum * Number(newUnitAmntNum))/(1+(taxVal/100))*(taxVal/100)
+    :
+    (taxVal/100)*(qtyNum * Number(newUnitAmntNum))
+    const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (qtyNum * Number(newUnitAmntNum))/(1+(taxVal/100)) : (qtyNum * Number(newUnitAmntNum))
+    return {
+      ...row,
+      unitAmnt: String(newUnitAmntNum),
+      unitPrice: calculatedUnitPrice,
+      taxAmount: parseFloat(Number(taxAmount).toFixed(3)),
+      totalAmount: parseFloat(Number(totalAmount).toFixed(3)),
+      taxableAmount: parseFloat(Number(totalAmount).toFixed(3))
+    }
+  })
+  setLineItemRows(updated)
+  // signal bulk view grid to update its price column
+  if(defaultBulkView && mode === 'CREATE'){
+    setUnitAdjSignal(prev=>prev+1)
+  }
+}
+
+const handleClearUnitAmountAdjustment = () => {
+  if(Array.isArray(unitAdjBackup)){
+    setLineItemRows(unitAdjBackup)
+  }
+  setUnitAdjBackup(null)
+  setUnitAmountToAdd('0')
+  // signal bulk view grid to reset its price column
+  if(defaultBulkView && mode === 'CREATE'){
+    setUnitAdjClearSignal(prev=>prev+1)
+  }
+}
 const handleRowChange = (rowId:string,name:string,value:string)=>{
   let calculatedUnitPrice = 0;
   let taxAmount = 0;
   let totalAmount = 0;
   let quantity = '1';
   let unitAmnt = '0';
- 
  const rowsCopy = [...lineItemRows]
  const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
  const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId) as ROW
@@ -1088,7 +1159,7 @@ React.useEffect(()=>{
   }
 },[previewSuccess])
 React.useEffect(()=>{
-  if(Array.isArray(multipleItemDetails)&&multipleItemDetails?.length>0){
+  if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length>0){
     if(multipleItemDetails?.length === 1) {
       const code = multipleItemDetails?.at(0)?.article_info?.code
       const lineitemId = lineItemRows?.filter(item=>item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
@@ -1285,7 +1356,10 @@ const attachmentMutation  = useMutation({
   mutationFn:uploadAttachment,
   mutationKey:['upload_attachment'],
   onSuccess:()=>{
-    setAttachmentNotficationSeverity('success')
+    setAttachmentNotficationSeverity('success');
+    setClearBulkItems(true);
+    setSelectedUnitAdjType("%");
+    setUnitAmountToAdd('0')
   },
   onError:()=>{
       setAttachmentNotficationSeverity('error');
@@ -1330,6 +1404,8 @@ const addDocumentMutation = useMutation({
     }
     localStorage.removeItem('referedItems')
     setClearBulkItems(true);
+    setSelectedUnitAdjType("%");
+    setUnitAmountToAdd('0');
     if(enableAttachment) {
       setDocumentToPreview(documentCode)
     }
@@ -1612,6 +1688,7 @@ const handleVSave = async ()=>{
     line_item_data:lineItemRows.map(row=>(
       {
         article:row.itemCode,
+        code:mode === 'EDIT' ? row?.lineitemCodeToEdit : null,
         unitAmt:row?.unitPrice||0,
         quantity:row.Qty,
         UOM:row.uomCode,
@@ -1637,7 +1714,8 @@ const handleVSave = async ()=>{
           prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
           expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
         }:null,
-        remark:enableLineitemExtenssion ? row?.description : ''
+        remark:enableLineitemExtenssion ? row?.description : '',
+
       }
     )),
     activity_data: {
@@ -1652,7 +1730,8 @@ const handleVSave = async ()=>{
   voucher_value_data: {
     discount: (subTotal + taxAmnt) - total,
     subTotal:subTotal,
-    additionalCharge: 0,
+    additionalCharge: unitAmountToAdd ? Number(unitAmountToAdd) : 0,
+    remark: unitAmountToAdd ? selectedUnitAdjType : null,
 },
 tax_transaction_data : taxTransactionData,
 store_taransaction_data: {
@@ -1663,7 +1742,7 @@ store_taransaction_data: {
 // advancePayment:
 voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
 voucher_term:termsDescription?createTermsObject(termsDescription):null
-  }
+}
  if(documentNote)(
   vData.voucher_note_data = {note:documentNote}
  )
@@ -2027,6 +2106,7 @@ React.useEffect(()=>{
     return (
       {
         id:randomId(),
+        lineitemCodeToEdit:ltData?.lineItemCode,
         description:ltData?.remark ? ltData?.remark : ltData?.articleName,
         Qty:`${ltData?.quantity}`,
         qtyToEdit:ltData?.quantity,
@@ -2472,8 +2552,7 @@ return(
                 gap:1
                 }}
              >
-            
-                   <Stack
+              <Stack
                    sx={{width:'100%'}}
                   //  spacing={1}
                    >
@@ -3143,9 +3222,83 @@ return(
           borderTopLeftRadius:'8px'
         }}
         >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Item Table
-          </Typography>
+          <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <Typography fontWeight={'bold'} variant="subtitle1">
+              Item Table
+            </Typography>
+            <Stack direction={'row'} alignItems={'center'} spacing={1}>
+              <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p:.2 }}>
+                <InputBase
+                  sx={{ ml: 1, flex: 1, minWidth: 140 }}
+                  placeholder="Unit adjustment"
+                  inputProps={{ 'aria-label': 'unit amount adjustment' }}
+                  disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0)}
+                  onChange={(e)=>{
+                    const value = e.target.value
+                    const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                    setUnitAmountToAdd(sanitizedValue)
+                  }}
+                  value={unitAmountToAdd}
+                />
+                <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                <Stack direction={'row'} alignItems={'center'}>
+                  <Typography variant='body2'>
+                      {`${selectedUnitAdjType}`}
+                  </Typography>
+                  <IconButton 
+                      size='small' 
+                      sx={{ p:.5}} 
+                      aria-label="choose unit adjustment type" 
+                      aria-describedby={unitAdjPopoverId} 
+                      onClick={handleUnitAdjClick}
+                      disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0)}
+                      >
+                    <KeyboardArrowDown fontSize='small'/>
+                  </IconButton>
+                  <Popover
+                    id={unitAdjPopoverId}
+                    open={unitAdjOpen}
+                    anchorEl={unitAdjAnchorEl}
+                    onClose={handleUnitAdjClose}
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'left',
+                    }}
+                  >
+                    <List>
+                      {
+                        unitAdjTypes?.map((value)=> (
+                          <ListItem disablePadding key={value}>
+                            <ListItemButton
+                              selected={value === selectedUnitAdjType}
+                              sx={{
+                                '&.Mui-selected':{
+                                 color:'white',
+                                 background:theme.palette.primary.main,
+                                 '&:hover':{ color:'white', background:theme.palette.primary.main }
+                                },
+                              }}
+                              onClick={()=>{
+                                setSelectedUnitAdjType(value as 'Amount'|'%')
+                                handleUnitAdjClose();
+                              }}
+                            >
+                              {`${value}`}
+                            </ListItemButton>
+                          </ListItem>
+                        ))
+                      }
+                    </List>
+                  </Popover>
+                </Stack>
+                <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
+                  <Button size="small" variant="contained" disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (Number(unitAmountToAdd) === 0)} onClick={(e)=>{ e.preventDefault(); handleApplyUnitAmountAdjustment(); }}>Apply</Button>
+                  <Button size="small" variant="outlined" color="secondary" disabled={!unitAdjBackup} onClick={(e)=>{ e.preventDefault(); handleClearUnitAmountAdjustment(); }}>Clear</Button>
+                </Stack>
+              </Paper>
+            </Stack>
+          </Box>
         </Paper> 
         <Box sx={{backgroundColor:'white',p:1,display:'flex',flexDirection:'column'}}>
           {
@@ -3155,6 +3308,10 @@ return(
                  viewMode='inPage' 
                  handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} 
                  documentDef={dId}
+                 unitAdjType={selectedUnitAdjType}
+                 unitAdjValue={Number(unitAmountToAdd)||0}
+                 unitAdjSignal={unitAdjSignal}
+                 unitAdjClearSignal={unitAdjClearSignal}
                  handleEmptyLineItemAdd={()=>setLineItemRows([
                   {
                     id:randomId(),
@@ -4128,6 +4285,7 @@ return(
              `Discount` 
             }
           </Typography>
+          {/* Unit Amount Adjustment moved to header near Item Table */}
           <Paper
       component="form"
       sx={{ display: 'flex', alignItems: 'center',p:.2,}}

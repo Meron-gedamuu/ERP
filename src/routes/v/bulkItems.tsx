@@ -23,6 +23,7 @@ interface BulkItemsProps {
   }[]) => void,
     addLineItemWithValues?: (values: {
     unitAmnt: string;
+    defaultPrice?:string;
     itemCategory: string;
     itemCode: string;
     uomCode: string;
@@ -55,6 +56,10 @@ interface BulkItemsProps {
   valueType:string,
   handleLineItemRemove?: (id: string, removeAll: boolean) => void,
   clearItems?:boolean;
+  unitAdjType?: 'Amount' | '%';
+  unitAdjValue?: number;
+  unitAdjSignal?: number; // increments when apply is clicked
+  unitAdjClearSignal?: number; // increments when clear is clicked
 }
 const columns: GridColDef[] = [
     // { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -64,7 +69,7 @@ const columns: GridColDef[] = [
     // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemRemove,setRowItemDetail,clearItems} = props
+    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemRemove,setRowItemDetail,clearItems,unitAdjType,unitAdjValue,unitAdjSignal,unitAdjClearSignal} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setCategory] = useState<any>(null)
@@ -77,6 +82,9 @@ export default function BulkItems(props:BulkItemsProps){
     }
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const [selectedItems,setSelectedItems] = useState<any[]>([])
+    // console.log(selectedItems.length,selectedItems)
+    const [selectedItemsBackup,setSelectedItemsBackup] = useState<any[] | null>(null)
+    console.log('backup',selectedItemsBackup);
     const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
       // Update the rows state with the new data
       const updatedData = selectedItems.map((row) =>
@@ -93,11 +101,42 @@ export default function BulkItems(props:BulkItemsProps){
           :
           (Number(newRow?.taxTypeValue)/100)*(Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
           const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))/(1+(Number(newRow?.taxTypeValue)/100)) : (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
-          setRowItemDetail(id,{name:'Qty',value:newRow?.qty},{name:'unitAmnt',value:newRow?.defaultPriceValue},{name:'unitPrice',value:calculatedUnitPrice},{name:'taxAmount',value:taxAmount},{name:'totalAmount',value:totalAmount},{name:'taxableAmount',value:totalAmount})
+          setRowItemDetail(id,{name:'Qty',value:newRow?.qty},{name:'unitAmnt',value:newRow?.defaultPriceValue},{name:'defaultPrice',value:newRow?.defaultPriceValue},{name:'unitPrice',value:calculatedUnitPrice},{name:'taxAmount',value:taxAmount},{name:'totalAmount',value:totalAmount},{name:'taxableAmount',value:totalAmount})
         }
       }
       return newRow; // Return the updated row
     };
+
+    // Apply unit adjustment to visible selected items grid price column
+    useEffect(()=>{
+      if(!unitAdjSignal){
+        return;
+      }
+      if(selectedItems.length === 0){
+        return;
+      }
+      // backup once on first apply in a series
+      setSelectedItemsBackup(selectedItems)
+      const adjusted = selectedItems.map((row:any)=>{
+        // const currentPrice = Number(row?.defaultPriceValue) || 0
+        const currentPrice = Number(row?.defaultPriceValue) || 0
+        const delta = unitAdjType === 'Amount' ? (unitAdjValue||0) : (currentPrice * ((unitAdjValue||0)/100))
+        const newPrice = currentPrice + delta
+        return { ...row, defaultPriceValue: newPrice }
+      })
+      setSelectedItems(adjusted)
+    },[unitAdjSignal])
+
+    // Clear unit adjustment and restore original prices
+    useEffect(()=>{
+      if(!unitAdjClearSignal){
+        return;
+      }
+      if(Array.isArray(selectedItemsBackup)){
+        setSelectedItems(selectedItemsBackup.map((i:any)=>({...i,defaultPriceValue:i?.basePrice})))
+      }
+      setSelectedItemsBackup(null)
+    },[unitAdjClearSignal])
 
     const handleRemoveRow = (articleCode: string) => {
       // Remove from selectedItems
@@ -209,7 +248,7 @@ useEffect(()=>{
   // new insertion to selected items
   if(selectedItems.length === 0){
     const selectedItemDetails = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
-    setSelectedItems(selectedItemDetails?.map((item:any)=>({...item,qty:1})))
+    setSelectedItems(selectedItemDetails?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue})))
     if(addLineItemWithValues){
       const selectedItem = selectedItemDetails?.[0];
       const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
@@ -222,6 +261,7 @@ useEffect(()=>{
       addLineItemWithValues(
         {
           unitAmnt:selectedItem?.defaultPriceValue,
+          defaultPrice:selectedItem?.defaultPriceValue,
           itemCategory:selectedItem?.preferenceDesc,
           itemCode:selectedItem?.ArticleCode,
           uomCode:selectedItem?.uomCode,
@@ -255,7 +295,7 @@ useEffect(()=>{
   // add new items to selected items
   const selectedItemCodes = selectedItems.map((selected:any)=>selected?.ArticleCode)
   const newIds = rowSelectionModel.filter((id:any)=>!selectedItemCodes.includes(id)) // fiter items that are not selected already
-  const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1}))
+  const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue}))
   setSelectedItems([...selectedItems,...newItemDetails])
   if(addLineItemWithValues){
     const selectedItem = newItemDetails?.[0];
@@ -269,6 +309,7 @@ useEffect(()=>{
     addLineItemWithValues(
       {
         unitAmnt:selectedItem?.defaultPriceValue,
+        defaultPrice:selectedItem?.defaultPriceValue,
         itemCategory:selectedItem?.preferenceDesc,
         itemCode:selectedItem?.ArticleCode,
         uomCode:selectedItem?.uomCode,
@@ -475,7 +516,7 @@ useEffect(()=>{
                     disableColumnSelector
                     disableDensitySelector
                     columns={selectedItemsColumns}
-                    rows={selectedItems?selectedItems:[]}
+                    rows={selectedItems ? selectedItems : []}
                     getRowId={(row)=>row.ArticleCode}
                     disableRowSelectionOnClick
                     editMode="row"
