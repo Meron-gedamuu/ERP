@@ -64,11 +64,10 @@ export default function ScheduleList(props:IScheduleListProps) {
         setOpenDeleteConfirmation(true);
     }
    const [openMixDesign,setOpenMixDesign] = useState(false);
-    const handleScheduleEdit = useCallback((scheduleEditData:IScheduleToEdit)=>{
-         console.log(scheduleEditData)
+    const handleScheduleEdit = (scheduleEditData:IScheduleToEdit)=>{
          setScheduleToEdit(scheduleEditData)
          setOpenEditForm(true)
-    },[])
+    }
     const deleteScheduleMutation = useMutation({
       mutationKey:['delete Schedule'],
       mutationFn:deleteSchedule,
@@ -255,10 +254,10 @@ export default function ScheduleList(props:IScheduleListProps) {
               endDate:dayjs(row?.endTime),
               machine:row?.machineId,
               code:row?.code,
-              formulation:row?.formulation?.at(0)?.code,
+              formulation:Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : '',
             })
           }}
-          disabled={params.row?.status !== 'pending'}
+          // disabled={params.row?.status !== 'pending'}
         />,
           <GridActionsCellItem
           icon={<Delete fontSize="small"/>}
