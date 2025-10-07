@@ -46,23 +46,19 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
                 },
             ]
         },
-      //   {
-      //     "code": "Rel000000024",
-      //     "referenceObject": "108",
-      //     "referringObject": "118",
-      //     "criteria": "Until End",
-      //     "name": "Credit Sales ",
-      //     "states": [
-      //         {
-      //             "state": "OSD000000043",
-      //             "stateDescription": "PREPARED"
-      //         },
-      //         {
-      //             "state": "OSD000000051",
-      //             "stateDescription": "EDITED"
-      //         }
-      //     ]
-      // }
+        {
+          "code": "Rel000000024",
+          "referenceObject": "108",
+          "referringObject": "118",
+          "criteria": "Until End",
+          "name": "Credit Sales ",
+          "states": [
+              {
+                  "state": "OSD000000045",
+                  "stateDescription": "APPROVED"
+              },
+          ] 
+      }
     ]
     const [selectedDocument,setSelectedDocument] = useState<string>('')
     const handleDocumentSelect = (documentCode:string)=>{

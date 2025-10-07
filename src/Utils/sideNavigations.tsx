@@ -34,6 +34,7 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
 const hasCategoryAccess = access?.find((acc:any)=>acc.description === 'Item Category')
 const hasProductGeneralTab = access?.find((acc:any)=>acc.description === 'Product General Tab')
 const hasProductCategoryAccess = access?.find((acc:any)=>acc.description === 'Product Category')
+const hasScheduleAccess = access?.find((acc:any)=>acc.description === 'Service General Tab')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -115,40 +116,40 @@ const sideNavs = [
             }
         ]
     },
-    {
-        description:"Device",
-        icon:<Tooltip placement='right' title="Device"><DeviceHub fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'device',
-        dataToPass:null,
-        hidden:false,
-        children:[
-            // {
-            //     description:"RMS Device",
-            //     icon:<Tooltip placement='right' title="RMS Device"><PointOfSale fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/device/rms',
-            //     name:'rms_device',
-            //     dataToPass:null,
-            //     hidden:false,
-            // },
-            // {
-            //     description:"Order Printer",
-            //     icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/device/order-printer',
-            //     name:'order_printer',
-            //     hidden:false,
-            //     dataToPass:null,
-            // },
-            {
-                description:"Attendance Machine",
-                icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
-                path:'/device/attendance-machine',
-                name:'attendance_machine',
-                hidden:false,
-                dataToPass:null,
-            }
-        ]
-    },
+    // {
+    //     description:"Device",
+    //     icon:<Tooltip placement='right' title="Device"><DeviceHub fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'*',
+    //     name:'device',
+    //     dataToPass:null,
+    //     hidden:false,
+    //     children:[
+    //         // {
+    //         //     description:"RMS Device",
+    //         //     icon:<Tooltip placement='right' title="RMS Device"><PointOfSale fontSize='small' color='inherit'/></Tooltip>,
+    //         //     path:'/device/rms',
+    //         //     name:'rms_device',
+    //         //     dataToPass:null,
+    //         //     hidden:false,
+    //         // },
+    //         // {
+    //         //     description:"Order Printer",
+    //         //     icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
+    //         //     path:'/device/order-printer',
+    //         //     name:'order_printer',
+    //         //     hidden:false,
+    //         //     dataToPass:null,
+    //         // },
+    //         {
+    //             description:"Attendance Machine",
+    //             icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/device/attendance-machine',
+    //             name:'attendance_machine',
+    //             hidden:false,
+    //             dataToPass:null,
+    //         }
+    //     ]
+    // },
     // {
     //     description:"Restaurant Setup",
     //     icon:<Tooltip placement='right' title="Restaurant"><RestaurantIcon fontSize='small' color='inherit'/></Tooltip>,
@@ -167,68 +168,68 @@ const sideNavs = [
     //         },
     //     ]
     // },
-    {
-        description:"Hr Setup",
-        icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'hr_setup',
-        dataToPass:null,
-        hidden:false,
-        children:[
-            {
-                description:"Session",
-                icon:<Tooltip placement='right' title="Session"><PunchClock fontSize='small' color='inherit'/></Tooltip>,
-                path:'/hr/session',
-                name:'session',
-                dataToPass:null,
-                hidden:false,
-            },
-            {
-                description:"Shift",
-                icon:<Tooltip placement='right' title="Shift"><CalendarMonth fontSize='small' color='inherit'/></Tooltip>,
-                path:'/hr/shift',
-                name:'shift',
-                hidden:false,
-                dataToPass:null,
-            },
-            {
-                description:"Hr Rules",
-                icon:<Tooltip placement='right' title="Shift"><Rule fontSize='small' color='inherit'/></Tooltip>,
-                path:'/hr/hrRules',
-                name:'hr_rules',
-                hidden:false,
-                dataToPass:null,
-            },
-            {
-                description:"Attendance Sheet",
-                icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
-                path:'*',
-                name:'attendanceSheet',
-                hidden:false,
-                dataToPass:null,
-                children:[
-                    {
-                        description:"Attendance Log",
-                        icon:<Tooltip placement='right' title="Log"><AccessTime fontSize='small' color='inherit'/></Tooltip>,
-                        path:'/hr/attendance/attendanceLog',
-                        name:'attendanceLog',
-                        hidden:false,
-                        dataToPass:null,
-                        hasNewPrevilage:false,
-                    },
-                    {
-                        description:"Attendance Analysis",
-                        icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
-                        path:'/hr/attendance/attendanceAnalysis',
-                        name:'attendanceAnalysis',
-                        hidden:false,
-                        dataToPass:null,
-                        hasNewPrevilage:false,
-                    }
-                ]
-            }
-        ]
-    },
+    // {
+    //     description:"Hr Setup",
+    //     icon:<Tooltip placement='right' title="Hr setup"><Diversity1 fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'*',
+    //     name:'hr_setup',
+    //     dataToPass:null,
+    //     hidden:false,
+    //     children:[
+    //         {
+    //             description:"Session",
+    //             icon:<Tooltip placement='right' title="Session"><PunchClock fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/hr/session',
+    //             name:'session',
+    //             dataToPass:null,
+    //             hidden:false,
+    //         },
+    //         {
+    //             description:"Shift",
+    //             icon:<Tooltip placement='right' title="Shift"><CalendarMonth fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/hr/shift',
+    //             name:'shift',
+    //             hidden:false,
+    //             dataToPass:null,
+    //         },
+    //         {
+    //             description:"Hr Rules",
+    //             icon:<Tooltip placement='right' title="Shift"><Rule fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/hr/hrRules',
+    //             name:'hr_rules',
+    //             hidden:false,
+    //             dataToPass:null,
+    //         },
+    //         {
+    //             description:"Attendance Sheet",
+    //             icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'*',
+    //             name:'attendanceSheet',
+    //             hidden:false,
+    //             dataToPass:null,
+    //             children:[
+    //                 {
+    //                     description:"Attendance Log",
+    //                     icon:<Tooltip placement='right' title="Log"><AccessTime fontSize='small' color='inherit'/></Tooltip>,
+    //                     path:'/hr/attendance/attendanceLog',
+    //                     name:'attendanceLog',
+    //                     hidden:false,
+    //                     dataToPass:null,
+    //                     hasNewPrevilage:false,
+    //                 },
+    //                 {
+    //                     description:"Attendance Analysis",
+    //                     icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
+    //                     path:'/hr/attendance/attendanceAnalysis',
+    //                     name:'attendanceAnalysis',
+    //                     hidden:false,
+    //                     dataToPass:null,
+    //                     hasNewPrevilage:false,
+    //                 }
+    //             ]
+    //         }
+    //     ]
+    // },
 
     {
         description:"Consignees",
@@ -353,7 +354,7 @@ const sideNavs = [
         path:'/schedule',
         children:[],
         name:'schedule',
-        hidden:false,
+        hidden:!hasScheduleAccess,
         dataToPass:null,
     },
     {

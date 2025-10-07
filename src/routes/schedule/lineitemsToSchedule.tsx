@@ -32,6 +32,8 @@ export interface ItemsToSchedule extends IScheduleItem {
 }
 export default function LinteitemToSchedule(props:LinteitemToScheduleProps){
     const {lineItemList} = props
+    const access = JSON.parse(localStorage.getItem('access') as string)
+    const mixDesignAccess = access?.find((acc:any)=>acc.description === 'Product Formulation Tab')
     const [open,setOpen] = useState<ItemsToSchedule|null>(null)
     const [openDetail,setOpenDetail] = useState<
     {
@@ -253,7 +255,10 @@ useEffect(()=>{
                                      xs={12}
                                      sm={12}
                                     >
-                                      {
+                                    {
+                                      mixDesignAccess && (
+                                        <>
+                                         {
                                       lineItem?.formulation?.id ? (
                                         <Box
                                           sx={{
@@ -306,6 +311,9 @@ useEffect(()=>{
                                         </Stack>
                                       )
                                       }
+                                        </>
+                                      )
+                                    }
                                     </Grid>
                                      <Grid
                                       item

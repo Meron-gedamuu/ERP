@@ -276,7 +276,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           const row = params.row
            handleScheduleUpdate(row?.code)
           }}
-          disabled={updateScheduleMutation.isPending || params.row?.approved}
+          disabled={updateScheduleMutation.isPending}
         />,
           <GridActionsCellItem
           icon={<Visibility fontSize="small"/>}
