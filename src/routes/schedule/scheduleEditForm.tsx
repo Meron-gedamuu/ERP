@@ -1,4 +1,4 @@
-import { Stack,Grid,Box,Typography,Divider,Button,IconButton,Autocomplete,TextField, } from "@mui/material";
+import { Stack,Grid,Box,Typography,Divider,Button,IconButton,Autocomplete,TextField, Dialog,} from "@mui/material";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import { IScheduleToEdit } from "./scheduleList";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,8 +7,11 @@ import { useEffect, useState } from "react";
 import getFormulation from "../../api/menu/getFormulation";
 import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
 import { Dayjs } from "dayjs";
-import { Close } from "@mui/icons-material";
+import { AddCircle, Close } from "@mui/icons-material";
 import toast,{Toaster} from 'react-hot-toast'
+import { Transition } from ".";
+import FormulationForm from "../item/formulation/formulationForm";
+import { IFormulationData } from "../item/itemForm";
 interface IScheduleEditFormProps {
     editData:IScheduleToEdit;
     onClose:()=>void;
@@ -16,6 +19,13 @@ interface IScheduleEditFormProps {
 export default function ScheduleEditForm(props:IScheduleEditFormProps){
     const {editData,onClose} = props
     const queryClient = useQueryClient();
+    const [openFormulationForm,setOpenFormulationForm] = useState(false)
+    const handleFormulationOpen = ()=>{
+        setOpenFormulationForm(true)
+    }
+    const handleFormulationClose = ()=>{
+      setOpenFormulationForm(false)
+  }
     const {data:productFormulations} = useQuery({
         queryKey:['get_formulation_by_product',editData],
         queryFn:()=>getFormulation(editData?.productCode),
@@ -27,12 +37,24 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         })
    
     const [formulation,setFormulation] = useState<any>(null);
+    console.log('selected',formulation)
     const [formulaInputValue,setFormulaInputValue] = useState('')
     const [machine,setMachine] = useState<any>(null)
     const [machineInputValue,setMachineInputValue] = useState('')
     const [qty,setQty] = useState('')
     const [startDate,setStartDate] = useState<Dayjs|null>(null)
     const [endDate,setEndDate] = useState<Dayjs|null>(null)
+    const onFormulationSave = (data:IFormulationData)=>{
+        setFormulation(
+            {
+                Code:data?.id,
+                Description:data?.description,
+                Reference:data?.productCode,
+                formulation:data?.rawMaterials,
+                portion:data?.portion,
+            }
+        )
+      }
     const clearFileds = ()=>{
         setQty('')
         setStartDate(null)
@@ -158,13 +180,14 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         onChange={(event,newValue)=>{
             setFormulation(newValue)
         }}
+        isOptionEqualToValue={(option,value)=>option?.Code === value?.Code}
         />
-        {/* <IconButton 
+        <IconButton 
         color="success"
-        onClick={()=>handleFormulationOpen(lineItem?.productCode)}
+        onClick={()=>handleFormulationOpen()}
         >
         <AddCircle/>
-        </IconButton> */}
+        </IconButton>
         </Stack>
        
     </Grid>
@@ -248,8 +271,22 @@ export default function ScheduleEditForm(props:IScheduleEditFormProps){
         >
         Update Schedule
         </Button>
-</Stack>
-<Toaster/>
+    </Stack>
+    <Dialog
+            open={openFormulationForm}
+            TransitionComponent={Transition}
+            fullScreen
+            onClose={handleFormulationClose}
+            >
+            <FormulationForm
+                onClose={handleFormulationClose}
+                mode = {'CREATE'}
+                ArticleCode={editData?.productCode}
+                onSave={onFormulationSave}
+                formulationToUpdate={undefined}
+              />
+          </Dialog>
+    <Toaster/>
      </>
     )
 }

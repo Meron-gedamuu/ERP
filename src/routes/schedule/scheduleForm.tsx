@@ -11,7 +11,6 @@ import dateCriteria from "../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import getUsers from "../../api/User/getUsersForLogin";
 import TuneIcon from '@mui/icons-material/Tune';
-import getReferencedDocumentList from "../../api/document/getReferencedDocumentList";
 import { BranchContext } from "../../components/context/branchContext";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
@@ -35,10 +34,10 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
     const references =  [
         {
             "code": "Rel000000023",
-            "referenceObject": "209",
+            "referenceObject": "106",
             "referringObject": "118",
             "criteria": "Until End",
-            "name": "Contract Agreement",
+            "name": "Sales",
             "states": [
                 {
                     "state": "OSD000000158",

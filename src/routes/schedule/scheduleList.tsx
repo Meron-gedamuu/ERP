@@ -92,6 +92,7 @@ export default function ScheduleList(props:IScheduleListProps) {
             if(updateScheduleMutation.isPending) {
                  return;
             }
+
         const payload = {
             code,
             approved:true,
