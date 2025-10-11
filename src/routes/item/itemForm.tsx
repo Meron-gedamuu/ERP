@@ -133,6 +133,7 @@ export default function ItemForm(props:ItemFormProps){
   const [branchInputValue,setBranchInputValue] = React.useState('')
   const [conversionData,setConversionData] = React.useState<any>([])
   const [defaultPrice,setDefaultPrice] = React.useState('')
+  const [weight,setWeight] = React.useState('')
   const [formulationData,setFormulationData] = React.useState<IFormulationData[]>([])
   const {data:itemInfo,isFetching:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
     queryKey:['item',activeBranch,reference],
@@ -213,6 +214,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setConversionData([])
     setEnableConversionDef(false)
     setDefaultPrice('')
+    setWeight('')
     setSerialDefRows(
       [{
       id:randomId(),
@@ -293,6 +295,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     formData.append('objectStateDefinition',JSON.stringify(selectedStates))
     formData.append('user',localStorage.getItem('code') as string)
     formData.append('branch',JSON.stringify(branch?.map((branch:any)=>branch?.code)))
+    if(weight){
+      formData.append('physicalDimension',JSON.stringify({weight:weight}))
+    }
     if(selectedImages?.length > 0){
       selectedImages?.forEach((image:any,index:number)=>{
         formData.append('image',image?.file)
@@ -398,6 +403,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       const providedSerialDefs = ItemDetail?.serial_definition
       const providedTimeFactor = ItemDetail?.life_time?.at(0)
       const providedDefaultPriceValue = ItemDetail?.value?.find((pv:any)=>pv?.isDefault)
+      const providedWeight = ItemDetail?.physical_dimension?.weight
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       const providedFormulationData = ItemDetail?.formulation
@@ -428,6 +434,9 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       }
       if(providedDefaultPriceValue){
         setDefaultPrice(providedDefaultPriceValue?.priceValue||'')
+      }
+      if(providedWeight){
+        setWeight(providedWeight||'')
       }
       if(providedCode){
         setItemCode(providedCode)
@@ -1006,6 +1015,23 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                       const value = e.target.value;
                       const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
                       setDefaultPrice(sanitizedValue)
+                     }}
+                     type="number"
+                          
+                  />
+                </Stack>
+                <Stack
+                 spacing={.5}
+                >
+                  <Typography variant='body2'>
+                     Weight
+                  </Typography>
+                  <TextField
+                     value={weight}
+                     onChange={(e)=>{
+                      const value = e.target.value;
+                      const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                      setWeight(sanitizedValue)
                      }}
                      type="number"
                           

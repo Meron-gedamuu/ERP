@@ -52,6 +52,7 @@ const Transition = React.forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 // Grid columns
+import { GridToolbar } from "@mui/x-data-grid";
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -195,7 +196,8 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     stringify: (option:any) => option.name + option.code
   });
   const selectedDateCriteria = query.get('dateCriteria')
-  const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!)
+  const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!);
+  console.log(dateCriterion)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -322,20 +324,21 @@ const [userInputValue,setUserInputValue] = React.useState('')
       enabled:Boolean(dId)
     })
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,query,branch],
+      queryKey:['document_list',dId,branch],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId), 
         code,
         user:user?.usercode,
-        issuedDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
-        issueDateEnd:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
+        issuedDate: selectedDateCriteria === 'showAll' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
+        issueDateEnd: selectedDateCriteria === 'showAll' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
         ObjectStateDescription:state,
         consignee:consignee?.code,
         branch:branch?.length> 0 ?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
       }),
-      enabled:dateCriterion !=='showAll' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : false
+      // enabled:dateCriterion !=='showAll' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
+      enabled:selectedDateCriteria === 'showAll' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'anually'
     })
   React.useEffect(()=>{
     setConsignee(null)
@@ -394,6 +397,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       setShowDocumentDetail(true)
     }
   },[query])
+ 
   return (
     <Stack>
         {
@@ -563,7 +567,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
           }}
          >
          <StyledDataGrid
-                // autoHeight
+                disableColumnFilter
+                disableColumnSelector
+                disableDensitySelector
                 disableRowSelectionOnClick
                 checkboxSelection
                 density='compact'
@@ -609,6 +615,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
+                slots={{ toolbar: GridToolbar }}
               />
          </Box>
           <Menu
@@ -1009,11 +1016,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     (
                       <DocumentPreview3
                       handlePreviewClose={handlePreviewClose}   
-                      onEdit={handleDocumentEdit}
+                      // onEdit={handleDocumentEdit}
                       origin={'documentBrowser'}
-                      activities={activityPrevilages}
-                      handleActivityUpdate={handleObjectstateClick}
-                      activityUpdatePending = {stateUpdateMutation.isPending}
+                      // activities={activityPrevilages}
+                      // handleActivityUpdate={handleObjectstateClick}
+                      // activityUpdatePending = {stateUpdateMutation.isPending}
                       />
                     )
                    }

@@ -4,7 +4,7 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import convertToWords from '../../../Utils/towords'
 import formatToBirr from '../../../Utils/formatInBirr';
-import  {forwardRef} from 'react'
+import  {forwardRef, useContext} from 'react'
 import {Grid,Box,Divider, useTheme, Stack, Typography} from '@mui/material'
 import TaxEnums from '../../../Utils/taxEnums';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -16,6 +16,7 @@ import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
 import utc from 'dayjs/plugin/utc'
+import { BranchContext } from '../../context/branchContext';
 dayjs.extend(relativeTime)
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
@@ -40,7 +41,8 @@ interface IPreviewBodyProps {
     documentAttachment:any,
     companyInfo:any,
     isFromPreparation:boolean,
-    showGrandTotalInfo?:boolean
+    showGrandTotalInfo?:boolean,
+    hideVatColumn?:boolean
     dId?:string
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
@@ -49,6 +51,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       documentAttachment,
       companyInfo,
       showGrandTotalInfo,
+      hideVatColumn,
       dId,
     } = props
     
@@ -69,6 +72,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
+    const {activeBranch} = useContext(BranchContext)
+    const isEmbasku = activeBranch === 'OUD100007990' || activeBranch === 'OUD100007984' || activeBranch === 'OUD100007985'
+    
     return (
       <Box sx={{
         display:'flex',
@@ -79,7 +85,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         ref={ref}
         >
        
-         <img
+          {
+            !isEmbasku && (
+            <>
+          <img
            src="/logo_small2.png"
            height={60}
            style={{
@@ -89,6 +98,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           />
          
          <Divider/>
+            </>
+            )
+          }
           <Box>
           <Stack
           spacing={1}
@@ -107,12 +119,16 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           <Typography 
           fontWeight={'bold'}
           >
-            {companyInfo?.name}
+            {
+              isEmbasku ? 'Embasku Trading plc' : companyInfo?.name
+            }
             
             </Typography>
             <Typography variant='body2'>
                 {
-                  `Tin : ${companyInfo?.TIN}`
+                  `Tin : ${
+                    isEmbasku ? '0043267334' : companyInfo?.TIN
+                  }`
                 }
             </Typography>
             <Typography variant='body2'>
@@ -433,7 +449,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           )
         }
            {
-          !(printValues === 'None') && (
+          !(printValues === 'None') && !hideVatColumn && (
             <StyledTableCell align='center'>Tax Amount</StyledTableCell>
           )
         }
@@ -509,7 +525,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
             {
-            !(printValues === 'None') && (
+            !(printValues === 'None') && !hideVatColumn && (
               <StyledTableCell align='center'>{
                 new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
               }
@@ -519,7 +535,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
            {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
+                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(hideVatColumn ? lt?.totalAmount :lt?.totalAmount + lt?.taxAmount)
               }
               </StyledTableCell>
             )
@@ -535,79 +551,85 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
          {
           // for subsitution 
         Array.isArray(lt?.replacement_info) && lt?.replacement_info.length>0 && (
-          <StyledTableRow
-          key={lt?.lineItemCode}
-          sx={{
-            backgroundColor:'#feecec'
-          }}
-        >
-          <StyledTableCell component="th" scope="row" align='right'>
-            {'sub'}
-          </StyledTableCell>
-          <StyledTableCell align='right'>
-            <Stack spacing={.5}>
-            <Typography variant='caption'>
-            {lt?.remark ? lt?.remark : lt?.articleName}
-            </Typography>
-              {
-               Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length>0 &&(
-                 <Typography variant='caption'>
-                {
-                  `[ ${lt?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
-                }
-              </Typography> 
-               )
-              }
-            </Stack>
-          </StyledTableCell>
-          <StyledTableCell align='center'>
-           <Stack
-           spacing={.2}
-           >
-            <Typography
-            variant='caption'
+          <>
+          {
+            lt?.replacement_info?.map((rLineitem:any)=>(
+              <StyledTableRow
+              key={rLineitem?.code}
+              sx={{
+                backgroundColor:'#feecec'
+              }}
             >
-            {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
-            </Typography>
-             {
-              lt?.conversion && (
+              <StyledTableCell component="th" scope="row" align='right'>
+                {'sub'}
+              </StyledTableCell>
+              <StyledTableCell align='right'>
+                <Stack spacing={.5}>
+                <Typography variant='caption'>
+                {rLineitem?.name}
+                </Typography>
+                  {
+                   Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.length>0 &&(
+                     <Typography variant='caption'>
+                    {
+                      `[ ${rLineitem?.serial_definition?.map((sDef:any)=>sDef?.number)?.join(',')} ]`
+                    }
+                  </Typography> 
+                   )
+                  }
+                </Stack>
+              </StyledTableCell>
+              <StyledTableCell align='center'>
+               <Stack
+               spacing={.2}
+               >
                 <Typography
                 variant='caption'
-                textTransform={'lowercase'}
-              >
+                >
+                {`${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}`}
+                </Typography>
+                 {
+                  rLineitem?.conversion && (
+                    <Typography
+                    variant='caption'
+                    textTransform={'lowercase'}
+                  >
+                    {
+                      `[${rLineitem?.conversion?.balance} ${rLineitem?.conversion?.defaultUomDescription}]`
+                    }
+                  </Typography>
+                  )
+                 }
+               </Stack>
+              </StyledTableCell>
+               {
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.unitAmt)
+                  }
+                  </StyledTableCell>
+                )
+               }
                 {
-                  `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-                }
-              </Typography>
-              )
-             }
-           </Stack>
-          </StyledTableCell>
-           {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.unitAmt)
-              }
-              </StyledTableCell>
-            )
-           }
-            {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.taxAmount)
-              }
-              </StyledTableCell>
-            )
-           }
-           {
-            !(printValues === 'None') && (
-              <StyledTableCell align='center'>{
-                new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(lt?.totalAmount + lt?.taxAmount)
-              }
-              </StyledTableCell>
-            )
-           }
-        </StyledTableRow>
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.taxAmount)
+                  }
+                  </StyledTableCell>
+                )
+               }
+               {
+                !(printValues === 'None') && (
+                  <StyledTableCell align='center'>{
+                    new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(rLineitem?.totalAmount + rLineitem?.taxAmount)
+                  }
+                  </StyledTableCell>
+                )
+               }
+            </StyledTableRow>
+            ))
+          }
+          </>
         )
          }
        </>
@@ -678,6 +700,18 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
        </>
       )
      }
+       {
+      (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
+        <StyledTableRow>
+        <StyledTableCell colSpan={2}>Total</StyledTableCell>
+        <StyledTableCell>
+          {
+            formatToBirr(documentAttachment?.voucher_value_data?.discount + documentAttachment?.voucher_data?.grandTotal)
+          }
+        </StyledTableCell>
+      </StyledTableRow>
+      )
+     }
       {
       (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_value_data?.discount>0 && (
         <StyledTableRow>
@@ -693,7 +727,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
      {
       (printValues !== 'None' || showGrandTotalInfo) && (
         <StyledTableRow sx={{backgroundColor:'#EBEDEF'}} >
-        <StyledTableCell >Total</StyledTableCell>
+        <StyledTableCell>
+          {documentAttachment?.voucher_value_data?.discount>0 ? `Net Total` : `Total`}
+          </StyledTableCell>
         <StyledTableCell/>
         <StyledTableCell>
           {
