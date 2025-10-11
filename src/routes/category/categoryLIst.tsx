@@ -59,7 +59,6 @@ export default function CategoryList(props:{reference:number, onEditCategory?: (
     ]
     return (
     <>
-    
     <Stack
       sx={{
         p:1,

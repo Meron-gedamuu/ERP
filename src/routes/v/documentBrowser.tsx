@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbar} from '@mui/x-data-grid';
+import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog } from '@mui/material';
@@ -573,9 +573,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 disableRowSelectionOnClick
                 checkboxSelection
                 density='compact'
-                disableColumnFilter
-                disableColumnSelector
-                disableDensitySelector
                 onRowSelectionModelChange={(newRowSelectionModel) => {  
                   setRowSelectionModel(newRowSelectionModel);
                 }}
@@ -615,7 +612,6 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 getRowId={(row:any)=>row?.voucherCode}
                 isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
                 getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
-                slots={{ toolbar: GridToolbar }}
               />
          </Box>
           <Menu

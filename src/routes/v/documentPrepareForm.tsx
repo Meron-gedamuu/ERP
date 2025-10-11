@@ -661,7 +661,6 @@ const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDe
    if(sDefData) {
     const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
     if(itemAlreadyHasBatchInfo !== -1){
-        console.log('nothing')
     }
     else {
       setBatchRows(
@@ -781,7 +780,6 @@ const initialRowState:ROW[] = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
-console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
 //  which are refered from other documents
@@ -798,7 +796,6 @@ const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if 
 const itemsInRowWithoutRefered = lineItemRows?.
 filter((row)=>(Boolean(row?.itemCode) && (reserveItemsInStore ? true : row?.source !== 'newRow')))?.
 map((row)=>({item:row?.itemCode,id:row?.id})) || []
-console.log(itemsInRowWithoutRefered)
   const {data:rferedLineItemDetails} = useQuery({
     queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
     queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
@@ -1363,7 +1360,6 @@ const handleValidationErrors = (...errors:typeof validationErrors)=>{
 }
 
 const clearDocumentFields = ()=>{
-  console.log('clearing...')
      setItem(null)
      setLineItemRows(initialRowState)
      setPaymentRows([
@@ -1478,7 +1474,6 @@ const verifyPaymentMutation = useMutation({
   mutationFn: verifyPaymentAmount,
   onSuccess: (response) => {
     // Convert the image buffer to a data URL
-    console.log('response',response)
     const imageBuffer = response.data?.receiptImage;
     const blob = new Blob([imageBuffer], { type: 'image/png' });
     const imageUrl = URL.createObjectURL(blob);
@@ -2007,7 +2002,6 @@ React.useEffect(()=>{
 // },[sourceStore,documentSettings])
 React.useEffect(()=>{
   if((!sourceStore) && mandatorySourceStore && enableSourceStore){
-    console.log('fdkfdkfd is running ?')
     handleValidationErrors({
       name:'sourceStore',
       errorDescription:'Source Store is mandatory'
@@ -2250,7 +2244,7 @@ React.useEffect(()=>{
       )
 }
 const providedDateExtn = documentInfo?.date_extension
-console.log(providedDateExtn)
+
 if(Array.isArray(providedDateExtn) && providedDateExtn.length > 0){
 const validityDate = providedDateExtn.find((dExtn:any)=>dExtn?.description === 'Valid Untill')
 if(validityDate){
@@ -4377,7 +4371,6 @@ return(
           handleTransactionLevelDiscountChange(sanitizedValue)
         }}
         value={transactionLevelDiscount}
-        error
       />
      
       {/* <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
@@ -4442,7 +4435,7 @@ return(
         </List>
       </Popover>
        </Stack> */}
-    </Paper>
+      </Paper>
           <Typography fontWeight={'bold'}>
             {
               new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total)))
