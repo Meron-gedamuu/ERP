@@ -409,14 +409,12 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     value:'',
   }
 ])
-console.log(paymentRows)
 const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
 const [imageModalOpen, setImageModalOpen] = React.useState(false);
 const [verificationImage, setVerificationImage] = React.useState<string>('');
 const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
 const [receiptUrl, setReceiptUrl] = React.useState<string>('');
 const [iframeError, setIframeError] = React.useState(false);
-
 const openAttachments = (acceptedImages:any) => {
   const newFiles = acceptedImages.map((file:any,index:number) => file);
   setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
@@ -550,7 +548,7 @@ const customerMutation = useMutation({
       }
       )
     }
-    queryClient.invalidateQueries({queryKey:['document_settings']})
+    // queryClient.invalidateQueries({queryKey:['document_settings']})
     handleClose();
   },
   onError:(error:any)=>{
@@ -615,7 +613,6 @@ const handleDestinationStoreChange = (e:any,newValue:any)=>{
 }
 
 const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
-
 const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
   const value = e.target.value;
   const name = e.target.name;
@@ -1833,7 +1830,7 @@ React.useEffect(()=>{
 React.useEffect(()=>{
   if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
     if(mode === 'REFERENCE'){
-      console.log('this effect is running')
+      
       handleAddItemsFromReference(
         documentInfo?.voucher_data?.voucherDefinition as string,
         rferedLineItemDetails?.filter((s:any)=>s?.has_access)?.map((selected:any)=>{
@@ -2229,13 +2226,13 @@ setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
     setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
   }
   if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')) {
-    setLineItemRows(providedLineItems)
+    setLineItemRows(providedLineItems);
   }
   return;
   }
   setVoucherExtenssions(
     documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]:""
+      ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c:any)=>c?.value === activeBranch)?.description||"" : ""
     }),{})
   )
   if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
@@ -2244,8 +2241,7 @@ setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
           ...acc, [cv?.code]:cv?.defaultValue
         }),{})
       )
-}
-  
+} 
 },[documentCode,documentInfo,documentSettings,mode])
 React.useEffect(()=>{
 const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
@@ -3302,7 +3298,7 @@ return(
         </Paper> 
         <Box sx={{backgroundColor:'white',p:1,display:'flex',flexDirection:'column'}}>
           {
-            (defaultBulkView && mode === 'CREATE') ? (
+            (defaultBulkView && mode === 'CREATE' && !onReference) ? (
               <BulkItems 
                  setRowItemDetail={setRowItemDetail}
                  viewMode='inPage' 
@@ -4146,16 +4142,12 @@ return(
           color:'#212529'
         }}
         >
-          {
-            (defaultBulkView && mode === 'CREATE') ? (
-              <div></div>
-            ):
-            (
+         
               <ButtonGroup size='large' color='inherit'>
-              <Button
+            <Button
             onClick={handleLineItemAdd}
             // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-            disabled = {onReference || fixedDirectItemSelection || emptyRowsExist} 
+            disabled = {onReference || fixedDirectItemSelection || emptyRowsExist || defaultBulkView} 
             disableRipple
             sx={{
               backgroundColor:'#f9f9fb',
@@ -4175,7 +4167,7 @@ return(
               </Typography>
             </Button>
             {
-              !onReference && (
+              (mode === 'CREATE' || !onReference) && (
                 <Button 
                 disableRipple
                 id="addRowMenuOpen"
@@ -4201,11 +4193,10 @@ return(
               )
             }
               </ButtonGroup>
-            )
-          }
+           
            {
             valueType!=='NotApplicable' && (
-              <Box
+         <Box
         sx={{
           backgroundColor:'#f9f9fb',
           p:2,
@@ -4858,7 +4849,7 @@ return(
                 mode === 'EDIT' && Array.isArray(documentInfo?.attachment) && documentInfo?.attachment?.length>0 &&(
                   <Typography variant='caption' color={'primary'}>
                    {
-                    `${documentInfo?.attachment?.length} File is Previously uploaded`
+                    `${documentInfo?.attachment?.length} File(s) is Previously uploaded`
                    }
                 </Typography>
                 )

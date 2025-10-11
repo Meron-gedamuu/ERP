@@ -22,7 +22,7 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { Add, AttachFile, Close, DeleteOutlineOutlined, DoDisturbOnOutlined, HighlightOffOutlined, PriceCheckOutlined, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, AttachFile, Close, Delete, DeleteOutlineOutlined, DoDisturbOnOutlined, HighlightOffOutlined, PriceCheckOutlined, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
@@ -32,7 +32,7 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
-import SubstitutionArea, { ComputedLineItem, SubsitutionRow } from './substitiutionArea';
+import SubstitutionArea, {SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
 import { useReactToPrint } from 'react-to-print';
@@ -46,6 +46,7 @@ import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../../Utils/const/rec
 import toast,{Toaster} from 'react-hot-toast'
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import Fade from '@mui/material/Fade';
+import formatFileSize from '../../../Utils/formatFileSize';
 const PrintContainer = styled.div`
   padding:8px;
   @media print {
@@ -366,13 +367,34 @@ interface previewProps {
    const onDrop = (acceptedFiles:any) => {
        handleAttachmentUpload(acceptedFiles)
      };
-      //image dropzone initialization
       const { getRootProps, getInputProps} = useDropzone({
        onDrop,
        accept:{
          "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
        },
      })
+     const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
+     const openAttachments = (acceptedImages:any) => {
+      const newFiles = acceptedImages.map((file:any,index:number) => file);
+      setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
+    };
+    // remove selected images
+    const removeAttachmentFile = (index:number) => {
+      const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
+      setAttachmentFiles(remainingAttachments);
+      if(remainingAttachments.length === 0){
+        handleAttachmentClose();
+      }
+    }
+      const onDropFullAttachment = (acceptedFiles:any) => {
+          openAttachments(acceptedFiles);
+        };
+     const { getRootProps:getRootPropsFullAttachment, getInputProps:getInputPropsFullAttachment} = useDropzone({
+      onDrop: onDropFullAttachment,
+      accept:{
+        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
+      },
+    })
     const closeModal = () => {
       setPdfUrl(null);
       URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -414,6 +436,17 @@ interface previewProps {
     
   const openAttachmentList = Boolean(attachmentAnchorEl);
   const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
+  const [fullAttachmentAnchorEl, setFullAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const handleFullAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setFullAttachmentAnchorEl(event.currentTarget);
+  };
+
+  const handleFullAttachmentClose = () => {
+    setFullAttachmentAnchorEl(null);
+  };
+
+const openFullAttachmentList = Boolean(fullAttachmentAnchorEl);
+const fullAttachmentId = openFullAttachmentList ? 'full-attachment-view-popover' : undefined;
    const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
    const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
    const [isSpecialModalOpen, setIsSpecialModalOpen] = useState(false);
@@ -970,7 +1003,7 @@ React.useEffect(()=>{
  if(Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0 && isSpecialModalOpen){
   setVoucherExtenssions(
     documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]:""
+      ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c:any)=>c?.value === activeBranch)?.description||"" : ""
     }),{})
   )
  }
@@ -1459,7 +1492,7 @@ return(
                       variant='text'
                       size='small'
                       onClick={()=>{
-                        if (directRef?.documentDef === 108 || directRef?.documentDef === 106) {
+                        if (directRef?.documentDef === 108 || directRef?.documentDef === 106 || directRef?.documentDef === 131) {
                           setDocumentDefTobeRefered(directRef?.documentDef);
                           handleReferenceClose();
                           setIsSpecialModalOpen(true);
@@ -2140,9 +2173,105 @@ return(
                           </React.Fragment>
                                 )
                       }
-                      )
+               )
               }   
-                
+              {/* <Stack spacing={.5}>
+                     <Typography variant="body2">
+                          Attachment
+                        </Typography>
+                         <Stack
+                          direction={'row'}
+                          alignItems={'center'}
+                          spacing={1}
+                         >
+                          <div {...getRootPropsFullAttachment ({className: 'dropzone'})}>
+                        <input {...getInputPropsFullAttachment()} />
+                       <Stack>
+                       <Button
+                           variant='text'
+                           startIcon={<Upload/>}  
+                           sx={{
+                            alignSelf:'flex-start',
+                           }}
+                          >
+                            Upload File 
+                          </Button>
+                       </Stack>
+                         </div>
+                           {
+                            attachmentFiles.length > 0 && (
+                              <>
+                         <Divider flexItem orientation='vertical'/>
+                         <Button
+                        onClick={handleFullAttachmentClick}
+                        startIcon={<AttachFile fontSize='small' color='inherit'/>}
+                        size='small'
+                         >
+                          <Typography color={'white'}>
+                            {
+                              attachmentFiles?.length
+                            }
+                          </Typography>
+                         </Button>
+                         <Popover
+                            id={fullAttachmentId}
+                            open={openFullAttachmentList}
+                            anchorEl={fullAttachmentAnchorEl}
+                            onClose={handleFullAttachmentClose}
+                            anchorOrigin={{
+                              vertical: 'bottom',
+                              horizontal: 'left',
+                            }}
+                     >
+                    <Box
+                      sx={{
+                        p:1,
+                        display:'flex',
+                        flexDirection:"column",
+                        gap:1,
+                        width:400
+                      }}
+                    >
+                      {
+                        attachmentFiles?.map((file,index)=>(
+                           <Stack>
+                             <Stack
+                          direction={'row'}
+                          alignItems={'center'}
+                          justifyContent={'space-between'}
+                        >
+                         <Stack>
+                         <Typography variant='body2'>
+                            {
+                              file?.name
+                            }
+                          </Typography>
+                          <Typography variant='body2'>
+                            {
+                              formatFileSize(file?.size)
+                            }
+                          </Typography>
+                         </Stack>
+                          <IconButton 
+                          size='small'
+                          onClick={()=>{
+                            removeAttachmentFile(index)
+                          }}
+                          >
+                            <Delete fontSize='small'/>
+                          </IconButton>
+                        </Stack>
+                        <Divider/>
+                           </Stack>
+                        ))
+                      }
+                    </Box>
+                          </Popover>
+                              </>
+                            )
+                           }
+                         </Stack>
+                      </Stack>     */}
           </Stack>
           <TrapFocus open disableAutoFocus disableEnforceFocus>
                   <Fade appear={false} in={true}>
@@ -2215,19 +2344,6 @@ return(
                             Cancel
                           </Button>
                         </Stack>
-                        {/* <Box
-                          sx={{
-                            flexShrink: 1,
-                            alignSelf: { xs: 'flex-start', sm: 'center' },
-                          }}
-                        >
-                          <Typography variant="body2" fontWeight="bold">Total Amount : {
-                            `ETB ${new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total)}`
-                          }</Typography>
-                          <Typography variant="caption">
-                            Total Quantity :{totalQuantity}
-                          </Typography>
-                        </Box> */}
                       </Stack>
                     </Paper>
                   </Fade>

@@ -141,13 +141,13 @@ export default function BulkItems(props:BulkItemsProps){
     const handleRemoveRow = (articleCode: string) => {
       // Remove from selectedItems
       setSelectedItems(selectedItems.filter(item => item.ArticleCode !== articleCode));
-      
       // Remove from rowSelectionModel
       setRowSelectionModel(rowSelectionModel.filter(id => id !== articleCode));
-      
       // Handle line item removal if available
       if(handleLineItemRemove){
+        console.log('existingLineItems',existingLineItems)
         const id = existingLineItems?.find((item)=>item?.itemCode === articleCode)?.id
+        console.log('id',id)
         if(id){
           handleLineItemRemove(id, true);
         }
@@ -297,7 +297,7 @@ useEffect(()=>{
   const newIds = rowSelectionModel.filter((id:any)=>!selectedItemCodes.includes(id)) // fiter items that are not selected already
   const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue}))
   setSelectedItems([...selectedItems,...newItemDetails])
-  if(addLineItemWithValues){
+  if(addLineItemWithValues && newItemDetails?.length > 0){
     const selectedItem = newItemDetails?.[0];
     const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
     const taxAmount = valueType==='NotApplicable'?0:
