@@ -22,7 +22,7 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { Add, AttachFile, Close, Delete, DeleteOutlineOutlined, DoDisturbOnOutlined, HighlightOffOutlined, PriceCheckOutlined, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, ArrowBack, AttachFile, Close, Delete, DeleteOutlineOutlined, DoDisturbOnOutlined, HighlightOffOutlined, PriceCheckOutlined, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
@@ -62,7 +62,6 @@ const Content = styled.div`
 `;
 
 const PrintFooter = styled.footer`
-  display: none;
   @media print {
     display: block;
     margin-top: auto; // Pushes it to bottom of container
@@ -231,7 +230,6 @@ interface previewProps {
       queryFn:()=>getLineItemReferenceHistory(documentCode as string,`${documentDefTobeRefered}`),
       enabled:false,
       staleTime:0,
-      
     })
     
     const addDocumentMutation = useMutation({
@@ -840,7 +838,7 @@ useEffect(()=>{
   }
 },[referenceLineItemDetails,documentDefTobeRefered])
 React.useEffect(()=>{
-  if(documentDefTobeRefered && documentDefTobeRefered !== 108 && documentDefTobeRefered !== 106){
+  if(documentDefTobeRefered && documentDefTobeRefered !== 108 && documentDefTobeRefered !== 106 && documentDefTobeRefered !== 131){
     getLineItemDetail();
   }
 },[documentDefTobeRefered])
@@ -1575,6 +1573,7 @@ return(
                  activity_data={documentAttachmentInfo?.activity_data}
                  documentDef={dId}
                  ref={footerRef}
+                 totalItems={documentAttachmentInfo?.line_item_data?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
                />
               </PrintFooter>
             </PrintContainer>
@@ -1861,35 +1860,62 @@ return(
                                             </Button>
                                           ):
                                           (
-                                            <Autocomplete
-                                            value={selectedPaymentMethod}
-                                            inputValue={paymentMethodInputValue}
-                                            onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
-                                            onChange={(event:any,value:any)=>{
-                                              setSelectedPaymentMethod(value)
-                                              setPaymentRowDetail(paymentRow.id,
-                                                {
-                                                  name:'method',
-                                                  value:value?.code,
-                                                },
-                                                {
-                                                  name:'description',
-                                                  value:value?.description
-                                                },
-                                                {
-                                                  name:'value',
-                                                  value:value?.value||''
-                                                }
-                                              )
-                                            }}
-                                            options={ paymentMethods||[] }
-                                            getOptionLabel={(option:any)=>option?.description}
-                                            // isOptionEqualToValue={(option, value) => option.code === value.code}
-                                            renderInput={(params) => <TextField {...params}  size='small'/>}
-                                            sx={{
-                                              width:'100%'
-                                            }}
-                                        />   
+                              <Stack
+                                                      direction={'row'}
+                                                      alignItems={'center'}
+                                                      spacing={.5}
+                                                    >
+                                                      <Autocomplete
+                                                    value={selectedPaymentMethod}
+                                                    inputValue={paymentMethodInputValue}
+                                                    onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
+                                                    onChange={(event:any,value:any)=>{
+                                                      setSelectedPaymentMethod(value)
+                                                      setPaymentRowDetail(paymentRow.id,
+                                                        {
+                                                          name:'method',
+                                                          value:value?.code,
+                                                        },
+                                                        {
+                                                          name:'description',
+                                                          value:value?.description
+                                                        },
+                                                        {
+                                                          name:'value',
+                                                          value:value?.value||''
+                                                        }
+                                                      )
+                                                    }}
+                                                    options={ paymentMethods||[] }
+                                                    getOptionLabel={(option:any)=>option?.description}
+                                                    // isOptionEqualToValue={(option, value) => option.code === value.code}
+                                                    renderInput={(params) => <TextField {...params}  size='small'/>}
+                                                    sx={{
+                                                      width:'100%'
+                                                    }}
+                                                />   
+                                                                <IconButton 
+                                                               size="small"
+                                                               onClick={()=>{
+                                                                 setPaymentRowDetail(paymentRow.id,
+                                                                   {
+                                                                     name:'method',
+                                                                     value:selectedPaymentMethod?.code,
+                                                                   },
+                                                                   {
+                                                                     name:'description',
+                                                                     value:selectedPaymentMethod?.description
+                                                                   },
+                                                                   {
+                                                                     name:'value',
+                                                                     value:selectedPaymentMethod?.value||''
+                                                                   }
+                                                                 )
+                                                               }}
+                                                               >
+                                                    <ArrowBack color="primary" fontSize="small"/>
+                                                  </IconButton>
+                                                  </Stack>
                                           )
                                          }
                                          </StyledTableCell>
@@ -2029,7 +2055,6 @@ return(
                                    </TableBody>
                                          </Table>
                                         </TableContainer>
-                                     
                                       <Stack
                                        direction={'row'}
                                        alignItems={'center'}
@@ -2317,7 +2342,6 @@ return(
                           size="small"  variant="contained"
                           onClick={()=>{
                             if(extenssionValidationErros?.length > 0){
-                              console.log('are we here')
                               setShowExtenssionError(true)
                               return;
                             }

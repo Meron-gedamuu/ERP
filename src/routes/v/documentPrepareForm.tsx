@@ -76,10 +76,11 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
-import { KeyboardArrowDown, PriceCheckOutlined } from '@mui/icons-material';
+import { ArrowBack, KeyboardArrowDown, PriceCheckOutlined } from '@mui/icons-material';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
 import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
+import taxes from '../../Utils/taxes';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -391,7 +392,7 @@ const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)
 const defaultBulkView = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Denomination')?.currentValue === 'True'
 const ignoreReferenceValueData = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
 const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
-const enableCompletionDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Denomination').currentValue === 'True' // if it is true refered tax value can be changed
+const enableCompletionDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Note').currentValue === 'True' // if it is true refered tax value can be changed
 const componentRef = React.useRef<null|HTMLElement>(null)
  const handlePrinting = useReactToPrint({
     content:()=>componentRef.current,
@@ -2234,7 +2235,9 @@ React.useEffect(()=>{
   if(discount > 0){
     setTransactionLevelDiscount(`${subTotal + totalTaxAmount - discount}`)
   }
-  setIssueDate(prodIdedIssueDate)
+  if(mode === 'EDIT' || mode==='CLONE'){
+    setIssueDate(prodIdedIssueDate)
+  }
   setVoucherExtenssions(providedExtenssions)
   if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
     setTerms(
@@ -3876,29 +3879,95 @@ return(
                                     <Skeleton variant='text' width={'100%'} animation="wave"/>
                                   ):
                                   (
+                                    // <Autocomplete
+                                    // loading={uomsLoading}
+                                    // defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                    // disableClearable
+                                    // onChange={(e,newValue:any)=>{
+                                    //   // setItem({...newValue,rowId:row.id})
+                                    //   setRowItemDetail(
+                                    //     row?.id,
+                                    //     {
+                                    //       name:'uomCode',
+                                    //       value:newValue?.code,
+                                    //     },
+                                    //     {
+                                    //       name:'uomDesc',
+                                    //       value:newValue?.description,
+                                    //     },
+                                    //     )
+                                        
+                                    // }}
+                                  
+                                    // disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
+                                    // options={
+                                    //   !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                    // }
+                                    // getOptionLabel={(option:any)=>option?.description}
+                                    // renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                                    // popupIcon={null}
+                                    // renderOption={(props, option, { inputValue })=>{
+                                    //   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                    //   const descriptionParts = parse(option.description, descriptionMatches);
+                                    //   return (
+                                    //     <Box component='li' sx={{display:"flex"}} {...props} >
+                                    //        <li style={{flexGrow:1}}>
+                                    //       <div>
+                                    //         {descriptionParts?.map((part:any, index:number) => (
+                                    //           <span
+                                    //             key={index}
+                                    //             style={{
+                                    //               fontWeight: part.highlight ? 700 : 400,
+                                    //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                    //             }}
+                                    //           >
+                                    //             {part.text.toLowerCase()}
+                                    //           </span>
+                                    //         ))}
+                                    //       </div>
+                                    //     </li>
+                                    //     </Box>
+                                       
+                                    //   );
+                                    // }}
+                                    // />
                                     <Autocomplete
-                                    loading={uomsLoading}
-                                    defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                    // loading={uomsLoading}
+                                    defaultValue={row?.uoms?.find((uom)=>uom?.value === row?.uomCode)}
                                     disableClearable
                                     onChange={(e,newValue:any)=>{
-                                      // setItem({...newValue,rowId:row.id})
+                                    const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                    const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+row?.taxValue/100))||0 : Number(itemValue)||0
+                                    const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(row?.taxValue/100)))*Number(row?.Qty) :  Number(itemValue)*Number(row?.Qty)
+                                    const taxAmount = valueType==='NotApplicable' ? 0 :
+                                    valueIsTaxInclusive?
+                                    ((Number(itemValue))/(1+(row?.taxValue/100))*(row?.taxValue/100))*Number(row?.Qty)
+                                    :
+                                    ((row?.taxValue/100)*(Number(itemValue)))*Number(row?.Qty)
+    
                                       setRowItemDetail(
                                         row?.id,
                                         {
                                           name:'uomCode',
-                                          value:newValue?.code,
+                                          value:newValue?.value,
                                         },
                                         {
                                           name:'uomDesc',
                                           value:newValue?.description,
                                         },
+                                         {
+                                          name:'conversionFactor',
+                                          value:newValue?.conversionFactor,
+                                        },
+                                        {name:'unitAmnt',value: itemValue},
+                                        {name:'unitPrice',value: calculatedUnitPrice},
+                                        {name:'totalAmount',value: totalAmount},
+                                        {name:'taxAmount',value: taxAmount},
                                         )
-                                        
                                     }}
-                                  
                                     disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
                                     options={
-                                      !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                     row?.uoms||[]
                                     }
                                     getOptionLabel={(option:any)=>option?.description}
                                     renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
@@ -4131,7 +4200,7 @@ return(
                              </Typography>
                            ):
                            (
-                             <TableTextField 
+                            <TableTextField 
                            ref={unitAmountRef}
                            name={'unitAmnt'}
                            onChange={(e)=>{
@@ -4142,7 +4211,7 @@ return(
                            inputProps={{
                              min:0
                            }} 
-                           InputProps={{readOnly: valueRule === 'Fixed' } || (itemsAreFromReference && referredPriceRule === 'Fixed')}
+                           InputProps={{readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
                            onBlur={()=>{
                              setShowUnitPrice({
                                status:true,
@@ -4183,7 +4252,7 @@ return(
                         >
                         {
                           new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                          .format(row?.totalAmount as number + row?.taxAmount as number)
+                          .format(row?.totalAmount as number + (row.taxAmount||0))
                         }
                         </Typography>
                       </StyledTableCell>
@@ -4581,7 +4650,12 @@ return(
                         </Button>
                       ):
                       (
-                        <Autocomplete
+                       <Stack
+                         direction={'row'}
+                         alignItems={'center'}
+                         spacing={.5}
+                       >
+                         <Autocomplete
                         value={selectedPaymentMethod}
                         inputValue={paymentMethodInputValue}
                         onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
@@ -4610,6 +4684,28 @@ return(
                           width:'100%'
                         }}
                     />   
+                     <IconButton 
+                    size="small"
+                    onClick={()=>{
+                      setPaymentRowDetail(paymentRow.id,
+                        {
+                          name:'method',
+                          value:selectedPaymentMethod?.code,
+                        },
+                        {
+                          name:'description',
+                          value:selectedPaymentMethod?.description
+                        },
+                        {
+                          name:'value',
+                          value:selectedPaymentMethod?.value||''
+                        }
+                      )
+                    }}
+                    >
+                      <ArrowBack color="primary" fontSize="small"/>
+                    </IconButton>
+                    </Stack>
                       )
                      }
                      </StyledTableCell>
@@ -5544,7 +5640,7 @@ return(
         />
         )
       }
-       {
+       {/* {
         openNewConsigneeModal?.consigneeType === 14 && (
           <EmployeeForm 
           closeForm={()=>{
@@ -5558,7 +5654,7 @@ return(
         makeUser={false}
         />
         )
-      }
+      } */}
      </Drawer>
      {
       showAttachment && (

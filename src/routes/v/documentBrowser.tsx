@@ -197,7 +197,6 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   });
   const selectedDateCriteria = query.get('dateCriteria')
   const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!);
-  console.log(dateCriterion)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {

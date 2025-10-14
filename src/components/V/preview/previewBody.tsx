@@ -73,8 +73,17 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
     const {activeBranch} = useContext(BranchContext)
-    const isEmbasku = activeBranch === 'OUD100007990' || activeBranch === 'OUD100007984' || activeBranch === 'OUD100007985'
-    
+    const isEmbaskuDomain = (typeof window !== 'undefined') && [
+      'endurance.4loopes.com',
+      'test.4loopes.com',
+      'localhost'
+    ].includes(window.location.hostname);
+    // Determine if current branch is one of the Embasku branches AND on the specified domain
+    const isEmbasku = (
+      activeBranch === 'OUD100007990' ||
+      activeBranch === 'OUD100007984' ||
+      activeBranch === 'OUD100007985'
+    ) && isEmbaskuDomain
     return (
       <Box sx={{
         display:'flex',
@@ -89,7 +98,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             !isEmbasku && (
             <>
           <img
-           src="/logo_small2.png"
+           src={isEmbaskuDomain ? '/logo_endurance.png' : '/logo_small2.png'}
            height={60}
            style={{
             objectFit:'contain',

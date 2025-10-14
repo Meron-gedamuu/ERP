@@ -60,7 +60,6 @@ interface BulkItemsProps {
   unitAdjValue?: number;
   unitAdjSignal?: number; // increments when apply is clicked
   unitAdjClearSignal?: number; // increments when clear is clicked
-  disablePrice:boolean,
 }
 const columns: GridColDef[] = [
     // { field: 'ArticleCode', headerName: 'Code',width:100},

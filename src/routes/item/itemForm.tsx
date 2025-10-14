@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Box,TextField,Autocomplete,useMediaQuery, Divider, Button,IconButton,Chip,FormControl,OutlinedInput,MenuItem,ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper } from '@mui/material'
+import { Box,TextField,Autocomplete,useMediaQuery, Divider, Button,IconButton,Chip,FormControl,OutlinedInput,MenuItem,ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper, FormControlLabel } from '@mui/material'
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
@@ -183,7 +183,8 @@ const [category,setCategory] = React.useState<any|null>(null)
 const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [factor,setFactor] = React.useState('')
 const [beggningCost,setBeggningCost] = React.useState('0')
-
+const [useOnlyActiveBranch,setUseOnlyActiveBranch] = React.useState(false)
+const [assignSelectedBranchesToValue,setAssignSelectedBranchesToValue] = React.useState(false)
 const [lifeTime,setLifeTime] = React.useState<string>('')
 const [price,setPrice] = React.useState<string>('')
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
@@ -322,18 +323,29 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       ))))
     }
     if(defaultPrice){
-      formData.append('value',JSON.stringify( 
-        [
-          {
-            value:defaultPrice,
-            isDefault:true,
-            currency:'Curr000000001',
-            priority:1,
-            remark:'4loop price',
-            branch:activeBranch,
-          }
-        ]
-      ))
+      const valueData = assignSelectedBranchesToValue ? 
+       branch.map((b:any)=>(
+        {
+          value:defaultPrice,
+          isDefault:true,
+          currency:'Curr000000001',
+          priority:1,
+          remark:'4loop price',
+          branch:b?.code,
+        }
+       ))
+       :
+       [
+        {
+          value:defaultPrice,
+          isDefault:true,
+          currency:'Curr000000001',
+          priority:1,
+          remark:'4loop price',
+          branch:null,
+        }
+       ]
+      formData.append('value',JSON.stringify(valueData))
     }
     if(lifeTime&&factor){
       formData.append('life_time',JSON.stringify({
@@ -594,14 +606,24 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       if(Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
         const selectedBranch = itemInfo?.branch?.find((branch:any)=>branch?.code === activeBranch)
         if(selectedBranch){
-          setBranch([...branch,selectedBranch])
+          // setBranch([...branch,selectedBranch])
+          setBranch(itemInfo?.branch)
         }
       }
     }
   },[itemInfo])
+  React.useEffect(()=>{
+    if(Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
+      if(useOnlyActiveBranch) {
+        setBranch([itemInfo?.branch?.find((branch:any)=>branch?.code === activeBranch)])
+      }
+      else {
+        setBranch(itemInfo?.branch)
+      }
+    }
+  },[useOnlyActiveBranch,itemInfo])
     return (
-       <Stack
-       >
+    <Stack>
        <Box
         sx={{
           display:'flex',
@@ -611,7 +633,6 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
         >
           {
             itemInfoLoading || itemDetailLoading ? (
-              
                 <Box
                 sx={{
                   alignSelf:'center',
@@ -620,7 +641,8 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                 >
                 <FadingBalls color='black' />
                 </Box>
-            ):
+            )
+            :
             (
               <Box
               sx={{
@@ -733,7 +755,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               <Grid
               item
               xs={12}
-              sm={6}
+              sm={7}
               >
                {/* basic info area */}
                <Box
@@ -910,6 +932,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                     </Select>
                   </FormControl>
                 </Stack>
+               
                 <Stack
                 spacing={.5}
                 >
@@ -918,7 +941,10 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                   >
                     Branch
                   </Typography>
-                  <Autocomplete
+                    <Stack
+                      spacing={.5}
+                    >
+                    <Autocomplete
                     multiple
                     disableClearable
                     disableCloseOnSelect
@@ -958,6 +984,12 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                     );
                     }}
                     />
+                    {
+                      itemInfo?.branch?.length > 0 && (
+                        <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox value={useOnlyActiveBranch} onChange={(e)=>setUseOnlyActiveBranch(e.target.checked)} size='small' />} label="Use only active branch"/>
+                      )
+                    }
+                    </Stack>
                 </Stack>
                 <Stack
                 spacing={.5}
@@ -1019,6 +1051,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                      type="number"
                           
                   />
+                    <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox value={assignSelectedBranchesToValue} onChange={(e)=>setAssignSelectedBranchesToValue(e.target.checked)} size='small' />} label="Use the above value for selected branches"/>
                 </Stack>
                 <Stack
                  spacing={.5}

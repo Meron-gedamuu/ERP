@@ -18,13 +18,15 @@ import CategoryIcon from '@mui/icons-material/Category';
 import MonetizationOnIcon from '@mui/icons-material/MonetizationOn';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
 const hasCountPrevilage = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
 const orderEanbled = userDocuments?.find((d:any)=>d?.voucherDefinition === '102')
+const proformaEnabled = userDocuments?.find((d:any)=>d?.voucherDefinition === '103')
+const salesEnabled = userDocuments?.find((d:any)=>d?.voucherDefinition === '106')
 const hasItemGeneralTab = access?.find((acc:any)=>acc.description === 'Item General Tab')
 const hasSupplierGeneralAccess = access?.find((acc:any)=>acc.description === 'Supplier General Tab')
 const hasCustomerGeneralAccess = access?.find((acc:any)=>acc.description === 'Customer General Tab')
@@ -32,7 +34,16 @@ const hasEmployeeGeneralAccess = access?.find((acc:any)=>acc.description === 'Em
 const hasCategoryAccess = access?.find((acc:any)=>acc.description === 'Item Category')
 const hasProductGeneralTab = access?.find((acc:any)=>acc.description === 'Product General Tab')
 const hasProductCategoryAccess = access?.find((acc:any)=>acc.description === 'Product Category')
-console.log(groupedDocuments)
+const hasRmsDeviceAccess = access?.find((acc:any)=>acc.description === 'RMS Device')
+const hasOrderPrinterDeviceAccess = access?.find((acc:any)=>acc.description === 'Order Printer')
+const hasRestaurantTableMgmtAccess = access?.find((acc:any)=>acc.description === 'Table Management')
+const hasHrSessionAccess = access?.find((acc:any)=>acc.description === 'Session')
+const hasHrShiftAccess = access?.find((acc:any)=>acc.description === 'Shift')
+const hasHrRulesAccess = access?.find((acc:any)=>acc.description === 'Hr Rules')
+const hasAttendanceLogAccess = access?.find((acc:any)=>acc.description === 'Attendance Log')
+const hasAttendanceAnalysisSummaryAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Detail')
+const hasAttendanceAnalysisDetailAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Summary')
+// console.log(groupedDocuments)
 const sideNavs = [
     {
         description:"Dashboard",
@@ -120,7 +131,7 @@ const sideNavs = [
         path:'*',
         name:'device',
         dataToPass:null,
-        hidden:false,
+        hidden:!(hasRmsDeviceAccess || hasOrderPrinterDeviceAccess),
         children:[
             {
                 description:"RMS Device",
@@ -128,14 +139,14 @@ const sideNavs = [
                 path:'/device/rms',
                 name:'rms_device',
                 dataToPass:null,
-                hidden:false,
+                hidden:!hasRmsDeviceAccess,
             },
             {
                 description:"Order Printer",
                 icon:<Tooltip placement='right' title="Order Printer"><ReceiptLong fontSize='small' color='inherit'/></Tooltip>,
                 path:'/device/order-printer',
                 name:'order_printer',
-                hidden:false,
+                hidden:!hasOrderPrinterDeviceAccess,
                 dataToPass:null,
             },
             // {
@@ -154,14 +165,14 @@ const sideNavs = [
         path:'*',
         name:'restaurant',
         dataToPass:null,
-        hidden:false,
+        hidden:!(hasRestaurantTableMgmtAccess),
         children:[
             {
                 description:"Table Management",
                 icon:<Tooltip placement='right' title="Table Management"><TableIcon fontSize='small' color='inherit'/></Tooltip>,
                 path:'/restaurant/tables',
                 name:'restaurant_tables',
-                hidden:false,
+                hidden:!hasRestaurantTableMgmtAccess,
                 dataToPass:null,
             },
         ]
@@ -172,7 +183,7 @@ const sideNavs = [
         path:'*',
         name:'hr_setup',
         dataToPass:null,
-        hidden:false,
+        hidden:!(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
         children:[
             {
                 description:"Session",
@@ -180,14 +191,14 @@ const sideNavs = [
                 path:'/hr/session',
                 name:'session',
                 dataToPass:null,
-                hidden:false,
+                hidden:!hasHrSessionAccess,
             },
             {
                 description:"Shift",
                 icon:<Tooltip placement='right' title="Shift"><CalendarMonth fontSize='small' color='inherit'/></Tooltip>,
                 path:'/hr/shift',
                 name:'shift',
-                hidden:false,
+                hidden:!hasHrShiftAccess,
                 dataToPass:null,
             },
             {
@@ -195,7 +206,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="Shift"><Rule fontSize='small' color='inherit'/></Tooltip>,
                 path:'/hr/hrRules',
                 name:'hr_rules',
-                hidden:false,
+                hidden:!hasHrRulesAccess,
                 dataToPass:null,
             },
             {
@@ -203,7 +214,7 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
                 path:'*',
                 name:'attendanceSheet',
-                hidden:false,
+                hidden:!(hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisDetailAccess),
                 dataToPass:null,
                 children:[
                     {
@@ -211,7 +222,7 @@ const sideNavs = [
                         icon:<Tooltip placement='right' title="Log"><AccessTime fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceLog',
                         name:'attendanceLog',
-                        hidden:false,
+                        hidden:!hasAttendanceLogAccess,
                         dataToPass:null,
                         hasNewPrevilage:false,
                     },
@@ -220,7 +231,7 @@ const sideNavs = [
                         icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceAnalysis',
                         name:'attendanceAnalysis',
-                        hidden:false,
+                        hidden:!hasAttendanceAnalysisSummaryAccess,
                         dataToPass:null,
                         hasNewPrevilage:false,
                     }
@@ -263,7 +274,27 @@ const sideNavs = [
             },
         ]
     },
-    
+    {
+        description:'Proforma',
+        icon:<Tooltip title="Proforma "><Newspaper fontSize='small' color='inherit'/></Tooltip>,
+        path:`/document/${proformaEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${proformaEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${proformaEnabled?.isLineitem ? 'L' : 'NL'}`,
+        name:'proforma',
+        children:[],
+        hidden:!proformaEnabled,
+        hasNewPrevilage: proformaEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
+        addNewPath:`/document/${proformaEnabled.name.replace(/\s/g, '-')}/new`,
+    },
+    {
+        description:'Sales',
+        icon:<Tooltip title="Sales"><Receipt fontSize='small' color='inherit'/></Tooltip>,
+        path:`/document/${salesEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${salesEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${salesEnabled?.isLineitem ? 'L' : 'NL'}`,
+        name:'sales',
+        children:[],
+        hidden:!salesEnabled,
+        hasNewPrevilage: salesEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
+        addNewPath:`/document/${salesEnabled.name.replace(/\s/g, '-')}/new`,
+    },
+
     {
         description:"Document Center",
         icon:<Tooltip placement='right' title="document"><WorkIcon fontSize='small' color='inherit'/></Tooltip>,
