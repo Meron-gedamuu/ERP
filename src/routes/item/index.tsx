@@ -35,6 +35,7 @@ const initialColumns = [
   {field:'uomDesc',headerName:'Default UOM',flex:0.5},
   {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
   {field:'ObjectStateDefnDesc',headerName:'State',flex:0.5},  
+  {field:'weight',headerName:'Weight',flex:0.5},  
 ]
 export default function ItemList(props:{reference:number}){
       const {reference} = props
@@ -42,6 +43,7 @@ export default function ItemList(props:{reference:number}){
       const hasItemValueAccess = access?.find((acc:any)=>acc.description === 'Item Price Tab')
       const hasProductValueAccess = access?.find((acc:any)=>acc.description === 'Product Price Tab')
       const [enablePriceUpdateOnRow,setEnablePriceUpdateRow] = useState(false)
+      const [enableWeightUpdateOnRow,setEnableWeightUpdateOnRow] = useState(false)
       const [columns,setColumns] = React.useState<GridColDef[]>(initialColumns)
       const [state, setState] = React.useState('');
       const [code,setCode] = useState('');
@@ -66,8 +68,6 @@ export default function ItemList(props:{reference:number}){
         params.delete(name);
         setSearchParams(params);
       };
-    
-      
       const [category,setcategory] = useState<any>(null)
         const [categoryInputValue,setcategoryInputValue] = useState('')
         const handlecategoryChange = (event: any, newValue: any) => {
@@ -143,16 +143,26 @@ AlertProps,
 > | null>(null);
 const handleCloseSnackbar = () => setSnackbar(null);
 const processRowUpdate = useCallback(
-    async (newRow: GridRowModel) => {
+    async (newRow: GridRowModel, oldRow?: GridRowModel) => {
+    // If weight changed, hit physical_dimension endpoint
+    if(oldRow && newRow?.weight !== oldRow?.weight){
+      const payload = {
+        description:`${newRow?.ArticleName||''} weight`,
+        article:newRow.ArticleCode,
+        weight:newRow?.weight,
+      }
+      await axios.put(`${BASE_URL}article/physical_dimension`, payload);
+      setSnackbar({ children: 'successfully saved', severity: 'success' });
+      return newRow;
+    }
+    // Otherwise assume price update
     const data  = {
        article:newRow.ArticleCode,
        priceValue:newRow?.defaultPriceValue,
        branch:activeBranch
       }
- 
     await axios.put(`${BASE_URL}article/value/bulk`,[data]);
       setSnackbar({ children: 'successfully saved', severity: 'success' });
-      // queryClient.invalidateQueries({queryKey:['balanceInfo']})
       return newRow;  
     },
     [activeBranch],
@@ -190,17 +200,22 @@ useEffect(()=>{
   }
 },[uoms,selectedUom])
 useEffect(()=>{
+  // start from initial columns each time and apply toggles
+  const nextCols:GridColDef[] = [...initialColumns]
   if(enablePriceUpdateOnRow){
-    const priceColumnIndex = columns.findIndex((col)=>col.field === 'defaultPriceValue')
+    const priceColumnIndex = nextCols.findIndex((col)=>col.field === 'defaultPriceValue')
     if(priceColumnIndex !== -1){
-      const copy = [...columns]
-      copy.splice(priceColumnIndex,1,{field:'defaultPriceValue',headerName:'Default Price',flex:0.5,editable:true,type:'number'}) // make price column editable
-      setColumns(copy)
-      return;
+      nextCols.splice(priceColumnIndex,1,{field:'defaultPriceValue',headerName:'Default Price',flex:0.5,editable:true,type:'number'})
     }
   }
-  setColumns(initialColumns)
-},[enablePriceUpdateOnRow])
+  if(enableWeightUpdateOnRow){
+    const weightColumnIndex = nextCols.findIndex((col)=>col.field === 'weight')
+    if(weightColumnIndex !== -1){
+      nextCols.splice(weightColumnIndex,1,{field:'weight',headerName:'Weight',flex:0.5,editable:true,type:'number'})
+    }
+  }
+  setColumns(nextCols)
+},[enablePriceUpdateOnRow,enableWeightUpdateOnRow])
 
 useEffect(()=>{
 document.title = `Items | Decent Groups | Digital Office`
@@ -348,6 +363,22 @@ document.title = `Items | Decent Groups | Digital Office`
             />
             )
           }
+          <FormControlLabel
+            control={
+                <Switch
+                checked={enableWeightUpdateOnRow}
+                onChange={(e)=>setEnableWeightUpdateOnRow(e.target.checked)}
+                size='small'
+              />
+            }
+            labelPlacement="start"
+            label={ `Enable Weight Update on Row`}
+            slotProps={{
+              typography:{
+                variant:'body2'
+              }
+            }}
+          />
      <Button
         sx={{
             display:'flex',
@@ -405,7 +436,7 @@ document.title = `Items | Decent Groups | Digital Office`
     setRowSelectionModel(newRowSelectionModel);    
   }}
   onRowDoubleClick={(params)=>{
-    if(!enablePriceUpdateOnRow){
+    if(!enablePriceUpdateOnRow && !enableWeightUpdateOnRow){
      setShowItemDetail(true)
      addSearchParam('detailOpen',`${true}`)
      addSearchParam('selectedItem',`${params.row.ArticleCode}`)

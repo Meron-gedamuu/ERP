@@ -160,8 +160,8 @@ const handlePaymentMethodInputValueChange = (e:any,newValue:string)=>{
     queryFn:()=>getDocumentReports({
      voucherDefinition:documentDef?.map((def:any)=>def?.voucherDefinition)?.join(','),
      path:selectedReportType?.apiPath as string,
-     user:user?.map((user:any)=>`'${user?.usercode}'`)?.join(','),
-     item:item?.map((item:any)=>`'${item?.ArticleCode}'`)?.join(','),
+     user:user?.map((user:any)=>`${user?.usercode}`)?.join(','),
+     item:item?.map((item:any)=>`${item?.ArticleCode}`)?.join(','),
      consignee:consignee?.code,
      voidState: selectedReportType?.key === 'removedItem' ? undefined :   'False',
      startDateTime:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):undefined,

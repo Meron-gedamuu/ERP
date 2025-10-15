@@ -29,6 +29,7 @@ export default function Value(props:ValueProps){
                     conversion:price?.extension_type?.UOM as string | undefined,
                     valueExtnCode:price?.extension_code,
                     valueCode:price?.code,
+                    servingPlace:price?.extension_type?.ServingPlace
                   } 
                 })
                 handleSetPriceData(priceData)

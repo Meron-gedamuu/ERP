@@ -116,7 +116,19 @@ const NotificationBadge = styled(Badge)`
   }
 `;
 export default function Root() {
-  const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail} = useContext(BranchContext)
+  const {setActiveBranch,setCompanyDetail,setUserDetail,userDetail:userDetailContext,companyDetail,activeBranch} = useContext(BranchContext)
+  // Determine if current host matches the intended production domain(s)
+  const isEmbaskuDomain = (typeof window !== 'undefined') && [
+    'endurance.4loopes.com',
+    'test.4loopes.com',
+    'localhost'
+  ].includes(window.location.hostname);
+  // Determine if current branch is one of the Embasku branches AND on the specified domain
+  const isEmbasku = (
+    activeBranch === 'OUD100007990' ||
+    activeBranch === 'OUD100007984' ||
+    activeBranch === 'OUD100007985'
+  ) && isEmbaskuDomain
   const {data:companyInfo,isLoading} = useQuery({
     queryKey:['companyInfo'],
     queryFn:()=>getConsigneesForDocumentBrowser({gslType:0}),
@@ -230,6 +242,31 @@ React.useEffect(()=>{
     }
   }
 },[companyInfo])
+// React.useEffect(()=>{
+//   socket.connect();
+//   if(Notification.permission !== 'granted' && Notification.permission !== 'denied'){
+//     Notification.requestPermission()
+//   }
+//   socket.on('notification',(message)=>{
+//     console.log('message recieved',message)
+//     const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == message?.reference)
+//     const date = message?.createdAt
+//     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+//       navigator.serviceWorker.controller.postMessage({
+//         type: "NEW_MESSAGE",
+//         payload: {
+//           title:`New ${documentDetail?.name}  Prepared`,
+//           body:message?.contentEn,
+//           url:`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${date}&toDate=${date}&detailOpen=true&selectedDocument=${message?.document}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`
+//         },
+//       });
+//     }
+//   })
+//   return ()=>{
+//     socket.off('notification')
+//     socket.disconnect();
+//   }
+// },[])
 React.useEffect(()=>{
   socket.connect();
    if (typeof Notification !== 'undefined') {
@@ -285,10 +322,9 @@ React.useEffect(()=>{
                   isLoading?
                   <Skeleton animation="wave" width={120}/>
                   :
-                  companyDetail?.name
+                  isEmbasku ? 'Embasku Trading plc' : companyDetail?.name||''
                  }
                </Typography>
-                 
                  </Box>
                </Box>
                {/* <Box
@@ -627,7 +663,8 @@ React.useEffect(()=>{
              }
            },
         }}
-        selected={nav?.path === location?.pathname}
+        // selected={nav?.path === location?.pathname}
+        selected={location?.pathname === '/' ? false : nav?.path?.includes(location?.pathname) || nav?.addNewPath?.includes(location?.pathname)}
         >
           <ListItemIcon>
             {
@@ -640,9 +677,32 @@ React.useEffect(()=>{
             fontSize:14,
           }}
           />
+
            {
-            (nav?.children?.length>0)?expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' /> : null
-          }
+            (nav?.children?.length>0) ? 
+              (expand[nav.name] ? <ArrowDropUpIcon fontSize='small' /> : <ArrowDropDownIcon fontSize='small' />) 
+              :
+              <>
+               {
+                  ((nav?.hasNewPrevilage) || nav?.path?.includes(location?.pathname) || nav?.addNewPath?.includes(location?.pathname)) && (
+                    <IconButton
+                    size='small'
+                    onClick={(e)=>{
+                      e.stopPropagation();
+                      navigate(nav?.addNewPath as string)
+                    }}
+                    >
+                        <AddCircleOutlineOutlinedIcon
+                          fontSize='small'
+                          sx={{
+                            color:nav?.path?.includes(location?.pathname) || nav?.addNewPath?.includes(location?.pathname) ? 'white' : ''
+                          }}
+                        />
+                    </IconButton>
+                  )
+                  }
+              </>
+           }
         </ListItemButton>
         {
           nav.path === '*' &&(

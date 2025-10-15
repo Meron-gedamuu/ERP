@@ -4,7 +4,7 @@ import {GridActionsCellItem, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EmployeeForm from './employeeForm';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import getUsersForDb from '../../api/User/getUsersForDB';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
@@ -12,6 +12,9 @@ import { useNavigate } from 'react-router-dom';
 import { Fingerprint } from '@mui/icons-material';
 import SaveToMachineForm from './saveToMachineForm';
 import EditIcon from '@mui/icons-material/Edit';
+import LockReset from '@mui/icons-material/LockReset';
+import resetPassword from '../../api/User/resetPassword';
+import toast, { Toaster } from 'react-hot-toast';
 export default function Employees(){
   const {activeBranch} = React.useContext(BranchContext)
   const navigate = useNavigate()
@@ -19,6 +22,15 @@ export default function Employees(){
       queryFn:()=>getUsersForDb(activeBranch),
       queryKey:['userForDb']
     })
+  const resetPasswordMutation = useMutation({
+    mutationFn: resetPassword,
+    onSuccess: () => {
+      toast.success('Password reset successfully')
+    },
+    onError: (error:any) => {
+      toast.error(error.message || 'Failed to reset password')
+    }
+  })
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [openSaveToMachine,setOpenSaveToMachine] = React.useState(false)
 const inputForMachineFormRef = React.useRef<{name:string,id:string}|null>(null)
@@ -43,7 +55,7 @@ const columns: GridColDef[] = React.useMemo(()=>(
   { field: 'titleDescription', headerName: 'Title',flex:.5},
     { field: 'firstName', headerName: 'First Name',flex:1 },
     { field: 'middleName', headerName: 'Middle Name',flex:1 },
-    {field:'lastName',headerName:'Last Name',flex:1,},
+    {field:'lastName',headerName:'Last Name',flex:.5,},
     {field:'genderdesc',headerName:'Gender',flex:.5},
     {field:'department',headerName:'Department',flex:1,
          valueGetter:((_,row)=>{
@@ -57,10 +69,10 @@ const columns: GridColDef[] = React.useMemo(()=>(
         })
     },  
     {
-      field:'objdesc',
+      field:'objectStateDefinition',
       headerName:'State',flex:0.5,
       valueFormatter:((_,row)=>{
-          const states = row?.objState?.map((state:any)=>state?.objdesc)?.join(',')
+          const states = row?.objectStateDefinition?.map((state:any)=>state?.description)?.join(',')
           return states
         })
     },  
@@ -76,7 +88,7 @@ const columns: GridColDef[] = React.useMemo(()=>(
     {
       field:'actions',
       type:'actions',
-      flex:.5,
+      flex:1,
       getActions:({id,row})=>{
          return [
           <GridActionsCellItem
@@ -85,6 +97,22 @@ const columns: GridColDef[] = React.useMemo(()=>(
             onClick={()=>{
               inputForMachineFormRef.current = {name:`${row?.firstName}.${row?.middleName?.at(0)||''}`,id:id as string,}
               setOpenSaveToMachine(true)
+            }}
+          />,
+          <GridActionsCellItem
+            icon={<LockReset color='primary'/>}
+            label="Reset Password"
+            disabled={!row?.usercode || resetPasswordMutation.isPending}
+            onClick={()=>{
+              if(!row?.usercode || resetPasswordMutation.isPending){
+                return
+              }
+              const name = [row?.firstName, row?.middleName, row?.lastName].filter(Boolean).join(' ')
+              const ok = window.confirm(`Are you sure you want to reset the password${name ? ` for ${name}` : ''}?`)
+              if(!ok){
+                return
+              }
+              resetPasswordMutation.mutate(row.usercode as string)
             }}
           />,
           <GridActionsCellItem
@@ -98,7 +126,7 @@ const columns: GridColDef[] = React.useMemo(()=>(
       }
     }
   ]
-),[])
+),[navigate, resetPasswordMutation])
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
     mouseY: number;
@@ -122,6 +150,7 @@ React.useEffect(()=>{
     document.title = `Employees | Decent Groups | Digital Office`
     },[])
     return (
+    <>
       <Stack
       spacing={1}
        sx={{
@@ -349,5 +378,7 @@ React.useEffect(()=>{
           </Box>        
        
       </Stack>
+      <Toaster/>
+    </>
     )
 }

@@ -55,10 +55,13 @@ export default function SubstitutionArea(props:ISubstitutionArea){
   const theme = useTheme();
   const {mediumScreen} = useSmallScreen();
   const [computedLineItems,setComputedLineItems] = React.useState<ComputedLineItem[]>(sourceLineItems) // this holds lineitems after substitution
+  console.log('computedLineItems',computedLineItems)
   const addToComputedLineitems = (lineitems:ComputedLineItem[])=>{
+    // console.log('lineitems',lineitems)
     const lineitemIds = computedLineItems?.map((l)=>l?.id)
     const filteredLineitems = lineitems.filter((lineitem)=>!lineitemIds.includes(lineitem?.id)) 
     setComputedLineItems(computedLineItems.concat(filteredLineitems))
+    // setComputedLineItems(computedLineItems.concat(lineitems))
   }
   const handleQtyChange = (lineitemCode:string,qtyToReplace:string)=>{
     const lineitemDetail = computedLineItems?.find((cl)=>cl?.code === lineitemCode)
@@ -87,6 +90,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
       amount:'0',
       referenceNumber:'',
       remark:'',
+      description:'',
     }
   ])
   const onlyOnePaymentRowLeft = paymentRows?.length === 1
@@ -103,6 +107,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
       amount:'0',
       referenceNumber:'',
       remark:'',
+      description:'',
     }])
     // setValue(null)
   }
@@ -123,7 +128,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
     const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
     let updatedRow:any = {}
     if(rowIndexToUpdate !== -1 && rowToUpdate){
-       updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
+      updatedRow = {...rowToUpdate,method:'LKUP000000508',amount:'0',referenceNumber:'',remark:''}
      rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
      setPaymentRows(rowsCopy)
     }
@@ -566,7 +571,6 @@ export default function SubstitutionArea(props:ISubstitutionArea){
                             updateDocumentMutation.isPending &&(<CircularProgress  size={'1rem'} color='inherit'/>)
                           }
                         </Button>
-                      
                         <Button
                         sx={{
                           color:'black'

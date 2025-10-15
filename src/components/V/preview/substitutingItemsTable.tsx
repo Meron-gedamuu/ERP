@@ -1,5 +1,5 @@
 import { Close, Help, KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
-import { Autocomplete, Box, Button, Collapse, createFilterOptions, Divider, IconButton, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,TextField,Tooltip,Typography, useTheme } from "@mui/material";
+import { Autocomplete, Box, Button, Collapse, createFilterOptions, IconButton, Skeleton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,TextField,Tooltip,Typography, useTheme } from "@mui/material";
 import Stack from "@mui/material/Stack";
 import { ROW, StyledTableCell, StyledTableRow, TableTextField } from "../../../routes/v/documentPrepareForm";
 import * as React from 'react'
@@ -10,7 +10,6 @@ import { BranchContext } from "../../context/branchContext";
 import getItems from "../../../api/Warehouse/item/getItems";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import Store from "@mui/icons-material/Store";
 import getLookups from "../../../api/common/getLookups";
 import getArticleInfo from "../../../api/Warehouse/item/getItemInfo";
 import getItemDetailForDocument from "../../../api/Warehouse/item/getItemDetailForDocument";
@@ -32,30 +31,7 @@ interface ISubstitutionItemsTable {
     addToComputedLineitems:(lineitems:ComputedLineItem[])=>void,
     handleQtyChange:(lineitemCode:string,qtyToReplae:string)=>void,
 }
-const initialRowState = [
-  {
-    id:randomId(),
-    description:'',
-    Qty:'1',
-    unitAmnt:'0',
-    placeHolder:'click to select an item',
-    itemCategory:'',
-    itemCode:'',
-    uomCode:'',
-    uomDesc:'',
-    taxableAmount:0,
-    taxAmount:0,
-    totalAmount:0,
-    taxValue:0,
-    taxId:'0',
-    balanceOnSourceStore:0,
-    imageUrl:'',
-    unitPrice:0,
-    defaultUomCode:'',
-    conversionUomCodes:[],
-    taxDescription:'',
-  }
-]
+
 export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
     const {
         valueType,
@@ -73,6 +49,30 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
 
     } = props
     const theme = useTheme();
+    const initialRowState = [
+      {
+        id:randomId(),
+        description:'',
+        Qty:'1',
+        unitAmnt:'0',
+        placeHolder:'click to select an item',
+        itemCategory:'',
+        itemCode:'',
+        uomCode:'',
+        uomDesc:'',
+        taxableAmount:0,
+        taxAmount:0,
+        totalAmount:0,
+        taxValue:0,
+        taxId:'0',
+        balanceOnSourceStore:0,
+        imageUrl:'',
+        unitPrice:0,
+        defaultUomCode:'',
+        conversionUomCodes:[],
+        taxDescription:'',
+      }
+    ]
     const {activeBranch} = React.useContext(BranchContext)
     const [openCollapse,setOpenCollapse] = React.useState(false)
     const articleFilterOptions = createFilterOptions({
@@ -649,7 +649,6 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                                 }
                                 setRowItemDetail(
                                   row?.id,
-                                  
                                   {
                                     name:'description',
                                     value:newValue?.ArticleName,
@@ -1123,7 +1122,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                                 >
                                 {
                                   new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                                  .format(row?.totalAmount as number + row?.taxAmount as number||0)
+                                  .format(row?.totalAmount as number + (row?.taxAmount||0))
                                 }
                                 </Typography>
                               </StyledTableCell>
@@ -1143,8 +1142,8 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                                 <DoDisturbOnOutlined sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
                               </IconButton>
                              </Tooltip>
-                            </StyledTableCell>
-                          </StyledTableRow>
+                         </StyledTableCell>
+                        </StyledTableRow>
                             ))
                           }
                         </TableBody>

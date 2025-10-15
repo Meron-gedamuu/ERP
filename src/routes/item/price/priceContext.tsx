@@ -12,6 +12,7 @@ interface IPriceData {
    description:string,
    valueExtnCode?:string
    valueCode?:string,
+   servingPlace?:string
 }
 export const PriceContext = createContext({
     priceData:[] as IPriceData[],

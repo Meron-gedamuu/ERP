@@ -3,24 +3,24 @@ import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 interface IFooterProps {
-    activity_data:any[],
-    documentDef:string
+    activity_data:any[];
+    documentDef:string;
+    totalItems?:number
 }
 function removeDuplicates(activityHistory:any[]) {
     const uniqueCodes:any = {};
     const result:any = [];
-  
     activityHistory?.forEach(obj => {
         if (!uniqueCodes[obj.activitiyDefinition]) {
             result.push(obj);
             uniqueCodes[obj.activitiyDefinition] = true;
         }
     });
-  
     return result;
   }
 const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
-    const {activity_data,documentDef} = props
+    const {activity_data,documentDef,totalItems} = props
+    
     const {data:documetnSates} = useQuery({
         queryKey:['document_states',documentDef],
         queryFn:()=>getDocumentStates(String(documentDef))
@@ -28,10 +28,27 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
      
     const getIsManualStates = ()=>{
         const activityDefs = Array.from(new Set(activity_data?.map((history:any)=>history?.activitiyDefinition)))
-        return documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual)
+        return {
+          manualStates:documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual),
+          manualStatesHistoryIncluded:documetnSates?.filter((state:any)=>state?.isManual)
+        }
       }  
+  
   return (
     <Box sx={{m:1}} ref={ref}>
+        {
+      totalItems && (
+        <Typography 
+        sx={{
+          textAlign:'right'
+        }}
+      >
+        {
+          `Total Items: ${totalItems}`
+        }
+      </Typography>
+      )
+     }
     <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
       <Grid 
       container
@@ -59,12 +76,24 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
               history?.user_name
             }
           </Typography>
+          {
+            getIsManualStates()?.manualStatesHistoryIncluded?.find((mState:any)=>mState?.code === history?.activitiyDefinition) && (
+              <Box
+              sx={{
+               borderBottom:'1px solid black',
+               width:'100%',
+               // alignSelf:'flex-end'
+               mt:.8
+              }}
+              />
+            )
+          }
           </Box>
          </Grid>
         ))
       }
       {
-        getIsManualStates()?.map((state:any)=>(
+        getIsManualStates()?.manualStates?.map((state:any)=>(
           <Grid
           item 
           xs={12}
