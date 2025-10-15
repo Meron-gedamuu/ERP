@@ -268,7 +268,7 @@ interface previewProps {
           })
           queryClient.invalidateQueries({
             predicate:(query)=>(
-              query.queryKey[0] === 'document_info'
+              query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
             )
           })
           queryClient.invalidateQueries({

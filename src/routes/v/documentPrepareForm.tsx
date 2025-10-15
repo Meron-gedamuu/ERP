@@ -1156,17 +1156,17 @@ const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
 })
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
-const [showAttachment,setShowAttachment] = React.useState(false)
-const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
-  queryKey:['document_info',documentToPreview,enableAttachment],
-  queryFn:()=>getDocumentInfoByCode(documentToPreview),
-  enabled:Boolean(documentToPreview) && enableAttachment
-})
-React.useEffect(()=>{
-  if(previewSuccess){
-    setShowAttachment(true);
-  }
-},[previewSuccess])
+// const [showAttachment,setShowAttachment] = React.useState(false)
+// const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
+//   queryKey:['document_info',documentToPreview,enableAttachment],
+//   queryFn:()=>getDocumentInfoByCode(documentToPreview),
+//   enabled:Boolean(documentToPreview) && enableAttachment
+// })
+// React.useEffect(()=>{
+//   if(previewSuccess){
+//     setShowAttachment(true);
+//   }
+// },[previewSuccess])
 React.useEffect(()=>{
   if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length>0){
     if(multipleItemDetails?.length === 1) {
@@ -1452,7 +1452,7 @@ const addDocumentMutation = useMutation({
     setClearBulkItems(true);
     setSelectedUnitAdjType("%");
     setUnitAmountToAdd('0');
-    if(enableAttachment) {
+    if(enableAttachment){
       setDocumentToPreview(documentCode)
     }
     if(mode !== 'CREATE' && !enableAttachment) {
@@ -5657,12 +5657,11 @@ return(
       } */}
      </Drawer>
      {
-      showAttachment && (
+      documentToPreview && (
         <Drawer
-          open={showAttachment}
+          open={Boolean(documentToPreview)}
           anchor='right'
           onClose={()=>{
-            setShowAttachment(false)
             setDocumentToPreview('')
             if(mode !== 'CREATE'){
               navigate(-1)
@@ -5677,64 +5676,8 @@ return(
              
             }}
           >
-       {/* <Stack
-         direction={'row'}
-         alignItems={'center'}
-         spacing={1}
-         sx={{
-          alignSelf:'flex-end'
-         }}
-       >
-         {
-          generatingPdf ? (
-            <CircularProgress/>
-          ):
-          (
-            <IconButton
-            // onClick={generatePDF}
-            onClick={handlePrinting}
-         >
-           <PrintIcon
-             color='primary'
-           />
-         </IconButton>
-          )
-         }
-        <IconButton
-          onClick={()=>{
-            setShowAttachment(false)
-            setDocumentToPreview('')
-            if(mode !== 'CREATE'){
-              navigate(-1)
-            }
-          }}
-        >
-          <CloseIcon 
-          color='error'/>
-        </IconButton>
-       </Stack>
-          <Box
-           ref={componentRef}
-          >
-          <PreviewBody
-          companyInfo={companyDetail} 
-          documentAttachment={documentAttachmentInfo}
-          isFromPreparation={false}
-          printValues={printValues}
-          ref={mainContentRef}
-          />
-          <PreviewFooterComponent
-            activity_data={documentAttachmentInfo?.activity_data}
-            ref={footerRef}
-            documentDef={dId}
-          />
-          </Box>
-           {
-     pdfUrl && (
-        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
-        } */}
         <DocumentPreview3
-        handlePreviewClose={()=>setShowAttachment(false)}
+        handlePreviewClose={()=>setDocumentToPreview('')}
         origin='documentCreation'
         providedDocumentCode={documentToPreview}
         providedDocumentDef={dId}
