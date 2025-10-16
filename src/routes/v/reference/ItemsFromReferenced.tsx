@@ -317,7 +317,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     label={dateCriterion==='atdo'?'Date':"From"}
                     value={fromDate}
                     onChange={newValue=>handleFromDate(newValue)}
-                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                     />
                     </Grid>
                     <Grid item xs={12} sm={3}>
@@ -327,7 +327,7 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     label="To"
                     value={toDate}
                     onChange={newValue=>handleToDate(newValue)}
-                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                     />
                     </Grid>
                     <Grid item xs={12} sm={3}>

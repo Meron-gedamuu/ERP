@@ -53,7 +53,7 @@ export default function BCSFilters(){
     value={dateCriteria}
     label="Date criteria"
     onChange={handleDateCriterialChange}
-    // defaultValue={'showAll'}
+    // defaultValue={'showall'}
   >
     <MenuItem value="atdo">Specific Date</MenuItem>
     <MenuItem value="dr">Date Range</MenuItem>

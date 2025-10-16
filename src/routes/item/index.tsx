@@ -89,7 +89,7 @@ export default function ItemList(props:{reference:number}){
       const [uom,setUom] = React.useState<any>(null)
       const [uomInputValue,setUomInputValue] = React.useState('')  
       const theme = useTheme()
-      const [dateCriterion,setDateCriterion] = useState<string>('showAll')
+      const [dateCriterion,setDateCriterion] = useState<string>('showall')
       const handleDateCriterialChange = (e:SelectChangeEvent)=>{
         setDateCriterion(e.target.value)
       }
@@ -521,7 +521,7 @@ document.title = `Items | For Loop Inventory`
                               value={dateCriterion}
                               label="Date criteria"
                               onChange={handleDateCriterialChange}
-                              // defaultValue={'showAll'}
+                              // defaultValue={'showall'}
                           >
                               {
                           
@@ -550,7 +550,7 @@ document.title = `Items | For Loop Inventory`
                           label={dateCriterion==='atdo'?'Date':"From"}
                           value={fromDate}
                           onChange={newValue=>handleFromDate(newValue)}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                           <DatePicker
                               sx={{display:dateCriterion==='atdo'?'none':''}}
@@ -558,7 +558,7 @@ document.title = `Items | For Loop Inventory`
                               label="To"
                               value={toDate}
                               onChange={newValue=>handleToDate(newValue)}
-                              disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                              disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                               />
                               
                        </Stack>

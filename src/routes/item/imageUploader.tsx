@@ -2,6 +2,9 @@ import { Box, IconButton, Stack, Typography,useTheme } from "@mui/material";
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useDropzone } from "react-dropzone";
+import { useMutation } from "@tanstack/react-query";
+import uploadAttachment from "../../api/common/uploadAttachment";
+import toast,{Toaster} from 'react-hot-toast'
 interface ImageUploaderPops {
 selectedImages:any;
 activeImage:number;
@@ -10,6 +13,7 @@ openImages:(acceptedImages:any)=>void;
 removeImage:(index:number)=>void;
 setPrimaryImage:(ativeImage:number)=>void;
 setActiveImage:(index:number)=>void;
+itemCode?:string
 }
 export default function ImageUploader(props:ImageUploaderPops){
     const {
@@ -20,11 +24,36 @@ export default function ImageUploader(props:ImageUploaderPops){
         removeImage,
         setPrimaryImage,
         setActiveImage,
+        itemCode
     } = props
     const theme  = useTheme();
+    const imageUploadMutation  = useMutation({
+      mutationFn:uploadAttachment,
+      mutationKey:['upload_item_image'],
+      onSuccess:()=>{
+       toast.success('Imgage uploaded successfully')
+      },
+      onError:(error)=>{
+          toast.error(`Image upload failed : ${error.message}`)
+      },
+    })
+    const handleAttachmentUpload = (images:File[])=>{
+    const formData = new FormData()
+    if(itemCode){
+      formData.append('code',itemCode)
+    }
+    images?.forEach((file)=>{
+      formData.append('image',file)
+    })
+    imageUploadMutation.mutate(formData)
+    
+ }
      //preview images on Drop
      const onDrop = (acceptedFiles:any) => {
-      openImages(acceptedFiles);
+      openImages(acceptedFiles)
+      if(itemCode){
+        handleAttachmentUpload(acceptedFiles)
+      }
     };
      //image dropzone initialization
      const { getRootProps, getInputProps,open} = useDropzone({
@@ -36,6 +65,7 @@ export default function ImageUploader(props:ImageUploaderPops){
       noKeyboard:selectedImages?.length>0,
     })
   return (
+  <>
     <Stack
     spacing={1}
     >
@@ -152,12 +182,12 @@ export default function ImageUploader(props:ImageUploaderPops){
    >
    {
      selectedImages?.map((selecteImage:any,index:number)=>(
-       <Box
-   sx={{
-     
+    <Box
+     sx={{
      position:'relative',
      border:index === activeImage ? `1px solid ${theme.palette.primary.main}` : '',
      borderRadius:1,
+     animation: imageUploadMutation.isPending ? "spin 1s linear infinite" : "none",
      p:.5,
      cursor:"pointer",
    }}
@@ -179,5 +209,7 @@ export default function ImageUploader(props:ImageUploaderPops){
  )
 }
     </Stack>
+    <Toaster/>
+  </>
   )
 }

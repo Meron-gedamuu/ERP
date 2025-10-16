@@ -507,7 +507,7 @@ export default function DetailedSalesReport(){
                     label={dateCriterion==='atdo'?'Date':"From"}
                     value={fromDate}
                     onChange={newValue=>handleFromDate(newValue)}
-                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                     />
             </Grid>
             <Grid
@@ -521,7 +521,7 @@ export default function DetailedSalesReport(){
                     label="To"
                     value={toDate}
                     onChange={newValue=>handleToDate(newValue)}
-                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                    disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                     />
             </Grid>
             <Grid

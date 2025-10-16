@@ -1085,6 +1085,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
               primaryImage={primaryImage}
               setPrimaryImage={setPrimaryImage}
               removeImage={removeImage}
+              itemCode={mode === 'EDIT' && code ? code : undefined}
               />
               </Grid>
               <Grid
