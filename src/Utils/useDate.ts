@@ -21,7 +21,7 @@ function useDate(dateCriterion:string){
              setFromDate( date.startOf('month'))
              setToDate(date)
              break;
-          case 'anually':
+          case 'annually':
               setFromDate(date.startOf('year'))
               setToDate(date)
               break;
@@ -33,7 +33,7 @@ function useDate(dateCriterion:string){
              setFromDate(null)
              setToDate(null)
              break;
-         case 'showAll':
+         case 'showall':
               setFromDate(null)
               setToDate(null)
               break;

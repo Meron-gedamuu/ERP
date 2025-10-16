@@ -323,21 +323,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
       enabled:Boolean(dId)
     })
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,branch],
+      queryKey:['document_list',dId],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId), 
         code,
         user:user?.usercode,
-        issuedDate: selectedDateCriteria === 'showAll' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
-        issueDateEnd: selectedDateCriteria === 'showAll' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
+        issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
+        issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
         ObjectStateDescription:state,
         consignee:consignee?.code,
-        branch:branch?.length> 0 ?branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):activeBranch,
       }),
-      // enabled:dateCriterion !=='showAll' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-      enabled:selectedDateCriteria === 'showAll' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'anually'
+      // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
+      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch)
     })
   React.useEffect(()=>{
     setConsignee(null)
@@ -722,7 +723,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                             handleFromDate(newValue)
                             addSearchParam('fromDate',dayjs(newValue).format('YYYY-MM-DD'))
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                           <DatePicker
                           sx={{display:dateCriterion==='atdo'?'none':''}}
@@ -733,7 +734,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                             handleToDate(newValue)
                             addSearchParam('toDate',dayjs(newValue).format('YYYY-MM-DD'))
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                         </Stack>
               </Grid>

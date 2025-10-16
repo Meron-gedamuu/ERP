@@ -189,7 +189,7 @@ export default function AttendanceLog() {
                           onChange={(newValue)=>{
                             handleFromDate(newValue)
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                           <DatePicker
                           sx={{display:dateCriterion==='atdo'?'none':''}}
@@ -199,7 +199,7 @@ export default function AttendanceLog() {
                           onChange={(newValue)=>{
                             handleToDate(newValue)
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                         </Stack>
               </Grid>

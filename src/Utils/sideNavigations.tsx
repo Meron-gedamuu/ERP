@@ -46,7 +46,6 @@ const hasHrRulesAccess = access?.find((acc:any)=>acc.description === 'Hr Rules')
 const hasAttendanceLogAccess = access?.find((acc:any)=>acc.description === 'Attendance Log')
 const hasAttendanceAnalysisSummaryAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Detail')
 const hasAttendanceAnalysisDetailAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Summary')
-// console.log(groupedDocuments)
 const sideNavs = [
     {
         description:"Dashboard",
@@ -90,6 +89,8 @@ const sideNavs = [
                 name:'item',
                 hidden:!hasItemGeneralTab,
                 dataToPass:null,
+                addNewPath:`/items/newItem`,
+                hasNewPrevilage:true,
             },
             {
                 description:"Category",
@@ -98,6 +99,7 @@ const sideNavs = [
                 name:'item_category',
                 hidden:!hasCategoryAccess,
                 dataToPass:null,
+               
             }
         ]
     },
@@ -116,6 +118,8 @@ const sideNavs = [
                 name:'products',
                 dataToPass:null,
                 hidden:!hasProductGeneralTab,
+                addNewPath:`/products/newProduct`,
+                hasNewPrevilage:true,
             },
             {
                 description:"Category",
@@ -125,6 +129,7 @@ const sideNavs = [
                 hidden:!hasProductCategoryAccess,
                 // hidden:false,
                 dataToPass:null,
+                
             }
         ]
     },
@@ -258,6 +263,8 @@ const sideNavs = [
                 name:'supplier',
                 hidden:!hasSupplierGeneralAccess,
                 dataToPass:null,
+                addNewPath:'/suppliers/new',
+                hasNewPrevilage:true,
             },
             {
                 description:"Customers",
@@ -266,6 +273,8 @@ const sideNavs = [
                 name:'customer',
                 hidden:!hasCustomerGeneralAccess,
                 dataToPass:null,
+                addNewPath:'/customers/new',
+                hasNewPrevilage:true,
             },
             {
                 description:"Employees",
@@ -274,28 +283,30 @@ const sideNavs = [
                 name:'employees',
                 hidden:!hasEmployeeGeneralAccess,
                 dataToPass:null,
+                addNewPath:`/employees/new`,
+                hasNewPrevilage:true,
             },
         ]
     },
     {
         description:proformaEnabled?.name,
         icon:<Tooltip title="Proforma "><Newspaper fontSize='small' color='inherit'/></Tooltip>,
-        path:`/document/${proformaEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${proformaEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${proformaEnabled?.isLineitem ? 'L' : 'NL'}`,
+        path:`/document/${proformaEnabled?.name?.replace(/\s/g, '-')}/view?dateCriteria=${proformaEnabled?.documentFilterCriteria?.toLowerCase() || 'showall'}&type=${proformaEnabled?.isLineitem ? 'L' : 'NL'}`,
         name:proformaEnabled?.name,
         children:[],
         hidden:!proformaEnabled,
         hasNewPrevilage: proformaEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
-        addNewPath:`/document/${proformaEnabled.name.replace(/\s/g, '-')}/new`,
+        addNewPath:`/document/${proformaEnabled?.name?.replace(/\s/g, '-')}/new`,
     },
     {
         description:salesEnabled?.name,
         icon:<Tooltip title="Sales"><Receipt fontSize='small' color='inherit'/></Tooltip>,
-        path:`/document/${salesEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${salesEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${salesEnabled?.isLineitem ? 'L' : 'NL'}`,
+        path:`/document/${salesEnabled?.name?.replace(/\s/g, '-')}/view?dateCriteria=${salesEnabled?.documentFilterCriteria?.toLowerCase() || 'daily'}&type=${salesEnabled?.isLineitem ? 'L' : 'NL'}`,
         name:salesEnabled?.name,
         children:[],
         hidden:!salesEnabled,
         hasNewPrevilage: salesEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
-        addNewPath:`/document/${salesEnabled.name.replace(/\s/g, '-')}/new`,
+        addNewPath:`/document/${salesEnabled?.name?.replace(/\s/g, '-')}/new`,
     },
 
     {
@@ -314,8 +325,8 @@ const sideNavs = [
             children:module?.documents?.map((sv:any,index:number)=>(
                 {
                     description:sv.name,
-                    path:`/document/${sv.name.replace(/\s/g, '-')}/view?dateCriteria=${sv?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${sv?.isLineitem ? 'L' : 'NL'}`,
-                    addNewPath:sv?.isLineitem ? `/document/${sv.name.replace(/\s/g, '-')}/new` : `/document/${sv.name.replace(/\s/g, '-')}/newNL`,
+                    path:`/document/${sv?.name?.replace(/\s/g, '-')}/view?dateCriteria=${sv?.documentFilterCriteria?.toLowerCase() || 'daily'}&type=${sv?.isLineitem ? 'L' : 'NL'}`,
+                    addNewPath:sv?.isLineitem ? `/document/${sv.name?.replace(/\s/g, '-')}/new` : `/document/${sv.name?.replace(/\s/g, '-')}/newNL`,
                     name:sv.name,
                     hidden:false,
                     dataToPass:sv.voucherDef,

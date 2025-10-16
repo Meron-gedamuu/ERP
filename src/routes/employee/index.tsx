@@ -39,7 +39,7 @@ const handleSaveToMachineClose = ()=>{
   inputForMachineFormRef.current = null;
 }
 
-// const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+// const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
 // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
 //   setDateCriterion(e.target.value)
 // }
@@ -218,7 +218,7 @@ React.useEffect(()=>{
                                 value={dateCriterion}
                                 label="Date criteria"
                                 onChange={handleDateCriterialChange}
-                                // defaultValue={'showAll'}
+                                // defaultValue={'showall'}
                             >
                                 {
                             
@@ -242,7 +242,7 @@ React.useEffect(()=>{
                             label={dateCriterion==='atdo'?'Date':"From"}
                             value={fromDate}
                             onChange={newValue=>handleFromDate(newValue)}
-                            disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                            disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                             />
                             <DatePicker
                                 disableFuture
@@ -251,7 +251,7 @@ React.useEffect(()=>{
                                 label="To"
                                 value={toDate}
                                 onChange={newValue=>handleToDate(newValue)}
-                                disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                                disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                                 />
                          </Stack>
                 </Stack>

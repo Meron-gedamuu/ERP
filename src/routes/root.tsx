@@ -26,6 +26,7 @@ import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments, sampleDocuments } from '../Utils/sampleDocuments';
 import {DoneAll, SettingsOutlined } from '@mui/icons-material';
+import SearchIcon from '@mui/icons-material/Search';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
 import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import getGreeting from '../Utils/getGreetings';
@@ -197,6 +198,148 @@ export default function Root() {
   mutationFn:logout
  })
 const navigate = useNavigate()
+// Search quick command state
+const [searchAnchorEl, setSearchAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+const openSearch = Boolean(searchAnchorEl);
+const searchPopoverId = openSearch ? 'quick-search-popover' : undefined;
+const [searchText, setSearchText] = React.useState('');
+const [selectedSuggestionIndex, setSelectedSuggestionIndex] = React.useState(0);
+
+type Candidate = { label: string; path: string };
+const getAddCandidates = React.useCallback((): Candidate[] => {
+  const map = new Map<string, Candidate>(); // key by path to avoid duplicates
+  const pushIf = (desc?: string, path?: string, hidden?: boolean) => {
+    if (!hidden && desc && path && !map.has(path)) {
+      map.set(path, { label: `Add ${desc}`, path });
+    }
+  };
+  sideNavs?.forEach((nav: any) => {
+    pushIf(nav?.description, nav?.addNewPath, nav?.hidden);
+    if (Array.isArray(nav?.children)) {
+      nav.children.forEach((child: any) => {
+        pushIf(child?.description, child?.addNewPath, child?.hidden);
+        if (Array.isArray(child?.children)) {
+          child.children.forEach((g: any) => {
+            pushIf(g?.description, g?.addNewPath, g?.hidden);
+          });
+        }
+      });
+    }
+  });
+  return Array.from(map.values());
+}, []);
+
+const getOpenCandidates = React.useCallback((): Candidate[] => {
+  const map = new Map<string, Candidate>(); // key by path to avoid duplicates
+  const pushIf = (desc?: string, path?: string, hidden?: boolean) => {
+    if (!hidden && desc && path && path !== '*' && !map.has(path)) {
+      map.set(path, { label: `Open ${desc}`, path });
+    }
+  };
+  sideNavs?.forEach((nav: any) => {
+    pushIf(nav?.description, nav?.path, nav?.hidden);
+    if (Array.isArray(nav?.children)) {
+      nav.children.forEach((child: any) => {
+        pushIf(child?.description, child?.path, child?.hidden);
+        if (Array.isArray(child?.children)) {
+          child.children.forEach((g: any) => {
+            pushIf(g?.description, g?.path, g?.hidden);
+          });
+        }
+      });
+    }
+  });
+  return Array.from(map.values());
+}, []);
+
+const allAddCandidates = React.useMemo(() => getAddCandidates(), [getAddCandidates]);
+const allOpenCandidates = React.useMemo(() => getOpenCandidates(), [getOpenCandidates]);
+console.log(allAddCandidates);
+// Simple fuzzy score: subsequence match with bonus for contiguous matches
+const fuzzyScore = (query: string, target: string): number => {
+  let score = 0;
+  let ti = 0;
+  let streak = 0;
+  for (let qi = 0; qi < query.length; qi++) {
+    const qc = query[qi];
+    let found = false;
+    while (ti < target.length) {
+      if (target[ti] === qc) {
+        found = true;
+        score += 1 + streak; // contiguous bonus
+        streak += 1;
+        ti++;
+        break;
+      } else {
+        streak = 0;
+        ti++;
+      }
+    }
+    if (!found) break;
+  }
+  return score;
+};
+
+const filteredSuggestions = React.useMemo(() => {
+  if (!searchText) return [] as Candidate[];
+  const q = searchText.toLowerCase().trim();
+  // Accept patterns including: new/add/create/make/start (add intent) & open/view/go/goto/see (open intent)
+  const match = q.match(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b\s*(.*)/);
+  const verb = match?.[1] || '';
+  const term = (match ? match[2] : q.replace(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b/g, ''))?.trim();
+  if (!term) return [] as Candidate[];
+  const corpus = /^(open|view|go|go\s*to|see)$/.test(verb) ? allOpenCandidates : allAddCandidates;
+
+  // Normalize helper: strip leading verb (Add/Open) from label when comparing
+  const coreLabel = (label: string) => label.replace(/^(add|open)\s+/i, '').toLowerCase();
+  const tokens = term.split(/\s+/).filter(Boolean);
+
+  // 1) Strict substring filter: require every token to appear in the core label
+  const substringMatches = corpus.filter((c) => {
+    const core = coreLabel(c.label);
+    return tokens.every(t => core.includes(t));
+  });
+
+  if (substringMatches.length > 0) {
+    // Sort by earliest index of first token, then by label length
+    const firstToken = tokens[0];
+    return substringMatches
+      .sort((a, b) => {
+        const ca = coreLabel(a.label), cb = coreLabel(b.label);
+        const ia = ca.indexOf(firstToken), ib = cb.indexOf(firstToken);
+        if (ia !== ib) return ia - ib;
+        return ca.length - cb.length;
+      })
+      .slice(0, 20);
+  }
+
+  // 2) Fallback to fuzzy with stricter threshold to avoid spurious matches
+  // Require score to be close to the query length and query length >= 3
+  const minLen = 3;
+  if (term.length < minLen) return [] as Candidate[];
+  const withScores = corpus
+    .map(c => ({ c, s: fuzzyScore(term, coreLabel(c.label)) }))
+    .filter(({ s }) => s >= Math.max(2, Math.ceil(term.length * 0.8)))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 20)
+    .map(({ c }) => c);
+  return withScores;
+}, [searchText, allAddCandidates, allOpenCandidates]);
+
+// Reset selection when query or results change, or when opening
+React.useEffect(() => {
+  setSelectedSuggestionIndex(0);
+}, [searchText, openSearch, filteredSuggestions.length]);
+
+const handleOpenSearch = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setSearchAnchorEl(event.currentTarget);
+  setSearchText('');
+};
+const handleCloseSearch = () => setSearchAnchorEl(null);
+const handleSuggestionClick = (path: string) => {
+  handleCloseSearch();
+  navigate(path);
+};
 const [notificationAnchorEl, setNotificationAnchorEl] = React.useState<HTMLButtonElement | null>(null);
 
 const handleNotificationClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -401,14 +544,101 @@ React.useEffect(()=>{
               </Box> */}
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                  <Box sx={{display:'flex',alignItems:'center',gap:1}}>
-                 <IconButton
-                  sx={{
-                    color:'white'
-                  }}
-                  onClick={handleNotificationClick}
+                <Tooltip title="Quick create/search">
+                  <IconButton
+                    sx={{ color: 'white' }}
+                    aria-describedby={searchPopoverId}
+                    onClick={handleOpenSearch}
                   >
-                    <NotificationsNoneIcon  color='inherit' />
-                    <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+                    <SearchIcon color='inherit' />
+                  </IconButton>
+                </Tooltip>
+                <Popover
+                  id={searchPopoverId}
+                  open={openSearch}
+                  anchorEl={searchAnchorEl}
+                  onClose={handleCloseSearch}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        borderRadius: '8px',
+                        width: 360,
+                        p: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 1,
+                      }
+                    }
+                  }}
+                >
+                  <TextField
+                    autoFocus
+                    size='small'
+                    placeholder="Try: new customer, add sales"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    onKeyDown={(e) => {
+                      const q = searchText.toLowerCase().trim();
+                      const verbMatch = q.match(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b\s*(.*)/);
+                      const verb = verbMatch?.[1] || '';
+                      const term = (verbMatch ? verbMatch[2] : q.replace(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b/g, ''))?.trim();
+                      const corpus = /^(open|view|go|go\s*to|see)$/.test(verb) ? allOpenCandidates : allAddCandidates;
+                      const bestFallback = term
+                        ? corpus
+                            .map(c => ({ c, s: fuzzyScore(term, c.label.toLowerCase()) }))
+                            .filter(({ s }) => s > 0)
+                            .sort((a, b) => b.s - a.s)[0]?.c
+                        : undefined;
+                      if (filteredSuggestions.length === 0) {
+                        if (e.key === 'Enter' && bestFallback) {
+                          e.preventDefault();
+                          handleSuggestionClick(bestFallback.path);
+                          return;
+                        }
+                        if (e.key === 'Escape') handleCloseSearch();
+                        return;
+                      }
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setSelectedSuggestionIndex((prev) => Math.min(prev + 1, filteredSuggestions.length - 1));
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setSelectedSuggestionIndex((prev) => Math.max(prev - 1, 0));
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const chosen = filteredSuggestions[selectedSuggestionIndex] || filteredSuggestions[0];
+                        if (chosen) handleSuggestionClick(chosen.path);
+                      } else if (e.key === 'Escape') {
+                        handleCloseSearch();
+                      }
+                    }}
+                  />
+                  <List dense>
+                    {filteredSuggestions.length === 0 && searchText.trim() !== '' ? (
+                      <ListItemText primary="No matches" primaryTypographyProps={{ fontSize: 12 }} />
+                    ) : (
+                      filteredSuggestions.slice(0, 8).map((s, idx) => (
+                        <ListItemButton
+                          key={s.path}
+                          selected={idx === selectedSuggestionIndex}
+                          onMouseEnter={() => setSelectedSuggestionIndex(idx)}
+                          onClick={() => handleSuggestionClick(s.path)}
+                        >
+                          <ListItemText primary={s.label} />
+                        </ListItemButton>
+                      ))
+                    )}
+                  </List>
+                </Popover>
+                  <IconButton
+                   sx={{
+                     color:'white'
+                   }}
+                   onClick={handleNotificationClick}
+                   >
+                     <NotificationsNoneIcon  color='inherit' />
+                     <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
                 </IconButton>
                 <Popover
                   id={notificationId}

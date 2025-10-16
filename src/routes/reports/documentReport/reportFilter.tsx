@@ -197,7 +197,7 @@ export default function DocumentReportFilter(props:any){
     value={dateCriterion}
     label="Date criteria"
     onChange={handleDateCriterialChange}
-    // defaultValue={'showAll'}
+    // defaultValue={'showall'}
   >
     { 
    dateCriteria.map((Dc,index)=>{
@@ -223,7 +223,7 @@ slotProps={{textField:{size:'small',fullWidth:true}}}
 label={dateCriterion==='atdo'?'Date':"From"}
 value={fromDate}
 onChange={newValue=>handleFromDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
 />
 <DatePicker
 disableFuture
@@ -232,7 +232,7 @@ slotProps={{textField:{size:'small',fullWidth:true}}}
 label="To"
 value={toDate}
 onChange={newValue=>handleToDate(newValue)}
-disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
 />
 </Stack>
     </Grid>

@@ -111,7 +111,7 @@ const [uom,setUom] = React.useState<any>(null)
 const [uomInputValue,setUomInputValue] = React.useState('')  
 const theme = useTheme()
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('showAll')
+const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
 const handleDateCriterialChange = (e:SelectChangeEvent)=>{
   setDateCriterion(e.target.value)
 }
@@ -181,7 +181,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                               value={dateCriterion}
                               label="Date criteria"
                               onChange={handleDateCriterialChange}
-                              // defaultValue={'showAll'}
+                              // defaultValue={'showall'}
                           >
                               {
                           
@@ -204,7 +204,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                           label={dateCriterion==='atdo'?'Date':"From"}
                           value={fromDate}
                           onChange={newValue=>handleFromDate(newValue)}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                           />
                           <DatePicker
                               sx={{display:dateCriterion==='atdo'?'none':''}}
@@ -212,7 +212,7 @@ const {data:itemsForDB,isLoading,refetch,isRefetching} = useQuery({
                               label="To"
                               value={toDate}
                               onChange={newValue=>handleToDate(newValue)}
-                              disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'anually'||dateCriterion==='showAll'}
+                              disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
                               />
                               
                        </Stack>

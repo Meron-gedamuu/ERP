@@ -234,7 +234,7 @@ const removeImage = (index:number) => {
         </Stack>
         <Box sx={{ width: '100%' }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
+        <Tabs value={value} onChange={handleChange} aria-label="item-detail-tabs">
           <Tab label="Overview" {...a11yProps(0)} />
           <Tab disabled = {!hasItemValueAccess} label="Value" {...a11yProps(1)} />
           <Tab label="Recent Transactions" {...a11yProps(2)} />
@@ -451,7 +451,7 @@ const removeImage = (index:number) => {
          <Stack 
          spacing={4}
          >
-           <ImageUploader
+          <ImageUploader
           selectedImages={selectedImages}
           openImages={openImages}
           activeImage={activeImage}
@@ -459,6 +459,7 @@ const removeImage = (index:number) => {
           primaryImage={primaryImage}
           setPrimaryImage={setPrimaryImage}
           removeImage={removeImage}
+          itemCode={itemCode}
               />
          </Stack>
         </Grid>
