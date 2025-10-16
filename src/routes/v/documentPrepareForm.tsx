@@ -5702,14 +5702,20 @@ return(
            />
          </Drawer>
        }
-        <Drawer
+    <Drawer
      open={openNewConsigneeModal.status}
      anchor="right"
      onClose={()=>setOPenNewConsigneeModal({
       status:false,
       consigneeType:null
     })}
+    PaperProps={{
+      sx:{
+          width:500, 
+        }
+     }}
      >
+      <DrawerHeader/>
        {
         (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
           <ConsigneeForm 
@@ -5722,6 +5728,8 @@ return(
         documentId={dId}
         branch={activeBranch}
         type = {openNewConsigneeModal?.consigneeType as 6 | 7}
+        mode='CREATE'
+        displayMode='DRAWER'
         />
         )
       }

@@ -79,9 +79,10 @@ type formProps = {
     branch?:string,
     type:6|7,
     mode?:'EDIT'|'CREATE',
+    displayMode?: 'PAGE'|'DRAWER'
 }
 export default function ConsigneeForm(props:formProps){
-const {documentId,branch,type,mode} = props;
+const {documentId,branch,type,mode,displayMode="PAGE",closeForm} = props;
 const navigate = useNavigate()
 const location = useLocation();
 const theme = useTheme();
@@ -361,7 +362,11 @@ React.useEffect(()=>{
                     </Typography>
                     <IconButton
                     onClick={()=>{
-                      navigate(-1)
+                      if(closeForm){
+                        closeForm()
+                      }else{
+                        navigate(-1)
+                      }
                     }}
                     >
                       <CloseIcon color='error'/>
@@ -400,7 +405,7 @@ React.useEffect(()=>{
                       <Grid
                        item
                        xs={12}
-                       sm={7}
+                       sm={displayMode === 'DRAWER' ? 12 : 7}
                        >
                             <>
                         <Box sx={{display:"flex",flexDirection:'column',gap:2,mt:3}}>
@@ -476,7 +481,7 @@ React.useEffect(()=>{
         <Grid
          item
          xs={12}
-         sm={7}
+         sm={displayMode === 'DRAWER' ? 12 : 7}
         >
         <Stack spacing={2}>
              <Autocomplete
@@ -747,7 +752,7 @@ React.useEffect(()=>{
                               sx={{
                                 position: 'fixed',
                                 bottom: 0,
-                                left: navDrawerOpened ? drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
+                                left: displayMode==='DRAWER' ? '' : navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,                                
                                 right: 0,
                                 m: 0,
                                 p: 2,
@@ -794,7 +799,13 @@ React.useEffect(()=>{
                                     color:'black'
                                   }}
                                   variant="text" size="small" 
-                                  onClick={()=>navigate(-1)}
+                                  onClick={()=>{
+                                    if(closeForm){
+                                      closeForm()
+                                    }else{
+                                      navigate(-1)
+                                    }
+                                  }}
                                   >
                                     Cancel
                                   </Button>
