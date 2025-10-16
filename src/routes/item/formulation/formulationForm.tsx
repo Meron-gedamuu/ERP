@@ -65,6 +65,7 @@ export default function FormulationForm(props:IFormulationFormProps){
     const [product,setProduct] = useState<any>(null);
     const [productInputValue,setProductInputValue] = useState('');
     const [openProduct,setOpenProduct] = useState(false)
+    const [mixTime,setMixTime] = useState('')
     const onlyOneItemLeft = rawMaterials?.length === 1
     const {activeBranch} = useContext(BranchContext)
     const theme = useTheme();
@@ -254,6 +255,7 @@ useEffect(()=>{
           prodctCost:totalCost,
           portion:Number(portion),
           product:ArticleCode,
+          mixTime,
           reference:ArticleCode,
         }
         if(formulationToUpdate){
@@ -415,6 +417,17 @@ useEffect(()=>{
         onChange={(e)=>setDescription(e.target.value)}
         required
         label="Description"
+      />
+      <TextField
+      placeholder="Mix Time (in minutes)"
+      value={mixTime}
+      onChange={(e)=>{
+      const value = e.target.value;
+      const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+      setMixTime(sanitizedValue)
+      }}
+      type="number"
+      label="Mix Time"
       />  
       {/* <TextField
       placeholder="Portion"

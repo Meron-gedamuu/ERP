@@ -116,7 +116,8 @@ export interface IFormulationData  {
   remark?:string,
   portion:number,
   formulationCode?:string,
-  productCode?:string
+  productCode?:string,
+  mixTime?:number,
 }
 export default function ItemForm(props:ItemFormProps){
   const {mode,reference} = props

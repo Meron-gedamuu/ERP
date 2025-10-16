@@ -83,6 +83,7 @@ import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receip
 import taxes from '../../Utils/taxes';
 import ScheduleIcon  from '@mui/icons-material/Schedule';
 import Schedule from '../schedule';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -117,7 +118,8 @@ export interface ROW {
   taxDescription?:string
   source?:'reference'|'bulk'|'fromItems'|'newRow',
   lineitemCodeToEdit?:string,
-  defaultValue?:number
+  defaultValue?:number,
+  formulation?:string,
 }
 export interface BatchRow {
   id:string;
@@ -1173,11 +1175,6 @@ const [documentToPreview,setDocumentToPreview] = React.useState('')
 //     setShowAttachment(true);
 //   }
 // },[previewSuccess])
-React.useEffect(()=>{
-  if(previewSuccess){
-    setShowAttachment(true);
-  }
-},[previewSuccess])
 React.useEffect(()=>{
   if(consignee?.creditDueDate && Number(consignee?.creditDueDate)>0){
     const fixedDuedate = dayjs().add(Number(consignee?.creditDueDate),'day')
@@ -4350,58 +4347,56 @@ return(
           color:'#212529'
         }}
         >
-         
-              <ButtonGroup size='large' color='inherit'>
-            <Button
-            onClick={handleLineItemAdd}
-            // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-            disabled = {onReference || fixedDirectItemSelection || emptyRowsExist || defaultBulkView} 
-            disableRipple
-            sx={{
-              backgroundColor:'#f9f9fb',
-              color:'#212529',
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-              '&:hover':{
-                backgroundColor:'#f9f9fb',
-                color:'#212529',
-              }
-            }}
-            >
-              <AddIcon color="primary" fontSize="small"/>
-              <Typography variant="body2">
-                Add New Row
-              </Typography>
-            </Button>
-            {
-              (mode === 'CREATE' || !onReference) && (
-                <Button 
-                disableRipple
-                id="addRowMenuOpen"
-                aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
-                aria-haspopup="true"
-                aria-expanded={openAddRowMenu ? 'true' : undefined}
-                onClick={handleAddRowMenuClick}
-                 sx={{
-                  backgroundColor:'#f9f9fb',
-                  color:'#212529',
-                  display:'flex',
-                  alignItems:'center',
-                  gap:.5,
-                  '&:hover':{
-                    backgroundColor:'#f9f9fb',
-                    color:'#212529',
-                  }
-                }}
-                 size='small'
-                 >
-                   <ArrowDropDownIcon fontSize='small'/>
-                 </Button>
-              )
-            }
-              </ButtonGroup>
-           
+         {
+          !scheduleCode && (
+             <ButtonGroup size='large' color='inherit'>
+          <Button
+        onClick={handleLineItemAdd}
+        // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+        disabled = {onReference || fixedDirectItemSelection || emptyRowsExist} 
+        disableRipple
+        sx={{
+          backgroundColor:'#f9f9fb',
+          color:'#212529',
+          display:'flex',
+          alignItems:'center',
+          gap:.5,
+          '&:hover':{
+            backgroundColor:'#f9f9fb',
+            color:'#212529',
+          }
+        }}
+        >
+          <AddIcon color="primary" fontSize="small"/>
+          <Typography variant="body2">
+            Add New Row
+          </Typography>
+        </Button>
+        <Button 
+        disableRipple
+        id="addRowMenuOpen"
+        aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
+        aria-haspopup="true"
+        aria-expanded={openAddRowMenu ? 'true' : undefined}
+        onClick={handleAddRowMenuClick}
+         sx={{
+          backgroundColor:'#f9f9fb',
+          color:'#212529',
+          display:'flex',
+          alignItems:'center',
+          gap:.5,
+          '&:hover':{
+            backgroundColor:'#f9f9fb',
+            color:'#212529',
+          }
+        }}
+         size='small'
+         >
+           <ArrowDropDownIcon fontSize='small'/>
+         </Button>
+          </ButtonGroup>
+          )
+         }
            {
             valueType!=='NotApplicable' && (
          <Box

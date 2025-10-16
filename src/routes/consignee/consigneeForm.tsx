@@ -546,7 +546,7 @@ React.useEffect(()=>{
          <TextField
           value={remark}
           onChange={(e)=>setRemark(e.target.value)}
-          placeholder="remark" label="Rremark (for internal use)"
+          placeholder="Location" label="Location"
           fullWidth
           />                  
         </Stack>

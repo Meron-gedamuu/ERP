@@ -123,7 +123,7 @@ export default function ScheduleList(props:IScheduleListProps) {
       }
       deleteScheduleMutation.mutate(scheduleToDelete)
     }
-    const handleProductionNavigation = useCallback((row:any)=>{
+    const handleProductionNavigation = (row:any)=>{
       if(!sample || row?.status === 'completed'){
         return;
       }
@@ -150,8 +150,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           consignee:row?.consignee,
       }
       })
-    
-    },[navigate])
+    }
     const columns:GridColDef[] = useMemo(()=>{
       return [
         {
@@ -182,6 +181,11 @@ export default function ScheduleList(props:IScheduleListProps) {
         {
             field:'quantity',
             headerName:'Qty',
+            width:100,
+        },
+         {
+            field:'producedQuantity',
+            headerName:'Produced Qty',
             width:100,
         },
           {
@@ -234,13 +238,14 @@ export default function ScheduleList(props:IScheduleListProps) {
       {
         field:'actions',
         type:'actions',
-        width:200,
+        width:80,
         getActions:(params)=>[
           <GridActionsCellItem
           icon={<NoteAdd fontSize="small"/>}
           label="New Document"
           onClick={()=>handleProductionNavigation(params.row)}
           disabled={params.row?.status === 'completed' && params?.row?.approved}
+          showInMenu
         />,
          <GridActionsCellItem
           icon={<Edit fontSize="small"/>}
@@ -258,7 +263,7 @@ export default function ScheduleList(props:IScheduleListProps) {
               formulation:Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : '',
             })
           }}
-          // disabled={params.row?.status !== 'pending'}
+          showInMenu
         />,
           <GridActionsCellItem
           icon={<Delete fontSize="small"/>}
@@ -269,6 +274,7 @@ export default function ScheduleList(props:IScheduleListProps) {
           }}
           disabled={params.row?.status !== 'pending'}
           color="error"
+          showInMenu
         />,
          <GridActionsCellItem
           icon={<EventAvailable fontSize="small"/>}
@@ -278,6 +284,7 @@ export default function ScheduleList(props:IScheduleListProps) {
            handleScheduleUpdate(row?.code)
           }}
           disabled={updateScheduleMutation.isPending}
+          showInMenu
         />,
           <GridActionsCellItem
           icon={<Visibility fontSize="small"/>}
@@ -312,6 +319,7 @@ export default function ScheduleList(props:IScheduleListProps) {
             )
           }
           }}
+          showInMenu
         />,
         ]
       }

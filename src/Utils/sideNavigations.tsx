@@ -20,7 +20,7 @@ import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import FactoryIcon from '@mui/icons-material/Factory';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale, Newspaper, Receipt } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -278,20 +278,20 @@ const sideNavs = [
         ]
     },
     {
-        description:'Proforma',
+        description:proformaEnabled?.name,
         icon:<Tooltip title="Proforma "><Newspaper fontSize='small' color='inherit'/></Tooltip>,
         path:`/document/${proformaEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${proformaEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${proformaEnabled?.isLineitem ? 'L' : 'NL'}`,
-        name:'proforma',
+        name:proformaEnabled?.name,
         children:[],
         hidden:!proformaEnabled,
         hasNewPrevilage: proformaEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
         addNewPath:`/document/${proformaEnabled.name.replace(/\s/g, '-')}/new`,
     },
     {
-        description:'Sales',
+        description:salesEnabled?.name,
         icon:<Tooltip title="Sales"><Receipt fontSize='small' color='inherit'/></Tooltip>,
         path:`/document/${salesEnabled?.name.replace(/\s/g, '-')}/view?dateCriteria=${salesEnabled?.voucherDefinition === '103' ? 'showAll':'daily'}&type=${salesEnabled?.isLineitem ? 'L' : 'NL'}`,
-        name:'sales',
+        name:salesEnabled?.name,
         children:[],
         hidden:!salesEnabled,
         hasNewPrevilage: salesEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
@@ -327,10 +327,10 @@ const sideNavs = [
         )
     }, 
     {
-        description:'Orders',
+        description:orderEanbled?.name,
         icon:<Tooltip title="Orders"><GradingIcon fontSize='small' color='inherit'/></Tooltip>,
         path:'/orders',
-        name:'orders',
+        name:orderEanbled?.name,
         children:[],
         hidden:!orderEanbled
     },
