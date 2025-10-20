@@ -880,7 +880,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   </Box>
   </Stack>
   {
-   Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && printValues !== 'None' && (
+   (Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0) && printValues !== 'None' && (
     <Stack
     sx={{
       my:2,

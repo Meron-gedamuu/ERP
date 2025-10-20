@@ -44,7 +44,7 @@ interface IScheduleListProps {
 }
 export default function ScheduleList(props:IScheduleListProps) {
     const {schedules,schedulesLoading} = props;
-    const [viewType,setViewType] = useState<'list'|'calendar'>('calendar')
+    const [viewType,setViewType] = useState<'list'|'calendar'>('list')
     const eventsService = useState(() => createEventsServicePlugin())[0]
     const navigate = useNavigate();
     const [openEditForm,setOpenEditForm] = useState(false);
@@ -471,6 +471,14 @@ export default function ScheduleList(props:IScheduleListProps) {
     spacing={1}
     alignSelf={'flex-end'}
     >
+       <Tooltip title="List View">
+        <IconButton
+         color={viewType === 'list' ? "success" : 'inherit'}
+         onClick={()=>setViewType('list')}
+        >
+            <List/>
+        </IconButton>
+     </Tooltip>
      <Tooltip title="Calendar View">
      <IconButton
       color={viewType === 'calendar' ? "success" : 'inherit'}
@@ -479,14 +487,6 @@ export default function ScheduleList(props:IScheduleListProps) {
         <CalendarMonthOutlined/>
     </IconButton>
     </Tooltip>
-    <Tooltip title="List View">
-        <IconButton
-         color={viewType === 'list' ? "success" : 'inherit'}
-         onClick={()=>setViewType('list')}
-        >
-            <List/>
-        </IconButton>
-     </Tooltip>
     </Stack>
       <>
       {
