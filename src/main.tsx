@@ -103,11 +103,11 @@ const router = createBrowserRouter(
           element:<AuthLayout><NonLineItemDocumentForm mode='CREATE'/></AuthLayout>
         },
         {
-          path:'document/:title/:documentCode?/edit',
+          path:'document/:title/:code?/edit',
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
         },
         {
-          path:'document/:title/:documentCode?/reference',
+          path:'document/:title/:code?/reference',
           element:<AuthLayout><MainDocumentForm mode='REFERENCE'/></AuthLayout>
         },
         {

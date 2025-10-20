@@ -5,7 +5,7 @@ import TableHead from '@mui/material/TableHead';
 import convertToWords from '../../../Utils/towords'
 import formatToBirr from '../../../Utils/formatInBirr';
 import  {forwardRef, useContext} from 'react'
-import {Grid,Box,Divider, useTheme, Stack, Typography} from '@mui/material'
+import {Grid,Box,Divider, useTheme, Stack, Typography, Autocomplete, TextField, Button} from '@mui/material'
 import TaxEnums from '../../../Utils/taxEnums';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
@@ -15,9 +15,17 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
-import utc from 'dayjs/plugin/utc'
+import * as React from 'react'
 import { BranchContext } from '../../context/branchContext';
+import styled from '@emotion/styled';
 dayjs.extend(relativeTime)
+const CategoryFilter = styled.footer`
+  align-self: flex-end;
+  background: white;
+  @media print {
+    display: none;
+  }
+`;
 const StyledTableCell = styled2(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     // backgroundColor: 'rgb(60 61 58)',
@@ -44,6 +52,10 @@ interface IPreviewBodyProps {
     showGrandTotalInfo?:boolean,
     hideVatColumn?:boolean
     dId?:string
+    category:{code:string,name:string} | null
+    categoryInputValue:string
+    setCategoryInputValue:React.Dispatch<React.SetStateAction<string>>
+    setCategory:React.Dispatch<React.SetStateAction<{code:string,name:string} | null>>
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
@@ -53,6 +65,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       showGrandTotalInfo,
       hideVatColumn,
       dId,
+      category,
+      categoryInputValue,
+      setCategoryInputValue,
+      setCategory
     } = props
     
     const theme = useTheme()
@@ -84,6 +100,28 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       activeBranch === 'OUD100007984' ||
       activeBranch === 'OUD100007985'
     ) && isEmbaskuDomain
+   const [categories,setCategories] = React.useState<{code:string,name:string}[]>([])
+   const [lineItems,setLineItems] = React.useState<any[]>([])
+   const [showMoreReferedBy,setShowMoreReferredBy] = React.useState(false)
+   const [showMoreReferences,setShowMoreReferences] = React.useState(false);
+    React.useEffect(()=>{
+     if(documentAttachment?.line_item_data?.length>0){
+       const cats = documentAttachment?.line_item_data?.map((lineitem:any)=>({
+        code:lineitem?.preference,
+        name:lineitem?.preferenceName
+      }))
+      const uniqueCats:any[] = Array.from(new Map(cats?.map((c:any)=>[c.code,c])).values())
+      setCategories(uniqueCats)
+      setLineItems(documentAttachment?.line_item_data)
+      if(Array.isArray(documentAttachment?.referedBy) && [...new Set(documentAttachment?.referedBy)]?.length>3){
+        setShowMoreReferredBy(true)
+      }
+
+      if(Array.isArray(documentAttachment?.referening) && [...new Set(documentAttachment?.referening)]?.length>3){
+        setShowMoreReferences(true)
+      }
+     }
+    },[documentAttachment])
     return (
       <Box sx={{
         display:'flex',
@@ -404,20 +442,34 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                }
                {
                 documentAttachment?.referedBy?.length>0 && (
-                  <Box>
-                   <Stack direction={'row'} alignItems={'center'} gap={.5}>
+                  <Stack 
+                    direction={'row'} 
+                    alignItems={'center'} 
+                    gap={.5}
+                      sx={{
+                      flexWrap:'wrap'
+                    }}
+                    >
                   <Typography variant='body2' fontWeight={'bold'}>
                     Refered by : 
                 </Typography>
                 <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={.5}
+                    sx={{
+                      flexWrap:'wrap'
+                    }}
+                    >
                     {
-                      [...new Set(documentAttachment?.referedBy)]?.map((ref:any)=>(
+                      [...new Set(documentAttachment?.referedBy)]?.slice(0,!showMoreReferedBy ? [...new Set(documentAttachment?.referedBy)]?.length : 3)?.map((ref:any)=>(
                           <Typography
                             variant='body2'
                             sx={{
                             cursor:'pointer',
-                            textDecoration:'underline',
                             color:'#2E84CC',
+                            textDecoration:'underline',
                             }}
                             onClick={()=>{
                             if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
@@ -425,16 +477,31 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             }
                             }}
                             key={ref?.code as string}
-                            >
-                              {
-                                `${ref?.code}`
-                              }
-                        </Typography>
+                          >
+                            {
+                              `${ref?.code}, `
+                            }
+                      </Typography>
+                        
                       ))
                     }
+                   {
+                    [...new Set(documentAttachment?.referedBy)]?.length>3 && (
+                    <Button
+                      size='small'
+                      variant='text'
+                      onClick={()=>setShowMoreReferredBy(!showMoreReferedBy)}
+                    >
+                      {
+                        !showMoreReferedBy ? 'Show Less' : `+${[...new Set(documentAttachment?.referedBy)]?.length-3} More`
+                      }
+                    </Button>
+                    )
+                   }
+                    </Stack>
                 </Stack>
                 </Stack>
-                </Box>
+                
                 )
                }
             </Stack>
@@ -442,6 +509,36 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           
     <Stack
     >
+   {
+    categories.length > 1 && (
+    <CategoryFilter>
+   <Autocomplete
+    value={category}
+    onChange={(e:any,newValue:any)=>{
+      setCategory(newValue)
+    }}
+    inputValue={categoryInputValue}
+    onInputChange={(e:any,newValue:any)=>{
+      setCategoryInputValue(newValue)
+    }}
+    options={categories}
+    getOptionLabel={(option:any)=>option?.name}
+    renderInput={(params) => <TextField {...params} label="Category"/>}
+    size='small'
+    sx={{
+      width:200
+    }}
+    />
+    </CategoryFilter>
+    )
+   }
+   {
+    category && (
+      <Typography variant='body2'>
+        {category?.name} Items : 
+      </Typography>
+    )
+   }
   <TableContainer sx={{width:'100%',mt:1}}>
   <Table
   size='small'
@@ -474,7 +571,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       </TableRow>
     </TableHead>
     <TableBody>
-      {documentAttachment?.line_item_data?.map((lt:any,index:number) => (
+      {
+      lineItems?.filter((lt:any)=> !category?.code ? true : lt?.preference === category?.code)?.map((lt:any,index:number) => (
        <>
         <StyledTableRow
           key={lt?.lineItemCode}
@@ -549,11 +647,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             )
            }
            {
-            <StyledTableCell>
+               dId === '264' && (
+                    <StyledTableCell>
               {
                 lt?.queueNumber||'-'
               }
             </StyledTableCell>
+               )
            }
         </StyledTableRow>
          {
@@ -691,11 +791,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               `Tax [${TaxEnums[tax?.taxType as 1|2|3|4]}%]`
              }
             </StyledTableCell>
-          <StyledTableCell >
+        
+           <StyledTableCell>
             {
-            formatToBirr(tax?.taxableAmount)
+             documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.length > 1 ? formatToBirr(tax?.taxableAmount) : ''
             }
           </StyledTableCell>
+           
           <StyledTableCell >
             {
           formatToBirr(tax?.taxAmount)
@@ -779,7 +881,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
   </Box>
   </Stack>
   {
-   Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && (
+   Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0 && printValues !== 'None' && (
     <Stack
     sx={{
       my:2,
@@ -937,11 +1039,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                 Best Regards !
               </Typography>
                </Stack>
-              
             </Box>
           )
          }
-
           {
           documentAttachment?.voucher_note_data?.note && ( 
             <Box sx={{mt:3}}>

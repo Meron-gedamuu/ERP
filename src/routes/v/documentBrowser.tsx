@@ -53,6 +53,8 @@ const Transition = React.forwardRef(function Transition(
 });
 // Grid columns
 import { GridToolbar } from "@mui/x-data-grid";
+import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
+import MainDocumentForm from './documentPrepareForm';
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -198,13 +200,23 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const selectedDateCriteria = query.get('dateCriteria')
   const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!);
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [anchorElReference, setAnchorElReference] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
+  const openReference = Boolean(anchorElReference);
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
+  };
+   const handleClickReference = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorElReference(event.currentTarget);
   };
   const handleClose = () => {
     setAnchorEl(null);
   };
+const handleCloseReference = () => {
+  setAnchorElReference(null);
+  setOpenReferenceDocumentForm(false)
+  setReferenceDocumentId('')
+};
 const [consignee,setConsignee] = React.useState<any>(null)
 const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
 const handleConsigneeChange = (e:any,newValue:any)=>{
@@ -230,9 +242,12 @@ React.useEffect(()=>{
     handleFromDate,
     handleToDate
   } = useDate(dateCriterion)
-  const {data:stores} = useQuery({
+  const [openSourceStores,setOpenSourceStores] = React.useState(false)
+  const [openDestinationStores,setOpenDestinationStores] = React.useState(false)
+  const {data:stores,isLoading:storesLoading} = useQuery({
     queryKey:['store',activeBranch],
     queryFn:()=>getStores(activeBranch),
+    enabled:openSourceStores || openDestinationStores,
   })
   const [sourceStore,setSourceStore] = React.useState<any>(null)
   const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
@@ -245,9 +260,11 @@ const [openConsignees,setOpenConsignees] = React.useState(false)
 const handleDestinationStoreChange = (event: any, newValue: any) => {
   setDestinationStore(newValue)
 }
-const {data:forLoopUsers} = useQuery({
+const [openUsers,setOpenUsers] = React.useState(false)
+const {data:forLoopUsers,isLoading:usersLoading} = useQuery({
   queryKey:['4loop_users'],
   queryFn:getUsers,
+  enabled:openUsers
 })
 const {data:consignees,isLoading:consigneesLoading} = useQuery({
   queryKey:['get_consignees',dId],
@@ -273,6 +290,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
     addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
+      queryKey:['reference_info',openReference],
+      queryFn:()=>getDocumentReferenceInfo(rowSelectionModel.length > 0 ? rowSelectionModel.join(',') : ''),
+      enabled:openReference && rowSelectionModel.length > 0
+    })
+  const [openReferenceDocumentForm,setOpenReferenceDocumentForm] = React.useState(false)
+  const [referenceDocumentId,setReferenceDocumentId] = React.useState('')
+  const handleCloseReferenceDocumentForm = ()=>{
+    handleCloseReference();
+    setOpenReferenceDocumentForm(false)
+    setReferenceDocumentId('')
+  }
   const handleObjectstateClick = (
     os:any,
     documentToUpdate?:string
@@ -309,14 +338,14 @@ const [userInputValue,setUserInputValue] = React.useState('')
     queryKey:['documentPrevilages',dId],
     queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
    })
-   const {data:documetnSates} = useQuery({
+   const [openStates,setOpenStates] = React.useState(false)
+   const {data:documetnSates,isLoading:statesLoading} = useQuery({
     queryKey:['document_states',dId],
-    queryFn:()=>getDocumentStates(String(dId))
+    queryFn:()=>getDocumentStates(String(dId)),
+    enabled:openStates
    })
-   const [state, setState] = React.useState('');
-  const handleStateChange = (event: SelectChangeEvent) => {
-    setState(event.target.value as string);
-    }
+   const [state, setState] = React.useState<any>(null);
+   const [stateInputValue,setStateInputvalue] = React.useState('');
     const {data:fieldFormat,isLoading:fieldFormatLoading} = useQuery({
       queryKey:['get_fieldFormat',dId],
       queryFn:()=>getFieldFormat(String(dId)),
@@ -332,7 +361,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
         Source:sourceStore?.code,
         Destination:destinationStore?.code,
-        ObjectStateDescription:state,
+        ObjectStateDescription:state?.objectstateDefCode,
         consignee:consignee?.code,
         // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
         branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):activeBranch,
@@ -446,6 +475,26 @@ const [userInputValue,setUserInputValue] = React.useState('')
             <KeyboardArrowDownIcon/>
             </Button>
             <Divider flexItem orientation='vertical'/>
+            <Button
+             id="references-button"
+            disabled={!(rowSelectionModel.length > 0)}
+            aria-controls={openReference ? 'references-menu' : undefined}
+            aria-haspopup="true"
+            aria-expanded={openReference ? 'true' : undefined}
+            onClick={handleClickReference}
+            sx={{
+              display:'flex',
+              alignItems:'center',
+              gap:.5,
+            }}
+            size="small"
+            >
+              <Typography variant='body2'>
+                References
+              </Typography>
+            <KeyboardArrowDownIcon/>
+            </Button>
+            <Divider flexItem orientation='vertical'/>
              <Button
             onClick={()=>refetch()}
             sx={{
@@ -521,7 +570,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             </Stack>
               </Paper>
                <Box>
-                <Menu
+              <Menu
               id="bulk-menu"
               anchorEl={anchorEl}
               open={open}
@@ -557,8 +606,55 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     </MenuItem>
                 ))
               } 
-            </Menu>
-         
+              </Menu>
+               <Menu
+              id="references-menu"
+              anchorEl={anchorElReference}
+              open={openReference}
+              onClose={handleCloseReference}
+              MenuListProps={{
+                'aria-labelledby': 'references-button',
+              }}
+              slotProps={{
+               paper:{
+                sx:{
+                  p:.5,
+                  mt:.5 ,
+                  width:250,
+                  display:'flex',
+                  flexDirection:'column',
+                }
+               }
+              }}
+            >
+              {
+               documentReferenceInfoLoading ? (
+                <FadingBalls color='black'/>             
+                )
+                :
+                (
+                documentReferenceInfo?.map((ref:any)=>(
+                <MenuItem 
+                key={ref.id}  
+                onClick={()=>{
+                  setReferenceDocumentId(ref?.voucherDefinition)
+                  setOpenReferenceDocumentForm(true)
+                }}
+                sx={{
+                  textTransform:"capitalize",
+                  '&:hover':{
+                  background:theme.palette.primary.main,
+                  color:'white'
+                  }
+                }}
+                >
+                 {ref.name}
+               </MenuItem>
+              ))
+                
+               )
+              } 
+              </Menu>
             </Box> 
          <Box
           sx={{
@@ -809,80 +905,87 @@ const [userInputValue,setUserInputValue] = React.useState('')
               </Grid>
               <Grid item xs={12} sm={6}>
               <Autocomplete
-                                options={stores?stores:[]}
-                                value={sourceStore}
-                                onChange={handleSourceStoreChange}
-                                inputValue={sourceStoreInputValue}
-                                onInputChange={(e:any,newValue:any)=>{
-                                  setStoreInputValue(newValue)
-                                }}
-                                renderInput={(params) => <TextField {...params} label="Source" />}
-                                getOptionLabel={(option:any)=>option?.description}
-                                renderOption={(props, option, { inputValue })=>{
-                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                  const descriptionParts = parse(option.description, descriptionMatches);
-                                  return (
-                                   
-                                    <Box component='li' sx={{display:"flex"}} {...props} >
-                                       <li style={{flexGrow:1}}>
-                                      <div>
-                                        {descriptionParts?.map((part:any, index:number) => (
-                                          <span
-                                            key={index}
-                                            style={{
-                                              fontWeight: part.highlight ? 700 : 400,
-                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                            }}
-                                          >
-                                            {part.text.toUpperCase()}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </li>
-                                    </Box>
-                                   
-                                  );
-                                }}
-                                />
-                                 
+                  options={stores?stores:[]}
+                  value={sourceStore}
+                  open={openSourceStores}
+                  onOpen={()=>setOpenSourceStores(true)}
+                  onClose={()=>setOpenSourceStores(false)}
+                  loading={storesLoading}
+                  onChange={handleSourceStoreChange}
+                  inputValue={sourceStoreInputValue}
+                  onInputChange={(e:any,newValue:any)=>{
+                    setStoreInputValue(newValue)
+                  }}
+                  renderInput={(params) => <TextField {...params} label="Source Store"/>}
+                  getOptionLabel={(option:any)=>option?.description}
+                  renderOption={(props, option, { inputValue })=>{
+                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                      
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                          <li style={{flexGrow:1}}>
+                        <div>
+                          {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                      </Box>
+                      
+                    );
+                  }}
+                  />
               </Grid>
               <Grid item xs={12} sm={6}>
               <Autocomplete
-                                options={stores?stores:[]}
-                                value={destinationStore}
-                                onChange={handleDestinationStoreChange}
-                                inputValue={destinationStoreInputValue}
-                                onInputChange={(e:any,newValue:any)=>{
-                                  setDestinatinStoreInputValue(newValue)
-                                }}
-                                renderInput={(params) => <TextField {...params} label="Destination" />}
-                                getOptionLabel={(option:any)=>option?.description}
-                                renderOption={(props, option, { inputValue })=>{
-                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                  const descriptionParts = parse(option.description, descriptionMatches);
-                                  return (
-                                   
-                                    <Box component='li' sx={{display:"flex"}} {...props} >
-                                       <li style={{flexGrow:1}}>
-                                      <div>
-                                        {descriptionParts?.map((part:any, index:number) => (
-                                          <span
-                                            key={index}
-                                            style={{
-                                              fontWeight: part.highlight ? 700 : 400,
-                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                            }}
-                                          >
-                                            {part.text.toUpperCase()}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </li>
-                                    </Box>
-                                   
-                                  );
-                                }}
-                                /> 
+                  options={stores?stores:[]}
+                  value={destinationStore}
+                  open={openDestinationStores}
+                  onOpen={()=>setOpenDestinationStores(true)}
+                  onClose={()=>setOpenDestinationStores(false)}
+                  loading={storesLoading}
+                  onChange={handleDestinationStoreChange}
+                  inputValue={destinationStoreInputValue}
+                  onInputChange={(e:any,newValue:any)=>{
+                    setDestinatinStoreInputValue(newValue)
+                  }}
+                  renderInput={(params) => <TextField {...params} label="Destination Store" />}
+                  getOptionLabel={(option:any)=>option?.description}
+                  renderOption={(props, option, { inputValue })=>{
+                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                      
+                      <Box component='li' sx={{display:"flex"}} {...props} >
+                          <li style={{flexGrow:1}}>
+                        <div>
+                          {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                              key={index}
+                              style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                              }}
+                            >
+                              {part.text.toUpperCase()}
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                      </Box>
+                      
+                    );
+                  }}
+                  /> 
               </Grid>
               <Grid item xs={12} sm={6}>
               <Autocomplete
@@ -929,6 +1032,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
               </Grid>
               <Grid item xs={12} sm={6}>
               <Autocomplete
+                  open={openUsers}
+                  onOpen={()=>setOpenUsers(true)}
+                  onClose={()=>setOpenUsers(false)}
+                  loading={usersLoading}
                    value={user}
                    onChange={(e:any,newValue:any)=>{
                     setUser(newValue)
@@ -944,7 +1051,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                    />
               </Grid>
               <Grid item xs={12} sm={6}>
-              <FormControl fullWidth>
+              {/* <FormControl fullWidth>
               <InputLabel id="demo-simple-select-label">State</InputLabel>
               <Select
                 labelId="demo-simple-select-label"
@@ -963,7 +1070,24 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   }
                 
               </Select>
-            </FormControl>
+            </FormControl> */}
+              <Autocomplete
+                  open={openStates}
+                  onOpen={()=>setOpenStates(true)}
+                  onClose={()=>setOpenStates(false)}
+                  loading={statesLoading}
+                   value={state}
+                   onChange={(e:any,newValue:any)=>{
+                    setState(newValue)
+                   }}
+                   inputValue={stateInputValue}
+                   onInputChange={(e:any,newValue:any)=>{
+                    setStateInputvalue(newValue)
+                   }}
+                   options={documetnSates?documetnSates:[]}
+                   getOptionLabel={(option:any)=>option?.ObjectState}
+                   renderInput={(params) => <TextField {...params} label="State"/>}
+                   />
               </Grid>
                 </Grid>
               
@@ -1061,6 +1185,34 @@ const [userInputValue,setUserInputValue] = React.useState('')
          onClose={handleCloseManualConsumption}
           />
         </Dialog>
+        <Modal
+         open={openReferenceDocumentForm}
+         onClose={handleCloseReferenceDocumentForm}
+        >
+          <Box
+           sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '90vw',
+                  height: '90vh',
+                  bgcolor: 'background.paper',
+                  border: '2px solid #000',
+                  boxShadow: 24,
+                  p: 2,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+          >
+          <MainDocumentForm
+            providedDocumentId={referenceDocumentId}
+            providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
+            mode='REFERENCE'
+            onClose={handleCloseReferenceDocumentForm}
+            />
+          </Box>
+        </Modal>
     </Stack>
    
   );

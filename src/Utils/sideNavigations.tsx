@@ -27,6 +27,7 @@ const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Vou
 const hasCountPrevilage = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
 const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
 const orderEanbled = userDocuments?.find((d:any)=>d?.voucherDefinition === '102')
+const deliveryEanbled = userDocuments?.find((d:any)=>d?.voucherDefinition === '131')
 const proformaEnabled = userDocuments?.find((d:any)=>d?.voucherDefinition === '103')
 const salesEnabled = userDocuments?.find((d:any)=>d?.voucherDefinition === '106')
 const hasItemGeneralTab = access?.find((acc:any)=>acc.description === 'Item General Tab')
@@ -308,6 +309,16 @@ const sideNavs = [
         hasNewPrevilage: salesEnabled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
         addNewPath:`/document/${salesEnabled?.name?.replace(/\s/g, '-')}/new`,
     },
+     {
+        description:deliveryEanbled?.name,
+        icon:<Tooltip title="Delivery"><Receipt fontSize='small' color='inherit'/></Tooltip>,
+        path:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/view?dateCriteria=${deliveryEanbled?.documentFilterCriteria?.toLowerCase() || 'daily'}&type=${deliveryEanbled?.isLineitem ? 'L' : 'NL'}`,
+        name:deliveryEanbled?.name,
+        children:[],
+        hidden:!deliveryEanbled,
+        hasNewPrevilage: deliveryEanbled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
+        addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
+    },
 
     {
         description:"Document Center",
@@ -346,42 +357,42 @@ const sideNavs = [
         hidden:!orderEanbled
     },
     
-    {
-        description:"Reports",
-        icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-        path:'*',
-        name:'report',
-        dataToPass:null,
-        // hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
-        hidden:true,
-        children:[
-            {
-                description:"Stock Reports",
-                icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/stockReports?type=stockBalance',
-                name:'stockReport',
-                hidden:!hasStockReportAccess,
-                dataToPass:null,
-            },
-            {
-                description:"Document Reports",
-                icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/documentReports',
-                name:'documentReport',
-                hidden:!hasDocumentReportAccess,
-                dataToPass:null,
-            },
-            {
-                description:"Sales Report",
-                icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
-                path:'/salesReport',
-                name:'salesReport',
-                hidden:!hasDocumentReportAccess,
+    // {
+    //     description:"Reports",
+    //     icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+    //     path:'*',
+    //     name:'report',
+    //     dataToPass:null,
+    //     // hidden:!Boolean(hasStockReportAccess) && !Boolean(hasDocumentReportAccess),
+    //     hidden:true,
+    //     children:[
+    //         {
+    //             description:"Stock Reports",
+    //             icon:<Tooltip placement='right' title="Stock Report"><SummarizeOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/stockReports?type=stockBalance',
+    //             name:'stockReport',
+    //             hidden:!Boolean(hasStockReportAccess),
+    //             dataToPass:null,
+    //         },
+    //         {
+    //             description:"Document Reports",
+    //             icon:<Tooltip placement='right' title="Document Report"><TableChartOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/documentReports',
+    //             name:'documentReport',
+    //             hidden:!Boolean(hasDocumentReportAccess),
+    //             dataToPass:null,
+    //         },
+    //         {
+    //             description:"Sales Report",
+    //             icon:<Tooltip placement='right' title="Document Report"><MonetizationOnIcon fontSize='small' color='inherit'/></Tooltip>,
+    //             path:'/salesReport',
+    //             name:'salesReport',
+    //             hidden:!Boolean(hasDocumentReportAccess),
                 
-                dataToPass:null,
-            },
-        ],
-    },
+    //             dataToPass:null,
+    //         },
+    //     ],
+    // },
     {
         description:"Reports",
         icon:<Tooltip placement='right' title="report"><AssessmentOutlinedIcon fontSize='small' color='inherit'/></Tooltip>,

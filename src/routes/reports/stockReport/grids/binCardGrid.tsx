@@ -49,7 +49,6 @@ import DocumentPreview3 from '../../../../components/V/preview/documentPreview3'
   const handleOpen = (item:string)=>{
     setOpen(item)
   }
-  
   let previousBalance = documentData?.previous_balacne?.quantity?documentData?.previous_balacne?.quantity:0
   const creditedAmnts:any = []
   const debitedAmnts:any = []

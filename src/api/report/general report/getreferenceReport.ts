@@ -1,7 +1,7 @@
 import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 interface queryData {
-    relationalStates:string;
+    relationalStates?:string;
     voucherDefinition:string;
     branch?:string;
     referingDocumentDefs?:string,
@@ -11,7 +11,10 @@ interface queryData {
 }
 async function getReferenceReport(query:queryData){
 const {relationalStates,voucherDefinition,branch,referingDocumentDefs,startDate,endDate,consignee} = query
-let url = `${BASE_URL}voucher/report/referrenceInfo?relationalStates=${relationalStates}&voucherDefinition=${voucherDefinition}`
+let url = `${BASE_URL}voucher/report/referrenceInfo?voucherDefinition=${voucherDefinition}`
+if(relationalStates){
+    url = `${url}&relationalStates=${relationalStates}`
+}
 if(referingDocumentDefs){
     url = `${url}&referringVoucherDefn=${referingDocumentDefs}`
 }
