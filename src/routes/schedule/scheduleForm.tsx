@@ -40,8 +40,12 @@ export default function ScheduleForm(props:ItemsFromReferencedProps){
             "name": "Sales",
             "states": [
                 {
-                    "state": "OSD000000158",
-                    "stateDescription": "PAID"
+                    "state": "OSD000000043",
+                    "stateDescription": "PREPARED"
+                },
+                 {
+                    "state": "OSD000000051",
+                    "stateDescription": "EDITED"
                 },
             ]
         },
