@@ -71,90 +71,20 @@ const PrintFooter = styled.footer`
     background: white;
   }
 `;
-export function PdfModal(props:{pdfUrl:string,onClose:()=>void}){
-  const {pdfUrl,onClose} = props
-  const theme = useTheme();
-  const iframeRef = React.useRef<null|HTMLIFrameElement>(null);
-  const handlePrint = () => {
-   if(iframeRef){
-    if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.print();  // Trigger the iframe's print dialog
-    }
-   }
-  };
-  return (
-    <div style={{
-      position: "fixed",
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-    }}>
-      <div style={{
-        position: "relative",
-        width: "80%",
-        height: "80%",
-        backgroundColor: "white",
-        padding: "10px",
-        borderRadius: "8px",
-        display:'flex',
-        flexDirection:'column',
-        gap:'8px'
-      }}>
-      
-      <div style={{ display: "flex", gap: "10px",alignSelf:'flex-end'}}>
-    <button onClick={handlePrint} style={{
-      padding: "5px 10px",
-      cursor: "pointer",
-      background:theme.palette.primary.main,
-      color:'white',
-      border:'none'
-    }}>Print</button>
-      <button onClick={onClose} style={{
-          padding: "5px 10px",
-          cursor: "pointer",
-        }}>Close</button>    
-      </div>  
-        {pdfUrl && (
-          <iframe
-            ref={iframeRef}
-            src={pdfUrl}
-            width="100%"
-            height="100%"
-            title="PDF Viewer"
-            style={{ border: "none" }}
-          />
-        )}
-      </div>
-    </div>
-  )
-}
 interface previewProps {
   handlePreviewClose:()=>void,
-  // onEdit?:(docmentTitle:string,documentCode:string,isEditable:boolean)=>void,
-  // localData?:any;
-  // activities?:any;
-  // handleActivityUpdate?:(os:any,documentToUpdate?:string)=>void,
   providedDocumentDef?:string,
   providedDocumentCode?:string,
   origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'|'arDetail',
-  activityUpdatePending?:boolean
+  activityUpdatePending?:boolean;
+  customEditHandler?:()=>void
 }
  const DocumentPreview3 = (props:previewProps)=>{
     const {
-      // onEdit,
       handlePreviewClose,
-      origin,
-      // localData,
-      // activities,
-      // handleActivityUpdate,
       providedDocumentDef,
-      // activityUpdatePending, 
-      providedDocumentCode
+      providedDocumentCode,
+      customEditHandler
     } = props
     const theme = useTheme()
     const {title:documentTitle} = useParams()   
@@ -181,7 +111,7 @@ interface previewProps {
           queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
          })
       
-      const {data:configuration,isLoading:configurationLoading,isFetching:configurationFetching} = useQuery({
+      const {data:configuration,isFetching:configurationFetching} = useQuery({
         queryKey:['configuration_settings',dId],
         queryFn:()=>getConfiguration({reference:String(dId)}),
         enabled:Boolean(activeBranch)
@@ -201,6 +131,8 @@ interface previewProps {
   const hideVatColumn = configuration?.find((conf:any)=>conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+  const [category,setCategory] = React.useState<{code:string,name:string} | null>(null)
+  const [categoryInputValue,setCategoryInputValue] = React.useState('')
   const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(false)
     }
@@ -311,8 +243,7 @@ interface previewProps {
       }
       navigate(`/document/${documentTitle}/${documentCode}/edit`)
     }
-    const [pdfUrl, setPdfUrl] = React.useState<string|null>(null);
-    const [generatingPdf,setGeneratingPdf] = React.useState(false)
+    
     const componentRef = React.useRef<null|HTMLElement>(null)
     const mainContentRef = React.useRef<null|HTMLElement>(null)
     const footerRef = React.useRef<null|HTMLElement>(null)
@@ -393,10 +324,6 @@ interface previewProps {
         "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
       },
     })
-    const closeModal = () => {
-      setPdfUrl(null);
-      URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
-    };
     const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
     const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -1254,6 +1181,10 @@ return(
                     key={os.activityDefinition} 
                     onClick={()=>{
                       if(os?.objectstateCode === 'OSD000000100'){
+                        if(customEditHandler){
+                          customEditHandler()
+                          return;
+                        }
                         if(onEdit){
                           onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                           return;
@@ -1320,6 +1251,10 @@ return(
                 if(documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045'){
                   return;
                 }
+                if(customEditHandler){
+                  customEditHandler()
+                  return;
+                }
                 if(onEdit){
                   onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                   return;
@@ -1343,39 +1278,31 @@ return(
             <Divider orientation="vertical" variant="middle" flexItem />
          
             <Divider orientation="vertical" variant="middle" flexItem />
-              {
-                generatingPdf ? 
-                (
-                  <CircularProgress/>
-                ):
-                (
-                  <ButtonGroup>
-                    <Button
-                  // onClick={()=>generatePDF(true)}
-                  onClick={handlePrinting}
-                  size="small"
-                  variant="text"
-                  sx={{
-                    display:'flex',alignItems:'center',gap:.4,color:'#535252',
-                    '&:hover':{
-                      color:theme.palette.primary.main
-                    }
-                  }}
-                  >
-                    <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-                    <Typography variant="body2">
-                      Print
-                    </Typography>
-                  </Button>
-                  {/* <IconButton
-                  onClick={handlePdfClick}
-                  color='primary'
-                  >
-                  <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-                  </IconButton> */}
-                  </ButtonGroup>
-                )
+            <ButtonGroup>
+              <Button
+            // onClick={()=>generatePDF(true)}
+            onClick={handlePrinting}
+            size="small"
+            variant="text"
+            sx={{
+              display:'flex',alignItems:'center',gap:.4,color:'#535252',
+              '&:hover':{
+                color:theme.palette.primary.main
               }
+            }}
+            >
+              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+              <Typography variant="body2">
+                Print
+              </Typography>
+            </Button>
+            {/* <IconButton
+            onClick={handlePdfClick}
+            color='primary'
+            >
+            <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
+            </IconButton> */}
+            </ButtonGroup>
             <Popover
                id={pdfId}
                open={openPdf}
@@ -1557,7 +1484,7 @@ return(
                   </Box>
                 )
               }
-               <PreviewBody
+              <PreviewBody
                companyInfo={companyDetail} 
                documentAttachment={documentAttachmentInfo}
                isFromPreparation={false}
@@ -1566,6 +1493,10 @@ return(
                showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
                hideVatColumn={hideVatColumn}
                dId={dId}
+               category={category}
+               categoryInputValue={categoryInputValue}
+               setCategoryInputValue={setCategoryInputValue}
+               setCategory={setCategory}
                />
               </Content>
               <PrintFooter>
@@ -1573,7 +1504,7 @@ return(
                  activity_data={documentAttachmentInfo?.activity_data}
                  documentDef={dId}
                  ref={footerRef}
-                 totalItems={documentAttachmentInfo?.line_item_data?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
+                 totalItems={documentAttachmentInfo?.line_item_data?.filter((lt:any)=> !category?.code ? true : lt?.preference === category?.code)?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
                />
               </PrintFooter>
             </PrintContainer>
@@ -1591,10 +1522,6 @@ return(
        close={()=>setOpenDocumentHistory(false)}
        />
         </Drawer>
-        {
-        pdfUrl && (
-        <PdfModal pdfUrl={pdfUrl} onClose={closeModal} />)
-        }
          { 
                instantNotificationSnackBarOpen &&(
                 <CustomAlert
@@ -1795,7 +1722,7 @@ return(
                                  <Typography fontWeight={'bold'} variant="subtitle1">
                                    Payment Method
                                  </Typography>
-                                       </Box>
+                                    </Box>
                                      <Stack
                                        spacing={1}
                                        sx={{

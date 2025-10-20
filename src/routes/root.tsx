@@ -204,6 +204,7 @@ const openSearch = Boolean(searchAnchorEl);
 const searchPopoverId = openSearch ? 'quick-search-popover' : undefined;
 const [searchText, setSearchText] = React.useState('');
 const [selectedSuggestionIndex, setSelectedSuggestionIndex] = React.useState(0);
+const searchInputRef = React.useRef<HTMLInputElement | null>(null);
 
 type Candidate = { label: string; path: string };
 const getAddCandidates = React.useCallback((): Candidate[] => {
@@ -251,11 +252,8 @@ const getOpenCandidates = React.useCallback((): Candidate[] => {
   });
   return Array.from(map.values());
 }, []);
-
 const allAddCandidates = React.useMemo(() => getAddCandidates(), [getAddCandidates]);
 const allOpenCandidates = React.useMemo(() => getOpenCandidates(), [getOpenCandidates]);
-console.log(allAddCandidates);
-// Simple fuzzy score: subsequence match with bonus for contiguous matches
 const fuzzyScore = (query: string, target: string): number => {
   let score = 0;
   let ti = 0;
@@ -279,7 +277,6 @@ const fuzzyScore = (query: string, target: string): number => {
   }
   return score;
 };
-
 const filteredSuggestions = React.useMemo(() => {
   if (!searchText) return [] as Candidate[];
   const q = searchText.toLowerCase().trim();
@@ -288,7 +285,21 @@ const filteredSuggestions = React.useMemo(() => {
   const verb = match?.[1] || '';
   const term = (match ? match[2] : q.replace(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b/g, ''))?.trim();
   if (!term) return [] as Candidate[];
-  const corpus = /^(open|view|go|go\s*to|see)$/.test(verb) ? allOpenCandidates : allAddCandidates;
+  let corpus: Candidate[];
+  if (/^(open|view|go|go\s*to|see)$/.test(verb)) {
+    corpus = allOpenCandidates;
+  } else if (/^(new|add|create|make|start)$/.test(verb)) {
+    corpus = allAddCandidates;
+  } else {
+    // No explicit verb: include both Add and Open candidates
+    const map = new Map<string, Candidate>();
+    [...allAddCandidates, ...allOpenCandidates].forEach((c) => {
+      // key by label+path to allow both Add/Open to appear if paths differ
+      const key = `${c.label}|${c.path}`;
+      if (!map.has(key)) map.set(key, c);
+    });
+    corpus = Array.from(map.values());
+  }
 
   // Normalize helper: strip leading verb (Add/Open) from label when comparing
   const coreLabel = (label: string) => label.replace(/^(add|open)\s+/i, '').toLowerCase();
@@ -331,11 +342,24 @@ React.useEffect(() => {
   setSelectedSuggestionIndex(0);
 }, [searchText, openSearch, filteredSuggestions.length]);
 
+// Focus the search input whenever the popover opens
+React.useEffect(() => {
+  if (openSearch) {
+    // Delay to ensure Popover content is mounted
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 0);
+  }
+}, [openSearch]);
+
 const handleOpenSearch = (event: React.MouseEvent<HTMLButtonElement>) => {
   setSearchAnchorEl(event.currentTarget);
   setSearchText('');
 };
-const handleCloseSearch = () => setSearchAnchorEl(null);
+const handleCloseSearch = () => {
+  setSearchAnchorEl(null);
+  setSearchText('');
+};
 const handleSuggestionClick = (path: string) => {
   handleCloseSearch();
   navigate(path);
@@ -352,6 +376,15 @@ const handleNotificationClose = () => {
 
 const openNotification = Boolean(notificationAnchorEl);
 const notificationId = openNotification ? 'notification-popover' : undefined;
+// Close quick search when route changes
+React.useEffect(() => {
+  if (openSearch) {
+    setSearchAnchorEl(null);
+    setSearchText('');
+    setSelectedSuggestionIndex(0);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [location.pathname]);
 React.useEffect(()=>{
   if(Array.isArray(userDetailContext?.organizationunitdefinition) && userDetailContext?.organizationunitdefinition?.length>0){
     setBranch(userDetailContext?.organizationunitdefinition[0])
@@ -544,7 +577,7 @@ React.useEffect(()=>{
               </Box>
               <Box sx={{display:'flex',alignItems:'center',gap:2}}>
                  <Box sx={{display:'flex',alignItems:'center',gap:1}}>
-                <Tooltip title="Quick create/search">
+                {/* <Tooltip title="Quick create/search">
                   <IconButton
                     sx={{ color: 'white' }}
                     aria-describedby={searchPopoverId}
@@ -552,7 +585,7 @@ React.useEffect(()=>{
                   >
                     <SearchIcon color='inherit' />
                   </IconButton>
-                </Tooltip>
+                </Tooltip> */}
                 <Popover
                   id={searchPopoverId}
                   open={openSearch}
@@ -578,6 +611,7 @@ React.useEffect(()=>{
                     placeholder="Try: new customer, add sales"
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
+                    inputRef={searchInputRef}
                     onKeyDown={(e) => {
                       const q = searchText.toLowerCase().trim();
                       const verbMatch = q.match(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b\s*(.*)/);
@@ -614,6 +648,9 @@ React.useEffect(()=>{
                       }
                     }}
                   />
+                  <Typography variant="caption" color="text.secondary" sx={{ px: .5 }}>
+                    Hint: Use verbs like <strong>new</strong>, <strong>add</strong>, <strong>open</strong>, or just type a name. Examples: "new customer", "add sales", "open products".
+                  </Typography>
                   <List dense>
                     {filteredSuggestions.length === 0 && searchText.trim() !== '' ? (
                       <ListItemText primary="No matches" primaryTypographyProps={{ fontSize: 12 }} />

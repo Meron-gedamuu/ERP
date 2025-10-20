@@ -49,7 +49,6 @@ import ConsigneeForm from '../consignee/consigneeForm';
 import EmployeeForm from '../employee/employeeForm';
 import utc from 'dayjs/plugin/utc'
 import PreviewFooterComponent from '../../components/V/preview/footerComponent';
-import {PdfModal} from '../../components/V/preview/documentPreview3';
 import PreviewBody  from '../../components/V/preview/previewBody';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
@@ -65,6 +64,7 @@ import uploadAttachment from '../../api/common/uploadAttachment';
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
 import { useReactToPrint } from 'react-to-print';
 import { rowsMetaStateInitializer } from '@mui/x-data-grid/internals';
+import NonLineitemPreview, { PdfModal } from '../../components/V/preview/nonLineItemPreview';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -2855,6 +2855,7 @@ return(
         documentId={dId}
         doucumentSourceBranch = {activeBranch}
         makeUser={false}
+        mode={'CREATE'}
         />
         )
       }
@@ -2920,7 +2921,7 @@ return(
          }}
          ref={componentRef}
         >
-        <PreviewBody
+        {/* <PreviewBody
           companyInfo={companyDetail} 
           documentAttachment={documentAttachmentInfo}
           isFromPreparation={false}
@@ -2931,6 +2932,10 @@ return(
             activity_data={documentAttachmentInfo?.activity_data}
             ref={footerRef}
             documentDef={dId}
+          /> */}
+          <NonLineitemPreview
+            handlePreviewClose={()=>setShowAttachment(false)}
+            origin='documentCreation'
           />
         </Box>
            {

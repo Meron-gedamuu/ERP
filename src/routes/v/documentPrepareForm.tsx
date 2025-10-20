@@ -25,7 +25,7 @@ import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useParams,useNavigate, useBlocker,useLocation } from 'react-router-dom';
+import { useParams,useNavigate, useBlocker,useLocation, useSearchParams} from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
@@ -64,9 +64,7 @@ import getLineItemReferenceHistory from '../../api/document/getLineItemReference
 import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
 import utc from 'dayjs/plugin/utc'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
-import PreviewFooterComponent from '../../components/V/preview/footerComponent';
-import DocumentPreview3, { PdfModal} from '../../components/V/preview/documentPreview3';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
+import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import PrintIcon from '@mui/icons-material/Print'
 import UploadIcon from '@mui/icons-material/Upload';
 import { useDropzone } from 'react-dropzone';
@@ -74,7 +72,6 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import PreviewBody from '../../components/V/preview/previewBody';
 import { useReactToPrint } from 'react-to-print';
 import { ArrowBack, KeyboardArrowDown, PriceCheckOutlined } from '@mui/icons-material';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
@@ -253,7 +250,12 @@ export function PaperComponent(props: PaperProps) {
     </Draggable>
   );
 }
-
+interface DocumentProps{
+  mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'
+  providedDocumentCode?:string,
+  providedDocumentId?:string,
+  onClose?:()=>void
+}
 interface serialData {
   code:string,
   serialDef?:string
@@ -302,20 +304,32 @@ export const documentExpirationValueFactorList = [
     description:'Year'
   }
 ]
-export default function MainDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'}){
+export default function MainDocumentForm(props:DocumentProps){
+  const {mode,providedDocumentCode,providedDocumentId,onClose} = props
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
-  const {title,documentCode} = useParams()
+  const {title,code} = useParams()
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
-  const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const dId:any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const documentCode = providedDocumentCode ? providedDocumentCode : code
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+   const addSearchParam = (name:string,value:string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name:string,) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
   const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
     queryKey:['document_info'],
-    queryFn:()=>getDocumentToUpdateInfo(documentCode as string),
+    queryFn:()=>getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
     enabled:!!documentCode
     },
   )
-  const {activeBranch,companyDetail} = React.useContext(BranchContext)
+  const {activeBranch} = React.useContext(BranchContext)
   const {open:navDrawerOpened} = React.useContext(drawerStateContext)
   const theme = useTheme();
   const {mediumScreen} = useSmallScreen();
@@ -520,6 +534,10 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
 const [showPreview,setShowPreview] = React.useState(false)
  // change handler functions and states  bellow
  const handleGoBack = ()=>{
+  if(onClose){
+    onClose()
+    return
+  }
   const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=L`
   // navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
   navigate(path)
@@ -785,6 +803,7 @@ const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineite
 const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
 //  which are refered from other documents
 const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
+console.log(documentCode)
 const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
    dDef:string,
    code:string,
@@ -1454,6 +1473,7 @@ const addDocumentMutation = useMutation({
     setUnitAmountToAdd('0');
     if(enableAttachment){
       setDocumentToPreview(documentCode)
+      addSearchParam('detailOpen',`${true}`)
     }
     if(mode !== 'CREATE' && !enableAttachment) {
       const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
@@ -2042,7 +2062,6 @@ React.useEffect(()=>{
     return;
   }
   setChangesWereMade(false)
-  
 },[consignee,lineItemRows,documentNote])
 React.useEffect(()=>{
   if(mode === 'CREATE'){
@@ -4678,7 +4697,6 @@ return(
                         }}
                         options={ paymentMethods||[] }
                         getOptionLabel={(option:any)=>option?.description}
-                        // isOptionEqualToValue={(option, value) => option.code === value.code}
                         renderInput={(params) => <TextField {...params}  size='small'/>}
                         sx={{
                           width:'100%'
@@ -4751,32 +4769,8 @@ return(
                         >
                           <IconButton
                             onClick={() => {
-                              // if (paymentRow?.method && paymentRow?.referenceNumber) {
-                              //   verifyPaymentMutation.mutate({
-                              //     paymentType: paymentRow.method,
-                              //     reference: paymentRow.referenceNumber
-                              //   });
-                              // } else {
-                              //   toast.error('Reference number is required');
-                              // }
-                              // if(paymentRow?.description?.includes('CBE')){
-                              //   const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value||''}`;
-                              //   console.log(url);
-                              //   setReceiptUrl(url);
-                              //   setIframeError(false);
-                              //   setReceiptModalOpen(true);
-                              // }else if(paymentRow?.description?.includes('Tele Birr')){
-                              //   const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
-                              //   setReceiptUrl(url);
-                              //   setIframeError(false);
-                              //   setReceiptModalOpen(true);
-                              // }
-                              
-                              // Handle CBE PDF and Tele Birr receipt
                               if(paymentRow?.description?.includes('CBE')){
-                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber}${paymentRow?.value?.slice(-8)||''}`;
-                                // const url = 'https://apps.cbe.com.et:100/?id=FT252417TJFM31441518'
-                                // Try to fetch the PDF and display it
+                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8)||''}`;
                                 fetch(url)
                                   .then(response => {
                                     if (response.ok) {
@@ -4791,14 +4785,10 @@ return(
                                   })
                                   .catch(error => {
                                     toast.error('Error fetching PDF:', error);
-                                    // Fallback to opening in new tab
-                                    // window.open(url, '_blank');
                                   });
                               }
                               else if(paymentRow?.description?.includes('Tele Birr')){
-                                // const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
-                                // window.open(url, '_blank');
-                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber;
+                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
                                 setReceiptUrl(url);
                                 setIframeError(false);
                                 setReceiptModalOpen(true);
@@ -5689,6 +5679,14 @@ return(
         origin='documentCreation'
         providedDocumentCode={documentToPreview}
         providedDocumentDef={dId}
+        customEditHandler={()=>{
+            setDocumentToPreview('')
+            removePrams('detailOpen')
+            if(mode === 'EDIT'){
+              window.location.reload();
+            }
+          }
+        }
         />
         </Stack>
         </Drawer>
