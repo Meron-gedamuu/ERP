@@ -203,7 +203,7 @@ export default function CategoryForm(props:formProps){
       mutation.mutate(categoryData)
     }
   React.useEffect(()=>{
-   const selectedParent = categories.find((cat:any)=>cat.code === selectedCategory?.parent)
+   const selectedParent = categories?.find((cat:any)=>cat.code === selectedCategory?.parent)
    setDescription(selectedCategory?.description)
    setRemark(selectedCategory?.remark)
    setIsActive(selectedCategory?.isActive)

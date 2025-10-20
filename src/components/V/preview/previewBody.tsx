@@ -91,7 +91,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {activeBranch} = useContext(BranchContext)
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
       'endurance.4loopes.com',
-      'test.4loopes.com',
+      // 'test.4loopes.com',
       'localhost'
     ].includes(window.location.hostname);
     // Determine if current branch is one of the Embasku branches AND on the specified domain
@@ -116,7 +116,6 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       if(Array.isArray(documentAttachment?.referedBy) && [...new Set(documentAttachment?.referedBy)]?.length>3){
         setShowMoreReferredBy(true)
       }
-
       if(Array.isArray(documentAttachment?.referening) && [...new Set(documentAttachment?.referening)]?.length>3){
         setShowMoreReferences(true)
       }

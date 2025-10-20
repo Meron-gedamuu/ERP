@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {Stack,Drawer, Divider,Box, Paper, Typography, Button, Modal, Menu, MenuItem} from '@mui/material'
-import {GridActionsCellItem, GridColDef, GridToolbar } from '@mui/x-data-grid';
+import {GridActionsCellItem, GridColDef, GridRowSelectionModel, GridToolbar } from '@mui/x-data-grid';
 import AddIcon from '@mui/icons-material/Add';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import EmployeeForm from './employeeForm';
@@ -15,6 +15,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import LockReset from '@mui/icons-material/LockReset';
 import resetPassword from '../../api/User/resetPassword';
 import toast, { Toaster } from 'react-hot-toast';
+import EmployeeBulkUpdateForm from './bulkUpdateForm';
 export default function Employees(){
   const {activeBranch} = React.useContext(BranchContext)
   const navigate = useNavigate()
@@ -38,7 +39,8 @@ const handleSaveToMachineClose = ()=>{
   setOpenSaveToMachine(false)
   inputForMachineFormRef.current = null;
 }
-
+const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+const [openBulkUpdate,setOpenBulkUpdate] = React.useState(false)
 // const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
 // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
 //   setDateCriterion(e.target.value)
@@ -165,9 +167,22 @@ React.useEffect(()=>{
         justifyContent:'space-between',
       }}
     >
-     <Typography>
+     {
+      rowSelectionModel.length> 0 ?
+      (
+       <Button
+        size='small'
+        onClick={()=>setOpenBulkUpdate(true)}
+       >
+        Bulk Update
+       </Button>
+      ):
+      (
+      <Typography>
         Employees
      </Typography>
+      )
+     }
      <Stack
        direction={'row'}
        alignItems={'center'}
@@ -278,6 +293,7 @@ React.useEffect(()=>{
              disableColumnFilter
              disableColumnSelector
              disableDensitySelector
+             checkboxSelection
               slotProps={
                   {
                   row: {
@@ -299,6 +315,9 @@ React.useEffect(()=>{
                 }
               }
                 slots={{ toolbar: GridToolbar }}
+                onRowSelectionModelChange={(newRowSelectionModel) => {  
+                setRowSelectionModel(newRowSelectionModel);    
+          }}
              />
                 {
                         openDrawer&&(
@@ -378,6 +397,30 @@ React.useEffect(()=>{
           </Box>        
        
       </Stack>
+      <Modal
+       open={openBulkUpdate}
+       onClose={()=>setOpenBulkUpdate(false)}
+      >
+        <Box
+         sx={{
+            position: 'absolute',
+            top: '35%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: 500,
+            bgcolor: 'background.paper',
+            boxShadow: 24,
+            p: 1,
+            px:2,
+            borderBottomLeftRadius: 8,
+            borderBottomRightRadius: 8,
+          }}
+        >
+          <EmployeeBulkUpdateForm
+            onClose={()=>setOpenBulkUpdate(false)}
+          />
+        </Box>
+      </Modal>
       <Toaster/>
     </>
     )

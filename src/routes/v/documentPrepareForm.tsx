@@ -5501,7 +5501,7 @@ return(
         PaperProps={{sx:{p:.5}}}
        >
         {
-          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && (
+          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && !defaultBulkView && (
             <MenuItem 
             sx={{
              p:.7,
