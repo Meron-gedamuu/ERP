@@ -1,10 +1,13 @@
 import { 
   Typography, IconButton, 
-  useTheme, MenuItem, TextField, Autocomplete, createFilterOptions, 
-  Button, TableContainer, Table, TableHead, TableRow, TableCell, 
-  TableBody, CircularProgress, Grid, Paper, Chip, Collapse, Box, 
-  Stack, Tooltip, useMediaQuery, Card, CardContent,
+  useTheme, TextField, Autocomplete, createFilterOptions, 
+  Button, Table, TableHead, TableRow, TableCell, 
+  TableBody, Grid, Chip, Collapse, Box, 
+  Stack,useMediaQuery, Card, CardContent,
   Drawer,
+  Tabs,
+  Tab,
+  Tooltip,
   } from "@mui/material";
 import { styled } from '@mui/material/styles';
 import { useContext, useEffect, useRef, useState } from "react";
@@ -21,26 +24,26 @@ import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocu
 import { 
   ExpandMore as ExpandMoreIcon, 
   ExpandLess as ExpandLessIcon,
-  FilterAlt,
   Refresh as RefreshIcon,
-  FileDownload as ExportIcon
+  FilterAlt,
+  FilterAltOff, 
 } from '@mui/icons-material';
 import { useSearchParams } from "react-router-dom";
 import { DrawerHeader } from "../../root";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
-
+import { AnimatePresence, motion } from "motion/react";
 export default function ReferenceReport(){
 // const {onClose} = props
 const theme = useTheme()
-const [openFilter,setOpenFilter] = useState(false)
-const [code,setCode] = useState('')
 const componentRef = useRef(null)
+const [openConsignee,setOpenConsignee] = useState(false)
 const [startDate,setStartDate] = useState(dayjs())
 const [endDate,setEndDate] = useState(dayjs())
 const [documentDef,setDocumentDef] = useState<any>(null)
 const [documentDefInputValue,setDocumentDefInputValue] = useState('')
 const [referingDocumentDefs,setReferingDocumentDefs] = useState<any>([])
 const [referingDocumentDefInputValue,setReferingDocumentDefInputValue] = useState('')
+const [hideFilter,setHideFilter] = useState(false)
 const handleReferingDocumentDefChange = (e:any,newvalue:any)=>{
   setReferingDocumentDefs(newvalue)
 }
@@ -80,7 +83,7 @@ const [searchParams, setSearchParams] = useSearchParams();
    const consigneeFilterOptions = createFilterOptions({
           stringify: (option:any) => option.name + option.code
         });
-const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQuery({
+const {data:remainingReferenceData,isFetching:remainingFetching,refetch,isSuccess} = useQuery({
   queryKey:['get_remaining_reference'],
   queryFn:()=>getReferenceReport({
     // relationalStates:'OSD000000043',
@@ -97,7 +100,7 @@ const {data:remainingReferenceData,isFetching:remainingFetching,refetch} = useQu
  const {data:consignees,isLoading:consigneesLoading} = useQuery({
         queryKey:['get_consignees',documentDef],
         queryFn:()=>getConsigneeOfDocumentDef(Number(documentDef?.voucherDefinition)),
-        enabled:Boolean(documentDef)
+        enabled:Boolean(documentDef) && openConsignee
 })
 useEffect(()=>{
   if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
@@ -171,7 +174,11 @@ useEffect(()=>{
   const isDocumentReferenced = (document: any) => {
     return document.refering && document.refering.length > 0;
   };
-
+//  useEffect(()=>{
+//   if(isSuccess){
+//     setHideFilter(true)
+//   }
+//  },[isSuccess])
   return (
   <>
     <Stack 
@@ -182,8 +189,36 @@ useEffect(()=>{
       ref={componentRef}
     >
       <Card variant="outlined">
-        <CardContent>
-          <Grid container spacing={2} alignItems="center">
+        <CardContent
+         sx={{
+          position:'relative',
+         }}
+        >
+          <IconButton
+           onClick={()=>setHideFilter(!hideFilter)}
+           size="small"
+           sx={{
+            position:'absolute',
+            right:5,
+            bottom:hideFilter ? '' : 0.5,
+            top:!hideFilter ? '' : 0.5,
+           }}
+          >
+            {
+              !hideFilter ? <Tooltip title="Hide Filter"><FilterAltOff fontSize="small"/></Tooltip> : <Tooltip title="Show Filter"><FilterAlt fontSize="small"/></Tooltip>
+            }
+          </IconButton>
+        <AnimatePresence>
+             {
+          !hideFilter && (
+            <motion.div
+            key="box"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -30 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+            >
+            <Grid container spacing={2} alignItems="center">
             <Grid
               item
               xs={12}
@@ -285,6 +320,7 @@ useEffect(()=>{
             >
               <Autocomplete
                 options={consignees?.consignee ? consignees?.consignee :[]}
+                loading={consigneesLoading}
                 renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'}/>}
                 value={consignee}
                 inputValue={consigneeInputValue}
@@ -292,6 +328,9 @@ useEffect(()=>{
                 filterOptions = {consigneeFilterOptions}
                 onChange={handleConsigneeChange}
                 getOptionLabel={(option:any)=> `${option?.name}`}
+                open={openConsignee}
+                onOpen={()=>setOpenConsignee(true)}
+                onClose={()=>setOpenConsignee(false)}
                 renderOption={(props, option, { inputValue })=>{
                   const nameMatches = match(option?.name, inputValue, { insideWords: true });
                   const nameParts = parse(option?.name, nameMatches);
@@ -377,6 +416,10 @@ useEffect(()=>{
             </Button>
           </Grid>
         </Grid>
+            </motion.div>
+          )
+         }
+        </AnimatePresence>
       </CardContent>
     </Card>
 
@@ -391,7 +434,7 @@ useEffect(()=>{
         flexWrap: 'wrap',
         gap: 2
       }}>
-        {/* <Tabs 
+        <Tabs 
           value={activeTab} 
           onChange={(e, newValue) => setActiveTab(newValue)}
           textColor="primary"
@@ -402,7 +445,7 @@ useEffect(()=>{
           <Tab label="All" />
           <Tab label="Referenced" />
           <Tab label="Unreferenced" />
-        </Tabs> */}
+        </Tabs>
         {/* <Box sx={{ display: 'flex', gap: 1 }}>
           <Button 
             variant="outlined" 
@@ -422,7 +465,8 @@ useEffect(()=>{
         </Box> */}
       </Box>
 
-      {remainingFetching ? (
+      {
+      remainingFetching ? (
         <Box sx={{ 
           display: 'flex', 
           justifyContent: 'center', 
@@ -435,8 +479,17 @@ useEffect(()=>{
       ) : (
         <Box sx={{ overflow: 'auto', flex: 1 }}>
           {remainingReferenceData?.map((consigneeData: any) => {
+            const documents = consigneeData?.douments || [];
+            const filteredDocuments = documents.filter((document: any) => {
+              const referenced = isDocumentReferenced(document);
+              if (activeTab === 1) return referenced; // Referenced tab
+              if (activeTab === 2) return !referenced; // Unreferenced tab
+              return true; // All tab
+            });
+            if (!filteredDocuments || filteredDocuments.length === 0) {
+              return null;
+            }
             const isConsigneeExpanded = expandedConsignees[consigneeData.consignee] !== false;
-            
             return (
               <Box key={consigneeData.consignee} sx={{ mb: 2 }}>
                 <Box 
@@ -461,25 +514,19 @@ useEffect(()=>{
                       </Typography>
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {consigneeData.douments?.length || 0} documents • 
-                      {getTotalQty(consigneeData.douments?.flatMap((d: any) => d.items) || [])} total items •
+                      {filteredDocuments.length} documents • 
+                      {getTotalQty(filteredDocuments.flatMap((d: any) => d.items) || [])} total items •
                       
                     </Typography>
                   </Box>
                 </Box>
-                
                 <Collapse in={isConsigneeExpanded} timeout="auto" unmountOnExit>
                   <Box sx={{ pl: 4, pr: 2, py: 1 }}>
-                    {consigneeData?.douments?.map((document: any) => {
+                    {filteredDocuments?.map((document: any) => {
                       const isDocumentExpanded = expandedDocuments[document.voucher] !== false;
                       const isReferenced = isDocumentReferenced(document);
                       const totalQty = getTotalQty(document.items || []);
                       const totalAmount = getTotalAmount(document.items || []);
-                      
-                      // Filter based on active tab
-                      // if ((activeTab === 1 && !isReferenced) || (activeTab === 2 && isReferenced)) {
-                      //   return null;
-                      // }
                       
                       return (
                         <Box key={document.voucher} sx={{ mb: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
@@ -606,11 +653,6 @@ useEffect(()=>{
                       );
                     })}
                     
-                    {(!consigneeData.douments || consigneeData.douments.length === 0) && (
-                      <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
-                        No documents found for this consignee
-                      </Box>
-                    )}
                   </Box>
                 </Collapse>
               </Box>

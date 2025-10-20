@@ -121,7 +121,7 @@ export default function Root() {
   // Determine if current host matches the intended production domain(s)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
-    'test.4loopes.com',
+    // 'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain

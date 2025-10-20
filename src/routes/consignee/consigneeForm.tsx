@@ -309,6 +309,15 @@ React.useEffect(()=>{
       setSelctedStates(consigneeToUpdate?.objectStateDefnCode ? [consigneeToUpdate?.objectStateDefnCode as string] : [])
       // setAddress(consigneeToUpdate?.address || [])
       // setRelations(consigneeToUpdate?.relation || [])
+      const providedAddress = consigneeToUpdate?.address
+      if(Array.isArray(providedAddress) && providedAddress.length > 0) {
+        const addressList = providedAddress.map((address:any)=>({
+          description:address?.description,
+          preference:address?.prefrrence,
+          value:address?.value
+        }))
+        setAddress(addressList)
+      }
       if(consigneeToUpdate?.transactionLimit){
         setCreditLimit(String(consigneeToUpdate?.transactionLimit.value))
         setLimitFactor(String(consigneeToUpdate?.transactionLimit.limitFactor))

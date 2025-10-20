@@ -4334,7 +4334,7 @@ return(
               </Typography>
             </Button>
             {
-              (mode === 'CREATE' || !onReference) && (
+            (mode === 'CREATE' || !onReference || !defaultBulkView) && (
                 <Button 
                 disableRipple
                 id="addRowMenuOpen"
@@ -4355,8 +4355,8 @@ return(
                 }}
                  size='small'
                  >
-                   <ArrowDropDownIcon fontSize='small'/>
-                 </Button>
+                  <ArrowDropDownIcon fontSize='small'/>
+                </Button>
               )
             }
               </ButtonGroup>
@@ -5418,7 +5418,7 @@ return(
         PaperProps={{sx:{p:.5}}}
        >
         {
-          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && (
+          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && !defaultBulkView && (
             <MenuItem 
             sx={{
              p:.7,

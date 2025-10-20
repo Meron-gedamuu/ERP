@@ -3,9 +3,9 @@ import Grid from "@mui/material/Grid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
+import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Collapse, Drawer, FormControl, FormControlLabel, IconButton, InputLabel, MenuItem, Modal, Paper, Select, Snackbar, Stack, Switch, Typography } from "@mui/material";
+import { Box, Button, Collapse, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -38,12 +38,12 @@ import utc from 'dayjs/plugin/utc'
 import getConfiguration from "../../api/common/getConfigurationSetting";
 import {useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import ReactDataGrid from 'react-data-grid'
 import type { Column } from "react-data-grid";
 import GslTypeSelect from "../../components/report/gslTypeSelect";
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { drawerStateContext, drawerWidth } from "../root";
+import { AnimatePresence, motion } from "motion/react";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {

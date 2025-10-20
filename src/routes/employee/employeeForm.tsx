@@ -134,17 +134,23 @@ const identificationColumns : GridColDef[] = [
   //   }
   // }
 ]
+const [openDepts,setOpenDepts] = React.useState(false)
+const [openTitles,setOpenTitles] = React.useState(false)
+const [openMaritalStatus,setOpenMaritalStatus] = React.useState(false)
+const [openRoles,setOpenRoles] = React.useState(false)
 const [tabValue, setTabValue] = React.useState(0);
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
-const {data:roles} = useQuery({
+const {data:roles,isLoading:rolesLoading} = useQuery({
   queryKey:['roles'],
-  queryFn:()=>getOrganizationDef('LKUP000000500')
+  queryFn:()=>getOrganizationDef('LKUP000000500'),
+  enabled:openRoles
 })
-const {data:departments} = useQuery({
+const {data:departments,isLoading:deptsLoading} = useQuery({
   queryKey:['get_departemens'],
-  queryFn:()=>getOrganizationDef('LKUP000000492')
+  queryFn:()=>getOrganizationDef('LKUP000000492'),
+  enabled:openDepts
 })
 const {data:branches} = useQuery({
   queryKey:['branches'],
@@ -183,13 +189,15 @@ const {data:bankAccountTypes} = useQuery({
     enabled:openBankForm
 })
 const {activeBranch} = React.useContext(BranchContext)
-const {data:titles} = useQuery({
+const {data:titles,isLoading:titlesLoading} = useQuery({
   queryKey:['get_titles'],
-  queryFn:()=>getLookups('Personal Title','CoMP000000005')
+  queryFn:()=>getLookups('Personal Title','CoMP000000005'),
+  enabled:openTitles
 })
-const {data:martialStatusList} = useQuery({
+const {data:martialStatusList,isLoading:martialStatusLoading} = useQuery({
   queryKey:['get_martial_status'],
-  queryFn:()=>getLookups('Marital Status','CoMP000000005')
+  queryFn:()=>getLookups('Marital Status','CoMP000000005'),
+  enabled:openMaritalStatus
 })
 const [role,setRole] = React.useState<any>(null)
 const [branch,setBranch] = React.useState<string[]>([])
@@ -389,7 +397,7 @@ const [hoveredRelation,setHoveredRelation] = React.useState('')
       relationType:selectedRelation?.type,
       gslType:selectedRelation?.reference,
     }),
-    // enabled:Boolean(selectedRelation.type && selectedRelation.reference)
+    enabled:Boolean(selectedRelation.type && selectedRelation.reference)
   }))
 const [relationToEdit,setRelationToEdit] = React.useState<IRelation|null>(null)
 const [relationFormMode,setRelationFormMode] = React.useState<'CREATE'|'EDIT'>('CREATE')
@@ -728,6 +736,10 @@ sx={
 <TextField  sx={{flexGrow:1}} placeholder='Code' inputProps={{readOnly:true}} fullWidth/>
  <Autocomplete
   options={titles||[]}
+  open={openTitles}
+  loading={titlesLoading}
+  onOpen={()=>setOpenTitles(true)}
+  onClose={()=>setOpenTitles(false)}
   value={title}
   onChange={(event: any, newValue: any) => {
     setTitle(newValue);
@@ -846,6 +858,10 @@ required
     onChange={(event: any, newValue: any) => {
       setMartialStatus(newValue);
     }}
+    open={openMaritalStatus}
+    loading={martialStatusLoading}
+    onOpen={()=>setOpenMaritalStatus(true)}
+    onClose={()=>setOpenMaritalStatus(false)}
     sx={{width:'100%'}}
     inputValue={martialStatusInputValue}
     onInputChange={(event, newInputValue) => {
@@ -964,6 +980,10 @@ required
 >
 <Autocomplete
     options={departments||[]}
+    open={openDepts}
+    loading={deptsLoading}
+    onOpen={()=>setOpenDepts(true)}
+    onClose={()=>setOpenDepts(false)}
     value={department}
     onChange={(event: any, newValue: any) => {
       setDepartment(newValue);
@@ -1044,6 +1064,10 @@ inputValue={roleInputValue}
 onInputChange={(event, newInputValue) => {
 setRoleInputValue(newInputValue);
 }}
+open={openRoles}
+loading={rolesLoading}
+onOpen={()=>setOpenRoles(true)}
+onClose={()=>setOpenRoles(false)}
 options={roles?roles:[]}
 getOptionLabel={(option:any)=>option?.description}
 renderInput={(params) => <TextField {...params} label="Role" size='small' required={isUser} />}

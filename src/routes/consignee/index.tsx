@@ -30,7 +30,13 @@ const columns:GridColDef[] = [
     {field:'tradeName',headerName:'Customer Name',flex:1},
     {field:'taxTypeDesc',headerName:'Tax',flex:.5},
     {field:'TIN',headerName:'Tin Number',flex:1,},
-    { field: 'PhoneNumber', headerName: 'Phone Number', flex: 1 },
+    { field: 'PhoneNumber', headerName: 'Phone Number', flex: 1 ,
+      valueGetter:(_,row)=>{
+        const phone = row?.address?.find((ad:any)=>ad?.preference === 'PREFE000000442')
+        return phone?.value
+      }
+
+    },
     { field: 'objectStateDefnDesc', headerName: 'State', flex:.5 },
       {
           field:'actions',
