@@ -232,6 +232,10 @@ const handleCustomerSave = ()=>{
    if(mutation.isPending){
     return;
   }
+  if(type === 6 && !remark){
+    toast.error("Customer's Project site (Location) is required")
+    return;
+  }
   const consigneeData:any = {
       tradeName,
       brandName:tradeName,
@@ -563,6 +567,7 @@ React.useEffect(()=>{
           placeholder = {type === 6 ? 'Location' : 'Remark'}
           label={type === 6 ? "Customer's Project site" : '(for internal use only)'}
           fullWidth
+          required = {type === 6}
           />                  
         </Stack>
         </Grid>
