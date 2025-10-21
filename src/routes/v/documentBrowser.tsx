@@ -230,7 +230,7 @@ const handleConsigneeInputChange = (e:any,newValue:any)=>{
 
 React.useEffect(()=>{
   if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
-    setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
+    // setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
     if(userDetail?.organizationunitdefinition?.length>1){
       setBranchSelectionOff(false)
     }
@@ -352,7 +352,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       enabled:Boolean(dId)
     })
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId],
+      queryKey:['document_list',dId,activeBranch],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId), 
         code,

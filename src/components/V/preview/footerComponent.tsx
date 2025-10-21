@@ -33,7 +33,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           manualStatesHistoryIncluded:documetnSates?.filter((state:any)=>state?.isManual)
         }
       }  
-  
+
   return (
     <Box sx={{m:1}} ref={ref}>
         {
@@ -61,6 +61,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
          xs={12}
          sm={6}
          md={4}
+         key={history?.code}
          >
            <Box key={history?.id} sx={{display:'flex',gap:1}}>
           <Typography variant='body2'>
@@ -99,6 +100,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           xs={12}
           sm={6}
           md={4}
+          key={state?.code}
           >
          <Box
          sx={{

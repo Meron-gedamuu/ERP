@@ -131,7 +131,8 @@ interface previewProps {
   const hideVatColumn = configuration?.find((conf:any)=>conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const [category,setCategory] = React.useState<{code:string,name:string} | null>(null)
+  const [category,setCategory] = React.useState<any[]>([])
+  const categoryCodes = category?.map((c:any)=>c?.code)
   const [categoryInputValue,setCategoryInputValue] = React.useState('')
   const handleNotificationSnackbarClose = ()=>{
       setNotificationSnackbarOpen(false)
@@ -1504,7 +1505,7 @@ return(
                  activity_data={documentAttachmentInfo?.activity_data}
                  documentDef={dId}
                  ref={footerRef}
-                 totalItems={documentAttachmentInfo?.line_item_data?.filter((lt:any)=> !category?.code ? true : lt?.preference === category?.code)?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
+                 totalItems={documentAttachmentInfo?.line_item_data?.filter((lt:any)=> category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
                />
               </PrintFooter>
             </PrintContainer>

@@ -52,10 +52,10 @@ interface IPreviewBodyProps {
     showGrandTotalInfo?:boolean,
     hideVatColumn?:boolean
     dId?:string
-    category:{code:string,name:string} | null
+    category:any[]
     categoryInputValue:string
     setCategoryInputValue:React.Dispatch<React.SetStateAction<string>>
-    setCategory:React.Dispatch<React.SetStateAction<{code:string,name:string} | null>>
+    setCategory:React.Dispatch<React.SetStateAction<any[]>>
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
@@ -70,7 +70,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       setCategoryInputValue,
       setCategory
     } = props
-    
+    const categoryCodes = category?.map((c:any)=>c?.code)
     const theme = useTheme()
     const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
     const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
@@ -196,11 +196,12 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             columnSpacing={3}
             >
               {
-            documentAttachment?.address_info?.map((addressInfo:any)=>(
+            documentAttachment?.address_info?.map((addressInfo:any,index:number)=>(
               <Grid
                 item
                 xs={12}
                 sm={6}
+                key={`${addressInfo?.description}-${index}`}
               >
               <Typography 
               variant='body2'
@@ -522,20 +523,21 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       setCategoryInputValue(newValue)
     }}
     options={categories}
+    multiple
     getOptionLabel={(option:any)=>option?.name}
     renderInput={(params) => <TextField {...params} label="Category"/>}
     size='small'
     sx={{
-      width:200
+      width:300
     }}
     />
     </CategoryFilter>
     )
    }
    {
-    category && (
+    category.length > 0 && (
       <Typography variant='body2'>
-        {category?.name} Items : 
+        {category?.map((c:any)=>c?.name).join(', ')} Items : 
       </Typography>
     )
    }
@@ -572,10 +574,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     </TableHead>
     <TableBody>
       {
-      lineItems?.filter((lt:any)=> !category?.code ? true : lt?.preference === category?.code)?.map((lt:any,index:number) => (
-       <>
-        <StyledTableRow
+      lineItems?.filter((lt:any)=> category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.map((lt:any,index:number) => (
+       <React.Fragment
           key={lt?.lineItemCode}
+       >
+        <StyledTableRow
           sx={{
             backgroundColor:binCardItem === lt?.articleCode ? 'yellow' : ''
           }}
@@ -740,7 +743,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           </>
         )
          }
-       </>
+       </React.Fragment>
         
       ))}
       

@@ -799,16 +799,11 @@ const initialRowState:ROW[] = [
   }
 ]
 const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
+console.log(lineItemRows)
 const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
 const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
 //  which are refered from other documents
 const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
-console.log(documentCode)
-const [savedDocumentDetail,setSavedDocumentDetail] = React.useState<{
-   dDef:string,
-   code:string,
-   issueDate:string,
-}|undefined>() // save information of a document that is just saved for navigation and other purposes
 const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
 // const itemsInRowWithoutRefered = lineItemRows?.
 // filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.
@@ -1449,11 +1444,6 @@ const addDocumentMutation = useMutation({
   mutationFn:mode === 'EDIT' ? updateDocument : saveV,
   onSuccess:(data)=> {
     const documentCode = data?.data?.data?.voucher_data?.code
-    setSavedDocumentDetail({
-      dDef: data?.data?.data?.voucher_data?.voucherDefinition,
-      code: data?.data?.data?.voucher_data?.code,
-      issueDate:data?.data?.data?.voucher_data?.IssuedDate
-    })
     handleAttachmentUpload(documentCode)
     clearDocumentFields()
     setNotficationSeverity('success')
@@ -1480,7 +1470,7 @@ const addDocumentMutation = useMutation({
       const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
       const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
       navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-      setSavedDocumentDetail(undefined)
+      
     }
   },
   onError:()=>{
