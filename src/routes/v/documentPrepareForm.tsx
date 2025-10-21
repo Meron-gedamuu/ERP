@@ -313,6 +313,8 @@ export default function MainDocumentForm(props:DocumentProps){
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const {title,code} = useParams()
+  const query = useReactRouterQuery()
+  const scheduleCode = query?.get('schedule');
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId:any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
@@ -4366,7 +4368,7 @@ return(
         >
          {
           !scheduleCode && (
-             <ButtonGroup size='large' color='inherit'>
+          <ButtonGroup size='large' color='inherit'>
           <Button
         onClick={handleLineItemAdd}
         // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
@@ -5155,7 +5157,7 @@ return(
         </Paper>
          {
           documentSettings?.vouher_extension_by_defn?.length > 0 && (
-            <>
+          <>
          <Paper
         sx={{
           p:1,
@@ -5181,14 +5183,14 @@ return(
           >
           <Grid container>
           <Grid item xs={12} sm={7}>
-             <Box
+          <Box
              sx={{
               display:'flex',
               flexDirection:'column',
               gap:2.5,
              }}
-             >
-                {
+            >
+            {
           documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
                      
                       return  (
