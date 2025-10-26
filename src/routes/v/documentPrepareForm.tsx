@@ -1,11 +1,11 @@
 /* eslint-disable no-mixed-spaces-and-tabs */
-import {useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import Paper from '@mui/material/Paper';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -21,16 +21,16 @@ import TextField from '@mui/material/TextField';
 import saveConsignee from '../../api/consignees/saveConsignee';
 // import { useReactToPrint } from 'react-to-print'
 import InitializeDocument from '../../api/document/initializeDocument'
-import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useParams,useNavigate, useBlocker,useLocation, useSearchParams} from 'react-router-dom';
+import { useParams, useNavigate, useBlocker, useLocation, useSearchParams } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
 import removeDuplicates from '../../Utils/removeDuplicates';
-import {PaperProps} from '@mui/material/Paper'
+import { PaperProps } from '@mui/material/Paper'
 import CustomAlert from '../../components/common/alert';
 import Alert from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
@@ -39,9 +39,9 @@ import updateDocument from '../../api/document/updateDocumentByCode';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
   randomId,
- } from '@mui/x-data-grid-generator';
+} from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
-import {DrawerHeader, drawerStateContext, drawerWidth } from '../root';
+import { DrawerHeader, drawerStateContext, drawerWidth } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
 import StoreIcon from '@mui/icons-material/Store';
@@ -78,59 +78,60 @@ import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
 import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 import taxes from '../../Utils/taxes';
+import { kMaxLength } from 'buffer';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
-  id:string
-  description:string,
-  Qty:string,
-  maxQty?:number,
-  defaultPrice?:string,
-  referencedLineitem?:string;
-  referencedDocumentCode?:string;
-  unitAmnt:string
-  placeHolder?:string,
-  itemCategory?:string,
-  itemCode:string,
-  uomCode?:string,
-  uomDesc?:string,
-  taxId:string,
-  taxAmount?:number
-  taxableAmount?:number,
-  totalAmount?:number,
-  taxValue:number,
-  balanceOnSourceStore?:number,
-  imageUrl?:string,
-  serialData?:any,
-  unitPrice?:number,
-  defaultUomCode:string,
-  conversionUomCodes:string[],
-  conversionFactor?:number,
-  uoms?:{description:string,value:string,conversionFactor:1}[]
-  qtyToEdit?:number,
-  referringLineitemCode?:string,
-  taxDescription?:string
-  source?:'reference'|'bulk'|'fromItems'|'newRow',
-  lineitemCodeToEdit?:string,
-  defaultValue?:number
+  id: string
+  description: string,
+  Qty: string,
+  maxQty?: number,
+  defaultPrice?: string,
+  referencedLineitem?: string;
+  referencedDocumentCode?: string;
+  unitAmnt: string
+  placeHolder?: string,
+  itemCategory?: string,
+  itemCode: string,
+  uomCode?: string,
+  uomDesc?: string,
+  taxId: string,
+  taxAmount?: number
+  taxableAmount?: number,
+  totalAmount?: number,
+  taxValue: number,
+  balanceOnSourceStore?: number,
+  imageUrl?: string,
+  serialData?: any,
+  unitPrice?: number,
+  defaultUomCode: string,
+  conversionUomCodes: string[],
+  conversionFactor?: number,
+  uoms?: { description: string, value: string, conversionFactor: 1 }[]
+  qtyToEdit?: number,
+  referringLineitemCode?: string,
+  taxDescription?: string
+  source?: 'reference' | 'bulk' | 'fromItems' | 'newRow',
+  lineitemCodeToEdit?: string,
+  defaultValue?: number
 }
 export interface BatchRow {
-  id:string;
-  serialDefCode:string;
-  isMandatory:boolean;
-  description:string;
-  serialNumber:string;
-  remark?:string;
-  productionDate?:string;
-  expairyDate?:string;
+  id: string;
+  serialDefCode: string;
+  isMandatory: boolean;
+  description: string;
+  serialNumber: string;
+  remark?: string;
+  productionDate?: string;
+  expairyDate?: string;
   // lineItemRowId:string;
 }
-export const TableTextField = styled(TextField)(({theme})=>({
+export const TableTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInput-underline:after': {
     borderBottomColor: '#B2BAC2',
   },
-  '& .MuiInputBase-input':{
-    fontSize:14
+  '& .MuiInputBase-input': {
+    fontSize: 14
   },
   '& .MuiOutlinedInput-root': {
     '& fieldset': {
@@ -141,7 +142,7 @@ export const TableTextField = styled(TextField)(({theme})=>({
     },
     '&.Mui-focused fieldset': {
       borderColor: theme.palette.primary.main,
-      borderWidth:'thin',
+      borderWidth: 'thin',
     },
   },
 }));
@@ -149,90 +150,99 @@ export const TableTextField = styled(TextField)(({theme})=>({
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
   [`&.${tableCellClasses.head}`]: {
     color: theme.palette.common.black,
-    padding:7,
-    fontSize:'.8rem',
-    border:'1px solid #C6C6C6',
+    padding: 7,
+    fontSize: '.8rem',
+    border: '1px solid #C6C6C6',
   },
   [`&.${tableCellClasses.body}`]: {
     fontSize: 13,
-    border:'1px solid #C6C6C6',
+    border: '1px solid #C6C6C6',
   },
- 
+
 }));
-function calculateAmounts(lineItems:ROW[],discountedAmount:number,calculateWithholding?:boolean){
+function calculateAmounts(lineItems: ROW[], discountedAmount: number, calculateWithholding?: boolean) {
   // filter rows with items selected
-let withHoldAmnt = 0
- const rowWithItems = lineItems?.filter((row)=> row?.itemCode) 
-  const subTotal = rowWithItems?.reduce((acc:number,cv:any)=>{
+  let withHoldAmnt = 0
+  const rowWithItems = lineItems?.filter((row) => row?.itemCode)
+  const subTotal = rowWithItems?.reduce((acc: number, cv: any) => {
     return acc + Number(cv?.totalAmount)
-     },0)
-     const taxAmnt = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
-      return acc + Number(cv?.taxAmount)
-      },0)
-      const unitPriceSum = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
-        return acc + Number(cv?.unitPrice)
-        },0)
-    const totalQuantity = lineItems?.filter((row)=>row?.itemCode)?.reduce((acc:number,cv:any)=>{
-      return acc + Number(cv?.Qty) 
-        },0)
+  }, 0)
+  let taxAmnt = lineItems?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
+    return acc + Number(cv?.taxAmount)
+  }, 0)
+  const unitPriceSum = lineItems?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
+    return acc + Number(cv?.unitPrice)
+  }, 0)
+  let taxValue = 0
+  const taxValueList = lineItems?.filter((row) => row?.itemCode)
+  const firstEl = taxValueList?.at(0)
+  if (firstEl) {
+    taxValue = firstEl?.taxValue
+  }
+  const totalQuantity = lineItems?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
+    return acc + Number(cv?.Qty)
+  }, 0)
   let total = 0
+  let discountedSubTotal = 0;
   // only for indurance
-  if(discountedAmount && discountedAmount < (subTotal + taxAmnt)){
+  if (discountedAmount && discountedAmount < (subTotal + taxAmnt)) {
     total = discountedAmount
+    discountedSubTotal = discountedAmount / (1 + (taxValue / 100))
+    taxAmnt = discountedSubTotal * (taxValue / 100)
   }
   else {
-     total = subTotal + taxAmnt
+    total = subTotal + taxAmnt
   }
-  if(subTotal >= 20000 && calculateWithholding){
-    if (withHoldAmnt > 0 && !calculateWithholding){
+  const subTotalForWithHolding = discountedSubTotal > 0 ? discountedSubTotal : subTotal
+  if (subTotalForWithHolding >= 20000 && calculateWithholding) {
+    if (withHoldAmnt > 0 && !calculateWithholding) {
       withHoldAmnt = 0
     }
-     else {
-      withHoldAmnt = (3/100) * subTotal
-     }
+    else {
+      withHoldAmnt = (3 / 100) * subTotalForWithHolding
+    }
   }
   return {
     subTotal,
     taxAmnt,
     total,
     totalQuantity,
-    withHoldAmnt
+    withHoldAmnt,
+    discountedSubTotal,
   }
 }
 export const StyledTableRow = styled(TableRow)(({ theme }) => ({
-  
+
   '&:last-child td, &:last-child th': {
   },
 }));
 export function groupByTaxId(
   items: {
-    taxId:number,
-    totalAmount:number,
-    taxAmount:number,
+    taxId: number,
+    totalAmount: number,
+    taxAmount: number,
   }[]
-) : 
-{taxType:number,taxableAmount:number,taxAmount:number}[] 
-{
-    const taxTransactionInfo:{taxType:number,taxableAmount:number,taxAmount:number}[] = []
-      items?.forEach((item)=>{
-        const existingIndex = taxTransactionInfo?.findIndex((info)=>info?.taxType === Number(item?.taxId))
-        const existingData = taxTransactionInfo?.find((info)=>info?.taxType === Number(item?.taxId))
-        if(existingIndex !== -1 && existingData) { 
-          taxTransactionInfo?.splice(existingIndex,1,{...existingData,taxableAmount:item?.totalAmount as number + existingData?.taxableAmount,taxAmount:item?.taxAmount as number + existingData?.taxAmount})
-          return;
-        }
-        taxTransactionInfo.push({
-          taxType:Number(item?.taxId),
-          taxableAmount:item?.totalAmount as number,
-          taxAmount:item?.taxAmount as number
-        })
-      })
-    return taxTransactionInfo
+): { taxType: number, taxableAmount: number, taxAmount: number }[] {
+  const taxTransactionInfo: { taxType: number, taxableAmount: number, taxAmount: number }[] = []
+  items?.forEach((item) => {
+    const existingIndex = taxTransactionInfo?.findIndex((info) => info?.taxType === Number(item?.taxId))
+    const existingData = taxTransactionInfo?.find((info) => info?.taxType === Number(item?.taxId))
+    if (existingIndex !== -1 && existingData) {
+      taxTransactionInfo?.splice(existingIndex, 1, { ...existingData, taxableAmount: item?.totalAmount as number + existingData?.taxableAmount, taxAmount: item?.taxAmount as number + existingData?.taxAmount })
+      return;
+    }
+    taxTransactionInfo.push({
+      taxType: Number(item?.taxId),
+      taxableAmount: item?.totalAmount as number,
+      taxAmount: item?.taxAmount as number
+    })
+  })
+  return taxTransactionInfo
 }
-function checkMandatorySerialFields(serials:any[]){
+function checkMandatorySerialFields(serials: any[]) {
   let mandatoriesAreFilled = false
-  serials.forEach((s:any)=>{
-    if(s.serialNumber){
+  serials.forEach((s: any) => {
+    if (s.serialNumber) {
       mandatoriesAreFilled = true
     }
     return
@@ -250,1064 +260,1069 @@ export function PaperComponent(props: PaperProps) {
     </Draggable>
   );
 }
-interface DocumentProps{
-  mode:'EDIT'|'CREATE'|'REFERENCE'|'CLONE'
-  providedDocumentCode?:string,
-  providedDocumentId?:string,
-  onClose?:()=>void
+interface DocumentProps {
+  mode: 'EDIT' | 'CREATE' | 'REFERENCE' | 'CLONE'
+  providedDocumentCode?: string,
+  providedDocumentId?: string,
+  onClose?: () => void
+  customProvidedDiscount?: number  // for reference documents from document browser
 }
 interface serialData {
-  code:string,
-  serialDef?:string
-  serialNumber:string;
-  remark?:string;
-  isMandantory?:boolean;
+  code: string,
+  serialDef?: string
+  serialNumber: string;
+  remark?: string;
+  isMandantory?: boolean;
 }
 export type LINEITEM = {
-  id:string,
-  lnCode?:string,
-  dCode?:string,
-  code:string
-  name:string
-  unitPrice:number
-  Qty:number
-  total:number
-  taxAmount:number,
-  uom:string,
-  taxType:number
-  serial?:serialData[]
+  id: string,
+  lnCode?: string,
+  dCode?: string,
+  code: string
+  name: string
+  unitPrice: number
+  Qty: number
+  total: number
+  taxAmount: number,
+  uom: string,
+  taxType: number
+  serial?: serialData[]
 }
-export interface PaymentRow  {
-  id:string,
-  method:string;
-  amount:string;
-  referenceNumber?:string;
-  remark?:string,
-  description:string
-  value?:string
+export interface PaymentRow {
+  id: string,
+  method: string;
+  amount: string;
+  referenceNumber?: string;
+  remark?: string,
+  description: string
+  value?: string
 }
 export const documentExpirationValueFactorList = [
   {
-    value:'day',
-    description:'Day'
+    value: 'day',
+    description: 'Day'
   },
   {
-    value:'week',
-    description:'Week'
+    value: 'week',
+    description: 'Week'
   },
   {
-    value:'month',
-    description:'Month'
+    value: 'month',
+    description: 'Month'
   },
   {
-    value:'year',
-    description:'Year'
+    value: 'year',
+    description: 'Year'
   }
 ]
-export default function MainDocumentForm(props:DocumentProps){
-  const {mode,providedDocumentCode,providedDocumentId,onClose} = props
+export default function MainDocumentForm(props: DocumentProps) {
+  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount} = props
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
-  const {title,code} = useParams()
-  const [period,setPeriod] = React.useState('')
+  const { title, code } = useParams()
+  const [period, setPeriod] = React.useState('')
   const queryClient = useQueryClient()
-  const dId:any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const dId: any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const documentCode = providedDocumentCode ? providedDocumentCode : code
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-   const addSearchParam = (name:string,value:string) => {
+  const addSearchParam = (name: string, value: string) => {
     params.set(name, value);
     setSearchParams(params);
   };
-  const removePrams = (name:string,) => {
+  const removePrams = (name: string,) => {
     params.delete(name);
     setSearchParams(params);
   };
-  const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
-    queryKey:['document_info'],
-    queryFn:()=>getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
-    enabled:!!documentCode
-    },
+  const { data: documentInfo, isLoading: documentInfoLoading } = useQuery({
+    queryKey: ['document_info'],
+    queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
+    enabled: !!documentCode
+  },
   )
-  const {activeBranch} = React.useContext(BranchContext)
-  const {open:navDrawerOpened} = React.useContext(drawerStateContext)
+  const { activeBranch } = React.useContext(BranchContext)
+  const { open: navDrawerOpened } = React.useContext(drawerStateContext)
   const theme = useTheme();
-  const {mediumScreen} = useSmallScreen();
+  const { mediumScreen } = useSmallScreen();
   const date = dayjs()
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleNotificationSnackbarClose = ()=>{
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
-  const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
-  const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleAttachmentNotificationSnackbarClose = ()=>{
+  const [attachmentNotificationSnackbarOpen, setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity, setAttachmentNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleAttachmentNotificationSnackbarClose = () => {
     setAttachmentNotificationSnackbarOpen(false)
   }
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions<{
-    inputValue?:string,
-    name:string,
-    idNumber?:string,
+    inputValue?: string,
+    name: string,
+    idNumber?: string,
   }>();
   const articleFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.ArticleName + option.ArticleCode
+    stringify: (option: any) => option.ArticleName + option.ArticleCode
   });
-  const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
-    queryKey:['document_settings',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
-    enabled:Boolean(activeBranch)
-   })
- const {data:documentReferences} = useQuery({
-  queryKey:['document_references',dId],
-  queryFn:()=>getDocumentReference(String(dId)),
- })
- const [useCurrentUserAsConsignee, setUseCurrentUserAsConsignee] = React.useState(false);
+  const { data: documentSettings, error, isFetching: documentSettingFetching, isError } = useQuery({
+    queryKey: ['document_settings', dId, activeBranch],
+    queryFn: () => InitializeDocument({ voucherDef: String(dId), loggedInUserCode: loggedinUserCode as string, branch: activeBranch }),
+    enabled: Boolean(activeBranch)
+  })
+  const { data: documentReferences } = useQuery({
+    queryKey: ['document_references', dId],
+    queryFn: () => getDocumentReference(String(dId)),
+  })
+  const [useCurrentUserAsConsignee, setUseCurrentUserAsConsignee] = React.useState(false);
 
   const handleUseConsigneeAsCurrentUserChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setUseCurrentUserAsConsignee(event.target.checked);
   };
-// document settings   
-const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
-const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
-const isStoreMoving = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
-const mandatorySourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
-const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
-// const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
-// const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
-const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-// const valueIsTaxInclusive =  true
-const mandatoryDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
-const useOnlyAvailableArticle = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
-const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
-const enableNewItem = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
-// const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
-const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-const enableSerialNumber = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
-const serialInputType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
-const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-const enableUomConversion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
-const stockBalanceViewOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
-const fixedDirectItemSelection = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
-const useAutomaticLifeSpan = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
-const referredQtyRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Quantity Rule')?.currentValue // Fixed or Flexible
-const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
-const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
-const enableLineitemExtenssion = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
-const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
-const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
-const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
-const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
-const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
-const enableItemReservation = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Cart').currentValue === 'True'
-const flexibleReferredConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
-const enableItemAdditionInBulk = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Currency').currentValue === 'True'
-const defaultBulkView = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Denomination')?.currentValue === 'True'
-const ignoreReferenceValueData = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
-const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
-const enableCompletionDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable LineItem Note').currentValue === 'True' // if it is true refered tax value can be changed
-const componentRef = React.useRef<null|HTMLElement>(null)
- const handlePrinting = useReactToPrint({
-    content:()=>componentRef.current,
+  // document settings   
+  const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
+  const enableDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
+  const isStoreMoving = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Is Store Moving Voucher')?.currentValue === 'True'
+  const mandatorySourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Mandatory Source Store')?.currentValue === 'True'
+  const useFlexibleDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
+  // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+  // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+  const valueIsTaxInclusive = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  // const valueIsTaxInclusive =  true
+  const mandatoryDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
+  const useOnlyAvailableArticle = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
+  const enableNewConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
+  const enableNewItem = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable New Article Maintenance')?.currentValue === 'True'
+  // const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
+  const valueType = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value Type')?.currentValue
+  const valueRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value Rule')?.currentValue
+  const enableSerialNumber = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
+  const serialInputType = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
+  const enablePaymentOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const enableUomConversion = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
+  const stockBalanceViewOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Stock Balance View Option')?.currentValue
+  const fixedDirectItemSelection = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
+  const useAutomaticLifeSpan = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
+  const referredQtyRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Quantity Rule')?.currentValue // Fixed or Flexible
+  const referredPriceRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Price Rule')
+  const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Values')?.currentValue
+  const enableLineitemExtenssion = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
+  const enableFlexibleTax = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+  const enableAttachment = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
+  const paperSize = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Paper Size').currentValue as string
+  const enableCreditAccount = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Credit Account').currentValue === 'True'
+  const enableDocumentDateExpiry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
+  const enableItemReservation = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Cart').currentValue === 'True'
+  const flexibleReferredConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
+  const enableItemAdditionInBulk = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Currency').currentValue === 'True'
+  const defaultBulkView = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Denomination')?.currentValue === 'True'
+  const ignoreReferenceValueData = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
+  const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
+  const enableCompletionDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Note').currentValue === 'True' // if it is true refered tax value can be changed
+  const componentRef = React.useRef<null | HTMLElement>(null)
+  const handlePrinting = useReactToPrint({
+    content: () => componentRef.current,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
-// payment method initial data and field states 
-const {data:paymentMethods,} = useQuery({
-  queryKey:['paymentMethods'],
-  queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
-  enabled:enablePaymentOption
-})
-const {data:dateExtns,} = useQuery({
-  queryKey:['dateExtns'],
-  queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
-  enabled:enableDocumentDateExpiry||enablePaymentOption || enableCompletionDate,
-})
-const [paymentDate,setPaymentDate] = React.useState(dayjs())
-const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
-  {
-    id:randomId(),
-    method:'',
-    amount:'0',
-    referenceNumber:'',
-    remark:'',
-    description:'',
-    value:'',
+  // payment method initial data and field states 
+  const { data: paymentMethods, } = useQuery({
+    queryKey: ['paymentMethods'],
+    queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
+    enabled: enablePaymentOption
+  })
+  const { data: dateExtns, } = useQuery({
+    queryKey: ['dateExtns'],
+    queryFn: () => getLookups('Document Date Extension', 'CoMP000000188'),
+    enabled: enableDocumentDateExpiry || enablePaymentOption || enableCompletionDate,
+  })
+  const [paymentDate, setPaymentDate] = React.useState(dayjs())
+  const [defaultPaymentMethod, setDefaultPaymentMethod] = React.useState<any>(null)
+  const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
+    {
+      id: randomId(),
+      method: defaultPaymentMethod?.code || '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: defaultPaymentMethod?.description || '',
+      value: '',
+    }
+  ])
+  const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
+  const [imageModalOpen, setImageModalOpen] = React.useState(false);
+  const [verificationImage, setVerificationImage] = React.useState<string>('');
+  const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+  const [receiptUrl, setReceiptUrl] = React.useState<string>('');
+  const [iframeError, setIframeError] = React.useState(false);
+  const openAttachments = (acceptedImages: any) => {
+    const newFiles = acceptedImages.map((file: any, index: number) => file);
+    setAttachmentFiles((prevFiles: any) => [...prevFiles, ...newFiles]);
+  };
+  // remove selected images
+  const removeAttachmentFile = (index: number) => {
+    const remainingAttachments = attachmentFiles?.filter((file, i) => index !== i)
+    setAttachmentFiles(remainingAttachments);
+    if (remainingAttachments.length === 0) {
+      handleAttachmentClose();
+    }
   }
-])
-const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
-const [imageModalOpen, setImageModalOpen] = React.useState(false);
-const [verificationImage, setVerificationImage] = React.useState<string>('');
-const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
-const [receiptUrl, setReceiptUrl] = React.useState<string>('');
-const [iframeError, setIframeError] = React.useState(false);
-const openAttachments = (acceptedImages:any) => {
-  const newFiles = acceptedImages.map((file:any,index:number) => file);
-  setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
-};
-// remove selected images
-const removeAttachmentFile = (index:number) => {
-  const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
-  setAttachmentFiles(remainingAttachments);
-  if(remainingAttachments.length === 0){
-    handleAttachmentClose();
-  }
-}
-  const onDrop = (acceptedFiles:any) => {
-      openAttachments(acceptedFiles);
-    };
-     //image dropzone initialization
-     const { getRootProps, getInputProps} = useDropzone({
-      onDrop,
-      accept:{
-        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
-      },
-    })
-    const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-    const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setAttachmentAnchorEl(event.currentTarget);
-    };
+  const onDrop = (acceptedFiles: any) => {
+    openAttachments(acceptedFiles);
+  };
+  //image dropzone initialization
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop,
+    accept: {
+      "image/*": [".png", ".gif", ".jpeg", ".jpg", ".svg", '.pdf'],
+    },
+  })
+  const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAttachmentAnchorEl(event.currentTarget);
+  };
 
-    const handleAttachmentClose = () => {
-      setAttachmentAnchorEl(null);
-    };
-  
-const openAttachmentList = Boolean(attachmentAnchorEl);
-const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
-const onlyOnePaymentRowLeft = paymentRows?.length === 1
-const handlePaymentRowRemove = (id:string)=>{
-if(onlyOnePaymentRowLeft){
-  return;
-}
-setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
-}
-const handlePaymentRowAdd = ()=>{
-  setSelectedPaymentMethod(null)
-  setPaymentMethodInputValue('')
-  setPaymentRows([...paymentRows,{
-    id:randomId(),
-    method:'',
-    amount:'0',
-    referenceNumber:'',
-    remark:'',
-    description:'',
-    value:'',
-  }])
-  // setValue(null)
-}
-const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
-  let updatedRow:any = {}
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-   updatedRow = {...rowToUpdate,[name]:value}
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setPaymentRows(rowsCopy)
-  }
- }
- const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-  let updatedRow:any = rowToUpdate
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-    for (const detail of rowDetails){
-      updatedRow = {...updatedRow,[detail.name]:detail.value}
+  const handleAttachmentClose = () => {
+    setAttachmentAnchorEl(null);
+  };
+
+  const openAttachmentList = Boolean(attachmentAnchorEl);
+  const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
+  const onlyOnePaymentRowLeft = paymentRows?.length === 1
+  const handlePaymentRowRemove = (id: string) => {
+    if (onlyOnePaymentRowLeft) {
+      return;
     }
+    setPaymentRows(paymentRows.filter((row: any) => row.id !== id))
+  }
+  const handlePaymentRowAdd = () => {
+    setSelectedPaymentMethod(null)
+    setPaymentMethodInputValue('')
+    setPaymentRows([...paymentRows, {
+      id: randomId(),
+      method: '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: '',
+      value: '',
+    }])
+    // setValue(null)
+  }
+  const handlePaymentRowChange = (rowId: string, name: string, value: string) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, [name]: value }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
     }
-  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-  setPaymentRows(rowsCopy)
-}
- const resetPaymentRow = (rowId:string,)=>{
-  setSelectedPaymentMethod(null);
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
-  let updatedRow:any = {}
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:'',description:''}
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setPaymentRows(rowsCopy)
   }
- }
-const [showPreview,setShowPreview] = React.useState(false)
- // change handler functions and states  bellow
- const handleGoBack = ()=>{
-  if(onClose){
-    onClose()
-    return
+  const setPaymentRowDetail = (rowId: string, ...rowDetails: { [key: string]: any }[]) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = rowsCopy?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = rowsCopy?.find((row) => row?.id === rowId)
+    let updatedRow: any = rowToUpdate
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      for (const detail of rowDetails) {
+        updatedRow = { ...updatedRow, [detail.name]: detail.value }
+      }
+    }
+    rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+    setPaymentRows(rowsCopy)
   }
-  const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=L`
-  // navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-  navigate(path)
-}
- const [consignee,setConsignee] = React.useState<any>(null)
- const [openNewConsigneeFromAutoComp,setOpenNewConsigneeFromAutoComp] = React.useState(false)
- const handleClose = () => {
-  setDialogValue({
+  const resetPaymentRow = (rowId: string,) => {
+    setSelectedPaymentMethod(null);
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, method: '', amount: '0', referenceNumber: '', remark: '', description: '' }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
+    }
+  }
+  const [showPreview, setShowPreview] = React.useState(false)
+  // change handler functions and states  bellow
+  const handleGoBack = () => {
+    if (onClose) {
+      onClose()
+      return
+    }
+    const path = `/document/${title?.replace(/\s/g, '-')}/view${documentViewState}`
+    // navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+    navigate(path)
+  }
+  const [consignee, setConsignee] = React.useState<any>(null)
+  const [openNewConsigneeFromAutoComp, setOpenNewConsigneeFromAutoComp] = React.useState(false)
+  const handleClose = () => {
+    setDialogValue({
+      name: '',
+      idNumber: '',
+    });
+    setOpenNewConsigneeFromAutoComp(false);
+  };
+
+  const [dialogValue, setDialogValue] = React.useState({
     name: '',
     idNumber: '',
   });
-  setOpenNewConsigneeFromAutoComp(false);
-};
-
-const [dialogValue, setDialogValue] = React.useState({
-  name: '',
-  idNumber: '',
-});
-const customerMutation = useMutation({
-  mutationFn:saveConsignee,
-  onSuccess:(data)=>{
-    const customer = data?.data
-    if(customer){
-      setConsignee(
-        {
-          "code": customer?.code,
-          "gslType": 6,
-          "name": customer?.tradeName,
-          "IsActive": true,
-          "childPrefCode":customer?.preference,
-          "idNumber": customer?.identification?.idNumber,
-          "IdentficationType": "",
-          "objectStateDefinition": "OSD000000021",
-          "objectStateDefnDesc": "Active",
-          "Address": null,
-          "creditLimit": null,
-          "creditDueDate": null
+  const customerMutation = useMutation({
+    mutationFn: saveConsignee,
+    onSuccess: (data) => {
+      const customer = data?.data
+      if (customer) {
+        setConsignee(
+          {
+            "code": customer?.code,
+            "gslType": 6,
+            "name": customer?.tradeName,
+            "IsActive": true,
+            "childPrefCode": customer?.preference,
+            "idNumber": customer?.identification?.idNumber,
+            "IdentficationType": "",
+            "objectStateDefinition": "OSD000000021",
+            "objectStateDefnDesc": "Active",
+            "Address": null,
+            "creditLimit": null,
+            "creditDueDate": null
+          }
+        )
       }
-      )
+      // queryClient.invalidateQueries({queryKey:['document_settings']})
+      handleClose();
+    },
+    onError: (error: any) => {
+      toast.error(error?.message);
     }
-    // queryClient.invalidateQueries({queryKey:['document_settings']})
-    handleClose();
-  },
-  onError:(error:any)=>{
-    toast.error(error?.message);
+  })
+  const addCustomer = () => {
+    if (customerMutation.isPending) {
+      return;
+    }
+    const customerData: any = {
+      tradeName: dialogValue?.name,
+      brandName: dialogValue?.name,
+      businessType: 'LKUP000000121',
+      type: 6,
+      preference: 'PREFE000001057',
+      isActive: true,
+      remark: '',
+      organizationUnit: activeBranch,
+      tax: 1,
+      activitiyDefinition: 'AD-000000009',
+      orgUnitDef: activeBranch,
+      objectStateDefinition: ['OSD000000021'],
+      user: localStorage.getItem('code'),
+      identification: { idNumber: dialogValue?.idNumber },
+    }
+    customerMutation.mutate(customerData)
   }
-})
-const addCustomer = ()=>{
-  if(customerMutation.isPending){
-    return;
-  }
-  const customerData:any = {
-    tradeName:dialogValue?.name,
-    brandName:dialogValue?.name,
-    businessType:'LKUP000000121',
-    type:6,
-    preference:'PREFE000001057',
-    isActive: true,
-    remark:'',
-    organizationUnit:activeBranch,
-    tax:1,
-    activitiyDefinition:'AD-000000009',
-    orgUnitDef:activeBranch,
-    objectStateDefinition:['OSD000000021'],
-    user:localStorage.getItem('code'),
-    identification:{idNumber:dialogValue?.idNumber} ,
-  }
-  customerMutation.mutate(customerData)
-}
- const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
- const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
- const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
- const [thirdConsignee,setThirdConsignee] = React.useState<any>(null)
- const [fourthConsignee,setFourthConsignee] = React.useState<any>(null)
- const [thirdConsigneeInputValue,setThirdConsigneeInputValue] = React.useState<any>(null)
- const [fourthConsigneeInputVlaue,setFourthConsigneeInputValue] = React.useState<any>(null)
- const handleConsigneeChange = (e:any,newValue:any)=>{
+  const [secondConsignee, setSecondConsignee] = React.useState<any>(null)
+  const [consigneeInputValue, setConsigneeInptValue] = React.useState('')
+  const [secondConsigneeInputValue, setSecondConsigneeInptValue] = React.useState('')
+  const [thirdConsignee, setThirdConsignee] = React.useState<any>(null)
+  const [fourthConsignee, setFourthConsignee] = React.useState<any>(null)
+  const [thirdConsigneeInputValue, setThirdConsigneeInputValue] = React.useState<any>(null)
+  const [fourthConsigneeInputVlaue, setFourthConsigneeInputValue] = React.useState<any>(null)
+  const handleConsigneeChange = (e: any, newValue: any) => {
     setConsignee(newValue)
- }
-const [item,setItem] = React.useState<any>(null)
-const [itemInputValue,setItemInputValue] = React.useState('')
-const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
- const handleTermsChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
+  }
+  const [item, setItem] = React.useState<any>(null)
+  const [itemInputValue, setItemInputValue] = React.useState('')
+  const [terms, setTerms] = React.useState<{ [key: string]: any } | any>()
+  const handleTermsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const name = e.target.name;
     setTerms({
-        ...terms,
-        [name]:value,
+      ...terms,
+      [name]: value,
     })
-    }
-const [documentNote,setDocumentNote] = React.useState('')
-const [sourceStore,setSourceStore] = React.useState<any>(null)
-const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
-const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
-const [sourceStoreInputValue,setSourceStoreInputValue] = React.useState('')
-const handleSourceStoreChange = (e:any,newValue:any)=>{
-  setSourceStore(newValue)
-}
-const [destinationStore,setDestinationStore] = React.useState<any>(null)
-const [destinationStoreInputValue,setDestinationStoreInputValue] = React.useState('')
-const handleDestinationStoreChange = (e:any,newValue:any)=>{
-  setDestinationStore(newValue)
-}
+  }
+  const [documentNote, setDocumentNote] = React.useState('')
+  const [sourceStore, setSourceStore] = React.useState<any>(null)
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = React.useState<any>(null)
+  const [paymentMethodInputValue, setPaymentMethodInputValue] = React.useState('')
+  const [sourceStoreInputValue, setSourceStoreInputValue] = React.useState('')
+  const handleSourceStoreChange = (e: any, newValue: any) => {
+    setSourceStore(newValue)
+  }
+  const [destinationStore, setDestinationStore] = React.useState<any>(null)
+  const [destinationStoreInputValue, setDestinationStoreInputValue] = React.useState('')
+  const handleDestinationStoreChange = (e: any, newValue: any) => {
+    setDestinationStore(newValue)
+  }
 
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
-const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
-  const value = e.target.value;
-  const name = e.target.name;
-  setVoucherExtenssions({
-    ...voucherExtenssions,
-    [name]:value
+  const [voucherExtenssions, setVoucherExtenssions] = React.useState<{ [key: string]: any | null } | any>(null)
+  const handleVoucherExtenssionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const name = e.target.name;
+    setVoucherExtenssions({
+      ...voucherExtenssions,
+      [name]: value
+    })
+  }
+  const [openNewConsigneeModal, setOPenNewConsigneeModal] = React.useState<{
+    status: boolean,
+    consigneeType: number | null
+  }>({
+    status: false,
+    consigneeType: null
   })
-}
-const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
-  status:boolean,
-  consigneeType:number|null
-}>({
-  status:false,
-  consigneeType:null
-})
-const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
-const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
-const [documentExpiryDate,setDocumentExpiryDate] = React.useState<Dayjs|null>(date.add(3,'day'))
-const [requriedCompletionDate,setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
-const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
-const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
-const [reserveItemsInStore,setReserveItemsInstore] = React.useState(false)
-const [openBatchControl,setOpenBatchControl] = React.useState(false)
-const [lineItemRowId,setLineItemRowId] = React.useState('')
-const [itemCodeForBatch,setItemCodeForBatch] = React.useState('')
-const [itemNameForBatch,setItemNameForBatch] = React.useState('')
-const [itemLifeSpanForBatch,setItemLifeSpanForBatch] = React.useState<any>()
-const [serialSelectionAnchorEl, setSerialSelectionAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-const [batchRows,setBatchRows] = React.useState<{lineItemRowId:string,serialDefData:BatchRow[]}[]>([])
-const handleOpenBatchControl = (rowId:string,itemCode:string,itemName:string,sDefData?:any,lifeSpanData?:any)=> {
-   setLineItemRowId(rowId)
-   setItemCodeForBatch(itemCode)
-   setItemNameForBatch(itemName)
-   setItemLifeSpanForBatch(lifeSpanData)
-   if(sDefData) {
-    const itemAlreadyHasBatchInfo = batchRows?.findIndex(row=>row.lineItemRowId === rowId)
-    if(itemAlreadyHasBatchInfo !== -1){
-    }
-    else {
-      setBatchRows(
-        [
-          ...batchRows,
-          {
-            lineItemRowId:rowId,
-            serialDefData: sDefData?.map((serialData:any)=>(
-              {
-                  id:randomId(),
-                  serialDefCode:serialData?.code,
-                  isMandatory:serialData?.isMandantory,
-                  description:serialData?.description,
-                  serialNumber:'',
-                  remark:'',
-              }
-          ))
-          }
-        ]
-        )
-    }
-   }
-   setOpenBatchControl(true)
-}
-
-const openSerialSelection = Boolean(serialSelectionAnchorEl);
-const serialSelectionId = openSerialSelection ? 'selection-popover' : undefined;
-const closeBatchControl = ()=>{
-  setItemCodeForBatch('')
-  setItemNameForBatch('')
-  setOpenBatchControl(false)
-}
-const handleClearSerialData = (lineItemId:string)=>{
-  const batchCopy = [...batchRows]
-  const itemIndexToClear = batchCopy?.findIndex((row)=>row?.lineItemRowId === lineItemId)
-  const lineItemCopy = [...lineItemRows]
-  const lineitemToUpdate = lineItemCopy?.find((row)=>row.id === lineItemId)
-  const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemId)
-  // clear serial information
-  if(itemIndexToClear !== -1){
-    batchCopy.splice(itemIndexToClear,1)
-  }
-  // set serial info of lineitem to null 
-  if(lineItemIndex !== -1 && lineitemToUpdate){
-    lineitemToUpdate.serialData = null
-   lineItemCopy.splice(lineItemIndex,1,lineitemToUpdate)
-  }
-  setBatchRows(batchCopy)
-  setLineItemRows(lineItemCopy)
-}
-const handleBatchRowChange = (lineitemRowId:string,batchRowId:string,name:string,value:string)=>{
-  const rowsCopy = [...batchRows]
-  const rowIndexToUpdate = batchRows?.findIndex((row)=>row?.lineItemRowId === lineitemRowId)
-  const rowToUpdate = batchRows?.find((row)=>row?.lineItemRowId === lineitemRowId)
-  const rowsSerialData = rowToUpdate?.serialDefData
-  let batchRowIndex = -1 
-  let batchRowToUpdate:any = null
-  if(Array.isArray(rowsSerialData) && rowsSerialData?.length>0){
-     batchRowIndex = rowsSerialData?.findIndex((row)=>row?.id === batchRowId)
-     batchRowToUpdate = rowsSerialData?.find((row)=>row?.id === batchRowId)
-  
-  }
-  let updatedBatchRow:any = {}
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-    if(batchRowIndex !== -1 && batchRowToUpdate){
-      updatedBatchRow = {...batchRowToUpdate,[name]:value}
-      rowsSerialData?.splice(batchRowIndex,1,updatedBatchRow)
-    }
-   rowsCopy?.splice(rowIndexToUpdate,1,{lineItemRowId:lineitemRowId,serialDefData:rowsSerialData!})
-   setBatchRows(rowsCopy)
-  }
- }
-
-const handleAddSerialInformation = (serialInfo:any)=>{
-  const {lineItemRowId,serialDefData} = serialInfo
-  const stateCopy = [...lineItemRows]
-  const lineItem = lineItemRows?.find((row)=>row.id === lineItemRowId)
-  const lineItemIndex = lineItemRows?.findIndex((row)=>row.id === lineItemRowId)
-  if(lineItemIndex !== -1 && lineItem){ 
-   lineItem.serialData = serialDefData
-   stateCopy.splice(lineItemIndex,1,lineItem)
-  }
-  setLineItemRows(stateCopy)
-}
-
-const [referedDocumentDef,setReferedDocumentDef] = React.useState('')
-const documentName = title?.replace(/-/g, ' ')
-const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : mode === 'REFERENCE' ? `Reference | ${documentCode} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
-  React.useEffect(()=>{
-    document.title = doucmentTitle
-  },[doucmentTitle])
-const navigate = useNavigate();
-const location = useLocation();
-const initialRowState:ROW[] = [
-  {
-    id:randomId(),
-    description:'',
-    Qty:'1',
-    unitAmnt:'0',
-    placeHolder:'click to select an item',
-    itemCategory:'',
-    itemCode:'',
-    uomCode:'',
-    uomDesc:'',
-    taxableAmount:0,
-    taxAmount:0,
-    totalAmount:0,
-    taxValue:0,
-    taxId:'0',
-    balanceOnSourceStore:0,
-    imageUrl:'',
-    unitPrice:0,
-    defaultUomCode:'',
-    conversionUomCodes:[],
-    taxDescription:'',
-    source:'newRow',
-  }
-]
-const [lineItemRows,setLineItemRows] = React.useState<ROW[]>(initialRowState)
-console.log(lineItemRows)
-const itemsAreFromReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const referencedLineItems =  lineItemRows?.filter((lt)=>(lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
-//  which are refered from other documents
-const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt)=>lt?.referencedDocumentCode)))?.at(0)
-const emptyRowsExist = lineItemRows?.some((item)=> !item?.itemCode) // check if there are empty rows in line item table
-// const itemsInRowWithoutRefered = lineItemRows?.
-// filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.
-// map((row)=>({item:row?.itemCode,id:row?.id})) || []
-const itemsInRowWithoutRefered = lineItemRows?.
-filter((row)=>(Boolean(row?.itemCode) && (reserveItemsInStore ? true : row?.source !== 'newRow')))?.
-map((row)=>({item:row?.itemCode,id:row?.id})) || []
-  const {data:rferedLineItemDetails} = useQuery({
-    queryKey:['lineitem_history2',referencedDocumentCodes,activeBranch],
-    queryFn:()=>getLineItemReferenceHistory(referencedDocumentCodes as string,`${dId!}`, mode === 'EDIT' ? true : undefined),
-    enabled:Boolean(referencedDocumentCodes) && Boolean(activeBranch)
-  })
-   const getReferedLineitemDetail = (code:string)=>{
-    const lineitem = lineItemRows?.find((item)=>item.referencedLineitem === code)
-    return lineitem 
-    // lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
-   }
-  
-const getBalanceOnSourceStore = (itemCode:string,uom?:string,qty?:number) => {
-  if(!(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0)){
-    return;
-  }
-  let stockBalance;
-  let currentQty = 0
-  const balances = multipleItemDetails?.map((itemDetail:any)=>itemDetail?.stock_balance?.at(0))
-  const itemBalance  = balances?.find((balance:any)=>balance?.article === itemCode)
-  if(mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued ){
-    currentQty = qty
-  }
-  if(uom){
-    if(Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0){
-      const converted = itemBalance?.conversion?.find((conv:any)=>conv?.uomCode === uom)
-      if(converted){
-        stockBalance = converted?.balance + currentQty
+  const [issueDate, setIssueDate] = React.useState<Dayjs | null>(date)
+  const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
+  const [documentExpiryDate, setDocumentExpiryDate] = React.useState<Dayjs | null>(date.add(3, 'day'))
+  const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
+  const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
+  const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
+  const [reserveItemsInStore, setReserveItemsInstore] = React.useState(false)
+  const [openBatchControl, setOpenBatchControl] = React.useState(false)
+  const [lineItemRowId, setLineItemRowId] = React.useState('')
+  const [itemCodeForBatch, setItemCodeForBatch] = React.useState('')
+  const [itemNameForBatch, setItemNameForBatch] = React.useState('')
+  const [itemLifeSpanForBatch, setItemLifeSpanForBatch] = React.useState<any>()
+  const [serialSelectionAnchorEl, setSerialSelectionAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const [batchRows, setBatchRows] = React.useState<{ lineItemRowId: string, serialDefData: BatchRow[] }[]>([])
+  const handleOpenBatchControl = (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => {
+    setLineItemRowId(rowId)
+    setItemCodeForBatch(itemCode)
+    setItemNameForBatch(itemName)
+    setItemLifeSpanForBatch(lifeSpanData)
+    if (sDefData) {
+      const itemAlreadyHasBatchInfo = batchRows?.findIndex(row => row.lineItemRowId === rowId)
+      if (itemAlreadyHasBatchInfo !== -1) {
       }
       else {
-      stockBalance = itemBalance?.currentBalance + currentQty
+        setBatchRows(
+          [
+            ...batchRows,
+            {
+              lineItemRowId: rowId,
+              serialDefData: sDefData?.map((serialData: any) => (
+                {
+                  id: randomId(),
+                  serialDefCode: serialData?.code,
+                  isMandatory: serialData?.isMandantory,
+                  description: serialData?.description,
+                  serialNumber: '',
+                  remark: '',
+                }
+              ))
+            }
+          ]
+        )
       }
     }
-    else {
-    stockBalance = itemBalance?.currentBalance + currentQty
+    setOpenBatchControl(true)
+  }
+
+  const openSerialSelection = Boolean(serialSelectionAnchorEl);
+  const serialSelectionId = openSerialSelection ? 'selection-popover' : undefined;
+  const closeBatchControl = () => {
+    setItemCodeForBatch('')
+    setItemNameForBatch('')
+    setOpenBatchControl(false)
+  }
+  const handleClearSerialData = (lineItemId: string) => {
+    const batchCopy = [...batchRows]
+    const itemIndexToClear = batchCopy?.findIndex((row) => row?.lineItemRowId === lineItemId)
+    const lineItemCopy = [...lineItemRows]
+    const lineitemToUpdate = lineItemCopy?.find((row) => row.id === lineItemId)
+    const lineItemIndex = lineItemRows?.findIndex((row) => row.id === lineItemId)
+    // clear serial information
+    if (itemIndexToClear !== -1) {
+      batchCopy.splice(itemIndexToClear, 1)
+    }
+    // set serial info of lineitem to null 
+    if (lineItemIndex !== -1 && lineitemToUpdate) {
+      lineitemToUpdate.serialData = null
+      lineItemCopy.splice(lineItemIndex, 1, lineitemToUpdate)
+    }
+    setBatchRows(batchCopy)
+    setLineItemRows(lineItemCopy)
+  }
+  const handleBatchRowChange = (lineitemRowId: string, batchRowId: string, name: string, value: string) => {
+    const rowsCopy = [...batchRows]
+    const rowIndexToUpdate = batchRows?.findIndex((row) => row?.lineItemRowId === lineitemRowId)
+    const rowToUpdate = batchRows?.find((row) => row?.lineItemRowId === lineitemRowId)
+    const rowsSerialData = rowToUpdate?.serialDefData
+    let batchRowIndex = -1
+    let batchRowToUpdate: any = null
+    if (Array.isArray(rowsSerialData) && rowsSerialData?.length > 0) {
+      batchRowIndex = rowsSerialData?.findIndex((row) => row?.id === batchRowId)
+      batchRowToUpdate = rowsSerialData?.find((row) => row?.id === batchRowId)
+
+    }
+    let updatedBatchRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      if (batchRowIndex !== -1 && batchRowToUpdate) {
+        updatedBatchRow = { ...batchRowToUpdate, [name]: value }
+        rowsSerialData?.splice(batchRowIndex, 1, updatedBatchRow)
+      }
+      rowsCopy?.splice(rowIndexToUpdate, 1, { lineItemRowId: lineitemRowId, serialDefData: rowsSerialData! })
+      setBatchRows(rowsCopy)
     }
   }
-  return stockBalance
-}
 
-const onlyOneItemLeft = lineItemRows?.length === 1
-const onReference = lineItemRows?.some((item)=>item?.referencedLineitem)
-const handleLineItemRemove = (id:string,removeAll:boolean)=>{
-if(onlyOneItemLeft && !removeAll){
-  return;
-}
-setItem(null);
-const stringfiedStoredReferedItems = localStorage.getItem('referedItems')
-if(stringfiedStoredReferedItems){
-  const stored = JSON.parse(stringfiedStoredReferedItems)
-  const filtered = stored?.filter((s:any)=>s?.id !== id)
-  if(filtered?.length>0){
-    localStorage.setItem('referedItems',JSON.stringify(filtered))
-  }
-}
-handleClearSerialData(id)
-setLineItemRows(lineItemRows.filter((row:any)=>row.id !== id))
-}
-const handleLineItemAdd = ()=>{
-  setItem(null)
-  setItemInputValue('')
-  setLineItemRows([...lineItemRows,{
-    id:randomId(),
-    description:'',
-    Qty:'1',
-    unitAmnt:'0',
-    placeHolder:'click to select an item',
-    itemCategory:'',
-    itemCode:'',
-    uomCode:'',
-    uomDesc:'',
-    taxableAmount:0,
-    taxAmount:0,
-    totalAmount:0,
-    taxValue:0,
-    taxId:'0',
-    balanceOnSourceStore:0,
-    imageUrl:'',
-    unitPrice:0,
-    defaultUomCode:'',
-    conversionUomCodes:[],
-    source:'newRow'
-  }])
-}
-const addLineItemWithValues = (
-  values:{
-    unitAmnt:string,
-    defaultPrice?:string,
-    itemCategory:string,
-    itemCode:string,
-    uomCode:string,
-    uomDesc:string,
-    taxableAmount:number,
-    taxAmount:number,
-    totalAmount:number,
-    taxValue:number,
-    taxId:string,
-    unitPrice:number,
-    defaultUomCode:string,
-    description:string,
-  },
-  appendExisting?:boolean
-)=>{
-  setLineItemRows([... appendExisting ? lineItemRows : [],{
-    id:randomId(),
-    description:values?.description,
-    Qty:'1',
-    unitAmnt:values.unitAmnt,
-    defaultPrice:values?.defaultPrice,
-    placeHolder:'click to select an item',
-    itemCategory:values?.itemCategory,
-    itemCode:values?.itemCode,
-    uomCode:values?.uomCode,
-    uomDesc:values?.uomDesc,
-    taxableAmount:values?.taxableAmount,
-    taxAmount:values?.taxAmount,
-    totalAmount:values?.totalAmount,
-    taxValue:values?.taxValue,
-    taxId:values?.taxId,
-    balanceOnSourceStore:0,
-    imageUrl:'',
-    unitPrice:values?.unitPrice,
-    defaultUomCode:values?.defaultUomCode,
-    conversionUomCodes:[],
-    source:'newRow'
-  }])
-}
-const handleAddItemsFromReference = (referedDocumentDef:string,itemsFromReferenced:any[])=>{
-if(itemsFromReferenced?.length === 0){
-  setLineItemRows(initialRowState)
-  return;
-}
-const consigneeFromReference = itemsFromReferenced[0]?.consignee
-if(consigneeFromReference){
-  const consigneeDetail = documentSettings?.first_consignee?.consignee?.find((cons:any)=>cons?.code === consigneeFromReference);
-  if(consigneeDetail && !consignee){
-    setConsignee(consigneeDetail)
-  }
-}
-const items = itemsFromReferenced?.map((item:any)=>{
-  const taxValue = TaxEnums[item?.taxId as 1||2||3|4]
-  const taxDescription = taxes.find((tax)=>String(tax.id) === item?.taxId)?.description
-  return  {
-    ...item,
-    source:'reference',
-    taxDescription:taxDescription||'',
-    placeHolder:'click to select an item',
-    unitPrice:valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(item?.unitAmnt)/(1 + taxValue/100)) : Number(item?.unitAmnt),
-    // taxableAmount:0,
-    taxAmount:valueType==='NotApplicable'?0:
-    valueIsTaxInclusive?
-    (Number(item?.Qty) * Number(item?.unitAmnt))/(1+(taxValue!/100))*(taxValue!/100):(taxValue!/100)*(Number(item?.Qty) * Number(item?.unitAmnt)),
-    totalAmount:valueType==='NotApplicable'?0 : valueIsTaxInclusive? (Number(item?.Qty) * Number(item?.unitAmnt))/(1+(taxValue!/100)) :(Number(item?.Qty) * Number(item?.unitAmnt)),
-    taxValue,
-  }
-})
-setLineItemRows(items)
-setReferedDocumentDef(referedDocumentDef)
-}
-const [showUnitPrice,setShowUnitPrice] = React.useState({
-  id:'all',
-  status:true,
-});
-const [discountanchorEl, setDiscountAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-const handleDicountdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setDiscountAnchorEl(event.currentTarget);
-};
-const handleDiscountClose = () => {
-  setDiscountAnchorEl(null);
-};
-
-const discountOpen = Boolean(discountanchorEl);
-const discountPopoverId = discountOpen ? 'discount-popover' : undefined;
-const discountTypes = ['%','Amount']
-const [selectedDiscountType,setSelectedDiscountType] = React.useState('Amount')
-const [transactionLevelDiscount,setTransactionLevelDiscount] = React.useState('0')
-const handleTransactionLevelDiscountChange = (value:string)=>{
-   setTransactionLevelDiscount(value)
-}
-const handleDiscountTypeChange = (discountType:string) => {
-  setSelectedDiscountType(discountType)
-  setTransactionLevelDiscount('0')
-}
-const [enableWithHolding,setEnableWithHolding] = React.useState(false)
-const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
-const {subTotal,taxAmnt,total,totalQuantity,withHoldAmnt} = calculateAmounts(lineItemRows,Number(transactionLevelDiscount),enableWithHolding);
-// Unit Amount Adjustment (applies to each line item's unitAmnt)
-const unitAdjTypes = ['Amount','%']
-const [selectedUnitAdjType,setSelectedUnitAdjType] = React.useState<'Amount'|'%'>('%')
-const [unitAmountToAdd,setUnitAmountToAdd] = React.useState('0')
-const [unitAdjBackup,setUnitAdjBackup] = React.useState<any[] | null>(null)
-const [unitAdjSignal,setUnitAdjSignal] = React.useState(0)
-const [unitAdjClearSignal,setUnitAdjClearSignal] = React.useState(0)
-const [unitAdjAnchorEl, setUnitAdjAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-const unitAdjOpen = Boolean(unitAdjAnchorEl);
-const unitAdjPopoverId = unitAdjOpen ? 'unitadj-popover' : undefined;
-const handleUnitAdjClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setUnitAdjAnchorEl(event.currentTarget);
-};
-const handleUnitAdjClose = () => {
-  setUnitAdjAnchorEl(null);
-};
-
-const handleApplyUnitAmountAdjustment = () => {
-  if(!Array.isArray(lineItemRows) || lineItemRows.length === 0){
-    return;
-  }
-  // keep a snapshot to allow clearing
-  setUnitAdjBackup(lineItemRows)
-  const addValue = Number(unitAmountToAdd) || 0
-  const updated = lineItemRows.map((row)=>{
-    if(!row?.itemCode){
-      return row
+  const handleAddSerialInformation = (serialInfo: any) => {
+    const { lineItemRowId, serialDefData } = serialInfo
+    const stateCopy = [...lineItemRows]
+    const lineItem = lineItemRows?.find((row) => row.id === lineItemRowId)
+    const lineItemIndex = lineItemRows?.findIndex((row) => row.id === lineItemRowId)
+    if (lineItemIndex !== -1 && lineItem) {
+      lineItem.serialData = serialDefData
+      stateCopy.splice(lineItemIndex, 1, lineItem)
     }
-    // const baseUnitAmnt = Number(row?.unitAmnt) || 0
-    const baseUnitAmnt = Number(row?.defaultPrice) || 0
-    const delta = selectedUnitAdjType === 'Amount' ? addValue : (baseUnitAmnt * (addValue/100))
-    const newUnitAmntNum = baseUnitAmnt + delta
-    const qtyNum = Number(row?.Qty) || 0
-    const taxVal = Number(row?.taxValue) || 0
-    const calculatedUnitPrice =  valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(newUnitAmntNum)/(1+taxVal/100)) : Number(newUnitAmntNum)
-    const taxAmount = valueType==='NotApplicable'?0:
-    valueIsTaxInclusive?
-    (qtyNum * Number(newUnitAmntNum))/(1+(taxVal/100))*(taxVal/100)
-    :
-    (taxVal/100)*(qtyNum * Number(newUnitAmntNum))
-    const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (qtyNum * Number(newUnitAmntNum))/(1+(taxVal/100)) : (qtyNum * Number(newUnitAmntNum))
-    return {
-      ...row,
-      unitAmnt: String(newUnitAmntNum),
-      unitPrice: calculatedUnitPrice,
-      taxAmount: parseFloat(Number(taxAmount).toFixed(3)),
-      totalAmount: parseFloat(Number(totalAmount).toFixed(3)),
-      taxableAmount: parseFloat(Number(totalAmount).toFixed(3))
+    setLineItemRows(stateCopy)
+  }
+
+  const [referedDocumentDef, setReferedDocumentDef] = React.useState('')
+  const documentName = title?.replace(/-/g, ' ')
+  const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : mode === 'REFERENCE' ? `Reference | ${documentCode} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
+  React.useEffect(() => {
+    document.title = doucmentTitle
+  }, [doucmentTitle])
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [documentViewState, setDocumentViewState] = React.useState('')
+  const initialRowState: ROW[] = [
+    {
+      id: randomId(),
+      description: '',
+      Qty: '1',
+      unitAmnt: '0',
+      placeHolder: 'click to select an item',
+      itemCategory: '',
+      itemCode: '',
+      uomCode: '',
+      uomDesc: '',
+      taxableAmount: 0,
+      taxAmount: 0,
+      totalAmount: 0,
+      taxValue: 0,
+      taxId: '0',
+      balanceOnSourceStore: 0,
+      imageUrl: '',
+      unitPrice: 0,
+      defaultUomCode: '',
+      conversionUomCodes: [],
+      taxDescription: '',
+      source: 'newRow',
     }
+  ]
+  const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
+  console.log(lineItemRows)
+  const itemsAreFromReference = lineItemRows?.some((item) => item?.referencedLineitem)
+  const referencedLineItems = lineItemRows?.filter((lt) => (lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
+  //  which are refered from other documents
+  const referencedDocumentCodes = mode === 'REFERENCE' ? documentCode : Array.from(new Set(referencedLineItems?.map((lt) => lt?.referencedDocumentCode)))?.at(0)
+  const emptyRowsExist = lineItemRows?.some((item) => !item?.itemCode) // check if there are empty rows in line item table
+  // const itemsInRowWithoutRefered = lineItemRows?.
+  // filter((row)=>(Boolean(row?.itemCode) && !row?.referencedLineitem))?.
+  // map((row)=>({item:row?.itemCode,id:row?.id})) || []
+  const itemsInRowWithoutRefered = lineItemRows?.
+    filter((row) => (Boolean(row?.itemCode) && (reserveItemsInStore ? true : row?.source !== 'newRow')))?.
+    map((row) => ({ item: row?.itemCode, id: row?.id })) || []
+  const { data: rferedLineItemDetails,isRefetching:referedLineitemsLoading } = useQuery({
+    queryKey: ['lineitem_history2', referencedDocumentCodes, activeBranch],
+    queryFn: () => getLineItemReferenceHistory(referencedDocumentCodes as string, `${dId!}`, mode === 'EDIT' ? true : undefined),
+    enabled: Boolean(referencedDocumentCodes) && Boolean(activeBranch)
   })
-  setLineItemRows(updated)
-  // signal bulk view grid to update its price column
-  if(defaultBulkView && mode === 'CREATE'){
-    setUnitAdjSignal(prev=>prev+1)
+  const getReferedLineitemDetail = (code: string) => {
+    const lineitem = lineItemRows?.find((item) => item.referencedLineitem === code)
+    return lineitem
+    // lineItemRows?.find((item)=>item.referencedLineitem === code)?.Qty
   }
-}
 
-const handleClearUnitAmountAdjustment = () => {
-  if(Array.isArray(unitAdjBackup)){
-    setLineItemRows(unitAdjBackup)
+  const getBalanceOnSourceStore = (itemCode: string, uom?: string, qty?: number) => {
+    if (!(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0)) {
+      return;
+    }
+    let stockBalance;
+    let currentQty = 0
+    const balances = multipleItemDetails?.map((itemDetail: any) => itemDetail?.stock_balance?.at(0))
+    const itemBalance = balances?.find((balance: any) => balance?.article === itemCode)
+    if (mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued) {
+      currentQty = qty
+    }
+    if (uom) {
+      if (Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0) {
+        const converted = itemBalance?.conversion?.find((conv: any) => conv?.uomCode === uom)
+        if (converted) {
+          stockBalance = converted?.balance + currentQty
+        }
+        else {
+          stockBalance = itemBalance?.currentBalance + currentQty
+        }
+      }
+      else {
+        stockBalance = itemBalance?.currentBalance + currentQty
+      }
+    }
+    return stockBalance
   }
-  setUnitAdjBackup(null)
-  setUnitAmountToAdd('0')
-  // signal bulk view grid to reset its price column
-  if(defaultBulkView && mode === 'CREATE'){
-    setUnitAdjClearSignal(prev=>prev+1)
+
+  const onlyOneItemLeft = lineItemRows?.length === 1
+  const onReference = lineItemRows?.some((item) => item?.referencedLineitem)
+  const handleLineItemRemove = (id: string, removeAll: boolean) => {
+    if (onlyOneItemLeft && !removeAll) {
+      return;
+    }
+    setItem(null);
+    const stringfiedStoredReferedItems = localStorage.getItem('referedItems')
+    if (stringfiedStoredReferedItems) {
+      const stored = JSON.parse(stringfiedStoredReferedItems)
+      const filtered = stored?.filter((s: any) => s?.id !== id)
+      if (filtered?.length > 0) {
+        localStorage.setItem('referedItems', JSON.stringify(filtered))
+      }
+    }
+    handleClearSerialData(id)
+    setLineItemRows(lineItemRows.filter((row: any) => row.id !== id))
   }
-}
-const handleRowChange = (rowId:string,name:string,value:string)=>{
-  let calculatedUnitPrice = 0;
-  let taxAmount = 0;
-  let totalAmount = 0;
-  let quantity = '1';
-  let unitAmnt = '0';
- const rowsCopy = [...lineItemRows]
- const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
- const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId) as ROW
- if(name==='unitAmnt'){
-  unitAmnt = value
-  quantity = rowToUpdate?.Qty as string
-}
-if(name=='Qty'){
-  unitAmnt = rowToUpdate?.unitAmnt as string
-  quantity = value
-}
-//  if(name === 'unitAmnt' || name=='Qty'){
-  calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(unitAmnt)/(1+rowToUpdate?.taxValue/100)) : Number(unitAmnt)
-  taxAmount = valueType==='NotApplicable'?0:
-  valueIsTaxInclusive?
-  (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue/100))*(rowToUpdate?.taxValue/100)
-  :
-  (rowToUpdate?.taxValue/100)*(Number(quantity) * Number(unitAmnt))
-  totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(quantity) * Number(unitAmnt))/(1+(rowToUpdate?.taxValue/100)) : (Number(quantity) * Number(unitAmnt))
-// }
- let updatedRow:any = {}
- if(rowIndexToUpdate !== -1 && rowToUpdate ){   
-   updatedRow = {...rowToUpdate,[name]:value,unitPrice:calculatedUnitPrice,taxAmount:parseFloat(taxAmount.toFixed(3)),totalAmount:parseFloat(totalAmount.toFixed(3))}
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setLineItemRows(rowsCopy)
- }
-}
-const setRowItemDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
+  const handleLineItemAdd = () => {
+    setItem(null)
+    setItemInputValue('')
+    setLineItemRows([...lineItemRows, {
+      id: randomId(),
+      description: '',
+      Qty: '1',
+      unitAmnt: '0',
+      placeHolder: 'click to select an item',
+      itemCategory: '',
+      itemCode: '',
+      uomCode: '',
+      uomDesc: '',
+      taxableAmount: 0,
+      taxAmount: 0,
+      totalAmount: 0,
+      taxValue: 0,
+      taxId: '0',
+      balanceOnSourceStore: 0,
+      imageUrl: '',
+      unitPrice: 0,
+      defaultUomCode: '',
+      conversionUomCodes: [],
+      source: 'newRow'
+    }])
+  }
+  const addLineItemWithValues = (
+    values: {
+      unitAmnt: string,
+      defaultPrice?: string,
+      itemCategory: string,
+      itemCode: string,
+      uomCode: string,
+      uomDesc: string,
+      taxableAmount: number,
+      taxAmount: number,
+      totalAmount: number,
+      taxValue: number,
+      taxId: string,
+      unitPrice: number,
+      defaultUomCode: string,
+      description: string,
+    },
+    appendExisting?: boolean
+  ) => {
+    setLineItemRows([...appendExisting ? lineItemRows : [], {
+      id: randomId(),
+      description: values?.description,
+      Qty: '1',
+      unitAmnt: values.unitAmnt,
+      defaultPrice: values?.defaultPrice,
+      placeHolder: 'click to select an item',
+      itemCategory: values?.itemCategory,
+      itemCode: values?.itemCode,
+      uomCode: values?.uomCode,
+      uomDesc: values?.uomDesc,
+      taxableAmount: values?.taxableAmount,
+      taxAmount: values?.taxAmount,
+      totalAmount: values?.totalAmount,
+      taxValue: values?.taxValue,
+      taxId: values?.taxId,
+      balanceOnSourceStore: 0,
+      imageUrl: '',
+      unitPrice: values?.unitPrice,
+      defaultUomCode: values?.defaultUomCode,
+      conversionUomCodes: [],
+      source: 'newRow'
+    }])
+  }
+  const handleAddItemsFromReference = (referedDocumentDef: string, itemsFromReferenced: any[]) => {
+    if (itemsFromReferenced?.length === 0) {
+      setLineItemRows(initialRowState)
+      return;
+    }
+    const consigneeFromReference = itemsFromReferenced[0]?.consignee
+    if (consigneeFromReference) {
+      const consigneeDetail = documentSettings?.first_consignee?.consignee?.find((cons: any) => cons?.code === consigneeFromReference);
+      if (consigneeDetail && !consignee) {
+        setConsignee(consigneeDetail)
+      }
+    }
+    const items = itemsFromReferenced?.map((item: any) => {
+      const taxValue = TaxEnums[item?.taxId as 1 || 2 || 3 | 4]
+      const taxDescription = taxes.find((tax) => String(tax.id) === item?.taxId)?.description
+      return {
+        ...item,
+        source: 'reference',
+        taxDescription: taxDescription || '',
+        placeHolder: 'click to select an item',
+        unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
+        // taxableAmount:0,
+        taxAmount: valueType === 'NotApplicable' ? 0 :
+          valueIsTaxInclusive ?
+            (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) : (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitAmnt)),
+        totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
+        taxValue,
+      }
+    })
+    setLineItemRows(items)
+    setReferedDocumentDef(referedDocumentDef)
+  }
+  const [showUnitPrice, setShowUnitPrice] = React.useState({
+    id: 'all',
+    status: true,
+  });
+  const [discountanchorEl, setDiscountAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const handleDicountdingClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setDiscountAnchorEl(event.currentTarget);
+  };
+  const handleDiscountClose = () => {
+    setDiscountAnchorEl(null);
+  };
+
+  const discountOpen = Boolean(discountanchorEl);
+  const discountPopoverId = discountOpen ? 'discount-popover' : undefined;
+  const discountTypes = ['%', 'Amount']
+  const [selectedDiscountType, setSelectedDiscountType] = React.useState('Amount')
+  const [transactionLevelDiscount, setTransactionLevelDiscount] = React.useState('0')
+  const handleTransactionLevelDiscountChange = (value: string) => {
+    setTransactionLevelDiscount(value)
+  }
+  const handleDiscountTypeChange = (discountType: string) => {
+    setSelectedDiscountType(discountType)
+    setTransactionLevelDiscount('0')
+  }
+  const [enableWithHolding, setEnableWithHolding] = React.useState(false)
+  const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
+  const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding);
+  // Unit Amount Adjustment (applies to each line item's unitAmnt)
+  const unitAdjTypes = ['Amount', '%']
+  const [selectedUnitAdjType, setSelectedUnitAdjType] = React.useState<'Amount' | '%'>('%')
+  const [unitAmountToAdd, setUnitAmountToAdd] = React.useState('0')
+  const [unitAdjBackup, setUnitAdjBackup] = React.useState<any[] | null>(null)
+  const [unitAdjSignal, setUnitAdjSignal] = React.useState(0)
+  const [unitAdjClearSignal, setUnitAdjClearSignal] = React.useState(0)
+  const [unitAdjAnchorEl, setUnitAdjAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const unitAdjOpen = Boolean(unitAdjAnchorEl);
+  const unitAdjPopoverId = unitAdjOpen ? 'unitadj-popover' : undefined;
+  const handleUnitAdjClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setUnitAdjAnchorEl(event.currentTarget);
+  };
+  const handleUnitAdjClose = () => {
+    setUnitAdjAnchorEl(null);
+  };
+
+  const handleApplyUnitAmountAdjustment = () => {
+    if (!Array.isArray(lineItemRows) || lineItemRows.length === 0) {
+      return;
+    }
+    // keep a snapshot to allow clearing
+    setUnitAdjBackup(lineItemRows)
+    const addValue = Number(unitAmountToAdd) || 0
+    const updated = lineItemRows.map((row) => {
+      if (!row?.itemCode) {
+        return row
+      }
+      // const baseUnitAmnt = Number(row?.unitAmnt) || 0
+      const baseUnitAmnt = Number(row?.defaultPrice) || 0
+      const delta = selectedUnitAdjType === 'Amount' ? addValue : (baseUnitAmnt * (addValue / 100))
+      const newUnitAmntNum = baseUnitAmnt + delta
+      const qtyNum = Number(row?.Qty) || 0
+      const taxVal = Number(row?.taxValue) || 0
+      const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newUnitAmntNum) / (1 + taxVal / 100)) : Number(newUnitAmntNum)
+      const taxAmount = valueType === 'NotApplicable' ? 0 :
+        valueIsTaxInclusive ?
+          (qtyNum * Number(newUnitAmntNum)) / (1 + (taxVal / 100)) * (taxVal / 100)
+          :
+          (taxVal / 100) * (qtyNum * Number(newUnitAmntNum))
+      const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (qtyNum * Number(newUnitAmntNum)) / (1 + (taxVal / 100)) : (qtyNum * Number(newUnitAmntNum))
+      return {
+        ...row,
+        unitAmnt: String(newUnitAmntNum),
+        unitPrice: calculatedUnitPrice,
+        taxAmount: parseFloat(Number(taxAmount).toFixed(3)),
+        totalAmount: parseFloat(Number(totalAmount).toFixed(3)),
+        taxableAmount: parseFloat(Number(totalAmount).toFixed(3))
+      }
+    })
+    setLineItemRows(updated)
+    // signal bulk view grid to update its price column
+    if (defaultBulkView && mode === 'CREATE') {
+      setUnitAdjSignal(prev => prev + 1)
+    }
+  }
+
+  const handleClearUnitAmountAdjustment = () => {
+    if (Array.isArray(unitAdjBackup)) {
+      setLineItemRows(unitAdjBackup)
+    }
+    setUnitAdjBackup(null)
+    setUnitAmountToAdd('0')
+    // signal bulk view grid to reset its price column
+    if (defaultBulkView && mode === 'CREATE') {
+      setUnitAdjClearSignal(prev => prev + 1)
+    }
+  }
+  const handleRowChange = (rowId: string, name: string, value: string) => {
+    let calculatedUnitPrice = 0;
+    let taxAmount = 0;
+    let totalAmount = 0;
+    let quantity = '1';
+    let unitAmnt = '0';
     const rowsCopy = [...lineItemRows]
-    const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-    const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-    let updatedRow:any = rowToUpdate
-    if(rowIndexToUpdate !== -1 && rowToUpdate){
-      for (const detail of rowDetails){
-        updatedRow = {...updatedRow,[detail.name]:detail.value}
+    const rowIndexToUpdate = lineItemRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = lineItemRows?.find((row) => row?.id === rowId) as ROW
+    if (name === 'unitAmnt') {
+      unitAmnt = value
+      quantity = rowToUpdate?.Qty as string
+    }
+    if (name == 'Qty') {
+      unitAmnt = rowToUpdate?.unitAmnt as string
+      quantity = value
+    }
+    //  if(name === 'unitAmnt' || name=='Qty'){
+    calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(unitAmnt) / (1 + rowToUpdate?.taxValue / 100)) : Number(unitAmnt)
+    taxAmount = valueType === 'NotApplicable' ? 0 :
+      valueIsTaxInclusive ?
+        (Number(quantity) * Number(unitAmnt)) / (1 + (rowToUpdate?.taxValue / 100)) * (rowToUpdate?.taxValue / 100)
+        :
+        (rowToUpdate?.taxValue / 100) * (Number(quantity) * Number(unitAmnt))
+    totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(quantity) * Number(unitAmnt)) / (1 + (rowToUpdate?.taxValue / 100)) : (Number(quantity) * Number(unitAmnt))
+    // }
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, [name]: value, unitPrice: calculatedUnitPrice, taxAmount: parseFloat(taxAmount.toFixed(3)), totalAmount: parseFloat(totalAmount.toFixed(3)) }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setLineItemRows(rowsCopy)
+    }
+  }
+  const setRowItemDetail = (rowId: string, ...rowDetails: { [key: string]: any }[]) => {
+    const rowsCopy = [...lineItemRows]
+    const rowIndexToUpdate = rowsCopy?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = rowsCopy?.find((row) => row?.id === rowId)
+    let updatedRow: any = rowToUpdate
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      for (const detail of rowDetails) {
+        updatedRow = { ...updatedRow, [detail.name]: detail.value }
       }
-      }
-    rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
+    }
+    rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
     setLineItemRows(rowsCopy)
   }
-const resetRow = (rowId:string,)=>{
-  const rowsCopy = [...lineItemRows]
-  const rowIndexToUpdate = lineItemRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = lineItemRows?.find((row)=>row?.id === rowId)
-  let updatedRow:any = {}
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {
-      ...rowToUpdate,
-      Qty:'1',
-      unitAmnt:'0',
-      itemCategory:'',
-      uomCode:'',
-      uomDesc:'',
-      itemCode:'',
-      description:'',
-      referencedLineitem:undefined,
-      referencedDocumentCode:undefined,
-      referringLineitemCode:undefined,
-      taxAmount:0,
-      totalAmount:0,
-      unitPrice:0,
-      conversionUomCodes:[],
-      defaultUomCode:'',
-      imageUrl:'',
-      taxId:'0',
-      taxValue:0,
-      taxableAmount:0,
-      taxDescription:'',
-      balanceOnSourceStore:0,
-    }
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setLineItemRows(rowsCopy)
-  }
- }
-// get details for mulitiple items
- 
-const {data:multipleItemDetails,isLoading:multipleItemDetailsLoading} = useQuery({
-  queryKey:['multiple_item_details',sourceStore,itemsInRowWithoutRefered,item],
-  queryFn:()=>getItemDetailForDocument({
-    itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item=>item?.item)?.join(','),
-    documentDef:dId,
-    store:(sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
-    // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
-  }),
-  enabled:(itemsAreFromReference && !ignoreReferenceValueData) ? false : (valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0  || Boolean(item))
-  // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
-  // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
-})
-// const {data:uoms,isLoading:uomsLoading} = useQuery({
-//   queryKey:['units'],
-//   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
-//   enabled:enableUomConversion
-// })
-const {data:itemInfo,isFetching:itemInfoLoading} = useQuery({
-  queryKey:['item',activeBranch],
-  queryFn:()=>getArticleInfo(activeBranch,1),
-  enabled:Boolean(activeBranch) && enableFlexibleTax
-})
-// load detail of the document that's saved if automatic document preveiew is on 
-const [documentToPreview,setDocumentToPreview] = React.useState('')
-// const [showAttachment,setShowAttachment] = React.useState(false)
-// const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
-//   queryKey:['document_info',documentToPreview,enableAttachment],
-//   queryFn:()=>getDocumentInfoByCode(documentToPreview),
-//   enabled:Boolean(documentToPreview) && enableAttachment
-// })
-// React.useEffect(()=>{
-//   if(previewSuccess){
-//     setShowAttachment(true);
-//   }
-// },[previewSuccess])
-React.useEffect(()=>{
-  if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length>0){
-    if(multipleItemDetails?.length === 1) {
-      const code = multipleItemDetails?.at(0)?.article_info?.code
-      const lineitemId = lineItemRows?.filter(item=>item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
-      const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === lineitemId) as ROW
-      const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
-      const itemDetail = multipleItemDetails?.at(0)
-      const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
-      const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
-      const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
-      const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
-      const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
-      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(itemTaxValue!/100))) * Number(existingQty) :  Number(itemValue)*Number(existingQty)
-      const taxAmount = valueType==='NotApplicable' ? 0 :
-      valueIsTaxInclusive?
-      ((Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100))*Number(existingQty)
-      :
-      ((itemTaxValue/100)*(Number(itemValue)))*Number(existingQty)
-      const itemImage = itemDetail?.attachment?.at(0)?.url
-      const defaultItemUomCode = itemDetail?.article_info?.uom||''
-      const defaultItemUomDescription = itemDetail?.article_info?.description
-      const defaultUomDetail = {
-        description:defaultItemUomDescription,
-        value:defaultItemUomCode,
-        conversionFactor:1,
+  // console.log(sampleDocuments)
+  const resetRow = (rowId: string,) => {
+    const rowsCopy = [...lineItemRows]
+    const rowIndexToUpdate = lineItemRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = lineItemRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = {
+        ...rowToUpdate,
+        Qty: '1',
+        unitAmnt: '0',
+        itemCategory: '',
+        uomCode: '',
+        uomDesc: '',
+        itemCode: '',
+        description: '',
+        referencedLineitem: undefined,
+        referencedDocumentCode: undefined,
+        referringLineitemCode: undefined,
+        taxAmount: 0,
+        totalAmount: 0,
+        unitPrice: 0,
+        conversionUomCodes: [],
+        defaultUomCode: '',
+        imageUrl: '',
+        taxId: '0',
+        taxValue: 0,
+        taxableAmount: 0,
+        taxDescription: '',
+        balanceOnSourceStore: 0,
       }
-      const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv:any)=>(
-        {
-        description:conv?.description,
-        value:conv?.fromUOM,
-        conversionFactor:conv?.toQty,
-        }
-      ))
-      const itemUoms = [...conversionUomsDetail,defaultUomDetail]
-      const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
-      const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
-      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
-      const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-      if(mode === 'EDIT') {
-            setRowItemDetail(
-              lineitemId,
-              {name:'imageUrl',value:itemImage?itemImage:''},
-              {name:'defaultUomCode',value:defaultUomCode},
-              {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-              {name:'uomDesc',value:defaultUomDescription},
-              {name:'uomCode',value:defaultUomCode},
-              {name:'uoms',value:itemUoms},
-              {name:'defaultValue',value:itemDetail?.article_info?.value}
-              )
-              return;
-          }
-          setRowItemDetail(
-            lineitemId,
-            {name:'unitAmnt',value: (existinUnitAmnt && Number(existinUnitAmnt)> 0 ) ? existinUnitAmnt : itemValue},
-            {name:'unitPrice',value: (existingUnitPrice && Number(existingUnitPrice)>0 )? existingUnitPrice : calculatedUnitPrice},
-            {name:'totalAmount',value: (existingTotalAmount && Number(existingTotalAmount)>0 )? existingTotalAmount : totalAmount},
-            {name:'taxAmount',value: (existingTaxAmount && Number(existingTaxAmount)>0 )? existingTaxAmount :  taxAmount},
-            {name:'imageUrl',value:itemImage?itemImage:''},
-            {name:'defaultUomCode',value:defaultUomCode},
-            {name:'conversionUomCodes',value:conversionUomCodes ? conversionUomCodes : []},
-            {name:'uomDesc',value:defaultUomDescription},
-            {name:'uomCode',value:defaultUomCode},
-            {name:'taxId',value: (existingTaxId && Number(existingTaxId)>0) ? existingTaxId : itemTaxId},
-            {name:'taxDescription',value:existingTaxDescription ? existingTaxDescription : itemTaxDescription},
-            {name:'taxValue',value:existingTaxValue > 0 ? existingTaxValue : itemTaxValue},
-            {name:'conversionFactor',value:conversionFactor},
-            {name:'uoms',value:itemUoms},
-            {name:'defaultValue',value:itemDetail?.article_info?.value}
-            )
-          return;
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setLineItemRows(rowsCopy)
     }
-    // construt one big array and set it to lineitem rows 
-    const lineItemDetail:any = []
-    lineItemRows?.forEach((i)=>{
-      const {itemCode,id} = i
-      const existingLineItemDetail = lineItemRows?.find((lineitem)=>lineitem.id === id)
-      const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)
-      if(!existingLineItemDetail || !itemDetail) {
-        return;
-    }
-        const {unitAmnt:existinUnitAmnt,unitPrice:existingUnitPrice,taxAmount:existingTaxAmount,totalAmount:existingTotalAmount,taxId:existingTaxId,taxValue:existingTaxValue,taxDescription:existingTaxDescription,Qty:existingQty} = existingLineItemDetail
-        const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ?  itemDetail?.conversion_definition?.at(0)?.toQty : 1
+  }
+  // get details for mulitiple items
+
+  const { data: multipleItemDetails, isLoading: multipleItemDetailsLoading } = useQuery({
+    queryKey: ['multiple_item_details', sourceStore, itemsInRowWithoutRefered, item],
+    queryFn: () => getItemDetailForDocument({
+      itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item => item?.item)?.join(','),
+      documentDef: dId,
+      store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
+      // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
+    }),
+    enabled: (itemsAreFromReference && !ignoreReferenceValueData) ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0 || Boolean(item))
+    // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
+    // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
+  })
+  // const {data:uoms,isLoading:uomsLoading} = useQuery({
+  //   queryKey:['units'],
+  //   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
+  //   enabled:enableUomConversion
+  // })
+  const { data: itemInfo, isFetching: itemInfoLoading } = useQuery({
+    queryKey: ['item', activeBranch],
+    queryFn: () => getArticleInfo(activeBranch, 1),
+    enabled: Boolean(activeBranch) && enableFlexibleTax
+  })
+  // load detail of the document that's saved if automatic document preveiew is on 
+  const [documentToPreview, setDocumentToPreview] = React.useState('')
+  console.log(documentToPreview)
+  // const [showAttachment,setShowAttachment] = React.useState(false)
+  // const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
+  //   queryKey:['document_info',documentToPreview,enableAttachment],
+  //   queryFn:()=>getDocumentInfoByCode(documentToPreview),
+  //   enabled:Boolean(documentToPreview) && enableAttachment
+  // })
+  // React.useEffect(()=>{
+  //   if(previewSuccess){
+  //     setShowAttachment(true);
+  //   }
+  // },[previewSuccess])
+  React.useEffect(() => {
+    if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0) {
+      if (multipleItemDetails?.length === 1) {
+        const code = multipleItemDetails?.at(0)?.article_info?.code
+        const lineitemId = lineItemRows?.filter(item => item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
+        const existingLineItemDetail = lineItemRows?.find((lineitem) => lineitem.id === lineitemId) as ROW
+        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
+        const itemDetail = multipleItemDetails?.at(0)
+        const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
         const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
         const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
-        const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-        const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(itemTaxValue/100)))*Number(existingQty) :  Number(itemValue)*Number(existingQty)
-        const taxAmount = valueType==='NotApplicable' ? 0 :
-        valueIsTaxInclusive?
-        ((Number(itemValue))/(1+(itemTaxValue/100))*(itemTaxValue/100))*Number(existingQty)
-        :
-        ((itemTaxValue/100)*(Number(itemValue)))*Number(existingQty)
+        const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + itemTaxValue / 100)) || 0 : Number(itemValue) || 0
+        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (itemTaxValue! / 100))) * Number(existingQty) : Number(itemValue) * Number(existingQty)
+        const taxAmount = valueType === 'NotApplicable' ? 0 :
+          valueIsTaxInclusive ?
+            ((Number(itemValue)) / (1 + (itemTaxValue / 100)) * (itemTaxValue / 100)) * Number(existingQty)
+            :
+            ((itemTaxValue / 100) * (Number(itemValue))) * Number(existingQty)
         const itemImage = itemDetail?.attachment?.at(0)?.url
-        const defaultItemUomCode = itemDetail?.article_info?.uom||''
+        const defaultItemUomCode = itemDetail?.article_info?.uom || ''
         const defaultItemUomDescription = itemDetail?.article_info?.description
-        const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
-        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
-        const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
-        const defaultUomDescription =enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
         const defaultUomDetail = {
-        description:defaultItemUomDescription,
-        value:defaultItemUomCode,
-        conversionFactor:1,
-      }
-      const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv:any)=>(
-        {
-        description:conv?.description,
-        value:conv?.fromUOM,
-        conversionFactor:conv?.toQty,
+          description: defaultItemUomDescription,
+          value: defaultItemUomCode,
+          conversionFactor: 1,
         }
-      ))
-      const itemUoms = [...conversionUomsDetail,defaultUomDetail]
-        if(mode === 'EDIT') {
+        const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv: any) => (
+          {
+            description: conv?.description,
+            value: conv?.fromUOM,
+            conversionFactor: conv?.toQty,
+          }
+        ))
+        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+        const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
+        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
+        const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
+        const defaultUomDescription = enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+        if (mode === 'EDIT') {
+          setRowItemDetail(
+            lineitemId,
+            { name: 'imageUrl', value: itemImage ? itemImage : '' },
+            { name: 'defaultUomCode', value: defaultUomCode },
+            { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
+            { name: 'uomDesc', value: defaultUomDescription },
+            { name: 'uomCode', value: defaultUomCode },
+            { name: 'uoms', value: itemUoms },
+            { name: 'defaultValue', value: itemDetail?.article_info?.value }
+          )
+          return;
+        }
+        setRowItemDetail(
+          lineitemId,
+          { name: 'unitAmnt', value: (existinUnitAmnt && Number(existinUnitAmnt) > 0) ? existinUnitAmnt : itemValue },
+          { name: 'unitPrice', value: (existingUnitPrice && Number(existingUnitPrice) > 0) ? existingUnitPrice : calculatedUnitPrice },
+          { name: 'totalAmount', value: (existingTotalAmount && Number(existingTotalAmount) > 0) ? existingTotalAmount : totalAmount },
+          { name: 'taxAmount', value: (existingTaxAmount && Number(existingTaxAmount) > 0) ? existingTaxAmount : taxAmount },
+          { name: 'imageUrl', value: itemImage ? itemImage : '' },
+          { name: 'defaultUomCode', value: defaultUomCode },
+          { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
+          { name: 'uomDesc', value: defaultUomDescription },
+          { name: 'uomCode', value: defaultUomCode },
+          { name: 'taxId', value: (existingTaxId && Number(existingTaxId) > 0) ? existingTaxId : itemTaxId },
+          { name: 'taxDescription', value: existingTaxDescription ? existingTaxDescription : itemTaxDescription },
+          { name: 'taxValue', value: existingTaxValue > 0 ? existingTaxValue : itemTaxValue },
+          { name: 'conversionFactor', value: conversionFactor },
+          { name: 'uoms', value: itemUoms },
+          { name: 'defaultValue', value: itemDetail?.article_info?.value }
+        )
+        return;
+      }
+      // construt one big array and set it to lineitem rows 
+      const lineItemDetail: any = []
+      lineItemRows?.forEach((i) => {
+        const { itemCode, id } = i
+        const existingLineItemDetail = lineItemRows?.find((lineitem) => lineitem.id === id)
+        const itemDetail = multipleItemDetails?.find((detail: any) => detail?.article_info?.code === itemCode)
+        if (!existingLineItemDetail || !itemDetail) {
+          return;
+        }
+        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
+        const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
+        const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
+        const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
+        const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
+        const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
+        const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + itemTaxValue / 100)) || 0 : Number(itemValue) || 0
+        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (itemTaxValue / 100))) * Number(existingQty) : Number(itemValue) * Number(existingQty)
+        const taxAmount = valueType === 'NotApplicable' ? 0 :
+          valueIsTaxInclusive ?
+            ((Number(itemValue)) / (1 + (itemTaxValue / 100)) * (itemTaxValue / 100)) * Number(existingQty)
+            :
+            ((itemTaxValue / 100) * (Number(itemValue))) * Number(existingQty)
+        const itemImage = itemDetail?.attachment?.at(0)?.url
+        const defaultItemUomCode = itemDetail?.article_info?.uom || ''
+        const defaultItemUomDescription = itemDetail?.article_info?.description
+        const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
+        const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
+        const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
+        const defaultUomDescription = enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
+        const defaultUomDetail = {
+          description: defaultItemUomDescription,
+          value: defaultItemUomCode,
+          conversionFactor: 1,
+        }
+        const conversionUomsDetail = itemDetail?.conversion_definition?.map((conv: any) => (
+          {
+            description: conv?.description,
+            value: conv?.fromUOM,
+            conversionFactor: conv?.toQty,
+          }
+        ))
+        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+        if (mode === 'EDIT') {
           lineItemDetail.push({
             ...existingLineItemDetail,
-            imageUrl:itemImage?itemImage:'',
-            defaultUomCode:defaultUomCode,
-            conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
-            uomDesc:defaultUomDescription,
-            uomCode:defaultUomCode,
-            uoms:itemUoms,
-            defaultValue:itemDetail?.article_info?.value,
-            })
-          return 
+            imageUrl: itemImage ? itemImage : '',
+            defaultUomCode: defaultUomCode,
+            conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
+            uomDesc: defaultUomDescription,
+            uomCode: defaultUomCode,
+            uoms: itemUoms,
+            defaultValue: itemDetail?.article_info?.value,
+          })
+          return
         }
         lineItemDetail.push({
           ...existingLineItemDetail,
@@ -1315,92 +1330,92 @@ React.useEffect(()=>{
           // unitPrice:Number(existingLineItemDetail?.unitPrice) > 0 ? existingLineItemDetail.unitPrice : calculatedUnitPrice,
           // totalAmount:Number(existingLineItemDetail?.totalAmount) > 0 ? existingLineItemDetail.totalAmount : totalAmount,
           // taxAmount:Number(existingLineItemDetail?.taxAmount) > 0 ? existingLineItemDetail?.taxAmount  : taxAmount,
-          unitAmnt:Number(existinUnitAmnt) > 0 ? existinUnitAmnt : itemValue,
-           unitPrice:(Number(existingUnitPrice)>0) ?  existingUnitPrice :calculatedUnitPrice,
-           totalAmount:(existingTotalAmount && Number(existingTotalAmount)>0) ?  existingTotalAmount : totalAmount,
-           taxAmount:(existingTaxAmount && Number(existingTaxAmount)>0) ?  existingTaxAmount : taxAmount,
-          imageUrl:itemImage?itemImage:'',
-          defaultUomCode:defaultUomCode,
-          conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
-          uomDesc:defaultUomDescription,
-          uomCode:defaultUomCode,
-          taxId:(existingTaxId && Number(existingTaxId)>0) ? existingTaxId: itemTaxId,
+          unitAmnt: Number(existinUnitAmnt) > 0 ? existinUnitAmnt : itemValue,
+          unitPrice: (Number(existingUnitPrice) > 0) ? existingUnitPrice : calculatedUnitPrice,
+          totalAmount: (existingTotalAmount && Number(existingTotalAmount) > 0) ? existingTotalAmount : totalAmount,
+          taxAmount: (existingTaxAmount && Number(existingTaxAmount) > 0) ? existingTaxAmount : taxAmount,
+          imageUrl: itemImage ? itemImage : '',
+          defaultUomCode: defaultUomCode,
+          conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
+          uomDesc: defaultUomDescription,
+          uomCode: defaultUomCode,
+          taxId: (existingTaxId && Number(existingTaxId) > 0) ? existingTaxId : itemTaxId,
           taxDescription: existingTaxDescription ? existingTaxDescription : itemTaxDescription,
-          taxValue:existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
-          conversionFactor:conversionFactor,
-          uoms:itemUoms,
-          defaultValue:itemDetail?.article_info?.value,
+          taxValue: existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
+          conversionFactor: conversionFactor,
+          uoms: itemUoms,
+          defaultValue: itemDetail?.article_info?.value,
         })
-    })
-    const lineItemDetailIds = lineItemDetail?.map((detail:any)=>detail?.id)
-    const unaffectedLineitems = lineItemRows.filter((row)=> !lineItemDetailIds.includes(row.id))
-    setLineItemRows(lineItemDetail?.concat(unaffectedLineitems))
-  }
-},[multipleItemDetails])
-React.useEffect(()=>{
-  if(enablePaymentOption){
-  const stateCopy = [...paymentRows]
-  const firstEl = stateCopy[0]
-  const updatedRow = {...firstEl,amount:(total-withHoldAmnt).toFixed(3)}
-  stateCopy.splice(0,1,updatedRow)
-  setPaymentRows(stateCopy)
-  }
-},[total,withHoldAmnt])
-const getDetailOfItem = (itemCode:string) => {
-  if(multipleItemDetailsLoading){
-    return;
-  }
-  const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === itemCode)  
-  return itemDetail
-}
-const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
-const [clearBulkItems,setClearBulkItems] = React.useState(false)
-const [zeroPriceError,setZeroPriceError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [invalidUomError,setInvalidUomError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [insuffcientBalanceError,setInsuffcientBalanceError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [zeroQtyError,setZeroQtyError] = React.useState<{name:string,errorDescription:string}[]>([])
-const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [showValidationErrors,setShowValidationErrors] = React.useState(false)
-const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
-const handleValidationErrors = (...errors:typeof validationErrors)=>{
-  for (const err of errors){
-    const errorAlreadyExists = validationErrors.findIndex((error)=>error.name === err.name)
-    if(errorAlreadyExists !== -1) {
+      })
+      const lineItemDetailIds = lineItemDetail?.map((detail: any) => detail?.id)
+      const unaffectedLineitems = lineItemRows.filter((row) => !lineItemDetailIds.includes(row.id))
+      setLineItemRows(lineItemDetail?.concat(unaffectedLineitems))
+    }
+  }, [multipleItemDetails])
+  React.useEffect(() => {
+    // console.log('is this running payment method',total,withHoldAmnt,paymentRows)
+    const stateCopy = [...paymentRows]
+    const firstEl = stateCopy[0]
+    const updatedRow = { ...firstEl, amount: (total - withHoldAmnt).toFixed(3) }
+    stateCopy.splice(0, 1, updatedRow)
+    setPaymentRows(stateCopy)
+  }, [total, withHoldAmnt])
+  const getDetailOfItem = (itemCode: string) => {
+    if (multipleItemDetailsLoading) {
       return;
     }
-   setValidationErros([...validationErrors,err])
+    const itemDetail = multipleItemDetails?.find((detail: any) => detail?.article_info?.code === itemCode)
+    return itemDetail
   }
-}
-
-const clearDocumentFields = ()=>{
-     setItem(null)
-     setLineItemRows(initialRowState)
-     setPaymentRows([
-      {
-        id:randomId(),
-        method:'',
-        amount:'0',
-        referenceNumber:'',
-        remark:'',
-        description:'',
+  const [validationErrors, setValidationErros] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [clearBulkItems, setClearBulkItems] = React.useState(false)
+  const [zeroPriceError, setZeroPriceError] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [invalidUomError, setInvalidUomError] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [insuffcientBalanceError, setInsuffcientBalanceError] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [zeroQtyError, setZeroQtyError] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [paymentvalidationErros, setPaymentValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [extenssionValidationErros, setExtenssionValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [termValidationErros, setTermValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [showValidationErrors, setShowValidationErrors] = React.useState(false)
+  const errorBoxRef = React.useRef<HTMLDivElement | null>(null)
+  console.log('validation erros', validationErrors)
+  const handleValidationErrors = (...errors: typeof validationErrors) => {
+    for (const err of errors) {
+      const errorAlreadyExists = validationErrors.findIndex((error) => error.name === err.name)
+      if (errorAlreadyExists !== -1) {
+        return;
       }
-     ])
-     setBatchRows([])
-     setValidationErros([])
-     setDocumentNote('')
-     setVoucherExtenssions((prev:any)=>{
-       const emptyExt:any = {}
-       for(const key in prev){
-         emptyExt[key] = ""
-       }
-       return emptyExt
-     })
-     setTerms(
-      documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-        ...acc, [cv?.code]:cv?.defaultValue
-      }),{})
+      setValidationErros([...validationErrors, err])
+    }
+  }
+
+  const clearDocumentFields = () => {
+    setItem(null)
+    setLineItemRows(initialRowState)
+    setPaymentRows([
+      {
+        id: randomId(),
+        method: defaultPaymentMethod?.code || '',
+        amount: '0',
+        referenceNumber: '',
+        remark: '',
+        description: defaultPaymentMethod?.description || '',
+      }
+    ])
+    setBatchRows([])
+    setValidationErros([])
+    setDocumentNote('')
+    setVoucherExtenssions((prev: any) => {
+      const emptyExt: any = {}
+      for (const key in prev) {
+        emptyExt[key] = ""
+      }
+      return emptyExt
+    })
+    setTerms(
+      documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.code]: cv?.defaultValue
+      }), {})
     )
     setConsignee(null)
     setSecondConsignee(null)
@@ -1409,1363 +1424,1407 @@ const clearDocumentFields = ()=>{
     setShowValidationErrors(false)
     setAttachmentFiles([]);
     setReserveItemsInstore(false);
-    setTransactionLevelDiscount('');
+    setTransactionLevelDiscount('0');
     setEnableWithHolding(false)
-}
-const attachmentMutation  = useMutation({
-  mutationFn:uploadAttachment,
-  mutationKey:['upload_attachment'],
-  onSuccess:()=>{
-    setAttachmentNotficationSeverity('success');
-    setClearBulkItems(true);
-    setSelectedUnitAdjType("%");
-    setUnitAmountToAdd('0')
-  },
-  onError:()=>{
+  }
+  const attachmentMutation = useMutation({
+    mutationFn: uploadAttachment,
+    mutationKey: ['upload_attachment'],
+    onSuccess: () => {
+      setAttachmentNotficationSeverity('success');
+      setClearBulkItems(true);
+      setSelectedUnitAdjType("%");
+      setUnitAmountToAdd('0')
+    },
+    onError: () => {
       setAttachmentNotficationSeverity('error');
       setAttachmentFiles([])
-  },
-  onSettled:()=>{
-    setAttachmentNotificationSnackbarOpen(true)
-  },
-})
-const handleAttachmentUpload = (documentCode:string)=>{
+    },
+    onSettled: () => {
+      setAttachmentNotificationSnackbarOpen(true)
+    },
+  })
+  const handleAttachmentUpload = (documentCode: string) => {
     const formData = new FormData()
-    formData.append('code',documentCode)
-    attachmentFiles?.forEach((file)=>{
-      formData.append('image',file)
+    formData.append('code', documentCode)
+    attachmentFiles?.forEach((file) => {
+      formData.append('image', file)
     })
-    if(attachmentFiles?.length > 0 && documentCode){
+    if (attachmentFiles?.length > 0 && documentCode) {
       attachmentMutation.mutateAsync(formData)
     }
-}
-const addDocumentMutation = useMutation({
-  //networkMode:'always',
-  mutationFn:mode === 'EDIT' ? updateDocument : saveV,
-  onSuccess:(data)=> {
-    const documentCode = data?.data?.data?.voucher_data?.code
-    handleAttachmentUpload(documentCode)
-    clearDocumentFields()
-    setNotficationSeverity('success')
-    queryClient.invalidateQueries({
-      predicate:(query)=>
-        query.queryKey[0] === 'document_list'
-    })
-    if(mode === 'REFERENCE') {
+  }
+  const addDocumentMutation = useMutation({
+    //networkMode:'always',
+    mutationFn: mode === 'EDIT' ? updateDocument : saveV,
+    onSuccess: (data) => {
+      const documentCode = data?.data?.data?.voucher_data?.code
+      if (attachmentFiles?.length > 0 && documentCode) {
+        handleAttachmentUpload(documentCode)
+      }
+      clearDocumentFields()
+      setNotficationSeverity('success')
       queryClient.invalidateQueries({
-        predicate:(query)=>
-          query.queryKey[0] === 'lineitem_history2' && query.queryKey[1] === documentCode
+        predicate: (query) =>
+          query.queryKey[0] === 'document_list'
       })
+      if (mode === 'REFERENCE') {
+        queryClient.invalidateQueries({
+          predicate: (query) =>
+            query.queryKey[0] === 'lineitem_history2' && query.queryKey[1] === documentCode
+        })
+      }
+      localStorage.removeItem('referedItems')
+      setClearBulkItems(true);
+      setSelectedUnitAdjType("%");
+      setUnitAmountToAdd('0');
+      if (enableAttachment) {
+        setDocumentToPreview(documentCode)
+        addSearchParam('detailOpen', `${true}`)
+      }
+      if (mode !== 'CREATE' && !enableAttachment) {
+        const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
+        const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == documentDef)
+        navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view${documentViewState}`)
+      }
+    },
+    onError: () => {
+      setNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setNotificationSnackbarOpen(true)
     }
-    localStorage.removeItem('referedItems')
-    setClearBulkItems(true);
-    setSelectedUnitAdjType("%");
-    setUnitAmountToAdd('0');
-    if(enableAttachment){
-      setDocumentToPreview(documentCode)
-      addSearchParam('detailOpen',`${true}`)
+  })
+
+  const verifyPaymentMutation = useMutation({
+    mutationFn: verifyPaymentAmount,
+    onSuccess: (response) => {
+      // Convert the image buffer to a data URL
+      const imageBuffer = response.data?.receiptImage;
+      const blob = new Blob([imageBuffer], { type: 'image/png' });
+      const imageUrl = URL.createObjectURL(blob);
+      setVerificationImage(imageUrl);
+      setImageModalOpen(true);
+      toast.success('Payment verification successful');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to verify payment');
     }
-    if(mode !== 'CREATE' && !enableAttachment) {
-      const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
-      const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
-      const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
-      navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-      
-    }
-  },
-  onError:()=>{
-    setNotficationSeverity('error')
-  },
-  onSettled:()=>{
-    setNotificationSnackbarOpen(true)
-  }
-})
+  });
 
-const verifyPaymentMutation = useMutation({
-  mutationFn: verifyPaymentAmount,
-  onSuccess: (response) => {
-    // Convert the image buffer to a data URL
-    const imageBuffer = response.data?.receiptImage;
-    const blob = new Blob([imageBuffer], { type: 'image/png' });
-    const imageUrl = URL.createObjectURL(blob);
-    setVerificationImage(imageUrl);
-    setImageModalOpen(true);
-    toast.success('Payment verification successful');
-  },
-  onError: (error: any) => {
-    toast.error(error.message || 'Failed to verify payment');
-  }
-});
+  const [pdfUrl, setPdfUrl] = React.useState<string | null>(null); // for automatic print preview
+  const mainContentRef = React.useRef<null | HTMLElement>(null)
+  const footerRef = React.useRef<null | HTMLElement>(null)
+  const [generatingPdf, setGeneratingPdf] = React.useState(false)
+  // const generatePDF = async () => {
+  //   // Capture component content with html2canvas
+  //   setGeneratingPdf(true)
+  //   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
+  //   const imgData = canvas.toDataURL("image/png");
+  //   const doc = new jsPDF("p", "mm", paperSize);
+  //   const pageHeight = doc.internal.pageSize.height;
+  //   const pageWidth = doc.internal.pageSize.width;
 
-const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic print preview
-const mainContentRef = React.useRef<null|HTMLElement>(null)
-const footerRef = React.useRef<null|HTMLElement>(null)
-const [generatingPdf,setGeneratingPdf] = React.useState(false)
-// const generatePDF = async () => {
-//   // Capture component content with html2canvas
-//   setGeneratingPdf(true)
-//   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-//   const imgData = canvas.toDataURL("image/png");
-//   const doc = new jsPDF("p", "mm", paperSize);
-//   const pageHeight = doc.internal.pageSize.height;
-//   const pageWidth = doc.internal.pageSize.width;
-
-//   const imageHeight = (canvas.height * pageWidth) / canvas.width;
-//   // Capture the footer as an image
-//   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-//   const footerImgData = footerCanvas.toDataURL("image/png");
-//   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-//   // Add content and footer to each page
-//   let yOffset = 1; // Initial Y offset after header
-//   let pageNumber = 1;
-//   // addHeader();
-//   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-//   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-//   // Add pages if needed
-//   while (yOffset + imageHeight > pageHeight) {
-//     doc.addPage();
-//     pageNumber += 1;
-//     yOffset = 15;
-//     // addHeader();
-//     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-//     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-//   }
-//     const pdfBlob = doc.output("blob");
-//     const pdfUrl = URL.createObjectURL(pdfBlob);
-//     setPdfUrl(pdfUrl);
-//     setGeneratingPdf(false)
-// };
-const closeModal = () => {
-  setPdfUrl(null);
-  URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
-  // window.location.reload();
-};
-const [openBulkItem,setOpenBulkItem] = React.useState(false)
-const [openReference,setOpenReference] = React.useState(false)
-const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
-const [changesWereMade,setChangesWereMade] = React.useState(false)
-const shouldBlock = React.useCallback<BlockerFunction>(
-  ({ currentLocation, nextLocation }) =>
-    changesWereMade && currentLocation.pathname !== nextLocation.pathname,
-  [changesWereMade]
-);
-const blocker = useBlocker(shouldBlock);
-const openAddRowMenu = Boolean(addRowAnchorEl);
-const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setAddRowAnchorEl(event.currentTarget);
-};
-const handleAddRowMenuClose = () => {
-  setAddRowAnchorEl(null);
-};
-const handleAddItemsInbulk = (items:{
-  code:string,
-  name:string,
-  qty:number,
-  price:number,
-  uom:string,
-  uomDesc:string,
-  tax:number,
-  taxDesc:string,
-  taxValue:number,
-  category:string,
-}[])=>{
-  const lineItemDetail:any = []
-  items?.forEach((i)=>{
-      const {code,name,qty,uom,uomDesc,tax,taxDesc,price,taxValue,category} = i
-      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(price)/(1+taxValue/100))||0 : Number(price)||0
-      const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? (Number(price))/(1+(taxValue/100)) :  Number(price)
-      const taxAmount = valueType==='NotApplicable' ? 0 :
-      valueIsTaxInclusive?
-      (Number(price))/(1+(taxValue/100))*(taxValue/100)
-      :
-      (taxValue/100)*(Number(price))
+  //   const imageHeight = (canvas.height * pageWidth) / canvas.width;
+  //   // Capture the footer as an image
+  //   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
+  //   const footerImgData = footerCanvas.toDataURL("image/png");
+  //   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
+  //   // Add content and footer to each page
+  //   let yOffset = 1; // Initial Y offset after header
+  //   let pageNumber = 1;
+  //   // addHeader();
+  //   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
+  //   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
+  //   // Add pages if needed
+  //   while (yOffset + imageHeight > pageHeight) {
+  //     doc.addPage();
+  //     pageNumber += 1;
+  //     yOffset = 15;
+  //     // addHeader();
+  //     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
+  //     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
+  //   }
+  //     const pdfBlob = doc.output("blob");
+  //     const pdfUrl = URL.createObjectURL(pdfBlob);
+  //     setPdfUrl(pdfUrl);
+  //     setGeneratingPdf(false)
+  // };
+  const closeModal = () => {
+    setPdfUrl(null);
+    URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
+    // window.location.reload();
+  };
+  const [openBulkItem, setOpenBulkItem] = React.useState(false)
+  const [openReference, setOpenReference] = React.useState(false)
+  const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [changesWereMade, setChangesWereMade] = React.useState(false)
+  const shouldBlock = React.useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation }) =>
+      changesWereMade && currentLocation.pathname !== nextLocation.pathname,
+    [changesWereMade]
+  );
+  const blocker = useBlocker(shouldBlock);
+  const openAddRowMenu = Boolean(addRowAnchorEl);
+  const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAddRowAnchorEl(event.currentTarget);
+  };
+  const handleAddRowMenuClose = () => {
+    setAddRowAnchorEl(null);
+  };
+  const handleAddItemsInbulk = (items: {
+    code: string,
+    name: string,
+    qty: number,
+    price: number,
+    uom: string,
+    uomDesc: string,
+    tax: number,
+    taxDesc: string,
+    taxValue: number,
+    category: string,
+  }[]) => {
+    const lineItemDetail: any = []
+    items?.forEach((i) => {
+      const { code, name, qty, uom, uomDesc, tax, taxDesc, price, taxValue, category } = i
+      const calculatedUnitPrice = valueIsTaxInclusive ? (Number(price) / (1 + taxValue / 100)) || 0 : Number(price) || 0
+      const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(price)) / (1 + (taxValue / 100)) : Number(price)
+      const taxAmount = valueType === 'NotApplicable' ? 0 :
+        valueIsTaxInclusive ?
+          (Number(price)) / (1 + (taxValue / 100)) * (taxValue / 100)
+          :
+          (taxValue / 100) * (Number(price))
       const itemImage = ''
-      const defaultItemUomCode = uom||''
+      const defaultItemUomCode = uom || ''
       const defaultItemUomDescription = uomDesc
       // const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
       // const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
-      const conversionUomCodes:any[] = []
-      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0)||'' : defaultItemUomCode
+      const conversionUomCodes: any[] = []
+      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
       const defaultUomDescription = defaultItemUomDescription
       lineItemDetail.push({
-        id:randomId(),
-        source:'bulk',
-        description:name,
-        Qty:qty,
-        qtyToEdit:qty,
-	      itemCategory:category,
-        itemCode:code,
-	      balanceOnSourceStore:0,
-        unitAmnt:price,
-        unitPrice:calculatedUnitPrice,
-        totalAmount:qty*totalAmount,
-        taxAmount:qty*taxAmount,
-        imageUrl:itemImage?itemImage:'',
-        defaultUomCode:defaultUomCode,
-        conversionUomCodes:conversionUomCodes ? conversionUomCodes : [],
-        uomDesc:defaultUomDescription,
-        uomCode:defaultUomCode,
-        taxId:tax,
-        taxDescription:taxDesc,
+        id: randomId(),
+        source: 'bulk',
+        description: name,
+        Qty: qty,
+        qtyToEdit: qty,
+        itemCategory: category,
+        itemCode: code,
+        balanceOnSourceStore: 0,
+        unitAmnt: price,
+        unitPrice: calculatedUnitPrice,
+        totalAmount: qty * totalAmount,
+        taxAmount: qty * taxAmount,
+        imageUrl: itemImage ? itemImage : '',
+        defaultUomCode: defaultUomCode,
+        conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
+        uomDesc: defaultUomDescription,
+        uomCode: defaultUomCode,
+        taxId: tax,
+        taxDescription: taxDesc,
         taxValue,
       })
-  })
-  setLineItemRows([...lineItemRows.filter((row)=>row.itemCode)].concat(lineItemDetail))
-}
-//construct extenssion data from form
-const createExtenssionObject = (extenssionDescriptonData:any)=>{
-  const extenssionValues = []
-  for(let i=0;i<extenssionDescriptonData?.length;i++){
-    const extD = extenssionDescriptonData[i]
-    if(!voucherExtenssions[extD]){
-      break;
-    }
-    extenssionValues.push({
-      voucherExtension:extD,
-      number:voucherExtenssions[extD],
     })
+    setLineItemRows([...lineItemRows.filter((row) => row.itemCode)].concat(lineItemDetail))
   }
-  return extenssionValues
-}
+  //construct extenssion data from form
+  const createExtenssionObject = (extenssionDescriptonData: any) => {
+    const extenssionValues = []
+    for (let i = 0; i < extenssionDescriptonData?.length; i++) {
+      const extD = extenssionDescriptonData[i]
+      if (!voucherExtenssions[extD]) {
+        break;
+      }
+      extenssionValues.push({
+        voucherExtension: extD,
+        number: voucherExtenssions[extD],
+      })
+    }
+    return extenssionValues
+  }
 
-// construct term data
-const createTermsObject = (termsDescriptionData:any)=>{
-  const termValues = []
-  for(let i=0;i<termsDescriptionData?.length;i++){
-    const termData = termsDescriptionData[i]
-    if(!terms[termData]){
-      break;
+  // construct term data
+  const createTermsObject = (termsDescriptionData: any) => {
+    const termValues = []
+    for (let i = 0; i < termsDescriptionData?.length; i++) {
+      const termData = termsDescriptionData[i]
+      if (!terms[termData]) {
+        break;
+      }
+      termValues.push({
+        term: termData,
+        value: terms[termData],
+        voucher: mode !== 'EDIT' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
+      })
     }
-    termValues.push({
-      term:termData,
-      value:terms[termData],
-      voucher:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-    })
+    return termValues
   }
-  return termValues
-}
-const handleVSave = async ()=>{
-  if(addDocumentMutation.isPending || attachmentMutation.isPending){
-    return
-   }
-  setItem(null)
-  let referencedDocuments:any[] = []
-  const otherConsignee:any[] = []
-  if(secondConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:secondConsignee?.requiredGsl,
-      consignee:secondConsignee?.code
-    }  
-    )
-  }
-  if(thirdConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:thirdConsignee?.requiredGsl,
-      consignee:thirdConsignee?.code
-    }  
-    )
-  }
-  if(fourthConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:thirdConsignee?.requiredGsl,
-      consignee:thirdConsignee?.code
-    }  
-    )
-  }
-  if(itemsAreFromReference){
-    const uniqueSet = new Set(lineItemRows?.map((item)=>item?.referencedDocumentCode))
-    referencedDocuments = Array.from(uniqueSet)
-  }
-  if(!itemsAreFromReference){
-    setReferedDocumentDef('');
-  }
-  const dateExtension:{
-    type:string,
-    date:string,
-  }[] = []
-  if(documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry){
-    const dateValue = dayjs().add(Number(documentExpirationTimeValue),documentExpirationTimeFactor)
-    dateExtension.push({
-      type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill')?.code,
-      date:dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
-    })
-  }
-  if(enablePaymentOption && paymentDate){
-    dateExtension.push({
-      type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
-      date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
-    })
-  }
-   if(enableCompletionDate && requriedCompletionDate){
-    dateExtension.push({
-      type:dateExtns?.find((extn:any)=>extn?.description === 'Required Completion Date')?.code,
-      date:requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
-    })
-  }
-  const termsDescription = terms? Object?.keys(terms!):null
-  const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
-  let taxTransactionData =  groupByTaxId(
-    lineItemRows?.map((row)=>(
-      {
-        taxId:Number(row?.taxId),
-        taxAmount:Number(row?.taxAmount,),
-        totalAmount:Number(row?.totalAmount)
-      }
-    ))
-  )
-  const withHoldingTax =  {
-    taxType:6,
-    taxAmount:withHoldAmnt,
-    taxableAmount:subTotal
-  }
-  if(enableWithHolding && withHoldAmnt > 0){
-    taxTransactionData = [...taxTransactionData,withHoldingTax]
-  }
-  const vData:any = {
-    branch:activeBranch,
-    voucher_data:{
-      code:mode!=='EDIT'? documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      referredVoucherDefn:referedDocumentDef ? referedDocumentDef : null,
-      referencedDocumentCode:referencedDocuments?.length > 0 ? referencedDocuments : null,
-      voucherDefinition:Number(dId),
-      consignee:consignee?.code,
-      IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
-      dueDate:enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null ,
-      year:dayjs(issueDate).get('year'),
-      month:dayjs(issueDate).get('month')+1,
-      date:dayjs(issueDate).get('date'),
-      IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
-      IsVoid:'False',
-      grandTotal:total,
-      period:null,
-      remark:'',
-      type:(paymentRows?.length >0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method  : 'LKUP000000853',
-      latestObj:mode !== 'EDIT' ? "OSD000000043" : "OSD000000051",
-    },
-    dateExtension:dateExtension?.length>0 ? dateExtension : null,
-    line_item_data:lineItemRows.map(row=>(
-      {
-        article:row.itemCode,
-        code:mode === 'EDIT' ? row?.lineitemCodeToEdit : null,
-        unitAmt:row?.unitPrice||0,
-        quantity:row.Qty,
-        UOM:row.uomCode,
-        totalAmount:(row?.totalAmount)||0,
-        taxableAmount:row.totalAmount||0,
-        taxAmount:row?.taxAmount||0,
-        calculatedCost:0,
-        tax:row.taxId,
-        referringLineitemCode:row?.referringLineitemCode ? row?.referringLineitemCode : null,
-        serial_data:row?.serialData ?
-        row.serialData?.map((s:any)=>(
-          {
-            serialDefinition:s.serialDefCode,
-            number:s.serialNumber,
-            remark:s.remark
-          }
-        ))
-        :
-        null,
-        referencedLineitemCode : row?.referencedLineitem ? row?.referencedLineitem : null,
-        referencedDocumentCode : row?.referencedDocumentCode ? row?.referencedDocumentCode : null,
-        life_span:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718') ? {
-          prodDate: row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.productionDate,
-          expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
-        }:null,
-        remark:enableLineitemExtenssion ? row?.description : '',
-
-      }
-    )),
-    activity_data: {
-      orgUnitDef:activeBranch,
-      device: null,
-      user:localStorage.getItem('code'),
-      activitiyDefinition:mode !== 'EDIT'?
-          documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition
-          :documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition
-          ,
-  },
-  voucher_value_data: {
-    discount: (subTotal + taxAmnt) - total,
-    subTotal:subTotal,
-    additionalCharge: unitAmountToAdd ? Number(unitAmountToAdd) : 0,
-    remark: unitAmountToAdd ? selectedUnitAdjType : null,
-},
-tax_transaction_data : taxTransactionData,
-store_taransaction_data: {
-  source: sourceStore?sourceStore?.store:null,
-  destination: destinationStore?destinationStore?.store:null,
-  hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
-},
-// advancePayment:
-voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
-voucher_term:termsDescription?createTermsObject(termsDescription):null
-}
- if(documentNote)(
-  vData.voucher_note_data = {note:documentNote}
- )
- if(enablePaymentOption){
-  vData.advancePayment = paymentRows.map((paymentRow)=>(
-    {
-      paymentMethod:paymentRow.method,
-      amount:Number(paymentRow.amount),
-      depositRef:paymentRow.referenceNumber,
-      remark:paymentRow.remark,
+  const handleVSave = async () => {
+    if (addDocumentMutation.isPending || attachmentMutation.isPending) {
+      return
     }
-  ))
- }
- if(period){
-  vData.period = period
- }
- if(otherConsignee?.length > 0){
-  vData.otherConsignee = otherConsignee
- }
- if(mode==='CREATE'){
-  vData.iscinema = 'False'
-  vData.objectType = "CoMP000000129"
- }
- if(
-    validationErrors.length > 0 || 
-    paymentvalidationErros?.length > 0 || 
-    extenssionValidationErros?.length > 0 || 
-    termValidationErros?.length>0 ||
-    zeroPriceError?.length>0 || 
-    invalidUomError?.length>0 || 
-    insuffcientBalanceError?.length>0 ||
-    zeroQtyError?.length > 0
-  ){
-  setShowValidationErrors(true)
-  errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
-  return
- }
- if(mode === 'EDIT') {
-  setChangesWereMade(false)
- }
- addDocumentMutation.mutate(vData)
-}
-React.useEffect(()=>{
-  localStorage.removeItem('referedItems')
-},[])
-React.useEffect(()=>{
-  const itemsInLocalStorage = localStorage.getItem('referedItems')
-  let itemsInLocalStorageParsed
-  if(itemsInLocalStorage){
-    itemsInLocalStorageParsed = JSON.parse(itemsInLocalStorage)
-  }
-  if(Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0 && lineItemRows?.map((lt)=>lt?.referencedLineitem)?.length<1){
-    return;
-  }
-  if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length>0){
-    const referedLineItems = rferedLineItemDetails  // extract the data field only
-    const referedLineitemCodes = lineItemRows?.map((lt)=>lt?.referencedLineitem) // refered line item codes in the main lineitem table
-    // filter line items that exists only on the main line item array
-    const filteredReferedItems = referedLineItems?.filter((lt:any)=>referedLineitemCodes?.includes(lt?.code))
-    // reset the quanitity value 
-    const referedAndSelectedLIneitems = filteredReferedItems?.map((lt:any)=>{
-      const {Qty,unitAmnt,referringLineitemCode,totalAmount,taxAmount,taxableAmount,unitPrice} = getReferedLineitemDetail(lt?.code) as ROW
-      return  {
-        ...lt,
-        Qty:Qty,
-        qtyDue:Number(lt?.qtyDue)+Number(Qty),
-        unitAmt:unitAmnt,
-        referringLineitemCode:referringLineitemCode,
-        totalAmount,
-        taxAmount,
-        taxableAmount,
-        unitPrice,
-      }
-    })
-    // match the id of main line items and selected line items in the reference area
-    const idMatchedItems = referedAndSelectedLIneitems?.map((filtered:any)=>{
-      const baseLineItem = lineItemRows?.find((lt)=>lt?.referencedLineitem === filtered?.code)
-      return (
+    setItem(null)
+    let referencedDocuments: any[] = []
+    const otherConsignee: any[] = []
+    if (secondConsignee) {
+      otherConsignee.push(
         {
-          ...filtered,
-          id:baseLineItem?.id
+          requiredGSL: secondConsignee?.requiredGsl,
+          consignee: secondConsignee?.code
         }
       )
-    })
-    localStorage.setItem('referedItems',JSON.stringify(idMatchedItems))
-  }
-},[rferedLineItemDetails,lineItemRows])
-React.useEffect(()=>{
-  if(Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
-    if(mode === 'REFERENCE'){
-      
-      handleAddItemsFromReference(
-        documentInfo?.voucher_data?.voucherDefinition as string,
-        rferedLineItemDetails?.filter((s:any)=>s?.has_access)?.map((selected:any)=>{
-          return   {
-              id:randomId(),
-              Qty:selected?.qtyDue,
-              description:selected?.name,
-              unitAmnt:selected?.unitAmt,
-              itemCategory:selected?.category,
-              itemCode:selected?.article,
-              uomCode:selected?.uomCode,
-              uomDesc:selected?.uom,
-              referencedLineitem:selected?.code,
-              // referringLineitemCode:selected?.referringLineitemCode,
-              referencedDocumentCode:selected?.voucher,
-              taxId:`${selected?.tax}`,
-              imageUrl: selected?.url ? selected?.url : '',
-              maxQty:selected?.qtyDue,
-              serialData:(Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length>0) ? 
-                          selected?.serial_definition?.map((s:any)=>(
-                              {
-                                  id:randomId(),
-                                  serialDefCode:s?.serialDefinition,
-                                  isMandatory: s?.isMandantory,
-                                  description: s?.description,
-                                  serialNumber: s?.number,
-                                  remark:s?.remark||''
-                              }
-                          )) 
-                          :
-                          null
-          }
-      }
-  )
+    }
+    if (thirdConsignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: thirdConsignee?.requiredGsl,
+          consignee: thirdConsignee?.code
+        }
       )
     }
-  }
-},[rferedLineItemDetails,mode,documentCode,documentInfo])
-React.useEffect(()=>{
-  const invalidItemName = lineItemRows?.some((row)=>!row?.itemCode)
-  const zeroPricedItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.unitPrice) === 0) && valueType!=='NotApplicable'
-  const zeroQtyItems = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>Number(row.Qty) <= 0)
-  const invalidUom = lineItemRows?.filter((row)=>row?.itemCode)?.some((row)=>!row?.uomCode)
-  const zeroPircedItemIndex = zeroPriceError.findIndex((error)=>error.name === 'zeroPricedItems')
-  const zeroQtyItemIndex = zeroQtyError.findIndex((error)=>error.name === 'zeroQtyItems')
-  const currentEroorStateCopy = [...validationErrors]
-  const invalidItemErrorIndex = validationErrors.findIndex((error)=>error.name === 'invalidItemName')
-  const invalidUomErrorIndex = invalidUomError.findIndex((error)=>error.name === 'invalidUom')
-  const insufficentBalances = lineItemRows?.some((row)=>Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))))
-  const insuffcientBatchBalances = lineItemRows?.some((row)=>Number(row?.Qty) > row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0)) && serialInputType === 'Selection'
-  const insufficentBalanceIndex = insuffcientBalanceError.findIndex((error)=>error.name === 'insuffcientBalance')
-  if(invalidItemName){
-    handleValidationErrors({name:'invalidItemName',errorDescription:'Enter a valid item Description'})
-    // return;
-  }
-  if(!invalidItemName && invalidItemErrorIndex !== -1) {
-   currentEroorStateCopy.splice(invalidItemErrorIndex,1)
-   setValidationErros(currentEroorStateCopy)
-  }
-  if((insufficentBalances || insuffcientBatchBalances) && useOnlyAvailableArticle) { 
-    // handleValidationErrors(
-    //   {name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'},
-    //   )
-    setInsuffcientBalanceError([{name:'insuffcientBalance',errorDescription:'Some Selected Items have Insufficent Balance in Store'}])
-  }
-  if(insufficentBalanceIndex !== -1 && !insufficentBalances){
-    const insuffcientBalanceErrorCopy = [...insuffcientBalanceError]
-    insuffcientBalanceErrorCopy.splice(insufficentBalanceIndex,1)
-    setInsuffcientBalanceError(insuffcientBalanceErrorCopy)
-  } 
-  if(zeroPricedItems && valueType!=='NotApplicable'){
-    // handleValidationErrors(
-    //   {name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'},
-    //   )
-    setZeroPriceError([{name:'zeroPricedItems',errorDescription:'Some Selected Items have Zero for Price'}])
-  }
-  if(zeroPircedItemIndex !== -1 && !zeroPricedItems){
-    const zeroPriceErrorCopy = [...zeroPriceError]
-    zeroPriceErrorCopy.splice(zeroPircedItemIndex,1)
-    setZeroPriceError(zeroPriceErrorCopy)
-  }
-  if(zeroQtyItems){
-    setZeroQtyError([{name:'zeroQtyItems',errorDescription:'Some Selected Items have Invalid Quantity'}])
-  }
-  if(zeroQtyItemIndex !== -1 && !zeroQtyItems){
-    const zeroQtyErrorCopy = [...zeroQtyError]
-    zeroQtyErrorCopy.splice(zeroQtyItemIndex,1)
-    setZeroQtyError(zeroQtyErrorCopy)
-  }
-  if(invalidUom){
-    // handleValidationErrors()
-    
-    setInvalidUomError([{name:'invalidUom',errorDescription:'Enter a valid Unit of measurment'}])
-  }
-  if(!invalidUom && invalidUomErrorIndex !== -1) {
-    const invalidUomErrorCopy = [...invalidUomError]
-    invalidUomErrorCopy.splice(invalidUomErrorIndex,1)
-   setInvalidUomError(invalidUomErrorCopy)
-  }
-},[lineItemRows,documentSettings])
-// React.useEffect(()=>{
-//   if((!sourceStore) && mandatorySourceStore && enableSourceStore) {
-//     handleValidationErrors({
-//       name:'sourceStore',
-//       errorDescription:'Source Store is mandatory'
-//     })
-//   }
-//   else {
-//     const currentEroorStateCopy = [...validationErrors]
-//     const sourceStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'sourceStore')
-//     if(sourceStoreErrorIndex !== -1){
-//     currentEroorStateCopy.splice(sourceStoreErrorIndex,1)
-//     setValidationErros(currentEroorStateCopy)
-//     }
-//   }
-// },[sourceStore,documentSettings])
-React.useEffect(()=>{
-  if((!sourceStore) && mandatorySourceStore && enableSourceStore){
-    handleValidationErrors({
-      name:'sourceStore',
-      errorDescription:'Source Store is mandatory'
-    })
-  }
-  else {
-    // console.log('whats their vlaue',sourceStore,mandatorySourceStore,enableSourceStore)
-    const currentEroorStateCopy = [...validationErrors]
-    const sourceStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'sourceStore')
-    if(sourceStoreErrorIndex !== -1){
-    currentEroorStateCopy.splice(sourceStoreErrorIndex,1)
-    setValidationErros(currentEroorStateCopy)
-    }
-  }
-},[sourceStore,enableSourceStore,mandatorySourceStore,validationErrors])
-React.useEffect(()=>{
-  if((!destinationStore) && mandatoryDestinationStore && enableDestinationStore){
-    handleValidationErrors({
-      name:'destinationStore',
-      errorDescription:'Destination Store is mandatory'
-    })
-  }
-  else {
-    const currentEroorStateCopy = [...validationErrors]
-    const destinationStoreErrorIndex = validationErrors.findIndex((error)=>error.name === 'destinationStore')
-    if(destinationStoreErrorIndex !== -1){
-    currentEroorStateCopy.splice(destinationStoreErrorIndex,1)
-    setValidationErros(currentEroorStateCopy)
-    }
-  }
-},[destinationStore,documentSettings])
-React.useEffect(()=>{
-  const filledRows = lineItemRows?.filter((row)=>Number(row.unitAmnt) >0 || row?.itemCategory || Number(row.Qty) > 1)
-  const changes = consignee || filledRows?.length>0 || documentNote
-  if(changes) {
-    setChangesWereMade(true)
-    return;
-  }
-  setChangesWereMade(false)
-},[consignee,lineItemRows,documentNote])
-React.useEffect(()=>{
-  if(mode === 'CREATE'){
-  setLineItemRows(initialRowState)
-  }
-  // const doumentBranch = documentInfo?.voucher_data?.branch
-},[activeBranch])
-React.useEffect(()=>{
-  const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
-   if(changesWereMade){
-    const confirmationMessage = 'Are you sure you want to leave this page?';
-    e.returnValue=confirmationMessage // for older browsers
-    return confirmationMessage // for modern browsers
-    // e.preventDefault()
-   }
-   else {
-    localStorage.removeItem('referedItems')
-   }
-  }
-  // if(changesWereMade){
-    
-    window.addEventListener('beforeunload',handleBeforeUnload);
-    return ()=>{
-      window.removeEventListener('beforeunload',handleBeforeUnload);
-    }
-  // }
- 
-},[changesWereMade])
-React.useEffect(()=>{
-  const termError:any = []
-  if(terms){
-    for (let i=0;i<documentSettings?.voucher_term?.length;i++){
-        const term = documentSettings?.voucher_term[i]
-        if(term?.isMandatory){
-          if(!terms[`${term?.code}`]){
-           termError.push(
-             {
-               name:term?.code as string,
-               errorDescription:`${term?.description} is Mandantory`
-           }
-           )
-          }
-           const errorCopy = [...termValidationErros]
-            const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${term?.code}`)
-            if(termErrorIndex !== -1){
-             errorCopy.splice(termErrorIndex,1)
-             setTermValidationErrors(errorCopy)
-            }
-        }
-       }
-   }
- setTermValidationErrors(termError)
- },[terms,documentSettings])
- React.useEffect(()=>{
-  const extenssionError:any = []
-  if(voucherExtenssions){
-   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-       const extenssion = documentSettings?.vouher_extension_by_defn[i]
-       if(extenssion?.IsMandatory){
-         if(!voucherExtenssions[`${extenssion?.code}`]){
-          extenssionError.push(
-            {
-              name:extenssion?.code as string,
-              errorDescription:`${extenssion?.description} is Mandantory`
-          }
-          )
-         }
-           const errorCopy = [...extenssionValidationErros]
-           const extErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
-           if(extErrorIndex !== -1){
-            errorCopy.splice(extErrorIndex,1)
-            setExtenssionValidationErrors(errorCopy)
-           }
-       }
-      }
-  }
- setExtenssionValidationErrors(extenssionError)
- },[voucherExtenssions,documentSettings])
- React.useEffect(()=>{
-  if(documentCode && mode !== 'CREATE'){
-  const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
-  const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
-  const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
-  const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
-  const prodIdedNote = documentInfo?.voucher_note_data?.note
-  const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
-  const providedPaymentMethodDetail = documentInfo?.payment_info
-  const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
-  const dateExtn = documentInfo?.date_extension
-  const discount = documentInfo?.voucher_value_data?.discount
-  const withHoldingTaxInfo = documentInfo?.tax_transaction_data?.find((txtd:any)=>txtd?.taxType === 6)
-  if(withHoldingTaxInfo){
-    setEnableWithHolding(true)
-  }
-  
-  if(providedReferedDocumentDef){
-    setReferedDocumentDef(providedReferedDocumentDef)
-  }
-  const providedPeriod = documentInfo?.period
-  if(providedPeriod){
-    setPeriod(providedPeriod)
-  }
-  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
-    ...acc, [cv?.voucherExtension]:cv?.number
-  }),{})
-  const providedLineItems = documentInfo?.line_item_data?.map((ltData:any)=>{
-    const defaultUomCode =  ltData?.conversion ? ltData?.conversion.defaultUom:ltData?.UOM
-    const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM):[]
-    const conversionUomCodes = conversionUomCodes1?.length>0 ? [...conversionUomCodes1,defaultUomCode] : []
-    return (
-      {
-        id:randomId(),
-        lineitemCodeToEdit:ltData?.lineItemCode,
-        description:ltData?.remark ? ltData?.remark : ltData?.articleName,
-        Qty:`${ltData?.quantity}`,
-        qtyToEdit:ltData?.quantity,
-        unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
-        unitPrice:ltData?.unitAmt,
-        placeHolder:'click to select an item',
-        itemCategory:ltData?.category,
-        itemCode:ltData?.articleCode,
-        uomCode:ltData?.UOM,
-        uomDesc:ltData?.unit,
-        taxableAmount:ltData?.taxableAmount,
-        taxAmount:ltData?.taxAmount,
-        totalAmount:ltData?.totalAmount,
-        taxValue:TaxEnums[ltData?.tax as 1|2|3|4],
-        taxId:`${ltData?.tax}`,
-        taxDescription:ltData?.taxType,
-        balanceOnSourceStore:0,
-        source:'newRow',        
-        maxQty:(mode === 'EDIT' && ltData?.referencedDocumentCode) ? ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue  : 0) + Number(ltData?.quantity)) : null,
-        imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
-        serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
-            {
-              id:randomId(),
-              serialDefCode:s?.serialDefinition,
-              isMandatory: s?.isMandantory,
-              description: s?.description,
-              serialNumber: s?.number,
-              remark:s?.remark||'',
-              productionDate:s?.prodDate,
-              expairyDate:s?.expiryDate,
-            }
-          ))
-          :null,
-        referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
-        referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
-        referringLineitemCode:ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
-        defaultUomCode,
-        conversionUomCodes,
-        }
-    )
-  })
-  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')){
-    setBatchRows(
-      providedLineItems?.map((lineitem:any)=>(
+    if (fourthConsignee) {
+      otherConsignee.push(
         {
-          lineItemRowId:lineitem?.id,
-          serialDefData: lineitem?.serialData?.map((s:any)=>(
-            {
-                id:randomId(),
-                serialDefCode:s?.serialDefCode,
-                isMandatory: s?.isMandatory,
-                description: s?.description,
-                serialNumber: s?.serialNumber,
-                remark:s?.remark||'',
-                productionDate:s?.productionDate,
-                expairyDate:s?.expairyDate,
-            }
-        ))
+          requiredGSL: thirdConsignee?.requiredGsl,
+          consignee: thirdConsignee?.code
+        }
+      )
+    }
+    if (itemsAreFromReference) {
+      const uniqueSet = new Set(lineItemRows?.map((item) => item?.referencedDocumentCode))
+      referencedDocuments = Array.from(uniqueSet)
+    }
+    if (!itemsAreFromReference) {
+      setReferedDocumentDef('');
+    }
+    const dateExtension: {
+      type: string,
+      date: string,
+    }[] = []
+    if (documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry) {
+      const dateValue = dayjs().add(Number(documentExpirationTimeValue), documentExpirationTimeFactor)
+      dateExtension.push({
+        type: dateExtns?.find((extn: any) => extn?.description === 'Valid Untill')?.code,
+        date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
+      })
+    }
+    if (enablePaymentOption && paymentDate) {
+      dateExtension.push({
+        type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
+        date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+      })
+    }
+    if (enableCompletionDate && requriedCompletionDate) {
+      dateExtension.push({
+        type: dateExtns?.find((extn: any) => extn?.description === 'Required Completion Date')?.code,
+        date: requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+      })
+    }
+    const termsDescription = terms ? Object?.keys(terms!) : null
+    const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
+    let taxTransactionData = groupByTaxId(
+      lineItemRows?.map((row) => (
+        {
+          taxId: Number(row?.taxId),
+          taxAmount: Number(row?.taxAmount,),
+          totalAmount: Number(row?.totalAmount)
         }
       ))
     )
-  }
-  if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0){
-    setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail:any)=>({
-      id:randomId(),
-      method:paymentDetail?.paymentMethod,
-      amount:paymentDetail?.amount,
-      referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
-      description:paymentDetail?.description,
-      remark:'',  
-    })))
-  }
-  const totalTaxAmount = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
-  const subTotal = providedLineItems?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
-
-  if(discount > 0){
-    setTransactionLevelDiscount(`${subTotal + totalTaxAmount - discount}`)
-  }
-  if(mode === 'EDIT' || mode==='CLONE'){
-    setIssueDate(prodIdedIssueDate)
-  }
-  setVoucherExtenssions(providedExtenssions)
-  if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
-    setTerms(
-        documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.term]:cv?.value
-        }),{})
-      )
-}
-const providedDateExtn = documentInfo?.date_extension
-
-if(Array.isArray(providedDateExtn) && providedDateExtn.length > 0){
-const validityDate = providedDateExtn.find((dExtn:any)=>dExtn?.description === 'Valid Untill')
-if(validityDate){
-setDocumentExpirationTimeFactor('day')
-setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
-}
-
-}
-  if(prodIdedNote){
-    setDocumentNote(prodIdedNote)
-  }
-  if(Array.isArray(dateExtn) && dateExtn?.length > 0) {
-    const providedDocumentExpiryDate = dateExtn?.find((dExtn:any)=>dExtn?.description === 'Valid Untill')
-    if(providedDocumentExpiryDate){
-      setDocumentExpiryDate(dayjs(providedDocumentExpiryDate?.date))
+    if(discountedSubTotal>0){
+      taxTransactionData = [
+        {
+          taxType: Number(lineItemRows?.at(0)?.taxId),
+          taxAmount: taxAmnt,
+          taxableAmount: discountedSubTotal
+        }
+      ]
     }
+    const withHoldingTax = {
+      taxType: 6,
+      taxAmount: withHoldAmnt,
+      taxableAmount: discountedSubTotal > 0 ? discountedSubTotal : subTotal
+    }
+    if (enableWithHolding && withHoldAmnt > 0) {
+      taxTransactionData = [...taxTransactionData, withHoldingTax]
+    }
+    const lineItemSubTotal = lineItemRows?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
+      return acc + Number(cv?.totalAmount)
+    }, 0)
+    let lineItemTaxAmnt = lineItemRows?.filter((row) => row?.itemCode)?.reduce((acc: number, cv: any) => {
+      return acc + Number(cv?.taxAmount)
+    }, 0)
+    const lineItemTotal = lineItemSubTotal + lineItemTaxAmnt
+    const vData: any = {
+      branch: activeBranch,
+      voucher_data: {
+        code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
+        referredVoucherDefn: referedDocumentDef ? referedDocumentDef : null,
+        referencedDocumentCode: referencedDocuments?.length > 0 ? referencedDocuments : null,
+        voucherDefinition: Number(dId),
+        consignee: consignee?.code,
+        IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dueDate: enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null,
+        year: dayjs(issueDate).get('year'),
+        month: dayjs(issueDate).get('month') + 1,
+        date: dayjs(issueDate).get('date'),
+        IsIssued: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.hasIssuingEffect ? 'True' : "False",
+        IsVoid: 'False',
+        grandTotal: total,
+        period: null,
+        remark: '',
+        type: (paymentRows?.length > 0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method : 'LKUP000000853',
+        latestObj: mode !== 'EDIT' ? "OSD000000043" : "OSD000000051",
+      },
+      dateExtension: dateExtension?.length > 0 ? dateExtension : null,
+      line_item_data: lineItemRows.map(row => (
+        {
+          article: row.itemCode,
+          code: mode === 'EDIT' ? row?.lineitemCodeToEdit : null,
+          unitAmt: row?.unitPrice || 0,
+          quantity: row.Qty,
+          UOM: row.uomCode,
+          totalAmount: (row?.totalAmount) || 0,
+          taxableAmount: row.totalAmount || 0,
+          taxAmount: row?.taxAmount || 0,
+          calculatedCost: 0,
+          tax: row.taxId,
+          referringLineitemCode: row?.referringLineitemCode ? row?.referringLineitemCode : null,
+          serial_data: row?.serialData ?
+            row.serialData?.map((s: any) => (
+              {
+                serialDefinition: s.serialDefCode,
+                number: s.serialNumber,
+                remark: s.remark
+              }
+            ))
+            :
+            null,
+          referencedLineitemCode: row?.referencedLineitem ? row?.referencedLineitem : null,
+          referencedDocumentCode: row?.referencedDocumentCode ? row?.referencedDocumentCode : null,
+          life_span: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718') ? {
+            prodDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.productionDate,
+            expiryDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.expairyDate,
+          } : null,
+          remark: enableLineitemExtenssion ? row?.description : '',
+
+        }
+      )),
+      activity_data: {
+        orgUnitDef: activeBranch,
+        device: null,
+        user: localStorage.getItem('code'),
+        activitiyDefinition: mode !== 'EDIT' ?
+          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
+          : documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition
+        ,
+      },
+      voucher_value_data: {
+        discount: lineItemTotal - total,
+        subTotal: subTotal,
+        additionalCharge: unitAmountToAdd ? Number(unitAmountToAdd) : 0,
+        remark: unitAmountToAdd ? selectedUnitAdjType : null,
+      },
+      tax_transaction_data: taxTransactionData,
+      store_taransaction_data: {
+        source: sourceStore ? sourceStore?.store : null,
+        destination: destinationStore ? destinationStore?.store : null,
+        hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
+      },
+      // advancePayment:
+      voucher_extension_transaction_data: extenssionDescription ? createExtenssionObject(extenssionDescription) : null,
+      voucher_term: termsDescription ? createTermsObject(termsDescription) : null
+    }
+    if (documentNote) (
+      vData.voucher_note_data = { note: documentNote }
+    )
+    if (enablePaymentOption) {
+      vData.advancePayment = paymentRows.map((paymentRow) => (
+        {
+          paymentMethod: paymentRow.method,
+          amount: Number(paymentRow.amount),
+          depositRef: paymentRow.referenceNumber,
+          remark: paymentRow.remark,
+        }
+      ))
+    }
+    if (period) {
+      vData.period = period
+    }
+    if (otherConsignee?.length > 0) {
+      vData.otherConsignee = otherConsignee
+    }
+    if (mode === 'CREATE') {
+      vData.iscinema = 'False'
+      vData.objectType = "CoMP000000129"
+    }
+    if (
+      validationErrors.length > 0 ||
+      paymentvalidationErros?.length > 0 ||
+      extenssionValidationErros?.length > 0 ||
+      termValidationErros?.length > 0 ||
+      zeroPriceError?.length > 0 ||
+      invalidUomError?.length > 0 ||
+      insuffcientBalanceError?.length > 0 ||
+      zeroQtyError?.length > 0
+    ) {
+      setShowValidationErrors(true)
+      errorBoxRef.current?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    if (mode === 'EDIT') {
+      setChangesWereMade(false)
+    }
+    addDocumentMutation.mutate(vData)
   }
-  if(prodIdedConsignee){
-    setConsignee(prodIdedConsignee)
-  }
-  if(enableSourceStore && proVIdedSourceStore){
-    setSourceStore(proVIdedSourceStore)
-  }
-  if(enableDestinationStore && provIdedDestinationStore){
-    setDestinationStore(provIdedDestinationStore)
-  }
-  if(provIdedSecondConsignee){
-    setSecondConsignee({...provIdedSecondConsignee,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
-  }
-  if(provIdedThirdConsignee){
-    setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.thired_consignee?.requiredGslCode})
-  }
-  if(Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode==='CLONE')) {
-    setLineItemRows(providedLineItems);
-  }
-  return;
-  }
-  setVoucherExtenssions(
-    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c:any)=>c?.value === activeBranch)?.description||"" : ""
-    }),{})
-  )
-  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
-    setTerms(
-        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.defaultValue
-        }),{})
-      )
-} 
-},[documentCode,documentInfo,documentSettings,mode])
-React.useEffect(()=>{
-const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
-const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) 
-if(defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId!==121){
-  setSourceStore(defaultSourceStore)
-}
-if(defaultDestinationStore && (enableDestinationStore||(enableItemReservation && reserveItemsInStore)) && dId!==121){
-setDestinationStore(defaultDestinationStore)
-}
-},[documentSettings,reserveItemsInStore])
-// React.useEffect(()=>{
-//   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
-//   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
-//     if(amountIsDifferent && enablePaymentOption){
-//       setPaymentValidationErrors(
-//         [{
-//         name:'amountIsDifferent',
-//         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
-//       }]
-//     )
-//     }
-//     else {
-//       const currentEroorStateCopy = [...paymentvalidationErros]
-//       const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
-//       if(advanceErrorIndex !== -1){
-//       currentEroorStateCopy.splice(advanceErrorIndex,1)
-//       setPaymentValidationErrors(currentEroorStateCopy)
-//       }
-//     }
-// },[paymentRows,total,withHoldAmnt])
-React.useEffect(()=>{
-  if(location?.state?.items){
-    setLineItemRows(location?.state?.items?.map((item:any)=>({
-      id: randomId(),
-      source:'fromItems',
-      description:item?.ArticleName,
-      Qty: item?.Qty ||1,
-      unitAmnt: 0,
-      itemCategory:item?.preferenceDesc,
-      itemCode: item?.ArticleCode,
-      uomCode: item?.uomCode,
-      uomDesc: item?.uomDesc,
-      taxableAmount: 0,
-      taxAmount: 0,
-      totalAmount: 0,
-      taxValue: item?.taxTypeValue,
-      taxId: item?.taxTypeCode,
-      balanceOnSourceStore: 0,
-      imageUrl:'',
-    })))
-  }
-},[location])
-// React.useEffect(()=>{
-//   if(mode !== 'CREATE' && location?.state?.items){
-//     return;
-//   }
-//   console.log('im bout to clear')
-//   clearDocumentFields();
-// },[dId,mode,location])
-// open serial Drawer if serial is mandatory for the selected item
-React.useEffect(()=>{
-  if(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber){
-    const itemDetail = multipleItemDetails?.find((detail:any)=>detail?.article_info?.code === item?.ArticleCode)
-    if(itemDetail){
-      const mandatorySerialExists = itemDetail?.serial_definition?.some((serial:any)=>serial?.isMandantory)
-      if(mandatorySerialExists){
-        handleOpenBatchControl(
-          item?.rowId,
-          itemDetail?.article_info?.code,
-          itemDetail?.article_info?.name,
-          itemDetail?.serial_definition,
-          itemDetail?.life_time
+  React.useEffect(() => {
+    localStorage.removeItem('referedItems')
+  }, [])
+  React.useEffect(() => {
+    const itemsInLocalStorage = localStorage.getItem('referedItems')
+    let itemsInLocalStorageParsed
+    if (itemsInLocalStorage) {
+      itemsInLocalStorageParsed = JSON.parse(itemsInLocalStorage)
+    }
+    if (Array.isArray(itemsInLocalStorageParsed) && itemsInLocalStorageParsed?.length > 0 && lineItemRows?.map((lt) => lt?.referencedLineitem)?.length < 1) {
+      return;
+    }
+    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
+      const referedLineItems = rferedLineItemDetails  // extract the data field only
+      const referedLineitemCodes = lineItemRows?.map((lt) => lt?.referencedLineitem) // refered line item codes in the main lineitem table
+      // filter line items that exists only on the main line item array
+      const filteredReferedItems = referedLineItems?.filter((lt: any) => referedLineitemCodes?.includes(lt?.code))
+      // reset the quanitity value 
+      const referedAndSelectedLIneitems = filteredReferedItems?.map((lt: any) => {
+        const { Qty, unitAmnt, referringLineitemCode, totalAmount, taxAmount, taxableAmount, unitPrice } = getReferedLineitemDetail(lt?.code) as ROW
+        return {
+          ...lt,
+          Qty: Qty,
+          qtyDue: Number(lt?.qtyDue) + Number(Qty),
+          unitAmt: unitAmnt,
+          referringLineitemCode: referringLineitemCode,
+          totalAmount,
+          taxAmount,
+          taxableAmount,
+          unitPrice,
+        }
+      })
+      // match the id of main line items and selected line items in the reference area
+      const idMatchedItems = referedAndSelectedLIneitems?.map((filtered: any) => {
+        const baseLineItem = lineItemRows?.find((lt) => lt?.referencedLineitem === filtered?.code)
+        return (
+          {
+            ...filtered,
+            id: baseLineItem?.id
+          }
+        )
+      })
+      localStorage.setItem('referedItems', JSON.stringify(idMatchedItems))
+    }
+  }, [rferedLineItemDetails, lineItemRows])
+  React.useEffect(() => {
+    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
+      if (mode === 'REFERENCE') {
+        const referedItemsSubtotal = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.totalAmount, 0)
+        const referedItemsTaxAmount = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.taxAmount, 0)
+        if(customProvidedDiscount){
+          setTransactionLevelDiscount(`${referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount}`)          
+        }
+        handleAddItemsFromReference(
+          documentInfo?.voucher_data?.voucherDefinition as string,
+          rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((selected: any) => {
+            return {
+              id: randomId(),
+              Qty: selected?.qtyDue,
+              description: selected?.name,
+              unitAmnt: selected?.unitAmt,
+              itemCategory: selected?.category,
+              itemCode: selected?.article,
+              uomCode: selected?.uomCode,
+              uomDesc: selected?.uom,
+              referencedLineitem: selected?.code,
+              // referringLineitemCode:selected?.referringLineitemCode,
+              referencedDocumentCode: selected?.voucher,
+              taxId: `${selected?.tax}`,
+              imageUrl: selected?.url ? selected?.url : '',
+              maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.qtyDue,
+              serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
+                selected?.serial_definition?.map((s: any) => (
+                  {
+                    id: randomId(),
+                    serialDefCode: s?.serialDefinition,
+                    isMandatory: s?.isMandantory,
+                    description: s?.description,
+                    serialNumber: s?.number,
+                    remark: s?.remark || ''
+                  }
+                ))
+                :
+                null
+            }
+          }
+          )
         )
       }
     }
-  }
-},[item,multipleItemDetails])
-React.useEffect(()=>{
-  if(Array.isArray(paymentMethods) && paymentMethods.length > 0){
-    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
-    if(defaultPaymentMethod){
-      setSelectedPaymentMethod(defaultPaymentMethod)
-      setPaymentRows(
-        [
-          {
-            id:randomId(),
-            method:defaultPaymentMethod.code,
-            amount:'0',
-            referenceNumber:'',
-            remark:'',
-            description:defaultPaymentMethod?.description,
-            value:defaultPaymentMethod?.value,
+  }, [rferedLineItemDetails, mode, documentCode, documentInfo])
+  // Optimized validation logic with useMemo and useCallback
+  // Improvements: 
+  // - Fixed typos (zeroPircedItemIndex -> zeroPricedItemIndex, insuffcient -> insufficient)
+  // - Extracted validation logic into reusable callback
+  // - Used useMemo to prevent unnecessary recalculations
+  // - Consolidated error state management
+  // - Added proper dependency array to prevent stale closures
+  const validateLineItems = React.useCallback(() => {
+    if (!lineItemRows?.length) return null;
+
+    const validItems = lineItemRows.filter(row => row?.itemCode);
+
+    return {
+      invalidItemName: lineItemRows.some(row => !row?.itemCode),
+      zeroPricedItems: validItems.some(row => Number(row.unitPrice) === 0) && valueType !== 'NotApplicable',
+      zeroQtyItems: validItems.some(row => Number(row.Qty) <= 0),
+      invalidUom: validItems.some(row => !row?.uomCode),
+      insufficientBalances: validItems.some(row =>
+        Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode, row?.uomCode, Number(row?.qtyToEdit)))
+      ),
+      insufficientBatchBalances: serialInputType === 'Selection' && validItems.some(row =>
+        Number(row?.Qty) > row?.serialData?.reduce((acc: number, cv: any) => acc + cv?.selectedBatchBalance, 0)
+      )
+    };
+  }, [lineItemRows, valueType, serialInputType, getBalanceOnSourceStore]);
+
+  const validationResults = React.useMemo(() => validateLineItems(), [validateLineItems]);
+
+  // Consolidated error state
+  const [lineItemErrors, setLineItemErrors] = React.useState({
+    invalidItemName: false,
+    zeroPricedItems: false,
+    zeroQtyItems: false,
+    invalidUom: false,
+    insufficientBalance: false
+  });
+
+  React.useEffect(() => {
+    if (!validationResults) return;
+
+    const {
+      invalidItemName,
+      zeroPricedItems,
+      zeroQtyItems,
+      invalidUom,
+      insufficientBalances,
+      insufficientBatchBalances
+    } = validationResults;
+
+    const newErrors = {
+      invalidItemName: !!invalidItemName,
+      zeroPricedItems: !!zeroPricedItems,
+      zeroQtyItems: !!zeroQtyItems,
+      invalidUom: !!invalidUom,
+      insufficientBalance: !!(insufficientBalances || insufficientBatchBalances) && useOnlyAvailableArticle
+    };
+
+    // Only update if errors have changed
+    if (JSON.stringify(newErrors) !== JSON.stringify(lineItemErrors)) {
+      setLineItemErrors(newErrors);
+
+      // Update individual error states for backward compatibility
+      if (newErrors.invalidItemName) {
+        handleValidationErrors({ name: 'invalidItemName', errorDescription: 'Enter a valid item Description' });
+      } else {
+        const currentErrorStateCopy = [...validationErrors];
+        const invalidItemErrorIndex = validationErrors.findIndex((error) => error.name === 'invalidItemName');
+        if (invalidItemErrorIndex !== -1) {
+          currentErrorStateCopy.splice(invalidItemErrorIndex, 1);
+          setValidationErros(currentErrorStateCopy);
+        }
+      }
+
+      if (newErrors.insufficientBalance) {
+        setInsuffcientBalanceError([{ name: 'insuffcientBalance', errorDescription: 'Some Selected Items have Insufficient Balance in Store' }]);
+      } else {
+        setInsuffcientBalanceError([]);
+      }
+
+      if (newErrors.zeroPricedItems) {
+        setZeroPriceError([{ name: 'zeroPricedItems', errorDescription: 'Some Selected Items have Zero for Price' }]);
+      } else {
+        setZeroPriceError([]);
+      }
+
+      if (newErrors.zeroQtyItems) {
+        setZeroQtyError([{ name: 'zeroQtyItems', errorDescription: 'Some Selected Items have Invalid Quantity' }]);
+      } else {
+        setZeroQtyError([]);
+      }
+
+      if (newErrors.invalidUom) {
+        setInvalidUomError([{ name: 'invalidUom', errorDescription: 'Enter a valid Unit of measurement' }]);
+      } else {
+        setInvalidUomError([]);
+      }
+    }
+  }, [validationResults, lineItemErrors, useOnlyAvailableArticle, validationErrors, handleValidationErrors, setValidationErros, setInsuffcientBalanceError, setZeroPriceError, setZeroQtyError, setInvalidUomError])
+  React.useEffect(() => {
+    if ((!sourceStore) && mandatorySourceStore && enableSourceStore) {
+      handleValidationErrors({
+        name: 'sourceStore',
+        errorDescription: 'Source Store is mandatory'
+      })
+    }
+    else {
+      // console.log('whats their vlaue',sourceStore,mandatorySourceStore,enableSourceStore)
+      const currentEroorStateCopy = [...validationErrors]
+      const sourceStoreErrorIndex = validationErrors.findIndex((error) => error.name === 'sourceStore')
+      if (sourceStoreErrorIndex !== -1) {
+        currentEroorStateCopy.splice(sourceStoreErrorIndex, 1)
+        setValidationErros(currentEroorStateCopy)
+      }
+    }
+  }, [sourceStore, enableSourceStore, mandatorySourceStore, validationErrors])
+  React.useEffect(() => {
+    if ((!destinationStore) && mandatoryDestinationStore && enableDestinationStore) {
+      handleValidationErrors({
+        name: 'destinationStore',
+        errorDescription: 'Destination Store is mandatory'
+      })
+    }
+    else {
+      const currentEroorStateCopy = [...validationErrors]
+      const destinationStoreErrorIndex = validationErrors.findIndex((error) => error.name === 'destinationStore')
+      if (destinationStoreErrorIndex !== -1) {
+        currentEroorStateCopy.splice(destinationStoreErrorIndex, 1)
+        setValidationErros(currentEroorStateCopy)
+      }
+    }
+  }, [destinationStore, documentSettings])
+  React.useEffect(() => {
+    const filledRows = lineItemRows?.filter((row) => Number(row.unitAmnt) > 0 || row?.itemCategory || Number(row.Qty) > 1)
+    const changes = consignee || filledRows?.length > 0 || documentNote
+    if (changes) {
+      setChangesWereMade(true)
+      return;
+    }
+    setChangesWereMade(false)
+  }, [consignee, lineItemRows, documentNote])
+  React.useEffect(() => {
+    if (mode === 'CREATE') {
+      setLineItemRows(initialRowState)
+    }
+    // const doumentBranch = documentInfo?.voucher_data?.branch
+  }, [activeBranch])
+  React.useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (changesWereMade) {
+        const confirmationMessage = 'Are you sure you want to leave this page?';
+        e.returnValue = confirmationMessage // for older browsers
+        return confirmationMessage // for modern browsers
+        // e.preventDefault()
+      }
+      else {
+        localStorage.removeItem('referedItems')
+      }
+    }
+    // if(changesWereMade){
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    }
+    // }
+
+  }, [changesWereMade])
+  React.useEffect(() => {
+    const termError: any = []
+    if (terms) {
+      for (let i = 0; i < documentSettings?.voucher_term?.length; i++) {
+        const term = documentSettings?.voucher_term[i]
+        if (term?.isMandatory) {
+          if (!terms[`${term?.code}`]) {
+            termError.push(
+              {
+                name: term?.code as string,
+                errorDescription: `${term?.description} is Mandantory`
+              }
+            )
           }
-        ]
+          const errorCopy = [...termValidationErros]
+          const termErrorIndex = errorCopy.findIndex((error: any) => error.name === `${term?.code}`)
+          if (termErrorIndex !== -1) {
+            errorCopy.splice(termErrorIndex, 1)
+            setTermValidationErrors(errorCopy)
+          }
+        }
+      }
+    }
+    setTermValidationErrors(termError)
+  }, [terms, documentSettings])
+  React.useEffect(() => {
+    const extenssionError: any = []
+    if (voucherExtenssions) {
+      for (let i = 0; i < documentSettings?.vouher_extension_by_defn?.length; i++) {
+        const extenssion = documentSettings?.vouher_extension_by_defn[i]
+        if (extenssion?.IsMandatory) {
+          if (!voucherExtenssions[`${extenssion?.code}`]) {
+            extenssionError.push(
+              {
+                name: extenssion?.code as string,
+                errorDescription: `${extenssion?.description} is Mandantory`
+              }
+            )
+          }
+          const errorCopy = [...extenssionValidationErros]
+          const extErrorIndex = errorCopy.findIndex((error: any) => error.name === `${extenssion?.code}`)
+          if (extErrorIndex !== -1) {
+            errorCopy.splice(extErrorIndex, 1)
+            setExtenssionValidationErrors(errorCopy)
+          }
+        }
+      }
+    }
+    setExtenssionValidationErrors(extenssionError)
+  }, [voucherExtenssions, documentSettings])
+  React.useEffect(() => {
+    if (documentCode && mode !== 'CREATE') {
+      const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
+      const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
+      const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
+      const proVIdedSourceStore = documentSettings?.source_store.find((ss: any) => ss?.store === documentInfo?.store_taransaction_data?.source)
+      const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
+      const prodIdedNote = documentInfo?.voucher_note_data?.note
+      const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
+      const providedPaymentMethodDetail = documentInfo?.payment_info
+      const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
+      const dateExtn = documentInfo?.date_extension
+      const discount = documentInfo?.voucher_value_data?.discount
+      const withHoldingTaxInfo = documentInfo?.tax_transaction_data?.find((txtd: any) => txtd?.taxType === 6)
+      if (withHoldingTaxInfo) {
+        setEnableWithHolding(true)
+      }
+
+      if (providedReferedDocumentDef) {
+        setReferedDocumentDef(providedReferedDocumentDef)
+      }
+      const providedPeriod = documentInfo?.period
+      if (providedPeriod) {
+        setPeriod(providedPeriod)
+      }
+      const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.voucherExtension]: cv?.number
+      }), {})
+      const providedLineItems = documentInfo?.line_item_data?.map((ltData: any) => {
+        const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
+        const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
+        const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
+        return (
+          {
+            id: randomId(),
+            lineitemCodeToEdit: ltData?.lineItemCode,
+            description: ltData?.remark ? ltData?.remark : ltData?.articleName,
+            Qty: `${ltData?.quantity}`,
+            qtyToEdit: ltData?.quantity,
+            unitAmnt: valueIsTaxInclusive ? Number(((ltData?.unitAmt) * (1 + TaxEnums[ltData?.tax as 1 || 2 || 3 || 4] / 100))).toFixed(2) : ltData?.unitAmt,
+            unitPrice: ltData?.unitAmt,
+            placeHolder: 'click to select an item',
+            itemCategory: ltData?.category,
+            itemCode: ltData?.articleCode,
+            uomCode: ltData?.UOM,
+            uomDesc: ltData?.unit,
+            taxableAmount: ltData?.taxableAmount,
+            taxAmount: ltData?.taxAmount,
+            totalAmount: ltData?.totalAmount,
+            taxValue: TaxEnums[ltData?.tax as 1 | 2 | 3 | 4],
+            taxId: `${ltData?.tax}`,
+            taxDescription: ltData?.taxType,
+            balanceOnSourceStore: 0,
+            source: 'newRow',
+            maxQty: referredQtyRule === 'Exceed' ? undefined : (mode === 'EDIT' && ltData?.referencedDocumentCode) ? ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue : 0) + Number(ltData?.quantity)) : null,
+            imageUrl: Array.isArray(ltData?.images) && ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
+            serialData: (ltData?.serial_definition && ltData?.serial_definition?.length > 0) ? ltData?.serial_definition?.map((s: any) => (
+              {
+                id: randomId(),
+                serialDefCode: s?.serialDefinition,
+                isMandatory: s?.isMandantory,
+                description: s?.description,
+                serialNumber: s?.number,
+                remark: s?.remark || '',
+                productionDate: s?.prodDate,
+                expairyDate: s?.expiryDate,
+              }
+            ))
+              : null,
+            referencedDocumentCode: ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
+            referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+            referringLineitemCode: ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
+            defaultUomCode,
+            conversionUomCodes,
+          }
+        )
+      })
+      if (Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode === 'CLONE')) {
+        setBatchRows(
+          providedLineItems?.map((lineitem: any) => (
+            {
+              lineItemRowId: lineitem?.id,
+              serialDefData: lineitem?.serialData?.map((s: any) => (
+                {
+                  id: randomId(),
+                  serialDefCode: s?.serialDefCode,
+                  isMandatory: s?.isMandatory,
+                  description: s?.description,
+                  serialNumber: s?.serialNumber,
+                  remark: s?.remark || '',
+                  productionDate: s?.productionDate,
+                  expairyDate: s?.expairyDate,
+                }
+              ))
+            }
+          ))
+        )
+      }
+      if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
+        setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail: any) => ({
+          id: randomId(),
+          method: paymentDetail?.paymentMethod,
+          amount: paymentDetail?.amount,
+          referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
+          description: paymentDetail?.description,
+          remark: '',
+        })))
+      }
+      const totalTaxAmount = providedLineItems?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0)
+      const subTotal = providedLineItems?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0)
+
+      if (discount > 0 && !customProvidedDiscount) {
+        setTransactionLevelDiscount(`${subTotal + totalTaxAmount - discount}`)
+      }
+      if (mode === 'EDIT' || mode === 'CLONE') {
+        setIssueDate(prodIdedIssueDate)
+      }
+      setVoucherExtenssions(providedExtenssions)
+      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0) {
+        setTerms(
+          documentInfo?.voucher_term?.reduce((acc: any, cv: any) => ({
+            ...acc, [cv?.term]: cv?.value
+          }), {})
+        )
+      }
+      const providedDateExtn = documentInfo?.date_extension
+
+      if (Array.isArray(providedDateExtn) && providedDateExtn.length > 0) {
+        const validityDate = providedDateExtn.find((dExtn: any) => dExtn?.description === 'Valid Untill')
+        if (validityDate) {
+          setDocumentExpirationTimeFactor('day')
+          setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
+        }
+
+      }
+      if (prodIdedNote) {
+        setDocumentNote(prodIdedNote)
+      }
+      if (Array.isArray(dateExtn) && dateExtn?.length > 0) {
+        const providedDocumentExpiryDate = dateExtn?.find((dExtn: any) => dExtn?.description === 'Valid Untill')
+        if (providedDocumentExpiryDate) {
+          setDocumentExpiryDate(dayjs(providedDocumentExpiryDate?.date))
+        }
+      }
+      if (prodIdedConsignee) {
+        setConsignee(prodIdedConsignee)
+      }
+      if (enableSourceStore && proVIdedSourceStore) {
+        setSourceStore(proVIdedSourceStore)
+      }
+      if (enableDestinationStore && provIdedDestinationStore) {
+        setDestinationStore(provIdedDestinationStore)
+      }
+      if (provIdedSecondConsignee) {
+        setSecondConsignee({ ...provIdedSecondConsignee, requiredGsl: documentSettings?.second_consignee?.requiredGslCode })
+      }
+      if (provIdedThirdConsignee) {
+        setThirdConsignee({ ...provIdedThirdConsignee, requiredGsl: documentSettings?.thired_consignee?.requiredGslCode })
+      }
+      if (Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode === 'CLONE')) {
+        setLineItemRows(providedLineItems);
+      }
+      return;
+    }
+    setVoucherExtenssions(
+      documentSettings?.vouher_extension_by_defn?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c: any) => c?.value === activeBranch)?.description || "" : ""
+      }), {})
+    )
+    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
+      setTerms(
+        documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
+          ...acc, [cv?.code]: cv?.defaultValue
+        }), {})
       )
     }
-  }
-},[paymentMethods])
-React.useEffect(()=>{
-  if(useCurrentUserAsConsignee && Array.isArray(documentSettings?.first_consignee?.consignee) && documentSettings?.first_consignee?.consignee?.length > 0){
-    const personDetail = documentSettings?.first_consignee?.consignee?.find((person:any)=>person?.code === personCode);
-    if(personDetail) {
-      setConsignee(personDetail)
+  }, [documentCode, documentInfo, documentSettings, mode])
+  React.useEffect(() => {
+    const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
+    const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
+    if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+      setSourceStore(defaultSourceStore)
     }
-  }
-},[useCurrentUserAsConsignee,documentSettings,personCode])
-return(
-      <Box
+    if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+      setDestinationStore(defaultDestinationStore)
+    }
+  }, [documentSettings, reserveItemsInStore])
+  // React.useEffect(()=>{
+  //   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
+  //   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
+  //     if(amountIsDifferent && enablePaymentOption){
+  //       setPaymentValidationErrors(
+  //         [{
+  //         name:'amountIsDifferent',
+  //         errorDescription:'Sum of amounts in Payment Options Can not be Above or Bellow The total amount'
+  //       }]
+  //     )
+  //     }
+  //     else {
+  //       const currentEroorStateCopy = [...paymentvalidationErros]
+  //       const advanceErrorIndex = paymentvalidationErros.findIndex((error)=>error.name === 'amountIsDifferent')
+  //       if(advanceErrorIndex !== -1){
+  //       currentEroorStateCopy.splice(advanceErrorIndex,1)
+  //       setPaymentValidationErrors(currentEroorStateCopy)
+  //       }
+  //     }
+  // },[paymentRows,total,withHoldAmnt])
+  React.useEffect(() => {
+    if (location?.state?.items) {
+      setLineItemRows(location?.state?.items?.map((item: any) => ({
+        id: randomId(),
+        source: 'fromItems',
+        description: item?.ArticleName,
+        Qty: item?.Qty || 1,
+        unitAmnt: 0,
+        itemCategory: item?.preferenceDesc,
+        itemCode: item?.ArticleCode,
+        uomCode: item?.uomCode,
+        uomDesc: item?.uomDesc,
+        taxableAmount: 0,
+        taxAmount: 0,
+        totalAmount: 0,
+        taxValue: item?.taxTypeValue,
+        taxId: item?.taxTypeCode,
+        balanceOnSourceStore: 0,
+        imageUrl: '',
+      })))
+    }
+    if (location?.state?.documentViewState) {
+      setDocumentViewState(location?.state?.documentViewState)
+    }
+  }, [location])
+  // React.useEffect(()=>{
+  //   if(mode !== 'CREATE' && location?.state?.items){
+  //     return;
+  //   }
+  //   console.log('im bout to clear')
+  //   clearDocumentFields();
+  // },[dId,mode,location])
+  // open serial Drawer if serial is mandatory for the selected item
+  React.useEffect(() => {
+    if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber) {
+      const itemDetail = multipleItemDetails?.find((detail: any) => detail?.article_info?.code === item?.ArticleCode)
+      if (itemDetail) {
+        const mandatorySerialExists = itemDetail?.serial_definition?.some((serial: any) => serial?.isMandantory)
+        if (mandatorySerialExists) {
+          handleOpenBatchControl(
+            item?.rowId,
+            itemDetail?.article_info?.code,
+            itemDetail?.article_info?.name,
+            itemDetail?.serial_definition,
+            itemDetail?.life_time
+          )
+        }
+      }
+    }
+  }, [item, multipleItemDetails])
+  React.useEffect(() => {
+    if (Array.isArray(paymentMethods) && paymentMethods.length > 0) {
+      const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
+      if (defaultPaymentMethod) {
+        setSelectedPaymentMethod(defaultPaymentMethod)
+        setDefaultPaymentMethod(defaultPaymentMethod)
+        setPaymentRows(
+          [
+            {
+              id: randomId(),
+              method: defaultPaymentMethod.code,
+              amount: (total - withHoldAmnt).toFixed(3),
+              referenceNumber: '',
+              remark: '',
+              description: defaultPaymentMethod?.description,
+              value: defaultPaymentMethod?.value,
+            }
+          ]
+        )
+      }
+    }
+  }, [paymentMethods])
+  React.useEffect(() => {
+    if (useCurrentUserAsConsignee && Array.isArray(documentSettings?.first_consignee?.consignee) && documentSettings?.first_consignee?.consignee?.length > 0) {
+      const personDetail = documentSettings?.first_consignee?.consignee?.find((person: any) => person?.code === personCode);
+      if (personDetail) {
+        setConsignee(personDetail)
+      }
+    }
+  }, [useCurrentUserAsConsignee, documentSettings, personCode])
+  return (
+    <Box
       sx={{
-        display:'flex',
-        flexDirection:'column',
-        mx:1,
+        display: 'flex',
+        flexDirection: 'column',
+        mx: 1,
       }}
-      >
-       {
-        documentSettingFetching || documentInfoLoading ? (
+    >
+      {
+        documentSettingFetching || documentInfoLoading || referedLineitemsLoading ? (
           <Box
-          sx={{
-            alignSelf:'center',
-            mt:1,
-          }}
+            sx={{
+              alignSelf: 'center',
+              mt: 1,
+            }}
           >
-          <FadingBalls color='black' />
+            <FadingBalls color='black' />
           </Box>
-        ):
-        (
-          <>
-          <Box
-        sx={{
-          display:'flex',
-          flexDirection:'column',
-          height:`calc(100vh - 140px)`,
-          overflowY:'auto',
-          gap:1,
-          
-        }}
-        >
-         <Box sx={{
-          display:'flex',
-          alignItems:'center',
-          justifyContent:'space-between',
-          p:1,
-          }}>
-        <Typography>
-         {
-          mode === 'EDIT' ? `Edit ${documentName}` :
-          `New ${documentName}`
-         }
-        </Typography>
-         <Stack
-         direction={'row'}
-         alignItems={'center'}
-         spacing={1}
-         >
-           <IconButton
-            onClick={handleGoBack}
-            >
-          <CloseIcon color='error'/>
-        </IconButton>
-         </Stack>
-        </Box>
-          {
-            error?(
-           <>
-           <Divider/>
-             <Box
-             sx={{alignSelf:'center',mt:1}}
-             >
-               <Alert severity="error">
-              {error?.toString()}
-             </Alert>
-             </Box>
-           </>
-            ):
-            (
-              <>
-                 <div
-            ref={errorBoxRef}
-            >
-             {
-              Boolean(
-                validationErrors.length>0 || 
-                paymentvalidationErros?.length>0 || 
-                extenssionValidationErros?.length>0 || 
-                termValidationErros?.length>0 ||
-                zeroPriceError?.length > 0 ||
-                invalidUomError?.length > 0 ||
-                insuffcientBalanceError?.length > 0 ||
-                zeroQtyError?.length > 0
-              ) 
-                && showValidationErrors && (
-                <>
-             <Divider/>
-          <Box
-          sx={{
-            p:1,
-            pl:2,
-            background:'#feedee',
-            borderRadius:'8px',
-            m:1,
-            display:'flex',
-            alignItems:'flex-start',
-            justifyContent:'space-between'
-          }}
-          >
-         <Stack spacing={.5}>
-           <>
-           {
-              validationErrors?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-             {
-              paymentvalidationErros?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-             {
-              extenssionValidationErros?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-             {
-              termValidationErros?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-              {
-              zeroPriceError?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-              {
-              invalidUomError?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-              {
-              insuffcientBalanceError?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-              {
-              zeroQtyError?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-           </>
-         </Stack>
-         <IconButton
-         onClick={()=>{
-          setShowValidationErrors(false)
-         }}
-         >
-          <CloseIcon fontSize='small' color='error'/>
-         </IconButton>
-          </Box>
-             </>
-              )
-             }
-            </div>
-         
-        {/* <Stack
+        ) :
+          (
+            <>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: `calc(100vh - 140px)`,
+                  overflowY: 'auto',
+                  gap: 1,
+
+                }}
+              >
+                <Box sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  p: 1,
+                }}>
+                  <Typography>
+                    {
+                      mode === 'EDIT' ? `Edit ${documentName}` :
+                        `New ${documentName}`
+                    }
+                  </Typography>
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={1}
+                  >
+                    <IconButton
+                      onClick={handleGoBack}
+                    >
+                      <CloseIcon color='error' />
+                    </IconButton>
+                  </Stack>
+                </Box>
+                {
+                  error ? (
+                    <>
+                      <Divider />
+                      <Box
+                        sx={{ alignSelf: 'center', mt: 1 }}
+                      >
+                        <Alert severity="error">
+                          {error?.toString()}
+                        </Alert>
+                      </Box>
+                    </>
+                  ) :
+                    (
+                      <>
+                        <div
+                          ref={errorBoxRef}
+                        >
+                          {
+                            Boolean(
+                              validationErrors.length > 0 ||
+                              paymentvalidationErros?.length > 0 ||
+                              extenssionValidationErros?.length > 0 ||
+                              termValidationErros?.length > 0 ||
+                              zeroPriceError?.length > 0 ||
+                              invalidUomError?.length > 0 ||
+                              insuffcientBalanceError?.length > 0 ||
+                              zeroQtyError?.length > 0
+                            )
+                            && showValidationErrors && (
+                              <>
+                                <Divider />
+                                <Box
+                                  sx={{
+                                    p: 1,
+                                    pl: 2,
+                                    background: '#feedee',
+                                    borderRadius: '8px',
+                                    m: 1,
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    justifyContent: 'space-between'
+                                  }}
+                                >
+                                  <Stack spacing={.5}>
+                                    <>
+                                      {
+                                        validationErrors?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        paymentvalidationErros?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        extenssionValidationErros?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        termValidationErros?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        zeroPriceError?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        invalidUomError?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        insuffcientBalanceError?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        zeroQtyError?.map((validationError) => (
+                                          <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                    </>
+                                  </Stack>
+                                  <IconButton
+                                    onClick={() => {
+                                      setShowValidationErrors(false)
+                                    }}
+                                  >
+                                    <CloseIcon fontSize='small' color='error' />
+                                  </IconButton>
+                                </Box>
+                              </>
+                            )
+                          }
+                        </div>
+
+                        {/* <Stack
           spacing={1}
         > */}
-      <Grid 
-        container 
-        spacing={1}
-        sx={{
-          p:2,
-          backgroundColor:'#f9f9fb',
-        }}
-        >
-          <Grid item xs={12} sm={7.5}>
-          <Box
-          sx={{
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-          }}
-          >
-           {
-            documentSettings?.first_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.first_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-                sx={{
-                display:'flex',
-                alignItems:'flex-start',
-                gap:1
-                }}
-             >
-              <Stack
-                   sx={{width:'100%'}}
-                  //  spacing={1}
-                   >
-                  <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={consignee}
-                    disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : false}
-                    // filterOptions = {consigneeFilterOptions}
-                    filterOptions={(options, params) => {
-                      const filtered = consigneeFilterOptions(options, params);
-                      if (params.inputValue !== '' && documentSettings?.first_consignee?.gslType === 6) {
-                        filtered.push({
-                          inputValue: params.inputValue,
-                          name: `Add "${params.inputValue}"`,
-                        });
-                      }
-                      return filtered;
-                    }}
-                    // onChange={handleConsigneeChange}
-                    onChange={(event, newValue) => {
-                      if (typeof newValue === 'string' && documentSettings?.first_consignee?.gslType === 6) {
-                        // timeout to avoid instant validation of the dialog's form.
-                        setTimeout(() => {
-                          setOpenNewConsigneeFromAutoComp(true);
-                          setDialogValue({
-                            name: newValue,
-                            idNumber: '',
-                          });
-                        });
-                      } else if (newValue && newValue.inputValue && documentSettings?.first_consignee?.gslType === 6) {
-                        setOpenNewConsigneeFromAutoComp(true);
-                        setDialogValue({
-                          name: newValue.inputValue,
-                          idNumber: '',
-                        });
-                      } else {
-                        setConsignee(newValue);
-                      }
-                    }}
-                    inputValue={documentSettings?.first_consignee?.gslType === 6 ? undefined : consigneeInputValue}
-                    onInputChange={documentSettings?.first_consignee?.gslType === 6 ? undefined : (e:any,newValue:any)=>setConsigneeInptValue(newValue)}
-                    // getOptionLabel={(option:any)=> `${option?.name}`}
-                    getOptionLabel={(option) => {
-                      // for example value selected with enter, right from the input
-                      if (typeof option === 'string' && documentSettings?.first_consignee?.gslType === 6) {
-                        return option;
-                      }
-                      if (option.inputValue && documentSettings?.first_consignee?.gslType === 6) {
-                        return option.inputValue;
-                      }
-                      return option.name;
-                    }}
-                    selectOnFocus
-                    clearOnBlur
-                    handleHomeEndKeys
-                    freeSolo={documentSettings?.first_consignee?.gslType === 6}
-                    renderOption={(props, option, { inputValue })=>{
-                    const { key, ...optionProps } = props;
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                        <Box key={key} component='li' sx={{display:"flex"}} {...optionProps} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                        </Box>
-                      );
-                    }}
-                    // renderOption={(props, option) => {
-                    //   const { key, ...optionProps } = props;
-                    //   return (
-                    //     <li key={key} {...optionProps}>
-                    //       {option.name}
-                    //     </li>
-                    //   );
-                    // }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    consignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{consignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    consignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{consignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                
-                    {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.first_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-                 {
+                        <Grid
+                          container
+                          spacing={1}
+                          sx={{
+                            p: 2,
+                            backgroundColor: '#f9f9fb',
+                          }}
+                        >
+                          <Grid item xs={12} sm={7.5}>
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1,
+                              }}
+                            >
+                              {
+                                documentSettings?.first_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.first_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: 1
+                                      }}
+                                    >
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                      //  spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={consignee}
+                                          disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : false}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          filterOptions={(options, params) => {
+                                            const filtered = consigneeFilterOptions(options, params);
+                                            if (params.inputValue !== '' && documentSettings?.first_consignee?.gslType === 6) {
+                                              filtered.push({
+                                                inputValue: params.inputValue,
+                                                name: `Add "${params.inputValue}"`,
+                                              });
+                                            }
+                                            return filtered;
+                                          }}
+                                          // onChange={handleConsigneeChange}
+                                          onChange={(event, newValue) => {
+                                            if (typeof newValue === 'string' && documentSettings?.first_consignee?.gslType === 6) {
+                                              // timeout to avoid instant validation of the dialog's form.
+                                              setTimeout(() => {
+                                                setOpenNewConsigneeFromAutoComp(true);
+                                                setDialogValue({
+                                                  name: newValue,
+                                                  idNumber: '',
+                                                });
+                                              });
+                                            } else if (newValue && newValue.inputValue && documentSettings?.first_consignee?.gslType === 6) {
+                                              setOpenNewConsigneeFromAutoComp(true);
+                                              setDialogValue({
+                                                name: newValue.inputValue,
+                                                idNumber: '',
+                                              });
+                                            } else {
+                                              setConsignee(newValue);
+                                            }
+                                          }}
+                                          inputValue={documentSettings?.first_consignee?.gslType === 6 ? undefined : consigneeInputValue}
+                                          onInputChange={documentSettings?.first_consignee?.gslType === 6 ? undefined : (e: any, newValue: any) => setConsigneeInptValue(newValue)}
+                                          // getOptionLabel={(option:any)=> `${option?.name}`}
+                                          getOptionLabel={(option) => {
+                                            // for example value selected with enter, right from the input
+                                            if (typeof option === 'string' && documentSettings?.first_consignee?.gslType === 6) {
+                                              return option;
+                                            }
+                                            if (option.inputValue && documentSettings?.first_consignee?.gslType === 6) {
+                                              return option.inputValue;
+                                            }
+                                            return option.name;
+                                          }}
+                                          selectOnFocus
+                                          clearOnBlur
+                                          handleHomeEndKeys
+                                          freeSolo={documentSettings?.first_consignee?.gslType === 6}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const { key, ...optionProps } = props;
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+                                              <Box key={key} component='li' sx={{ display: "flex" }} {...optionProps} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+                                              </Box>
+                                            );
+                                          }}
+                                        // renderOption={(props, option) => {
+                                        //   const { key, ...optionProps } = props;
+                                        //   return (
+                                        //     <li key={key} {...optionProps}>
+                                        //       {option.name}
+                                        //     </li>
+                                        //   );
+                                        // }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            consignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{consignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            consignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{consignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.first_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                      {/* {
                    documentSettings?.first_consignee?.gslType === 14 && (
                     <Stack
                       direction={'row'}
@@ -2782,1676 +2841,1711 @@ return(
                     </Stack>
                    )
                   
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            {
-            documentSettings?.second_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.second_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name))?.map((secondCon:any)=>({...secondCon,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={secondConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setSecondConsignee(newValue)
-                    }}
-                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
-                    inputValue={secondConsigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setSecondConsigneeInptValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    secondConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{secondConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    secondConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{secondConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.second_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-             {
-            documentSettings?.thired_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.thired_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.thired_consignee ? documentSettings?.thired_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={thirdConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setThirdConsignee({...newValue,requiredGsl:documentSettings?.thired_consignee?.requiredGslCode})
-                    }}
-                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
-                    inputValue={thirdConsigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setThirdConsigneeInputValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    thirdConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    thirdConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.thired_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            {
-            documentSettings?.fourth_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.fourth_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.fourth_consignee ? documentSettings?.fourth_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={fourthConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setFourthConsignee({...newValue,requiredGsl:documentSettings?.fourth_consignee?.requiredGslCode})
-                    }}
-                    inputValue={fourthConsigneeInputVlaue}
-                    onInputChange={(e:any,newValue:any)=>setFourthConsigneeInputValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    fourthConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    fourthConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.fourth_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            <Stack
-            spacing={.5}
-            >
-               <Typography variant="body2">
-              Document Code
-            </Typography>
-            <TextField
-           fullWidth
-           defaultValue={mode === 'EDIT' ? documentCode : documentSettings?.voucher_code}
-           InputProps={{
-             readOnly: true,
-           }}
-             />
-            </Stack>
-            <Stack
-            spacing={.5}
-            >
-              <Typography variant="body2">
-              Date
-            </Typography>
-            <DatePicker
-           sx={{width:'100%'}}
-           value={issueDate}
-           onChange={(newValue)=>setIssueDate(newValue)} 
-           disabled={!useFlexibleDate}
-           />
-            </Stack>
-            {
-              enableCreditAccount && (
-                <Stack
-                spacing={.5}
-                >
-                <Typography variant="body2">
-                  Payment Due Date
-                </Typography>
-                <DatePicker
-               sx={{width:'100%'}}
-               value={dueDate}
-               onChange={(newValue)=>setDueDate(newValue)} 
-               />
-                </Stack>
-              )
-            }
-             {
-              enableCompletionDate && (
-                <Stack
-                spacing={.5}
-                >
-                <Typography variant="body2">
-                  Required Completion Date
-                </Typography>
-                <DatePicker
-               sx={{width:'100%'}}
-               value={requriedCompletionDate}
-               onChange={(newValue)=>setRequiredCompletionDate(newValue)} 
-               />
-                </Stack>
-              )
-             }
-              {
-              enableDocumentDateExpiry && (
-               <Grid
-                container
-                spacing={1}
-               >
-                <Grid
-                 item
-                 xs={12}
-                 sm={6}
-                >
-                   <Stack
-                spacing={.5}
-                >
-                <Typography variant="body2">
-                  Document Expires After
-                </Typography>
-                 <TextField
-                   value={documentExpirationTimeValue}
-                   onChange={(e)=>{
-                   const {value} = e.target
-                   const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                    setDocumentExpirationTimeValue(sanitizedValue)
-                   }}
-                 />
-                </Stack>
-                </Grid>
-                <Grid
-                 item
-                 xs={12}
-                 sm={6}
-                >
-                   <Stack
-                spacing={.5}
-                >
-                <Typography variant="body2">
-                  Time Factor
-                </Typography>
-                <FormControl fullWidth>
-                  <Select
-                  value={documentExpirationTimeFactor}
-                  onChange={(e:SelectChangeEvent)=>setDocumentExpirationTimeFactor(e.target.value as 'day'|'week'|'month'|'year')}
-                  >
-                    {
-                      documentExpirationValueFactorList?.map((factor)=>(
-                        <MenuItem key={factor.value} value={factor?.value}>
-                          {
-                            factor.description
-                          }
-                        </MenuItem>
-                      ))
-                    }
-                  </Select>
-                </FormControl>
-                </Stack>
-                </Grid>
-               </Grid>
-              )
-             }
-              {
-            (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && (
-            <Stack
-            spacing={.5}
-            >
-            <Typography variant="body2">
-                Source Store
-              </Typography>
-              <Autocomplete
-                value={sourceStore}
-                inputValue={sourceStoreInputValue}
-                disableClearable={mandatorySourceStore}
-                onInputChange={(e:any,newValue:any)=>setSourceStoreInputValue(newValue)}
-                onChange={handleSourceStoreChange}
-                // popupIcon={null}
-                options={documentSettings?documentSettings?.source_store?.filter((ss:any)=>ss?.store !== destinationStore?.store):[]}
-                getOptionLabel={(option:any)=>option?.remark}
-                renderInput={(params) => <TextField {...params}  size='small'/>}
-                />   
-            </Stack>
-                )
-              }
-              {
-                (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && (
-                  <Stack
-                  spacing={.5}
-                  >
-                  <Typography variant="body2">
-                   Destination Store
-                 </Typography>
-                 <Autocomplete
-                  value={destinationStore}
-                  inputValue={destinationStoreInputValue}
-                  disableClearable={mandatoryDestinationStore}
-                  onInputChange={(e:any,newValue:any)=>setDestinationStoreInputValue(newValue)}
-                  onChange={handleDestinationStoreChange}
-                  options={documentSettings?documentSettings?.destination_store?.filter((ds:any)=>ds?.store !== sourceStore?.store):[]}
-                  // popupIcon={null}
-                  getOptionLabel={(option:any)=>option?.remark}
-                  renderInput={(params) => <TextField {...params}  size='small'/>}
-                 />
-                  </Stack>
-                )
-              }
-          </Box>
-          </Grid>
-        <Grid item xs={12} sm={7}>
-
-        </Grid>
-        </Grid>
-        <Box>       
-          <Paper
-        sx={{
-          p:1,
-          borderRadius:0,
-          borderBottom:'1px solid #e5e5e4',
-          borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px'
-        }}
-        >
-          <Box sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-            <Typography fontWeight={'bold'} variant="subtitle1">
-              Item Table
-            </Typography>
-            <Stack direction={'row'} alignItems={'center'} spacing={1}>
-              <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p:.2 }}>
-                <InputBase
-                  sx={{ ml: 1, flex: 1, minWidth: 140 }}
-                  placeholder="Unit adjustment"
-                  inputProps={{ 'aria-label': 'unit amount adjustment' }}
-                  disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0)}
-                  onChange={(e)=>{
-                    const value = e.target.value
-                    const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                    setUnitAmountToAdd(sanitizedValue)
-                  }}
-                  value={unitAmountToAdd}
-                />
-                <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-                <Stack direction={'row'} alignItems={'center'}>
-                  <Typography variant='body2'>
-                      {`${selectedUnitAdjType}`}
-                  </Typography>
-                  <IconButton 
-                      size='small' 
-                      sx={{ p:.5}} 
-                      aria-label="choose unit adjustment type" 
-                      aria-describedby={unitAdjPopoverId} 
-                      onClick={handleUnitAdjClick}
-                      disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0)}
-                      >
-                    <KeyboardArrowDown fontSize='small'/>
-                  </IconButton>
-                  <Popover
-                    id={unitAdjPopoverId}
-                    open={unitAdjOpen}
-                    anchorEl={unitAdjAnchorEl}
-                    onClose={handleUnitAdjClose}
-                    anchorOrigin={{
-                      vertical: 'bottom',
-                      horizontal: 'left',
-                    }}
-                  >
-                    <List>
-                      {
-                        unitAdjTypes?.map((value)=> (
-                          <ListItem disablePadding key={value}>
-                            <ListItemButton
-                              selected={value === selectedUnitAdjType}
-                              sx={{
-                                '&.Mui-selected':{
-                                 color:'white',
-                                 background:theme.palette.primary.main,
-                                 '&:hover':{ color:'white', background:theme.palette.primary.main }
-                                },
-                              }}
-                              onClick={()=>{
-                                setSelectedUnitAdjType(value as 'Amount'|'%')
-                                handleUnitAdjClose();
-                              }}
-                            >
-                              {`${value}`}
-                            </ListItemButton>
-                          </ListItem>
-                        ))
-                      }
-                    </List>
-                  </Popover>
-                </Stack>
-                <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-                <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
-                  <Button size="small" variant="contained" disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (Number(unitAmountToAdd) === 0)} onClick={(e)=>{ e.preventDefault(); handleApplyUnitAmountAdjustment(); }}>Apply</Button>
-                  <Button size="small" variant="outlined" color="secondary" disabled={!unitAdjBackup} onClick={(e)=>{ e.preventDefault(); handleClearUnitAmountAdjustment(); }}>Clear</Button>
-                </Stack>
-              </Paper>
-            </Stack>
-          </Box>
-        </Paper> 
-        <Box sx={{backgroundColor:'white',p:1,display:'flex',flexDirection:'column'}}>
-          {
-            (defaultBulkView && mode === 'CREATE' && !onReference) ? (
-              <BulkItems 
-                 setRowItemDetail={setRowItemDetail}
-                 viewMode='inPage' 
-                 handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} 
-                 documentDef={dId}
-                 unitAdjType={selectedUnitAdjType}
-                 unitAdjValue={Number(unitAmountToAdd)||0}
-                 unitAdjSignal={unitAdjSignal}
-                 unitAdjClearSignal={unitAdjClearSignal}
-                 handleEmptyLineItemAdd={()=>setLineItemRows([
-                  {
-                    id:randomId(),
-                    description:'',
-                    Qty:'1',
-                    unitAmnt:'0',
-                    placeHolder:'click to select an item',
-                    itemCategory:'',
-                    itemCode:'',
-                    uomCode:'',
-                    uomDesc:'',
-                    taxableAmount:0,
-                    taxAmount:0,
-                    totalAmount:0,
-                    taxValue:0,
-                    taxId:'0',
-                    balanceOnSourceStore:0,
-                    imageUrl:'',
-                    unitPrice:0,
-                    defaultUomCode:'',
-                    conversionUomCodes:[],
-                    source:'newRow'
-                  }
-                 ])}
-                 existingLineItems={lineItemRows}
-                 addLineItemWithValues={addLineItemWithValues}
-                 valueIsTaxInclusive={valueIsTaxInclusive}
-                 valueType={valueType}
-                 handleLineItemRemove={handleLineItemRemove}
-                 clearItems={clearBulkItems}
-                 />
-            ):
-            (
-              <TableContainer>
-              <Table size="small">
-                <TableHead>
-                  <StyledTableRow>
-                    <StyledTableCell
-                    sx={{width:'25%'}}
-                    >
-                      Item Details
-                    </StyledTableCell>
-                    <StyledTableCell
-                    sx={{width:'15%'}}
-                    >
-                      Qty
-                    </StyledTableCell>
-                    {
-                      enableUomConversion && (
-                        <StyledTableCell
-                        sx={{width:'15%'}}
-                        >
-                          UOM
-                        </StyledTableCell>
-                      )
-                    }
-                      {
-                      enableFlexibleTax && (
-                        <StyledTableCell
-                        sx={{width:'15%'}}
-                        >
-                          Tax
-                        </StyledTableCell>
-                      )
-                    }
-                    {
-                      valueType!=='NotApplicable'&&(
-                        <StyledTableCell 
-                    sx={{width:'15%'}}
-                    >
-                      <Stack
-                      direction={'row'}
-                      alignItems={'center'}
-                      justifyContent={'space-between'}
-                      >
-                        <Typography
-                        variant='caption'
-                        fontWeight={'bold'}
-                        >
-                          Unit Amt
-                        </Typography>
-                        <Tooltip
-                        title={
-                          `
-                          The values being entered are ${valueIsTaxInclusive ? 'Including':'Excluding'} tax
-                          `
-                        }
-                        >
-                        <HelpIcon 
-                          fontSize='small'
-                          sx={{
-                            fontSize:'1rem'
-                          }}
-                          />
-                        </Tooltip>
-                      </Stack>
-                    </StyledTableCell>
-                      )
-                    }
-                    
-                    {
-                       valueType!=='NotApplicable'&&(
-                        <StyledTableCell
-                        align="center"
-                        sx={{width:'10%'}}
-                        >
-                         Tax Amt
-                       </StyledTableCell>
-                       )
-                    }
-                   {
-                    valueType!=='NotApplicable'&&(
-                      <StyledTableCell
-                      align="right"
-                      sx={{width:'15%'}}
-                      >
-                       Total
-                     </StyledTableCell>
-                    )
-                   }
-                   <StyledTableCell/>
-                  </StyledTableRow>
-                </TableHead>
-                <TableBody>
-                  {
-                    lineItemRows?.map((row)=>(
-                    <StyledTableRow key={row?.id}>
-                    <StyledTableCell>
-                      <>
-                      {
-                      row?.itemCode?
-                      (
-                       <>
-                       {
-                       getDetailOfItem(row?.itemCode)?.isLoading && !itemsAreFromReference  ?
-                       (
-                       <Skeleton width={'100%'} variant='text' animation="wave"/>
-                       ):
-                       (
-                        <Stack>
-                        <Box
-                      sx={{display:'flex',alignItems:'center',justifyContent:'space-between'}}
-                      >
-                       <Box
-                       sx={{display:'flex',gap:1}}
-                       >
-                        <Box
-                        sx={{
-                            width:40,
-                        }}
-                        >
-                        <img
-                         width={'100%'} src={row?.imageUrl}
-                         style={{objectFit:'contain'}} 
-                         onError={(e)=>{
-                         e.currentTarget.src = '/fallbackPic.svg'
-                         }}
-                        />
-                        </Box>
-                         <Stack>
-                         <Typography variant="caption" fontSize={'.8rem'}>
-                          Category - {row?.itemCategory}
-                        </Typography>
-                        <Typography variant="caption">
-                           Code - {row?.itemCode}
-                        </Typography>
-                         </Stack>
-                       </Box>
-                        {
-                          (!itemsAreFromReference || (itemsAreFromReference && onlyOneItemLeft))&&(
-                            <Tooltip title="Clear">
-                            <IconButton
-                            onClick={()=>{
-                              setItem(null)
-                              setItemInputValue('')
-                              handleClearSerialData(row.id)
-                              resetRow(row.id)
-                            }}
-                            size='small'
-                            >
-                              <CloseIcon 
-                              color='error'
-                              fontSize="small"/>
-                            </IconButton>
-                            </Tooltip>
-                          )
-                        }
-                      </Box>
-                      <Stack 
-                       spacing={1}
-                       direction={'row'}
-                       alignItems={'center'}
-                       >
-                      <TextField
-                      name={`description`}
-                      sx={{
-                        ml:'41px',
-                        mt:.5,
-                        flexGrow:1
-                      }}
-                      // defaultValue={row.description}
-                      InputProps={{readOnly:!enableLineitemExtenssion}}
-                      onChange={(e)=>{
-                        handleRowChange(row.id,'description',e.target.value)
-                      }}
-                      value={row?.description}
-                      />
-                      {
-                        enableSerialNumber && !row?.referencedLineitem  && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
-                          <>
-                        <Tooltip
-                         title="Manage Batch"
-                         >
-                          <IconButton
-                          aria-describedby={serialSelectionId}
-                          onClick={(e)=>{
-                            handleOpenBatchControl(
-                              row?.id,
-                              row?.itemCode,
-                              row?.description,
-                              getDetailOfItem(row?.itemCode)?.serial_definition,
-                              getDetailOfItem(row?.itemCode)?.life_time
-                            )
-                          }}
-                          size='small'
-                          >
-                            <BatchPredictionIcon color='primary' fontSize='small'/>
-                           </IconButton>
-                          </Tooltip>
-                        
-                          </>
-                         
-                        )
-                      }
-                      </Stack>
-                        {
-                          Array.isArray(row?.serialData) && row?.serialData?.length>0&&(
-                           <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
-                             <Typography sx={{mt:1,color:'#0D94CF'}} variant='body2'>
+                 } */}
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
                               {
-                                `Serial Number - ${row?.serialData?.map((s:any)=>s?.serialNumber).join(',')}`
+                                documentSettings?.second_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.second_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name))?.map((secondCon: any) => ({ ...secondCon, requiredGsl: documentSettings?.second_consignee?.requiredGslCode })) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={secondConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setSecondConsignee(newValue)
+                                          }}
+                                          isOptionEqualToValue={(option, value) => option?.code === value?.code}
+                                          inputValue={secondConsigneeInputValue}
+                                          onInputChange={(e: any, newValue: any) => setSecondConsigneeInptValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            secondConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{secondConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            secondConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{secondConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.second_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
                               }
-                            </Typography>
-                            
-                        { 
-                        !row?.referencedLineitem
-                        &&
-                        (   <Tooltip title="clear serial data">
-                              <IconButton 
-                              size='small'
-                              onClick={()=>handleClearSerialData(row?.id)}
+                              {
+                                documentSettings?.thired_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.thired_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.thired_consignee ? documentSettings?.thired_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={thirdConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setThirdConsignee({ ...newValue, requiredGsl: documentSettings?.thired_consignee?.requiredGslCode })
+                                          }}
+                                          isOptionEqualToValue={(option, value) => option?.code === value?.code}
+                                          inputValue={thirdConsigneeInputValue}
+                                          onInputChange={(e: any, newValue: any) => setThirdConsigneeInputValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            thirdConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{thirdConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            thirdConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{thirdConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.thired_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              {
+                                documentSettings?.fourth_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.fourth_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.fourth_consignee ? documentSettings?.fourth_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={fourthConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setFourthConsignee({ ...newValue, requiredGsl: documentSettings?.fourth_consignee?.requiredGslCode })
+                                          }}
+                                          inputValue={fourthConsigneeInputVlaue}
+                                          onInputChange={(e: any, newValue: any) => setFourthConsigneeInputValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            fourthConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{fourthConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            fourthConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{fourthConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.fourth_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              <Stack
+                                spacing={.5}
                               >
-                                <CloseIcon fontSize='small'/>
-                              </IconButton>
-                            </Tooltip>)
-                            }
-                            </Stack>
-                          )
-                        }
-                      </Stack>
-                       )
-                       }
-                       </>
-                      ):
-                      (
-                        <Autocomplete
-                      sx={{mt:1}}
-                      disabled={lineItemRows?.some((row=> Boolean(row?.referencedLineitem))) || fixedDirectItemSelection}
-                      disableClearable
-                      options={documentSettings?removeDuplicates(documentSettings['article']):[]}
-                      renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder}/>}
-                      value={item?.rowId === row?.id ? item : null}
-                      inputValue={itemInputValue}
-                      onInputChange={(event, newInputValue) => {
-                        setItemInputValue(newInputValue);
-                      }}
-                      isOptionEqualToValue={(option,value)=>option?.ArticleCode === value?.ArticleCode}
-                      filterOptions = {articleFilterOptions}
-                      popupIcon={null}
-                      onChange={(e,newValue:any)=>{
-                        setItem({...newValue,rowId:row.id,source:'fromAutoComplete'})
-                        // if uomConversion is enabled don't set uom detail to lineitems
-                        if(enableUomConversion){
-                          setRowItemDetail(
-                            row?.id,
-                            
-                            {
-                              name:'description',
-                              value:newValue?.ArticleName,
-                            },
-                            {
-                              name:'itemCode',
-                              value:newValue?.ArticleCode,
-                            },
-                            {
-                              name:'itemCategory',
-                              value:newValue?.preferenceDesc,
-                            },
-                          
-                            {
-                              name:'taxValue',
-                              value:newValue?.TaxValue,
-                            },
-                            {
-                              name:'taxId',
-                              value:String(newValue?.tax)
-                            },
-                            )
-                        return;
-                        }
-                        setRowItemDetail(
-                          row?.id,
-                          
-                          {
-                            name:'description',
-                            value:newValue?.ArticleName,
-                          },
-                          {
-                            name:'itemCode',
-                            value:newValue?.ArticleCode,
-                          },
-                          {
-                            name:'itemCategory',
-                            value:newValue?.preferenceDesc,
-                          },
-                        
-                          {
-                            name:'taxValue',
-                            value:newValue?.TaxValue,
-                          },
-                          {
-                            name:'taxId',
-                            value:String(newValue?.tax)
-                          },
-                          {
-                            name:'uomCode',
-                            value:String(newValue?.uom)
-                          },
-                          {
-                            name:'uomDesc',
-                            value:String(newValue?.Unit)
-                          }
-                          )
-                      }}
-                      getOptionLabel={(option:any)=> `${option.ArticleName}`}
-                      renderOption={(props, option, { inputValue })=>{
-                        const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
-                        const nameParts = parse(option.ArticleName, nameMatches);
-                        const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
-                        const codeParts = parse(option.ArticleCode, codeMatches);
-                        return (
-                         
-                          <Box component='li' sx={{display:"flex"}} {...props} >
-                             <li style={{flexGrow:1}}>
-                            <div>
-                              {nameParts.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                <Typography variant="body2">
+                                  Document Code
+                                </Typography>
+                                <TextField
+                                  fullWidth
+                                  defaultValue={mode === 'EDIT' ? documentCode : documentSettings?.voucher_code}
+                                  InputProps={{
+                                    readOnly: true,
                                   }}
-                                >
-                                  {part.text.toLowerCase()}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-        
-                             <li>
-                            <div>
-                              {codeParts.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                  }}
-                                >
-                                  {part.text}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-                            
-                          </Box>
-                         
-                        );
-                      }}
-                    />
-                      )
-                     }
-                      </>
-                    
-                    </StyledTableCell>
-                    <StyledTableCell >
-                      <TableTextField
-                      name={`Qty`}
-                      onChange={(e)=>{
-                        const value = e.target.value
-                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                        handleRowChange(row.id,'Qty',!row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
-                      }}
-                      value={row?.Qty}
-                      type="number"
-                      InputProps={{
-                      // readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode,
-                      readOnly:!row?.itemCode,
-    
-                      }}
-                      inputProps={{
-                        max:row.maxQty ? row.maxQty : undefined
-                      }}
-                      />
-                      {
-                        (multipleItemDetailsLoading && stockBalanceViewOption!=='NotApplicable' && sourceStore)  && (itemsAreFromReference ? true : (item?.rowId === row?.id)) 
-                        // false
-                        ?
-                        <Skeleton variant='text' width={'100%'} animation="wave"/>
-                        :
-                        (
-                          <>
-                          {
-                             row?.uomDesc&& (typeof getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit)) === 'number') && stockBalanceViewOption !== 'NotApplicable' ? (
-                             <Stack>
-                               <Typography
-                              sx={{
-                                ml:1,
-                                color:(Number(row?.Qty)>Number(getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit)))&&enableSourceStore)?theme.palette.error.main:''
-                              }}
-                              variant="caption"
-                          >
-                            
-                            {
-                              `
-                              Stock on Hand
-                               ${
-                                row?.serialData?.some((serialData:any)=>serialData?.selectedBatchBalance)
-                                ? 
-                                row?.serialData?.reduce((acc:any,cv:any)=>acc+cv?.selectedBatchBalance,0) 
-                                :
-                                `${getBalanceOnSourceStore(row?.itemCode as string,row?.uomCode,Number(row?.qtyToEdit))}`
+                                />
+                              </Stack>
+                              <Stack
+                                spacing={.5}
+                              >
+                                <Typography variant="body2">
+                                  Date
+                                </Typography>
+                                <DatePicker
+                                  sx={{ width: '100%' }}
+                                  value={issueDate}
+                                  onChange={(newValue) => setIssueDate(newValue)}
+                                  disabled={!useFlexibleDate}
+                                />
+                              </Stack>
+                              {
+                                enableCreditAccount && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Payment Due Date
+                                    </Typography>
+                                    <DatePicker
+                                      sx={{ width: '100%' }}
+                                      value={dueDate}
+                                      onChange={(newValue) => setDueDate(newValue)}
+                                    />
+                                  </Stack>
+                                )
                               }
+                              {
+                                enableCompletionDate && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Required Completion Date
+                                    </Typography>
+                                    <DatePicker
+                                      sx={{ width: '100%' }}
+                                      value={requriedCompletionDate}
+                                      onChange={(newValue) => setRequiredCompletionDate(newValue)}
+                                    />
+                                  </Stack>
+                                )
+                              }
+                              {
+                                enableDocumentDateExpiry && (
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={6}
+                                    >
+                                      <Stack
+                                        spacing={.5}
+                                      >
+                                        <Typography variant="body2">
+                                          Document Expires After
+                                        </Typography>
+                                        <TextField
+                                          value={documentExpirationTimeValue}
+                                          onChange={(e) => {
+                                            const { value } = e.target
+                                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                            setDocumentExpirationTimeValue(sanitizedValue)
+                                          }}
+                                        />
+                                      </Stack>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={6}
+                                    >
+                                      <Stack
+                                        spacing={.5}
+                                      >
+                                        <Typography variant="body2">
+                                          Time Factor
+                                        </Typography>
+                                        <FormControl fullWidth>
+                                          <Select
+                                            value={documentExpirationTimeFactor}
+                                            onChange={(e: SelectChangeEvent) => setDocumentExpirationTimeFactor(e.target.value as 'day' | 'week' | 'month' | 'year')}
+                                          >
+                                            {
+                                              documentExpirationValueFactorList?.map((factor) => (
+                                                <MenuItem key={factor.value} value={factor?.value}>
+                                                  {
+                                                    factor.description
+                                                  }
+                                                </MenuItem>
+                                              ))
+                                            }
+                                          </Select>
+                                        </FormControl>
+                                      </Stack>
+                                    </Grid>
+                                  </Grid>
+                                )
+                              }
+                              {
+                                (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Source Store
+                                    </Typography>
+                                    <Autocomplete
+                                      value={sourceStore}
+                                      inputValue={sourceStoreInputValue}
+                                      disableClearable={mandatorySourceStore}
+                                      onInputChange={(e: any, newValue: any) => setSourceStoreInputValue(newValue)}
+                                      onChange={handleSourceStoreChange}
+                                      // popupIcon={null}
+                                      options={documentSettings ? documentSettings?.source_store?.filter((ss: any) => ss?.store !== destinationStore?.store) : []}
+                                      getOptionLabel={(option: any) => option?.remark}
+                                      renderInput={(params) => <TextField {...params} size='small' />}
+                                    />
+                                  </Stack>
+                                )
+                              }
+                              {
+                                (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Destination Store
+                                    </Typography>
+                                    <Autocomplete
+                                      value={destinationStore}
+                                      inputValue={destinationStoreInputValue}
+                                      disableClearable={mandatoryDestinationStore}
+                                      onInputChange={(e: any, newValue: any) => setDestinationStoreInputValue(newValue)}
+                                      onChange={handleDestinationStoreChange}
+                                      options={documentSettings ? documentSettings?.destination_store?.filter((ds: any) => ds?.store !== sourceStore?.store) : []}
+                                      // popupIcon={null}
+                                      getOptionLabel={(option: any) => option?.remark}
+                                      renderInput={(params) => <TextField {...params} size='small' />}
+                                    />
+                                  </Stack>
+                                )
+                              }
+                            </Box>
+                          </Grid>
+                          <Grid item xs={12} sm={7}>
+
+                          </Grid>
+                        </Grid>
+                        <Box>
+                          <Paper
+                            sx={{
+                              p: 1,
+                              borderRadius: 0,
+                              borderBottom: '1px solid #e5e5e4',
+                              borderTopRightRadius: '8px',
+                              borderTopLeftRadius: '8px'
+                            }}
+                          >
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <Typography fontWeight={'bold'} variant="subtitle1">
+                                Item Table
+                              </Typography>
+                              <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                                <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p: .2 }}>
+                                  <InputBase
+                                    sx={{ ml: 1, flex: 1, minWidth: 140 }}
+                                    placeholder="Unit adjustment"
+                                    inputProps={{ 'aria-label': 'unit amount adjustment' }}
+                                    disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                    onChange={(e) => {
+                                      const value = e.target.value
+                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                      setUnitAmountToAdd(sanitizedValue)
+                                    }}
+                                    value={unitAmountToAdd}
+                                  />
+                                  <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                  <Stack direction={'row'} alignItems={'center'}>
+                                    <Typography variant='body2'>
+                                      {`${selectedUnitAdjType}`}
+                                    </Typography>
+                                    <IconButton
+                                      size='small'
+                                      sx={{ p: .5 }}
+                                      aria-label="choose unit adjustment type"
+                                      aria-describedby={unitAdjPopoverId}
+                                      onClick={handleUnitAdjClick}
+                                      disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                    >
+                                      <KeyboardArrowDown fontSize='small' />
+                                    </IconButton>
+                                    <Popover
+                                      id={unitAdjPopoverId}
+                                      open={unitAdjOpen}
+                                      anchorEl={unitAdjAnchorEl}
+                                      onClose={handleUnitAdjClose}
+                                      anchorOrigin={{
+                                        vertical: 'bottom',
+                                        horizontal: 'left',
+                                      }}
+                                    >
+                                      <List>
+                                        {
+                                          unitAdjTypes?.map((value) => (
+                                            <ListItem disablePadding key={value}>
+                                              <ListItemButton
+                                                selected={value === selectedUnitAdjType}
+                                                sx={{
+                                                  '&.Mui-selected': {
+                                                    color: 'white',
+                                                    background: theme.palette.primary.main,
+                                                    '&:hover': { color: 'white', background: theme.palette.primary.main }
+                                                  },
+                                                }}
+                                                onClick={() => {
+                                                  setSelectedUnitAdjType(value as 'Amount' | '%')
+                                                  handleUnitAdjClose();
+                                                }}
+                                              >
+                                                {`${value}`}
+                                              </ListItemButton>
+                                            </ListItem>
+                                          ))
+                                        }
+                                      </List>
+                                    </Popover>
+                                  </Stack>
+                                  <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                  <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
+                                    <Button size="small" variant="contained" disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (Number(unitAmountToAdd) === 0)} onClick={(e) => { e.preventDefault(); handleApplyUnitAmountAdjustment(); }}>Apply</Button>
+                                    <Button size="small" variant="outlined" color="secondary" disabled={!unitAdjBackup} onClick={(e) => { e.preventDefault(); handleClearUnitAmountAdjustment(); }}>Clear</Button>
+                                  </Stack>
+                                </Paper>
+                              </Stack>
+                            </Box>
+                          </Paper>
+                          <Box sx={{ backgroundColor: 'white', p: 1, display: 'flex', flexDirection: 'column' }}>
+                            {
+                              (defaultBulkView && mode === 'CREATE' && !onReference) ? (
+                                <BulkItems
+                                  setRowItemDetail={setRowItemDetail}
+                                  viewMode='inPage'
+                                  handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk}
+                                  documentDef={dId}
+                                  unitAdjType={selectedUnitAdjType}
+                                  unitAdjValue={Number(unitAmountToAdd) || 0}
+                                  unitAdjSignal={unitAdjSignal}
+                                  unitAdjClearSignal={unitAdjClearSignal}
+                                  handleEmptyLineItemAdd={() => setLineItemRows([
+                                    {
+                                      id: randomId(),
+                                      description: '',
+                                      Qty: '1',
+                                      unitAmnt: '0',
+                                      placeHolder: 'click to select an item',
+                                      itemCategory: '',
+                                      itemCode: '',
+                                      uomCode: '',
+                                      uomDesc: '',
+                                      taxableAmount: 0,
+                                      taxAmount: 0,
+                                      totalAmount: 0,
+                                      taxValue: 0,
+                                      taxId: '0',
+                                      balanceOnSourceStore: 0,
+                                      imageUrl: '',
+                                      unitPrice: 0,
+                                      defaultUomCode: '',
+                                      conversionUomCodes: [],
+                                      source: 'newRow'
+                                    }
+                                  ])}
+                                  existingLineItems={lineItemRows}
+                                  addLineItemWithValues={addLineItemWithValues}
+                                  valueIsTaxInclusive={valueIsTaxInclusive}
+                                  valueType={valueType}
+                                  handleLineItemRemove={handleLineItemRemove}
+                                  clearItems={clearBulkItems}
+                                />
+                              ) :
+                                (
+                                  <TableContainer>
+                                    <Table size="small">
+                                      <TableHead>
+                                        <StyledTableRow>
+                                          <StyledTableCell
+                                            sx={{ width: '25%' }}
+                                          >
+                                            Item Details
+                                          </StyledTableCell>
+                                          <StyledTableCell
+                                            sx={{ width: '15%' }}
+                                          >
+                                            Qty
+                                          </StyledTableCell>
+                                          {
+                                            enableUomConversion && (
+                                              <StyledTableCell
+                                                sx={{ width: '15%' }}
+                                              >
+                                                UOM
+                                              </StyledTableCell>
+                                            )
+                                          }
+                                          {
+                                            enableFlexibleTax && (
+                                              <StyledTableCell
+                                                sx={{ width: '15%' }}
+                                              >
+                                                Tax
+                                              </StyledTableCell>
+                                            )
+                                          }
+                                          {
+                                            valueType !== 'NotApplicable' && (
+                                              <StyledTableCell
+                                                sx={{ width: '15%' }}
+                                              >
+                                                <Stack
+                                                  direction={'row'}
+                                                  alignItems={'center'}
+                                                  justifyContent={'space-between'}
+                                                >
+                                                  <Typography
+                                                    variant='caption'
+                                                    fontWeight={'bold'}
+                                                  >
+                                                    Unit Amt
+                                                  </Typography>
+                                                  <Tooltip
+                                                    title={
+                                                      `
+                          The values being entered are ${valueIsTaxInclusive ? 'Including' : 'Excluding'} tax
+                          `
+                                                    }
+                                                  >
+                                                    <HelpIcon
+                                                      fontSize='small'
+                                                      sx={{
+                                                        fontSize: '1rem'
+                                                      }}
+                                                    />
+                                                  </Tooltip>
+                                                </Stack>
+                                              </StyledTableCell>
+                                            )
+                                          }
+
+                                          {
+                                            valueType !== 'NotApplicable' && (
+                                              <StyledTableCell
+                                                align="center"
+                                                sx={{ width: '10%' }}
+                                              >
+                                                Tax Amt
+                                              </StyledTableCell>
+                                            )
+                                          }
+                                          {
+                                            valueType !== 'NotApplicable' && (
+                                              <StyledTableCell
+                                                align="right"
+                                                sx={{ width: '15%' }}
+                                              >
+                                                Total
+                                              </StyledTableCell>
+                                            )
+                                          }
+                                          <StyledTableCell />
+                                        </StyledTableRow>
+                                      </TableHead>
+                                      <TableBody>
+                                        {
+                                          lineItemRows?.map((row) => (
+                                            <StyledTableRow key={row?.id}>
+                                              <StyledTableCell>
+                                                <>
+                                                  {
+                                                    row?.itemCode ?
+                                                      (
+                                                        <>
+                                                          {
+                                                            getDetailOfItem(row?.itemCode)?.isLoading && !itemsAreFromReference ?
+                                                              (
+                                                                <Skeleton width={'100%'} variant='text' animation="wave" />
+                                                              ) :
+                                                              (
+                                                                <Stack>
+                                                                  <Box
+                                                                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                                                                  >
+                                                                    <Box
+                                                                      sx={{ display: 'flex', gap: 1 }}
+                                                                    >
+                                                                      <Box
+                                                                        sx={{
+                                                                          width: 40,
+                                                                        }}
+                                                                      >
+                                                                        <img
+                                                                          width={'100%'} src={row?.imageUrl}
+                                                                          style={{ objectFit: 'contain' }}
+                                                                          onError={(e) => {
+                                                                            e.currentTarget.src = '/fallbackPic.svg'
+                                                                          }}
+                                                                        />
+                                                                      </Box>
+                                                                      <Stack>
+                                                                        <Typography variant="caption" fontSize={'.8rem'}>
+                                                                          Category - {row?.itemCategory}
+                                                                        </Typography>
+                                                                        <Typography variant="caption">
+                                                                          Code - {row?.itemCode}
+                                                                        </Typography>
+                                                                      </Stack>
+                                                                    </Box>
+                                                                    {
+                                                                      (!itemsAreFromReference || (itemsAreFromReference && onlyOneItemLeft)) && (
+                                                                        <Tooltip title="Clear">
+                                                                          <IconButton
+                                                                            onClick={() => {
+                                                                              setItem(null)
+                                                                              setItemInputValue('')
+                                                                              handleClearSerialData(row.id)
+                                                                              resetRow(row.id)
+                                                                            }}
+                                                                            size='small'
+                                                                          >
+                                                                            <CloseIcon
+                                                                              color='error'
+                                                                              fontSize="small" />
+                                                                          </IconButton>
+                                                                        </Tooltip>
+                                                                      )
+                                                                    }
+                                                                  </Box>
+                                                                  <Stack
+                                                                    spacing={1}
+                                                                    direction={'row'}
+                                                                    alignItems={'center'}
+                                                                  >
+                                                                    <TextField
+                                                                      name={`description`}
+                                                                      sx={{
+                                                                        ml: '41px',
+                                                                        mt: .5,
+                                                                        flexGrow: 1
+                                                                      }}
+                                                                      // defaultValue={row.description}
+                                                                      InputProps={{ readOnly: !enableLineitemExtenssion }}
+                                                                      onChange={(e) => {
+                                                                        handleRowChange(row.id, 'description', e.target.value)
+                                                                      }}
+                                                                      value={row?.description}
+                                                                    />
+                                                                    {
+                                                                      enableSerialNumber && !row?.referencedLineitem && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
+                                                                        <>
+                                                                          <Tooltip
+                                                                            title="Manage Batch"
+                                                                          >
+                                                                            <IconButton
+                                                                              aria-describedby={serialSelectionId}
+                                                                              onClick={(e) => {
+                                                                                handleOpenBatchControl(
+                                                                                  row?.id,
+                                                                                  row?.itemCode,
+                                                                                  row?.description,
+                                                                                  getDetailOfItem(row?.itemCode)?.serial_definition,
+                                                                                  getDetailOfItem(row?.itemCode)?.life_time
+                                                                                )
+                                                                              }}
+                                                                              size='small'
+                                                                            >
+                                                                              <BatchPredictionIcon color='primary' fontSize='small' />
+                                                                            </IconButton>
+                                                                          </Tooltip>
+
+                                                                        </>
+
+                                                                      )
+                                                                    }
+                                                                  </Stack>
+                                                                  {
+                                                                    Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
+                                                                      <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                                                                        <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2'>
+                                                                          {
+                                                                            `Serial Number - ${row?.serialData?.map((s: any) => s?.serialNumber).join(',')}`
+                                                                          }
+                                                                        </Typography>
+
+                                                                        {
+                                                                          !row?.referencedLineitem
+                                                                          &&
+                                                                          (<Tooltip title="clear serial data">
+                                                                            <IconButton
+                                                                              size='small'
+                                                                              onClick={() => handleClearSerialData(row?.id)}
+                                                                            >
+                                                                              <CloseIcon fontSize='small' />
+                                                                            </IconButton>
+                                                                          </Tooltip>)
+                                                                        }
+                                                                      </Stack>
+                                                                    )
+                                                                  }
+                                                                </Stack>
+                                                              )
+                                                          }
+                                                        </>
+                                                      ) :
+                                                      (
+                                                        <Autocomplete
+                                                          sx={{ mt: 1 }}
+                                                          disabled={lineItemRows?.some((row => Boolean(row?.referencedLineitem))) || fixedDirectItemSelection}
+                                                          disableClearable
+                                                          options={documentSettings ? removeDuplicates(documentSettings['article']) : []}
+                                                          renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder} />}
+                                                          value={item?.rowId === row?.id ? item : null}
+                                                          inputValue={itemInputValue}
+                                                          onInputChange={(event, newInputValue) => {
+                                                            setItemInputValue(newInputValue);
+                                                          }}
+                                                          isOptionEqualToValue={(option, value) => option?.ArticleCode === value?.ArticleCode}
+                                                          filterOptions={articleFilterOptions}
+                                                          popupIcon={null}
+                                                          onChange={(e, newValue: any) => {
+                                                            setItem({ ...newValue, rowId: row.id, source: 'fromAutoComplete' })
+                                                            // if uomConversion is enabled don't set uom detail to lineitems
+                                                            if (enableUomConversion) {
+                                                              setRowItemDetail(
+                                                                row?.id,
+
+                                                                {
+                                                                  name: 'description',
+                                                                  value: newValue?.ArticleName,
+                                                                },
+                                                                {
+                                                                  name: 'itemCode',
+                                                                  value: newValue?.ArticleCode,
+                                                                },
+                                                                {
+                                                                  name: 'itemCategory',
+                                                                  value: newValue?.preferenceDesc,
+                                                                },
+
+                                                                {
+                                                                  name: 'taxValue',
+                                                                  value: newValue?.TaxValue,
+                                                                },
+                                                                {
+                                                                  name: 'taxId',
+                                                                  value: String(newValue?.tax)
+                                                                },
+                                                              )
+                                                              return;
+                                                            }
+                                                            setRowItemDetail(
+                                                              row?.id,
+
+                                                              {
+                                                                name: 'description',
+                                                                value: newValue?.ArticleName,
+                                                              },
+                                                              {
+                                                                name: 'itemCode',
+                                                                value: newValue?.ArticleCode,
+                                                              },
+                                                              {
+                                                                name: 'itemCategory',
+                                                                value: newValue?.preferenceDesc,
+                                                              },
+
+                                                              {
+                                                                name: 'taxValue',
+                                                                value: newValue?.TaxValue,
+                                                              },
+                                                              {
+                                                                name: 'taxId',
+                                                                value: String(newValue?.tax)
+                                                              },
+                                                              {
+                                                                name: 'uomCode',
+                                                                value: String(newValue?.uom)
+                                                              },
+                                                              {
+                                                                name: 'uomDesc',
+                                                                value: String(newValue?.Unit)
+                                                              }
+                                                            )
+                                                          }}
+                                                          getOptionLabel={(option: any) => `${option.ArticleName}`}
+                                                          renderOption={(props, option, { inputValue }) => {
+                                                            const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                                                            const nameParts = parse(option.ArticleName, nameMatches);
+                                                            const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                                                            const codeParts = parse(option.ArticleCode, codeMatches);
+                                                            return (
+
+                                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                                <li style={{ flexGrow: 1 }}>
+                                                                  <div>
+                                                                    {nameParts.map((part: any, index: number) => (
+                                                                      <span
+                                                                        key={index}
+                                                                        style={{
+                                                                          fontWeight: part.highlight ? 700 : 400,
+                                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                        }}
+                                                                      >
+                                                                        {part.text.toLowerCase()}
+                                                                      </span>
+                                                                    ))}
+                                                                  </div>
+                                                                </li>
+
+                                                                <li>
+                                                                  <div>
+                                                                    {codeParts.map((part: any, index: number) => (
+                                                                      <span
+                                                                        key={index}
+                                                                        style={{
+                                                                          fontWeight: part.highlight ? 700 : 400,
+                                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                        }}
+                                                                      >
+                                                                        {part.text}
+                                                                      </span>
+                                                                    ))}
+                                                                  </div>
+                                                                </li>
+
+                                                              </Box>
+
+                                                            );
+                                                          }}
+                                                        />
+                                                      )
+                                                  }
+                                                </>
+
+                                              </StyledTableCell>
+                                              <StyledTableCell >
+                                                <TableTextField
+                                                  name={`Qty`}
+                                                  onChange={(e) => {
+                                                    const value = e.target.value
+                                                    const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                    handleRowChange(row.id, 'Qty', !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+                                                  }}
+                                                  value={row?.Qty}
+                                                  type="number"
+                                                  InputProps={{
+                                                    // readOnly:Boolean(row?.referencedLineitem) || !row?.itemCode,
+                                                    readOnly: !row?.itemCode,
+
+                                                  }}
+                                                  inputProps={{
+                                                    max: row.maxQty ? row.maxQty : undefined
+                                                  }}
+                                                />
+                                                {
+                                                  (multipleItemDetailsLoading && stockBalanceViewOption !== 'NotApplicable' && sourceStore) && (itemsAreFromReference ? true : (item?.rowId === row?.id))
+                                                    // false
+                                                    ?
+                                                    <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                    :
+                                                    (
+                                                      <>
+                                                        {
+                                                          row?.uomDesc && (typeof getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit)) === 'number') && stockBalanceViewOption !== 'NotApplicable' ? (
+                                                            <Stack>
+                                                              <Typography
+                                                                sx={{
+                                                                  ml: 1,
+                                                                  color: (Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit))) && enableSourceStore) ? theme.palette.error.main : ''
+                                                                }}
+                                                                variant="caption"
+                                                              >
+
+                                                                {
+                                                                  `
+                              Stock on Hand
+                               ${row?.serialData?.some((serialData: any) => serialData?.selectedBatchBalance)
+                                                                    ?
+                                                                    row?.serialData?.reduce((acc: any, cv: any) => acc + cv?.selectedBatchBalance, 0)
+                                                                    :
+                                                                    `${getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit))}`
+                                                                  }
                               ${row.uomDesc}
                               `
+                                                                }
+                                                              </Typography>
+                                                              <Typography
+                                                                variant='caption'
+                                                                sx={{
+                                                                  ml: 1,
+                                                                  display: 'flex', alignItems: 'center', gap: .5,
+                                                                  color: theme.palette.primary.main
+                                                                }}
+                                                              >
+                                                                <StoreIcon sx={{ fontSize: '1rem' }} fontSize='small' color='primary' />
+                                                                <span>
+                                                                  {
+                                                                    enableSourceStore ? sourceStore?.remark : destinationStore?.remark
+                                                                  }
+                                                                </span>
+                                                              </Typography>
+                                                            </Stack>
+                                                          ) :
+                                                            (
+
+                                                              null
+                                                            )
+                                                        }
+                                                      </>
+                                                    )
+
+                                                }
+                                              </StyledTableCell>
+                                              {
+                                                enableUomConversion && (
+                                                  <StyledTableCell>
+
+                                                    <>
+                                                      {
+                                                        !row?.uomDesc
+                                                          ?
+                                                          (
+                                                            <>
+                                                              {
+                                                                (multipleItemDetailsLoading && enableUomConversion && item?.rowId === row?.id) ? (
+                                                                  <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                                ) :
+                                                                  (
+                                                                    // <Autocomplete
+                                                                    // loading={uomsLoading}
+                                                                    // defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
+                                                                    // disableClearable
+                                                                    // onChange={(e,newValue:any)=>{
+                                                                    //   // setItem({...newValue,rowId:row.id})
+                                                                    //   setRowItemDetail(
+                                                                    //     row?.id,
+                                                                    //     {
+                                                                    //       name:'uomCode',
+                                                                    //       value:newValue?.code,
+                                                                    //     },
+                                                                    //     {
+                                                                    //       name:'uomDesc',
+                                                                    //       value:newValue?.description,
+                                                                    //     },
+                                                                    //     )
+
+                                                                    // }}
+
+                                                                    // disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
+                                                                    // options={
+                                                                    //   !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
+                                                                    // }
+                                                                    // getOptionLabel={(option:any)=>option?.description}
+                                                                    // renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
+                                                                    // popupIcon={null}
+                                                                    // renderOption={(props, option, { inputValue })=>{
+                                                                    //   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                                                    //   const descriptionParts = parse(option.description, descriptionMatches);
+                                                                    //   return (
+                                                                    //     <Box component='li' sx={{display:"flex"}} {...props} >
+                                                                    //        <li style={{flexGrow:1}}>
+                                                                    //       <div>
+                                                                    //         {descriptionParts?.map((part:any, index:number) => (
+                                                                    //           <span
+                                                                    //             key={index}
+                                                                    //             style={{
+                                                                    //               fontWeight: part.highlight ? 700 : 400,
+                                                                    //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                    //             }}
+                                                                    //           >
+                                                                    //             {part.text.toLowerCase()}
+                                                                    //           </span>
+                                                                    //         ))}
+                                                                    //       </div>
+                                                                    //     </li>
+                                                                    //     </Box>
+
+                                                                    //   );
+                                                                    // }}
+                                                                    // />
+                                                                    <Autocomplete
+                                                                      // loading={uomsLoading}
+                                                                      defaultValue={row?.uoms?.find((uom) => uom?.value === row?.uomCode)}
+                                                                      disableClearable
+                                                                      onChange={(e, newValue: any) => {
+                                                                        const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                                                        const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + row?.taxValue / 100)) || 0 : Number(itemValue) || 0
+                                                                        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (row?.taxValue / 100))) * Number(row?.Qty) : Number(itemValue) * Number(row?.Qty)
+                                                                        const taxAmount = valueType === 'NotApplicable' ? 0 :
+                                                                          valueIsTaxInclusive ?
+                                                                            ((Number(itemValue)) / (1 + (row?.taxValue / 100)) * (row?.taxValue / 100)) * Number(row?.Qty)
+                                                                            :
+                                                                            ((row?.taxValue / 100) * (Number(itemValue))) * Number(row?.Qty)
+
+                                                                        setRowItemDetail(
+                                                                          row?.id,
+                                                                          {
+                                                                            name: 'uomCode',
+                                                                            value: newValue?.value,
+                                                                          },
+                                                                          {
+                                                                            name: 'uomDesc',
+                                                                            value: newValue?.description,
+                                                                          },
+                                                                          {
+                                                                            name: 'conversionFactor',
+                                                                            value: newValue?.conversionFactor,
+                                                                          },
+                                                                          { name: 'unitAmnt', value: itemValue },
+                                                                          { name: 'unitPrice', value: calculatedUnitPrice },
+                                                                          { name: 'totalAmount', value: totalAmount },
+                                                                          { name: 'taxAmount', value: taxAmount },
+                                                                        )
+                                                                      }}
+                                                                      disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
+                                                                      options={
+                                                                        row?.uoms || []
+                                                                      }
+                                                                      getOptionLabel={(option: any) => option?.description}
+                                                                      renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement' />}
+                                                                      popupIcon={null}
+                                                                      renderOption={(props, option, { inputValue }) => {
+                                                                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                                                        const descriptionParts = parse(option.description, descriptionMatches);
+                                                                        return (
+                                                                          <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                                            <li style={{ flexGrow: 1 }}>
+                                                                              <div>
+                                                                                {descriptionParts?.map((part: any, index: number) => (
+                                                                                  <span
+                                                                                    key={index}
+                                                                                    style={{
+                                                                                      fontWeight: part.highlight ? 700 : 400,
+                                                                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                                    }}
+                                                                                  >
+                                                                                    {part.text.toLowerCase()}
+                                                                                  </span>
+                                                                                ))}
+                                                                              </div>
+                                                                            </li>
+                                                                          </Box>
+
+                                                                        );
+                                                                      }}
+                                                                    />
+                                                                  )
+                                                              }
+                                                            </>
+                                                          )
+                                                          :
+                                                          (
+                                                            <Stack
+                                                              spacing={1}
+                                                            >
+                                                              <Typography
+                                                                variant='body2'
+                                                                sx={{
+                                                                  cursor: 'pointer'
+                                                                }}
+                                                                onClick={() => {
+                                                                  if (itemsAreFromReference) {
+                                                                    return;
+                                                                  }
+                                                                  if (mode === 'EDIT') {
+                                                                    if (row?.conversionUomCodes?.length === 0) {
+                                                                      const item = documentSettings?.article?.find((a: any) => a?.ArticleCode === row?.itemCode)
+                                                                      setItem({ ...item, rowId: row.id, source: 'uomOnEdit' })
+                                                                    }
+                                                                  }
+                                                                  setRowItemDetail(
+                                                                    row?.id,
+                                                                    {
+                                                                      name: 'uomDesc',
+                                                                      value: '',
+                                                                    },
+                                                                  )
+                                                                }}
+                                                              >
+                                                                {
+                                                                  row.uomDesc
+                                                                }
+                                                              </Typography>
+                                                              {
+                                                                row?.conversionUomCodes?.length > 1 && (
+                                                                  <Typography
+                                                                    variant='caption'
+                                                                    sx={{
+                                                                      color: theme.palette.primary.main
+                                                                    }}
+                                                                  >
+                                                                    Other Units of measurments are available for selection
+                                                                  </Typography>
+                                                                )
+                                                              }
+                                                            </Stack>
+                                                          )
+                                                      }
+                                                    </>
+
+
+                                                  </StyledTableCell>
+                                                )
+                                              }
+                                              {
+                                                enableFlexibleTax && (
+                                                  <StyledTableCell>
+                                                    {
+                                                      !row?.taxDescription ?
+                                                        (
+                                                          <>
+                                                            {
+                                                              (itemInfoLoading && enableFlexibleTax) ? (
+                                                                <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                              ) :
+                                                                (
+                                                                  <Autocomplete
+                                                                    loading={itemInfoLoading}
+                                                                    defaultValue={itemInfo?.tax_by_catagory?.find((tax: any) => tax?.code === row?.taxId)}
+                                                                    disableClearable
+                                                                    onChange={(e, newValue: any) => {
+                                                                      const itemTaxValue = newValue?.amount
+                                                                      const itemValue = Number(row?.unitAmnt)
+                                                                      const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + itemTaxValue / 100)) || 0 : Number(itemValue) || 0
+                                                                      const totalAmount = valueType === 'NotApplicable' ? 0 : calculatedUnitPrice * Number(row?.Qty)
+                                                                      const taxAmount = valueType === 'NotApplicable' ? 0 :
+                                                                        calculatedUnitPrice * (itemTaxValue / 100) * Number(row?.Qty)
+                                                                      // :
+                                                                      // (itemTaxValue/100)*(Number(itemValue)) * Number(row?.Qty)
+
+                                                                      setRowItemDetail(
+                                                                        row?.id,
+                                                                        {
+                                                                          name: 'taxValue',
+                                                                          value: newValue?.amount,
+                                                                        },
+                                                                        {
+                                                                          name: 'taxDescription',
+                                                                          value: newValue?.description,
+                                                                        },
+                                                                        {
+                                                                          name: 'taxId',
+                                                                          value: newValue?.code,
+                                                                        },
+                                                                        { name: 'unitPrice', value: calculatedUnitPrice },
+                                                                        { name: 'totalAmount', value: totalAmount },
+                                                                        { name: 'taxAmount', value: taxAmount },
+
+                                                                      )
+
+                                                                    }}
+                                                                    options={itemInfo ? itemInfo?.tax_by_catagory : []}
+                                                                    getOptionLabel={(option: any) => option?.description}
+                                                                    renderInput={(params) => <TableTextField {...params} placeholder='Tax' />}
+                                                                    popupIcon={null}
+                                                                    renderOption={(props, option, { inputValue }) => {
+                                                                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                                                      const descriptionParts = parse(option.description, descriptionMatches);
+                                                                      return (
+
+                                                                        <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                                          <li style={{ flexGrow: 1 }}>
+                                                                            <div>
+                                                                              {descriptionParts?.map((part: any, index: number) => (
+                                                                                <span
+                                                                                  key={index}
+                                                                                  style={{
+                                                                                    fontWeight: part.highlight ? 700 : 400,
+                                                                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                                  }}
+                                                                                >
+                                                                                  {part.text.toLowerCase()}
+                                                                                </span>
+                                                                              ))}
+                                                                            </div>
+                                                                          </li>
+                                                                        </Box>
+
+                                                                      );
+                                                                    }}
+                                                                  />
+                                                                )
+                                                            }
+                                                          </>
+                                                        ) :
+                                                        (
+                                                          <Stack
+                                                            spacing={1}
+                                                          >
+                                                            <Typography
+                                                              variant='body2'
+                                                              sx={{
+                                                                cursor: 'pointer'
+                                                              }}
+                                                              onClick={() => {
+                                                                if (itemsAreFromReference) {
+                                                                  return;
+                                                                }
+                                                                setRowItemDetail(
+                                                                  row?.id,
+                                                                  {
+                                                                    name: 'taxDescription',
+                                                                    value: '',
+                                                                  },
+                                                                )
+                                                              }}
+                                                            >
+                                                              {
+                                                                row.taxDescription
+                                                              }
+                                                            </Typography>
+                                                          </Stack>
+                                                        )
+                                                    }
+                                                  </StyledTableCell>
+                                                )
+                                              }
+                                              {
+                                                valueType !== 'NotApplicable' && (
+                                                  <StyledTableCell >
+                                                    {
+                                                      ((multipleItemDetailsLoading)) && (item?.rowId === row?.id || itemsInRowWithoutRefered?.length === 1) && !itemsAreFromReference && item?.source !== 'uomOnEdit'
+
+                                                        ?
+                                                        (
+                                                          <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                        ) :
+                                                        (
+                                                          (showUnitPrice.status && showUnitPrice.id === row?.id) || showUnitPrice.id === 'all' ? (
+                                                            <Typography
+                                                              variant='body2'
+                                                              sx={{
+                                                                cursor: 'pointer'
+                                                              }}
+                                                              onClick={() => {
+                                                                setShowUnitPrice({
+                                                                  status: false,
+                                                                  id: row?.id,
+                                                                })
+                                                                unitAmountRef?.current?.focus()
+                                                                unitAmountRef?.current?.click()
+                                                              }}
+                                                            >
+                                                              {
+                                                                new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(row?.unitPrice || 0)
+                                                              }
+                                                            </Typography>
+                                                          ) :
+                                                            (
+                                                              <TableTextField
+                                                                ref={unitAmountRef}
+                                                                name={'unitAmnt'}
+                                                                onChange={(e) => {
+                                                                  handleRowChange(row.id, 'unitAmnt', e.target.value)
+                                                                }}
+                                                                value={row?.unitAmnt}
+                                                                type="number"
+                                                                inputProps={{
+                                                                  min: 0
+                                                                }}
+                                                                InputProps={{ readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                                onBlur={() => {
+                                                                  setShowUnitPrice({
+                                                                    status: true,
+                                                                    id: 'all',
+                                                                  })
+                                                                }}
+
+                                                              />
+                                                            )
+                                                        )
+                                                    }
+                                                  </StyledTableCell>
+                                                )
+                                              }
+                                              {
+                                                valueType !== 'NotApplicable' && (
+                                                  <StyledTableCell align="center">
+                                                    <Typography
+                                                      variant="body2"
+
+                                                    >
+                                                      {
+                                                        `
+                          ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 })
+                                                          .format(row?.taxAmount || 0)} / [${row?.taxValue}%]
+                          `
+                                                      }
+                                                    </Typography>
+                                                  </StyledTableCell>
+                                                )
+                                              }
+                                              {
+                                                valueType !== 'NotApplicable' && (
+                                                  <StyledTableCell align="right">
+                                                    <Typography
+                                                      variant="body2"
+                                                      fontWeight={'bold'}
+                                                    >
+                                                      {
+                                                        new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 })
+                                                          .format(row?.totalAmount as number + (row.taxAmount || 0))
+                                                      }
+                                                    </Typography>
+                                                  </StyledTableCell>
+                                                )
+                                              }
+                                              <StyledTableCell>
+                                                <Tooltip
+                                                  title={onlyOneItemLeft ? "" : "Remove"}
+                                                  arrow={false}
+                                                  placement="right-end"
+                                                >
+                                                  <IconButton
+                                                    onClick={() => {
+                                                      handleLineItemRemove(row?.id, false)
+                                                    }}
+                                                  >
+                                                    <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                  </IconButton>
+                                                </Tooltip>
+                                              </StyledTableCell>
+                                            </StyledTableRow>
+                                          ))
+                                        }
+                                      </TableBody>
+                                    </Table>
+                                  </TableContainer>
+                                )
                             }
-                          </Typography>
-                          <Typography
-                          variant='caption'
-                          sx={{
-                            ml:1,
-                            display:'flex',alignItems:'center',gap:.5,
-                            color:theme.palette.primary.main
-                          }}
-                          >
-                          <StoreIcon sx={{fontSize:'1rem'}} fontSize='small' color='primary'/>
-                          <span>
-                          {
-                            enableSourceStore? sourceStore?.remark:destinationStore?.remark
-                          }
-                          </span>
-                          </Typography>
-                             </Stack>
-                            ):
-                            (
-                             
-                              null
-                            )
-                          }
-                          </>
-                        )
-                       
-                      }
-                    </StyledTableCell>
-                     {
-                      enableUomConversion && (
-                        <StyledTableCell>
-                       
-                            <>
-                            {
-                               !row?.uomDesc
-                               ?
-                              (
-                                <>
-                                {
-                                  (multipleItemDetailsLoading && enableUomConversion && item?.rowId === row?.id) ? (
-                                    <Skeleton variant='text' width={'100%'} animation="wave"/>
-                                  ):
-                                  (
-                                    // <Autocomplete
-                                    // loading={uomsLoading}
-                                    // defaultValue={uoms?.find((uom:any)=>uom?.code === row?.uomCode)}
-                                    // disableClearable
-                                    // onChange={(e,newValue:any)=>{
-                                    //   // setItem({...newValue,rowId:row.id})
-                                    //   setRowItemDetail(
-                                    //     row?.id,
-                                    //     {
-                                    //       name:'uomCode',
-                                    //       value:newValue?.code,
-                                    //     },
-                                    //     {
-                                    //       name:'uomDesc',
-                                    //       value:newValue?.description,
-                                    //     },
-                                    //     )
-                                        
-                                    // }}
-                                  
-                                    // disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
-                                    // options={
-                                    //   !uoms ? [] : Array.isArray(row?.conversionUomCodes) && row?.conversionUomCodes?.length > 0 ? uoms?.filter((uom:any)=>[...row?.conversionUomCodes,row?.defaultUomCode]?.includes(uom?.code)) : row?.defaultUomCode ? uoms?.filter((uom:any)=>uom?.code === row?.defaultUomCode) : uoms
-                                    // }
-                                    // getOptionLabel={(option:any)=>option?.description}
-                                    // renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
-                                    // popupIcon={null}
-                                    // renderOption={(props, option, { inputValue })=>{
-                                    //   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                    //   const descriptionParts = parse(option.description, descriptionMatches);
-                                    //   return (
-                                    //     <Box component='li' sx={{display:"flex"}} {...props} >
-                                    //        <li style={{flexGrow:1}}>
-                                    //       <div>
-                                    //         {descriptionParts?.map((part:any, index:number) => (
-                                    //           <span
-                                    //             key={index}
-                                    //             style={{
-                                    //               fontWeight: part.highlight ? 700 : 400,
-                                    //               color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                    //             }}
-                                    //           >
-                                    //             {part.text.toLowerCase()}
-                                    //           </span>
-                                    //         ))}
-                                    //       </div>
-                                    //     </li>
-                                    //     </Box>
-                                       
-                                    //   );
-                                    // }}
-                                    // />
-                                    <Autocomplete
-                                    // loading={uomsLoading}
-                                    defaultValue={row?.uoms?.find((uom)=>uom?.value === row?.uomCode)}
-                                    disableClearable
-                                    onChange={(e,newValue:any)=>{
-                                    const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
-                                    const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+row?.taxValue/100))||0 : Number(itemValue)||0
-                                    const totalAmount = valueType==='NotApplicable'? 0 : valueIsTaxInclusive? ((Number(itemValue))/(1+(row?.taxValue/100)))*Number(row?.Qty) :  Number(itemValue)*Number(row?.Qty)
-                                    const taxAmount = valueType==='NotApplicable' ? 0 :
-                                    valueIsTaxInclusive?
-                                    ((Number(itemValue))/(1+(row?.taxValue/100))*(row?.taxValue/100))*Number(row?.Qty)
-                                    :
-                                    ((row?.taxValue/100)*(Number(itemValue)))*Number(row?.Qty)
-    
-                                      setRowItemDetail(
-                                        row?.id,
-                                        {
-                                          name:'uomCode',
-                                          value:newValue?.value,
-                                        },
-                                        {
-                                          name:'uomDesc',
-                                          value:newValue?.description,
-                                        },
-                                         {
-                                          name:'conversionFactor',
-                                          value:newValue?.conversionFactor,
-                                        },
-                                        {name:'unitAmnt',value: itemValue},
-                                        {name:'unitPrice',value: calculatedUnitPrice},
-                                        {name:'totalAmount',value: totalAmount},
-                                        {name:'taxAmount',value: taxAmount},
-                                        )
-                                    }}
-                                    disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
-                                    options={
-                                     row?.uoms||[]
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                justifyContent: 'space-between',
+                                mt: 2,
+                                color: '#212529'
+                              }}
+                            >
+
+                              <ButtonGroup size='large' color='inherit'>
+                                <Button
+                                  onClick={handleLineItemAdd}
+                                  // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+                                  disabled={referredQtyRule === 'Exceed' ? false : onReference || fixedDirectItemSelection || emptyRowsExist || (defaultBulkView && mode !== 'EDIT')}
+                                  disableRipple
+                                  sx={{
+                                    backgroundColor: '#f9f9fb',
+                                    color: '#212529',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: .5,
+                                    '&:hover': {
+                                      backgroundColor: '#f9f9fb',
+                                      color: '#212529',
                                     }
-                                    getOptionLabel={(option:any)=>option?.description}
-                                    renderInput={(params) => <TableTextField {...params} placeholder='unit of measurement'/>}
-                                    popupIcon={null}
-                                    renderOption={(props, option, { inputValue })=>{
-                                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                      const descriptionParts = parse(option.description, descriptionMatches);
-                                      return (
-                                        <Box component='li' sx={{display:"flex"}} {...props} >
-                                           <li style={{flexGrow:1}}>
-                                          <div>
-                                            {descriptionParts?.map((part:any, index:number) => (
-                                              <span
-                                                key={index}
-                                                style={{
-                                                  fontWeight: part.highlight ? 700 : 400,
-                                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                }}
-                                              >
-                                                {part.text.toLowerCase()}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        </li>
-                                        </Box>
-                                       
-                                      );
-                                    }}
-                                    />
-                                  )
-                                }
-                                </>
-                              )
-                               :
-                               (
-                                 <Stack
-                                 spacing={1}
-                                 >
-                                   <Typography
-                                    variant='body2'
-                                    sx={{
-                                      cursor:'pointer'
-                                    }}
-                                    onClick={()=>{
-                                     if(itemsAreFromReference){
-                                      return;
-                                     }
-                                     if(mode === 'EDIT') {
-                                      if(row?.conversionUomCodes?.length === 0){
-                                        const item = documentSettings?.article?.find((a:any)=>a?.ArticleCode === row?.itemCode)
-                                        setItem({...item,rowId:row.id,source:'uomOnEdit'})  
-                                      }
-                                     }
-                                     setRowItemDetail(
-                                      row?.id,
-                                      {
-                                        name:'uomDesc',
-                                        value:'',
-                                      },
-                                    )
-                                    }}
-                                    >
-                                     {
-                                       row.uomDesc
-                                     }
-                                    </Typography>
-                                    {
-                                     row?.conversionUomCodes?.length > 1 && (
-                                       <Typography
-                                       variant='caption'
-                                       sx={{
-                                        color:theme.palette.primary.main
-                                       }}
-                                       >
-                                        Other Units of measurments are available for selection
-                                       </Typography>
-                                     )
-                                    }
-                                 </Stack>
-                               )
-                            }
-                            </>
-                          
-                    
-                      </StyledTableCell>
-                      )
-                     }
-                     {
-                       enableFlexibleTax && (
-                          <StyledTableCell>
-                            {
-                              !row?.taxDescription ? 
-                              (
-                                <>
-                                {
-                                  (itemInfoLoading && enableFlexibleTax) ? (
-                                    <Skeleton variant='text' width={'100%'} animation="wave"/>
-                                  ):
-                                  (
-                                    <Autocomplete
-                                    loading={itemInfoLoading}
-                                    defaultValue={itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === row?.taxId)}
-                                    disableClearable
-                                    onChange={(e,newValue:any)=>{
-                                      const itemTaxValue = newValue?.amount
-                                      const itemValue = Number(row?.unitAmnt)
-                                      const calculatedUnitPrice =  valueIsTaxInclusive ? (Number(itemValue)/(1+itemTaxValue/100))||0 : Number(itemValue)||0
-                                      const totalAmount = valueType==='NotApplicable'? 0 : calculatedUnitPrice * Number(row?.Qty)
-                                      const taxAmount = valueType==='NotApplicable' ? 0 :
-                                      calculatedUnitPrice * (itemTaxValue/100)  * Number(row?.Qty)
-                                      // :
-                                      // (itemTaxValue/100)*(Number(itemValue)) * Number(row?.Qty)
-                                
-                                      setRowItemDetail(
-                                        row?.id,
-                                        {
-                                          name:'taxValue',
-                                          value:newValue?.amount,
-                                        },
-                                        {
-                                          name:'taxDescription',
-                                          value:newValue?.description,
-                                        },
-                                        {
-                                          name:'taxId',
-                                          value:newValue?.code,
-                                        },
-                                        {name:'unitPrice',value:calculatedUnitPrice},
-                                        {name:'totalAmount',value:totalAmount},
-                                        {name:'taxAmount',value:taxAmount},
-                            
-                                        )
-                                        
-                                    }}
-                                    options={itemInfo?itemInfo?.tax_by_catagory:[]}
-                                    getOptionLabel={(option:any)=>option?.description}
-                                    renderInput={(params) => <TableTextField {...params} placeholder='Tax'/>}
-                                    popupIcon={null}
-                                    renderOption={(props, option, { inputValue })=>{
-                                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                      const descriptionParts = parse(option.description, descriptionMatches);
-                                      return (
-                                       
-                                        <Box component='li' sx={{display:"flex"}} {...props} >
-                                           <li style={{flexGrow:1}}>
-                                          <div>
-                                            {descriptionParts?.map((part:any, index:number) => (
-                                              <span
-                                                key={index}
-                                                style={{
-                                                  fontWeight: part.highlight ? 700 : 400,
-                                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                }}
-                                              >
-                                                {part.text.toLowerCase()}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        </li>
-                                        </Box>
-                                       
-                                      );
-                                    }}
-                                    />
-                                  )
-                                }
-                                </>
-                              ):
-                              (
-                                <Stack
-                                spacing={1}
+                                  }}
                                 >
-                                  <Typography
-                                   variant='body2'
-                                   sx={{
-                                     cursor:'pointer'
-                                   }}
-                                   onClick={()=>{
-                                    if(itemsAreFromReference){
-                                     return;
-                                    }
-                                    setRowItemDetail(
-                                     row?.id,
-                                     {
-                                       name:'taxDescription',
-                                       value:'',
-                                     },
-                                   )
-                                   }}
-                                   >
+                                  <AddIcon color="primary" fontSize="small" />
+                                  <Typography variant="body2">
+                                    Add New Row
+                                  </Typography>
+                                </Button>
+                                {
+                                  (mode === 'CREATE' || !onReference || !defaultBulkView) && (
+                                    <Button
+                                      disableRipple
+                                      id="addRowMenuOpen"
+                                      aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
+                                      aria-haspopup="true"
+                                      aria-expanded={openAddRowMenu ? 'true' : undefined}
+                                      onClick={handleAddRowMenuClick}
+                                      sx={{
+                                        backgroundColor: '#f9f9fb',
+                                        color: '#212529',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: .5,
+                                        '&:hover': {
+                                          backgroundColor: '#f9f9fb',
+                                          color: '#212529',
+                                        }
+                                      }}
+                                      size='small'
+                                    >
+                                      <ArrowDropDownIcon fontSize='small' />
+                                    </Button>
+                                  )
+                                }
+                              </ButtonGroup>
+
+                              {
+                                valueType !== 'NotApplicable' && (
+                                  <Box
+                                    sx={{
+                                      backgroundColor: '#f9f9fb',
+                                      p: 2,
+                                      width: '50%',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 1,
+                                      borderRadius: '8px',
+                                    }}
+                                  >
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                      }}
+                                    >
+                                      <Typography variant="body2">
+                                        Sub Total
+                                      </Typography>
+                                      <Typography fontWeight={'bold'}>
+                                        {
+                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(subTotal)
+                                        }
+                                      </Typography>
+                                    </Box>
                                     {
-                                      row.taxDescription
+                                      discountedSubTotal > 0 && (
+                                        <Box
+                                          sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between'
+                                          }}
+                                        >
+                                          <Typography variant="body2">
+                                            Sub Total After Discount
+                                          </Typography>
+                                          <Typography fontWeight={'bold'}>
+                                            {
+                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(discountedSubTotal)
+                                            }
+                                          </Typography>
+                                        </Box>
+                                      )
                                     }
-                                   </Typography>
-                                </Stack>
-                              )
-                            }
-                          </StyledTableCell>
-                        )
-                     }
-                    {
-                      valueType!=='NotApplicable'&&(
-                        <StyledTableCell >
-                        {
-                         ((multipleItemDetailsLoading))  && (item?.rowId === row?.id || itemsInRowWithoutRefered?.length === 1) && !itemsAreFromReference && item?.source !== 'uomOnEdit'
-                        
-                         ?
-                         (
-                           <Skeleton variant='text' width={'100%'} animation="wave"/>
-                         ):
-                         (
-                           (showUnitPrice.status && showUnitPrice.id === row?.id)|| showUnitPrice.id==='all' ? (
-                             <Typography
-                             variant='body2'
-                             sx={{
-                               cursor:'pointer'
-                             }}
-                             onClick={()=>{
-                               setShowUnitPrice({
-                                 status:false,
-                                 id:row?.id,
-                               })
-                               unitAmountRef?.current?.focus()
-                               unitAmountRef?.current?.click()
-                             }}
-                             >
-                               {
-                                 new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(row?.unitPrice||0)
-                               }
-                             </Typography>
-                           ):
-                           (
-                            <TableTextField 
-                           ref={unitAmountRef}
-                           name={'unitAmnt'}
-                           onChange={(e)=>{
-                             handleRowChange(row.id,'unitAmnt',e.target.value)
-                           }}
-                           value={row?.unitAmnt}
-                           type="number"
-                           inputProps={{
-                             min:0
-                           }} 
-                           InputProps={{readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
-                           onBlur={()=>{
-                             setShowUnitPrice({
-                               status:true,
-                               id:'all',
-                             })
-                           }}
-                           
-                            />
-                           )
-                         )
-                        }
-                       </StyledTableCell>
-                      )
-                    }
-                    {
-                      valueType!=='NotApplicable' && (
-                        <StyledTableCell align="center">
-                        <Typography
-                        variant="body2"
-                        
-                        >
-                        {
-                          `
-                          ${new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                          .format(row?.taxAmount||0)} / [${row?.taxValue}%]
-                          `
-                        }
-                        </Typography>
-                      </StyledTableCell>
-                      )
-                    }
-                     {
-                      valueType!=='NotApplicable' && (
-                        <StyledTableCell align="right">
-                        <Typography
-                        variant="body2"
-                        fontWeight={'bold'}
-                        >
-                        {
-                          new Intl.NumberFormat('en-Us',{maximumFractionDigits:3})
-                          .format(row?.totalAmount as number + (row.taxAmount||0))
-                        }
-                        </Typography>
-                      </StyledTableCell>
-                      )
-                     }
-                    <StyledTableCell>
-                     <Tooltip
-                     title={onlyOneItemLeft?"":"Remove"}
-                     arrow={false}
-                     placement="right-end"
-                     >
-                     <IconButton
-                     onClick={()=>{
-                      handleLineItemRemove(row?.id,false)
-                     }}
-                     >
-                        <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                      </IconButton>
-                     </Tooltip>
-                    </StyledTableCell>
-                  </StyledTableRow>
-                    ))
-                  }
-                </TableBody>
-              </Table>
-            </TableContainer>
-            )
-          }
-        <Box
-        sx={{
-          display:'flex',
-          alignItems:'flex-start',
-          justifyContent:'space-between',
-          mt:2,
-          color:'#212529'
-        }}
-        >
-         
-              <ButtonGroup size='large' color='inherit'>
-            <Button
-            onClick={handleLineItemAdd}
-            // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-            disabled = {onReference || fixedDirectItemSelection || emptyRowsExist || defaultBulkView} 
-            disableRipple
-            sx={{
-              backgroundColor:'#f9f9fb',
-              color:'#212529',
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-              '&:hover':{
-                backgroundColor:'#f9f9fb',
-                color:'#212529',
-              }
-            }}
-            >
-              <AddIcon color="primary" fontSize="small"/>
-              <Typography variant="body2">
-                Add New Row
-              </Typography>
-            </Button>
-            {
-            (mode === 'CREATE' || !onReference || !defaultBulkView) && (
-                <Button 
-                disableRipple
-                id="addRowMenuOpen"
-                aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
-                aria-haspopup="true"
-                aria-expanded={openAddRowMenu ? 'true' : undefined}
-                onClick={handleAddRowMenuClick}
-                 sx={{
-                  backgroundColor:'#f9f9fb',
-                  color:'#212529',
-                  display:'flex',
-                  alignItems:'center',
-                  gap:.5,
-                  '&:hover':{
-                    backgroundColor:'#f9f9fb',
-                    color:'#212529',
-                  }
-                }}
-                 size='small'
-                 >
-                  <ArrowDropDownIcon fontSize='small'/>
-                </Button>
-              )
-            }
-              </ButtonGroup>
-           
-           {
-            valueType!=='NotApplicable' && (
-         <Box
-        sx={{
-          backgroundColor:'#f9f9fb',
-          p:2,
-          width:'50%',
-          display:'flex',
-          flexDirection:'column',
-          gap:1,
-          borderRadius:'8px',
-        }}
-        >
-          <Box
-          sx={{
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-          <Typography variant="body2">
-            Sub Total
-          </Typography>
-          <Typography fontWeight={'bold'}>
-            {
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(subTotal)
-            }
-          </Typography>
-          </Box>
-          <Box
-          sx={{
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-          <Typography variant="body2">
-            Tax
-          </Typography>
-          <Typography fontWeight={'bold'}>
-            {
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(taxAmnt)
-            }
-          </Typography>
-          </Box>
-          <Box
-          sx={{
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-          <Stack
-            spacing={1}
-            alignItems={'center'}
-            direction={'row'}
-          >
-          <Typography variant="body2">
-            {
-             `Withholding [3%]` 
-            }
-          </Typography>
-          <Checkbox value={enableWithHolding} onChange={(e)=>setEnableWithHolding(e.target.checked)}/>
-          </Stack>
-          <Typography fontWeight={'bold'}>
-            {
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(withHoldAmnt)
-            }
-          </Typography>
-          </Box> 
-          <Box
-          sx={{
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-          <Typography variant="body2">
-            {
-             `Discount` 
-            }
-          </Typography>
-          {/* Unit Amount Adjustment moved to header near Item Table */}
-          <Paper
-      component="form"
-      sx={{ display: 'flex', alignItems: 'center',p:.2,}}
-    >
-      <InputBase
-        sx={{ ml: 1, flex: 1 }}
-        placeholder="Discount"
-        inputProps={{ 'aria-label': 'discount amount',}}
-        disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (total === 0)}
-        onChange={(e)=>{
-          const value = e.target.value
-          const sanitizedValue = value.replace(/[^0-9.]/g, '');
-          handleTransactionLevelDiscountChange(sanitizedValue)
-        }}
-        value={transactionLevelDiscount}
-      />
-     
-      {/* <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                      }}
+                                    >
+                                      <Typography variant="body2">
+                                        Tax
+                                      </Typography>
+                                      <Typography fontWeight={'bold'}>
+                                        {
+                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(taxAmnt)
+                                        }
+                                      </Typography>
+                                    </Box>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                      }}
+                                    >
+                                      <Stack
+                                        spacing={1}
+                                        alignItems={'center'}
+                                        direction={'row'}
+                                      >
+                                        <Typography variant="body2">
+                                          {
+                                            `Withholding [3%]`
+                                          }
+                                        </Typography>
+                                        <Checkbox value={enableWithHolding} onChange={(e) => setEnableWithHolding(e.target.checked)} />
+                                      </Stack>
+                                      <Typography fontWeight={'bold'}>
+                                        {
+                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(withHoldAmnt)
+                                        }
+                                      </Typography>
+                                    </Box>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                      }}
+                                    >
+                                      <Stack
+                                        direction={'row'}
+                                        alignItems={'center'}
+                                        spacing={1}
+                                      >
+                                        <Typography variant="body2">
+                                          {
+                                            `Discount`
+                                          }
+                                        </Typography>
+                                        <Tooltip
+                                          title={'Discount will be applied to the total amount of the document 👇'}
+                                        >
+                                          <HelpIcon
+                                            fontSize='small'
+                                            sx={{
+                                              fontSize: '1rem'
+                                            }}
+                                          />
+                                        </Tooltip>
+                                      </Stack>
+                                      {/* Unit Amount Adjustment moved to header near Item Table */}
+                                      <Paper
+                                        component="form"
+                                        sx={{ display: 'flex', alignItems: 'center', p: .2, }}
+                                      >
+                                        <InputBase
+                                          sx={{ ml: 1, flex: 1 }}
+                                          placeholder="Discount"
+                                          inputProps={{ 'aria-label': 'discount amount', }}
+                                          disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (total === 0)}
+                                          onChange={(e) => {
+                                            const value = e.target.value
+                                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                            handleTransactionLevelDiscountChange(sanitizedValue)
+                                          }}
+                                          value={transactionLevelDiscount}
+                                        />
+
+                                        {/* <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
        <Stack
        direction={'row'}
        alignItems={'center'}
@@ -4513,32 +4607,32 @@ return(
         </List>
       </Popover>
        </Stack> */}
-      </Paper>
-          <Typography fontWeight={'bold'}>
-            {
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total)))
-            }
-          </Typography>
-          </Box>
-          <Divider/>
-          <Box
-          sx={{
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-          <Typography fontWeight={'bold'}>
-            {`Total (ETB)`}
-          </Typography>
-          <Typography fontWeight={'bold'}>
-            {
-              new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total)
-            }
-          </Typography>
-          </Box>
-          <Divider/>
-          {/* <Box
+                                      </Paper>
+                                      <Typography fontWeight={'bold'}>
+                                        {
+                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
+                                        }
+                                      </Typography>
+                                    </Box>
+                                    <Divider />
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between'
+                                      }}
+                                    >
+                                      <Typography fontWeight={'bold'}>
+                                        {`Total (ETB)`}
+                                      </Typography>
+                                      <Typography fontWeight={'bold'}>
+                                        {
+                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)
+                                        }
+                                      </Typography>
+                                    </Box>
+                                    <Divider />
+                                    {/* <Box
           sx={{
             display:'flex',
             alignItems:'center',
@@ -4554,1081 +4648,1081 @@ return(
             }
           </Typography>
           </Box> */}
-        </Box>
-            )
-           }
-        </Box> 
-         {
-          enableItemReservation && (
-            <Box
-            sx={{
-              p:1,
-              backgroundColor:'#f8f9f9',
-              alignSelf:'flex-start',
-            }}
-          >
-          <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e)=>{
-            setReserveItemsInstore(e.target.checked);
-            setItem(null);
-          }} />} label="Reserve Inventory for this document ?" />
-          </Box>
-          )
-         }
-        </Box>
-        </Box>
-        <Box>
-          {/* payment methods */}
-          {
-      enablePaymentOption && (
-        <Box>
-          <Stack>
-          <Box
-           sx={{
-             p:1,
-             backgroundColor:'white',
-             borderTopRightRadius:'8px',
-             borderTopLeftRadius:'8px',
-             borderBottom:'1px solid #e5e5e4',
-           }}
-           >
-             <Typography fontWeight={'bold'} variant="subtitle1">
-               Payment Method
-             </Typography>
-                   </Box>
-                 <Stack
-                   spacing={1}
-                   sx={{
-                    backgroundColor:'white',
-                    p:1,
-                   }}
-                 >
-                 <DatePicker
-                  label="Payment Date"
-                  sx={{
-                    width:300,
-                  }}
-                  value={paymentDate}
-                  onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
-                 />
-                 <TableContainer
-                     sx={{
-                      background:'white'
-                     }}
-                    >
-                     <Table>
-                     <TableHead>
-                 <StyledTableRow>
-                   <StyledTableCell
-                   sx={{width:'35%'}}
-                   >
-                     Payment Method
-                   </StyledTableCell>
-                   <StyledTableCell
-                   sx={{width:'20%'}}
-                   >
-                     Amount
-                   </StyledTableCell>
-                   <StyledTableCell 
-                   sx={{width:'30%'}}
-                   >
-                     Reference 
-                   </StyledTableCell>
-                   <StyledTableCell
-                   //  align="right"
-                    sx={{width:'15%'}}
-                    >
-                     Remark
-                   </StyledTableCell>
-                 </StyledTableRow>
-               </TableHead>
-               <TableBody>
-                 {
-                   paymentRows?.map((paymentRow)=>(
-                     <StyledTableRow key={paymentRow.id}>
-                     <StyledTableCell>
-                  
-                     {
-                      paymentRow?.method ? (
-                        <Button 
-                        variant='text'
-                        onClick={()=>handlePaymentRowChange(paymentRow.id,'method','')}
-                        >
+                                  </Box>
+                                )
+                              }
+                            </Box>
+                            {
+                              enableItemReservation && (
+                                <Box
+                                  sx={{
+                                    p: 1,
+                                    backgroundColor: '#f8f9f9',
+                                    alignSelf: 'flex-start',
+                                  }}
+                                >
+                                  <FormControlLabel control={<Checkbox checked={reserveItemsInStore} onChange={(e) => {
+                                    setReserveItemsInstore(e.target.checked);
+                                    setItem(null);
+                                  }} />} label="Reserve Inventory for this document ?" />
+                                </Box>
+                              )
+                            }
+                          </Box>
+                        </Box>
+                        <Box>
+                          {/* payment methods */}
                           {
-                            paymentRow?.description
+                            enablePaymentOption && (
+                              <Box>
+                                <Stack>
+                                  <Box
+                                    sx={{
+                                      p: 1,
+                                      backgroundColor: 'white',
+                                      borderTopRightRadius: '8px',
+                                      borderTopLeftRadius: '8px',
+                                      borderBottom: '1px solid #e5e5e4',
+                                    }}
+                                  >
+                                    <Typography fontWeight={'bold'} variant="subtitle1">
+                                      Payment Method
+                                    </Typography>
+                                  </Box>
+                                  <Stack
+                                    spacing={1}
+                                    sx={{
+                                      backgroundColor: 'white',
+                                      p: 1,
+                                    }}
+                                  >
+                                    <DatePicker
+                                      label="Payment Date"
+                                      sx={{
+                                        width: 300,
+                                      }}
+                                      value={paymentDate}
+                                      onChange={(newValue) => setPaymentDate(newValue as Dayjs)}
+                                    />
+                                    <TableContainer
+                                      sx={{
+                                        background: 'white'
+                                      }}
+                                    >
+                                      <Table>
+                                        <TableHead>
+                                          <StyledTableRow>
+                                            <StyledTableCell
+                                              sx={{ width: '35%' }}
+                                            >
+                                              Payment Method
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              sx={{ width: '20%' }}
+                                            >
+                                              Amount
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              sx={{ width: '30%' }}
+                                            >
+                                              Reference
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              //  align="right"
+                                              sx={{ width: '15%' }}
+                                            >
+                                              Remark
+                                            </StyledTableCell>
+                                          </StyledTableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                          {
+                                            paymentRows?.map((paymentRow) => (
+                                              <StyledTableRow key={paymentRow.id}>
+                                                <StyledTableCell>
+
+                                                  {
+                                                    paymentRow?.method ? (
+                                                      <Button
+                                                        variant='text'
+                                                        onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                      >
+                                                        {
+                                                          paymentRow?.description
+                                                        }
+                                                      </Button>
+                                                    ) :
+                                                      (
+                                                        <Stack
+                                                          direction={'row'}
+                                                          alignItems={'center'}
+                                                          spacing={.5}
+                                                        >
+                                                          <Autocomplete
+                                                            value={selectedPaymentMethod}
+                                                            inputValue={paymentMethodInputValue}
+                                                            onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                            onChange={(event: any, value: any) => {
+                                                              setSelectedPaymentMethod(value)
+                                                              setPaymentRowDetail(paymentRow.id,
+                                                                {
+                                                                  name: 'method',
+                                                                  value: value?.code,
+                                                                },
+                                                                {
+                                                                  name: 'description',
+                                                                  value: value?.description
+                                                                },
+                                                                {
+                                                                  name: 'value',
+                                                                  value: value?.value || ''
+                                                                }
+                                                              )
+                                                            }}
+                                                            options={paymentMethods || []}
+                                                            getOptionLabel={(option: any) => option?.description}
+                                                            renderInput={(params) => <TextField {...params} size='small' />}
+                                                            sx={{
+                                                              width: '100%'
+                                                            }}
+                                                          />
+                                                          <IconButton
+                                                            size="small"
+                                                            onClick={() => {
+                                                              setPaymentRowDetail(paymentRow.id,
+                                                                {
+                                                                  name: 'method',
+                                                                  value: selectedPaymentMethod?.code,
+                                                                },
+                                                                {
+                                                                  name: 'description',
+                                                                  value: selectedPaymentMethod?.description
+                                                                },
+                                                                {
+                                                                  name: 'value',
+                                                                  value: selectedPaymentMethod?.value || ''
+                                                                }
+                                                              )
+                                                            }}
+                                                          >
+                                                            <ArrowBack color="primary" fontSize="small" />
+                                                          </IconButton>
+                                                        </Stack>
+                                                      )
+                                                  }
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    fullWidth
+                                                    value={paymentRow.amount}
+                                                    onChange={(e) => {
+                                                      const value = e.target.value
+                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                      handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                    }}
+                                                    name="amount"
+                                                    placeholder='Amount'
+                                                  />
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    value={paymentRow.referenceNumber}
+                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                    disabled={paymentRow.method === 'LKUP000000508'}
+                                                    fullWidth
+                                                    placeholder="Reference Number"
+                                                    name="referenceNumber"
+                                                  />
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    value={paymentRow.remark}
+                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                    placeholder="Remark"
+                                                    name="remark"
+                                                  />
+                                                </StyledTableCell>
+                                                <TableCell>
+                                                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                                    {
+                                                      Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                        <Tooltip
+                                                          title={'Verify Amount'}
+                                                          arrow={false}
+                                                          placement="bottom"
+                                                        >
+                                                          <IconButton
+                                                            onClick={() => {
+                                                              if (paymentRow?.description?.includes('CBE')) {
+                                                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                                fetch(url)
+                                                                  .then(response => {
+                                                                    if (response.ok) {
+                                                                      return response.blob();
+                                                                    }
+                                                                    throw new Error('Failed to fetch PDF');
+                                                                  })
+                                                                  .then(blob => {
+                                                                    const pdfUrl = URL.createObjectURL(blob);
+                                                                    setReceiptUrl(pdfUrl);
+                                                                    setReceiptModalOpen(true);
+                                                                  })
+                                                                  .catch(error => {
+                                                                    toast.error('Error fetching PDF:', error);
+                                                                  });
+                                                              }
+                                                              else if (paymentRow?.description?.includes('Tele Birr')) {
+                                                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
+                                                                setReceiptUrl(url);
+                                                                setIframeError(false);
+                                                                setReceiptModalOpen(true);
+                                                              }
+                                                            }}
+                                                            disabled={!paymentRow?.referenceNumber}
+                                                          >
+                                                            <PriceCheckOutlined color="primary" />
+                                                          </IconButton>
+                                                        </Tooltip>
+                                                      )
+                                                    }
+                                                    <Tooltip
+                                                      title={onlyOnePaymentRowLeft ? "" : "Remove"}
+                                                      arrow={false}
+                                                      placement="bottom"
+                                                    >
+                                                      <IconButton
+                                                        onClick={() => {
+                                                          handlePaymentRowRemove(paymentRow?.id)
+                                                        }}
+                                                      >
+                                                        <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                      </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip
+                                                      title={"Clear"}
+                                                      arrow={false}
+                                                      placement="bottom"
+                                                    >
+                                                      <IconButton
+                                                        onClick={() => {
+                                                          resetPaymentRow(paymentRow?.id)
+                                                        }}
+                                                      >
+                                                        <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                      </IconButton>
+                                                    </Tooltip>
+                                                  </Stack>
+                                                </TableCell>
+                                              </StyledTableRow>
+                                            ))
+                                          }
+                                        </TableBody>
+                                      </Table>
+                                    </TableContainer>
+
+                                    <Stack
+                                      direction={'row'}
+                                      alignItems={'center'}
+                                      justifyContent={'space-between'}
+                                    >
+                                      <Button
+                                        size="small"
+                                        disableRipple
+                                        onClick={handlePaymentRowAdd}
+                                        sx={{
+                                          backgroundColor: '#f9f9fb',
+                                          color: '#212529',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: .5,
+                                          alignSelf: 'flex-start',
+                                          '&:hover': {
+                                            backgroundColor: '#f9f9fb',
+                                            color: '#212529',
+                                          }
+                                        }}
+                                      >
+                                        <AddIcon color="primary" fontSize="small" />
+                                        <Typography variant="body2">
+                                          Add
+                                        </Typography>
+                                      </Button>
+                                      {
+                                        paymentRows.filter((pRow) => Number(pRow.amount) > 0).length > 1 && (
+                                          <Typography variant='body2'>
+                                            {
+                                              `Sum - ${paymentRows.reduce((acc, cv) => acc + Number(cv?.amount), 0).toFixed(3)}`
+                                            }
+                                          </Typography>
+                                        )
+                                      }
+                                    </Stack>
+                                  </Stack>
+                                  <Divider />
+
+                                </Stack>
+                              </Box>
+                            )
+                          }
+                        </Box>
+                        {
+                          Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0
+                          && (
+                            <Box>
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  backgroundColor: 'white',
+                                  borderTopRightRadius: '8px',
+                                  borderTopLeftRadius: '8px',
+                                  borderBottom: '1px solid #e5e5e4',
+                                }}
+                              >
+                                <Typography fontWeight={'bold'} variant="subtitle1">
+                                  Terms and Conditions
+                                </Typography>
+                              </Box>
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 1,
+                                  background: 'white',
+                                }}
+                              >
+                                <Grid container>
+                                  <Grid item xs={12} sm={7}>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: 2.5,
+                                      }}
+                                    >
+                                      <>
+                                        {
+                                          documentSettings?.voucher_term?.map((term: any) => (
+                                            <Grid item sm={12} key={term?.code}>
+                                              <Stack spacing={.5}>
+                                                <Stack
+                                                  direction={'row'}
+                                                  alignItems={'center'}
+                                                  spacing={1}
+                                                >
+                                                  <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                                    {
+                                                      term?.description
+                                                    }
+                                                  </Typography>
+                                                  {
+                                                    term?.isMandatory && (
+                                                      <Typography variant="body2" color={'red'}>
+                                                        *
+                                                      </Typography>
+                                                    )
+                                                  }
+                                                </Stack>
+                                                <TextField
+                                                  multiline
+                                                  rows={2}
+                                                  value={terms ? terms[term?.code] : ''}
+                                                  onChange={handleTermsChange}
+                                                  name={term?.code}
+                                                />
+                                              </Stack>
+                                            </Grid>
+                                          ))
+                                        }
+                                      </>
+                                    </Box>
+                                  </Grid>
+                                  <Grid item xs={12} sm={5}>
+                                  </Grid>
+                                </Grid>
+                              </Box>
+                            </Box>
+                          )
+                        }
+                        <Box>
+                          <Paper
+                            sx={{
+                              p: 1,
+                              mb: 1,
+                            }}
+                          >
+                            <Grid
+                              container
+                              spacing={1}
+                              columnSpacing={4}
+                              alignItems={'flex-start'}
+                            >
+                              <Grid item xs={12} sm={7}>
+                                <Stack spacing={.5}>
+                                  <Typography variant="body2">
+                                    Document Note
+                                  </Typography>
+                                  <TextField
+                                    multiline
+                                    rows={2}
+                                    fullWidth
+                                    value={documentNote}
+                                    onChange={(e) => setDocumentNote(e.target.value)}
+                                    placeholder='Enter any note to be displayed in the document' />
+                                </Stack>
+                              </Grid>
+                              <Grid item xs={12} sm={5}>
+                                <Stack spacing={.5}>
+                                  <Typography variant="body2">
+                                    Attachment
+                                  </Typography>
+                                  <Stack
+                                    direction={'row'}
+                                    alignItems={'center'}
+                                    spacing={1}
+                                  >
+                                    <div {...getRootProps({ className: 'dropzone' })}>
+                                      <input {...getInputProps()} />
+                                      <Stack>
+                                        <Button
+                                          variant='text'
+                                          startIcon={<UploadIcon />}
+                                          sx={{
+                                            alignSelf: 'flex-start',
+                                          }}
+                                        >
+                                          Upload File
+                                        </Button>
+                                        {
+                                          mode === 'EDIT' && Array.isArray(documentInfo?.attachment) && documentInfo?.attachment?.length > 0 && (
+                                            <Typography variant='caption' color={'primary'}>
+                                              {
+                                                `${documentInfo?.attachment?.length} File(s) is Previously uploaded`
+                                              }
+                                            </Typography>
+                                          )
+                                        }
+                                      </Stack>
+                                    </div>
+                                    {
+                                      attachmentFiles.length > 0 && (
+                                        <>
+                                          <Divider flexItem orientation='vertical' />
+                                          <Button
+                                            onClick={handleAttachmentClick}
+                                            startIcon={<AttachFileIcon fontSize='small' color='inherit' />}
+                                            size='small'
+                                          >
+                                            <Typography color={'white'}>
+                                              {
+                                                attachmentFiles?.length
+                                              }
+                                            </Typography>
+                                          </Button>
+                                          <Popover
+                                            id={attachmentId}
+                                            open={openAttachmentList}
+                                            anchorEl={attachmentAnchorEl}
+                                            onClose={handleAttachmentClose}
+                                            anchorOrigin={{
+                                              vertical: 'bottom',
+                                              horizontal: 'left',
+                                            }}
+                                          >
+                                            <Box
+                                              sx={{
+                                                p: 1,
+                                                display: 'flex',
+                                                flexDirection: "column",
+                                                gap: 1,
+                                                width: 400
+                                              }}
+                                            >
+                                              {
+                                                attachmentFiles?.map((file, index) => (
+                                                  <Stack>
+                                                    <Stack
+                                                      direction={'row'}
+                                                      alignItems={'center'}
+                                                      justifyContent={'space-between'}
+                                                    >
+                                                      <Stack>
+                                                        <Typography variant='body2'>
+                                                          {
+                                                            file?.name
+                                                          }
+                                                        </Typography>
+                                                        <Typography variant='body2'>
+                                                          {
+                                                            formatFileSize(file?.size)
+                                                          }
+                                                        </Typography>
+                                                      </Stack>
+                                                      <IconButton
+                                                        size='small'
+                                                        onClick={() => {
+                                                          removeAttachmentFile(index)
+                                                        }}
+                                                      >
+                                                        <DeleteIcon fontSize='small' />
+                                                      </IconButton>
+                                                    </Stack>
+                                                    <Divider />
+                                                  </Stack>
+                                                ))
+                                              }
+                                            </Box>
+                                          </Popover>
+                                        </>
+                                      )
+                                    }
+                                  </Stack>
+                                </Stack>
+                              </Grid>
+                            </Grid>
+                          </Paper>
+                          {
+                            documentSettings?.vouher_extension_by_defn?.length > 0 && (
+                              <>
+                                <Paper
+                                  sx={{
+                                    p: 1,
+                                    borderRadius: 0,
+                                    borderBottom: '1px solid #e5e5e4',
+                                    borderTopRightRadius: '8px',
+                                    borderTopLeftRadius: '8px'
+                                  }}
+                                >
+                                  <Typography fontWeight={'bold'} variant="subtitle1">
+                                    Additional Information
+                                  </Typography>
+                                </Paper>
+                                <Box
+                                  sx={{
+                                    p: 1,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 1,
+                                    background: 'white',
+                                    mb: 1,
+                                  }}
+                                >
+                                  <Grid container>
+                                    <Grid item xs={12} sm={7}>
+                                      <Box
+                                        sx={{
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          gap: 2.5,
+                                        }}
+                                      >
+                                        {
+                                          documentSettings?.vouher_extension_by_defn?.map((ve: any) => {
+
+                                            return (
+                                              <React.Fragment
+                                                key={ve?.code}
+                                              >
+                                                <Stack spacing={.5}>
+                                                  <Stack
+                                                    direction={'row'}
+                                                    alignItems={'center'}
+                                                    spacing={1}
+                                                  >
+                                                    <Typography variant="body2">
+                                                      {ve.description}
+                                                    </Typography>
+                                                    {
+                                                      ve?.IsMandatory && (
+                                                        <Typography variant="body2" color={'red'}>
+                                                          *
+                                                        </Typography>
+                                                      )
+                                                    }
+                                                  </Stack>
+
+                                                  <Box>
+                                                    {
+                                                      ve.ExDataType === 'Date Time' && (
+                                                        <input
+                                                          key={ve.description}
+                                                          id={ve.description}
+                                                          style={{
+                                                            borderRadius: 4,
+                                                            position: 'relative',
+                                                            backgroundColor: '#F3F6F9',
+                                                            border: '1px solid',
+                                                            borderColor: '#E0E3E7',
+                                                            fontSize: 16,
+                                                            padding: '10px 12px',
+                                                            width: '100%'
+                                                          }}
+                                                          type='date'
+                                                          name={ve.code}
+                                                          //  onFocus={(e)=>e.target.type="date"}
+                                                          //  onBlur={(e)=>e.target.type="text"}
+                                                          onChange={handleVoucherExtenssionChange}
+                                                          value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : null}
+                                                        />
+                                                      )
+                                                    }
+                                                    {
+                                                      ve.ExDataType === 'String' && (
+                                                        <TextField
+                                                          fullWidth
+                                                          id={ve.description}
+                                                          onChange={handleVoucherExtenssionChange}
+                                                          value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : ''}
+                                                          key={ve.description}
+                                                          name={ve.code}
+                                                          inputProps={{ required: ve.IsMandatory }}
+                                                        />
+                                                      )
+                                                    }
+                                                    {
+                                                      ve.ExDataType === 'Combo' && (
+                                                        <TextField
+                                                          name={ve?.code}
+                                                          fullWidth
+                                                          select
+                                                          id={ve.description}
+                                                          onChange={handleVoucherExtenssionChange}
+                                                          value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : ''}
+                                                        >
+                                                          {
+                                                            ve?.combo?.map((comboValues: any) => (
+                                                              <MenuItem
+                                                                value={comboValues?.description}
+                                                                key={comboValues?.code}
+                                                              >
+                                                                {
+                                                                  comboValues?.description
+                                                                }
+                                                              </MenuItem>
+                                                            ))
+                                                          }
+                                                        </TextField>
+                                                      )
+                                                    }
+
+                                                  </Box>
+                                                </Stack>
+                                              </React.Fragment>
+                                            )
+                                          }
+                                          )
+                                        }
+
+                                      </Box>
+                                    </Grid>
+                                    <Grid item xs={12} sm={5}>
+
+                                    </Grid>
+                                  </Grid>
+                                </Box>
+                              </>
+                            )
+                          }
+                        </Box>
+                        {/* </Stack> */}
+                      </>
+                    )
+                }
+              </Box>
+              <TrapFocus open disableAutoFocus disableEnforceFocus>
+                <Fade appear={false} in={true}>
+                  <Paper
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Cookie banner"
+                    square
+                    variant="outlined"
+                    tabIndex={-1}
+                    sx={{
+                      position: 'fixed',
+                      bottom: 0,
+                      left: navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
+                      right: 0,
+                      m: 0,
+                      p: 2,
+                      borderWidth: 0,
+                      borderTopWidth: 1,
+                      height: 80,
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      gap={2}
+                    >
+
+                      <Stack
+                        gap={2}
+                        direction={{
+                          xs: 'row-reverse',
+                          sm: 'row',
+                        }}
+                        sx={{
+                          flexShrink: 0,
+                          alignSelf: { xs: 'flex-end', sm: 'center' },
+                        }}
+                      >
+                        <Button
+                          size="small" variant="contained"
+                          onClick={handleVSave}
+                          sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                          disabled={isError}
+                        >
+                          <Typography variant='body2'>
+                            {
+                              addDocumentMutation.isPending || attachmentMutation?.isPending ? 'Saving' : 'Save'
+                            }
+                          </Typography>
+                          {
+                            (addDocumentMutation.isPending || attachmentMutation?.isPending) && (<CircularProgress size={'1rem'} color='inherit' />)
                           }
                         </Button>
-                      ):
-                      (
-                       <Stack
-                         direction={'row'}
-                         alignItems={'center'}
-                         spacing={.5}
-                       >
-                         <Autocomplete
-                        value={selectedPaymentMethod}
-                        inputValue={paymentMethodInputValue}
-                        onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
-                        onChange={(event:any,value:any)=>{
-                          setSelectedPaymentMethod(value)
-                          setPaymentRowDetail(paymentRow.id,
-                            {
-                              name:'method',
-                              value:value?.code,
-                            },
-                            {
-                              name:'description',
-                              value:value?.description
-                            },
-                            {
-                              name:'value',
-                              value:value?.value||''
-                            }
-                          )
-                        }}
-                        options={ paymentMethods||[] }
-                        getOptionLabel={(option:any)=>option?.description}
-                        renderInput={(params) => <TextField {...params}  size='small'/>}
-                        sx={{
-                          width:'100%'
-                        }}
-                    />   
-                     <IconButton 
-                    size="small"
-                    onClick={()=>{
-                      setPaymentRowDetail(paymentRow.id,
-                        {
-                          name:'method',
-                          value:selectedPaymentMethod?.code,
-                        },
-                        {
-                          name:'description',
-                          value:selectedPaymentMethod?.description
-                        },
-                        {
-                          name:'value',
-                          value:selectedPaymentMethod?.value||''
-                        }
-                      )
-                    }}
-                    >
-                      <ArrowBack color="primary" fontSize="small"/>
-                    </IconButton>
-                    </Stack>
-                      )
-                     }
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField 
-                       fullWidth 
-                       value={paymentRow.amount}
-                       onChange={(e)=>{
-                        const value = e.target.value
-                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                        handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
-                      }}
-                       name="amount"
-                       placeholder='Amount'
-                       />
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField
-                       value={paymentRow.referenceNumber} 
-                       onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
-                       disabled={paymentRow.method === 'LKUP000000508'}
-                       fullWidth
-                       placeholder="Reference Number"
-                       name="referenceNumber"
-                       />
-                     </StyledTableCell>
-                     <StyledTableCell>
-                      <TableTextField 
-                      value={paymentRow.remark} 
-                      onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
-                      placeholder="Remark"
-                      name="remark"
-                      />
-                     </StyledTableCell>
-                     <TableCell>
-                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                    {
-                      Number(paymentRow?.amount)>0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
-                        <Tooltip
-                        title={'Verify Amount'}
-                        arrow={false}
-                        placement="bottom"
+                        <Button
+                          size="small" variant="contained"
+                          onClick={() => setShowPreview(true)}
+                          sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                          disabled={isError}
                         >
-                          <IconButton
-                            onClick={() => {
-                              if(paymentRow?.description?.includes('CBE')){
-                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8)||''}`;
-                                fetch(url)
-                                  .then(response => {
-                                    if (response.ok) {
-                                      return response.blob();
-                                    }
-                                    throw new Error('Failed to fetch PDF');
-                                  })
-                                  .then(blob => {
-                                    const pdfUrl = URL.createObjectURL(blob);
-                                    setReceiptUrl(pdfUrl);
-                                    setReceiptModalOpen(true);
-                                  })
-                                  .catch(error => {
-                                    toast.error('Error fetching PDF:', error);
-                                  });
-                              }
-                              else if(paymentRow?.description?.includes('Tele Birr')){
-                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
-                                setReceiptUrl(url);
-                                setIframeError(false);
-                                setReceiptModalOpen(true);
-                              }
-                            }}
-                            disabled={!paymentRow?.referenceNumber}
-                          >
-                            <PriceCheckOutlined color="primary"/>
-                          </IconButton>
-                        </Tooltip>
-                      )
-                    }
-                   <Tooltip
-                    title={onlyOnePaymentRowLeft?"":"Remove"}
-                    arrow={false}
-                    placement="bottom"
-                    >
-                    <IconButton
-                    onClick={()=>{
-                     handlePaymentRowRemove(paymentRow?.id)
-                    }}
-                    >
-                       <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                     </IconButton>
-                    </Tooltip>
-                    <Tooltip
-                    title={"Clear"}
-                    arrow={false}
-                    placement="bottom"
-                    >
-                    <IconButton
-                    onClick={()=>{
-                     resetPaymentRow(paymentRow?.id)
-                    }}
-                    >
-                       <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                     </IconButton>
-                    </Tooltip>
-                     </Stack>
-                   </TableCell>
-                    </StyledTableRow>
-                   ))
-                 }
-               </TableBody>
-                     </Table>
-                    </TableContainer>
-                 
-                  <Stack
-                   direction={'row'}
-                   alignItems={'center'}
-                   justifyContent={'space-between'}
-                  >
-                  <Button
-                   size="small"
-                   disableRipple
-                   onClick={handlePaymentRowAdd}
-                   sx={{
-                     backgroundColor:'#f9f9fb',
-                     color:'#212529',
-                     display:'flex',
-                     alignItems:'center',
-                     gap:.5,
-                     alignSelf:'flex-start',
-                     '&:hover':{
-                       backgroundColor:'#f9f9fb',
-                       color:'#212529',
-                     }
-                   }}
-           >
-                 <AddIcon color="primary" fontSize="small"/>
-                 <Typography variant="body2">
-                   Add
-                 </Typography>
-                 </Button>
-                 {
-                  paymentRows.filter((pRow)=>Number(pRow.amount)>0).length>1 && (
-                    <Typography variant='body2'>
-                    {
-                      `Sum - ${paymentRows.reduce((acc,cv)=>acc+Number(cv?.amount),0).toFixed(3)}`
-                    }
-                   </Typography>
-                  )
-                 }
-                  </Stack>
-                 </Stack>
-                 <Divider/>
-   
-                   </Stack>
-                 </Box>
-            )
-           }
-        </Box>
-        {
-          Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 
-          && (
-        <Box>
-      <Box
-        sx={{
-          p:1,
-          backgroundColor:'white',
-          borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px',
-          borderBottom:'1px solid #e5e5e4',    
-        }}
-        >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Terms and Conditions
-          </Typography>
-        </Box>
-          <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-            background:'white',
-          }}
-          >
-          <Grid container>
-          <Grid item xs={12} sm={7}>
-             <Box
-             sx={{
-              display:'flex',
-              flexDirection:'column',
-              gap:2.5,
-             }}
-             >
-                <>
-                {
-                    documentSettings?.voucher_term?.map((term:any)=>(
-                        <Grid item sm = {12} key={term?.code}>
-                    <Stack spacing={.5}>
-                    <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    spacing={1}
-                    >
-                        <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                    {
-                        term?.description
-                    }
-                  </Typography>
-                  {
-                                  term?.isMandatory && (
-                                    <Typography variant="body2" color={'red'}>
-                                    *
-                                </Typography>
-                                  )
-                                 }
-                    </Stack>
-                  <TextField
-                  multiline
-                  rows={2}
-                  value={terms?terms[term?.code]:''}
-                  onChange={handleTermsChange}
-                  name={term?.code}
-                  />
-                    </Stack>
-                </Grid>
-                    ))
-                }
-                </>
-             </Box>
-          </Grid>
-          <Grid item xs={12} sm={5}>
-          </Grid>
-          </Grid>
-          </Box>
-          </Box> 
-              )
-            }  
-        <Box>
-        <Paper
-          sx={{
-            p:1,
-            mb:1,
-          }}
-        >
-          <Grid
-           container
-           spacing={1}
-           columnSpacing={4}
-           alignItems={'flex-start'}
-          >
-            <Grid item xs={12} sm={7}>
-            <Stack spacing={.5}>
-         <Typography variant="body2">
-              Document Note
-            </Typography>
-           <TextField 
-                multiline
-                rows={2}
-                fullWidth
-                value={documentNote}
-                onChange={(e)=>setDocumentNote(e.target.value)}
-                placeholder='Enter any note to be displayed in the document'/>
-          </Stack>        
-            </Grid>
-            <Grid item xs={12} sm={5}>
-            <Stack spacing={.5}>
-         <Typography variant="body2">
-              Attachment
-            </Typography>
-             <Stack
-              direction={'row'}
-              alignItems={'center'}
-              spacing={1}
-             >
-              <div {...getRootProps({className: 'dropzone'})}>
-            <input {...getInputProps()} />
-           <Stack>
-           <Button
-               variant='text'
-               startIcon={<UploadIcon/>}  
-               sx={{
-                alignSelf:'flex-start',
-               }}
-              >
-                Upload File 
-              </Button>
-               {
-                mode === 'EDIT' && Array.isArray(documentInfo?.attachment) && documentInfo?.attachment?.length>0 &&(
-                  <Typography variant='caption' color={'primary'}>
-                   {
-                    `${documentInfo?.attachment?.length} File(s) is Previously uploaded`
-                   }
-                </Typography>
-                )
-               }
-           </Stack>
-             </div>
-               {
-                attachmentFiles.length > 0 && (
-                  <>
-             <Divider flexItem orientation='vertical'/>
-             <Button
-            onClick={handleAttachmentClick}
-            startIcon={<AttachFileIcon fontSize='small' color='inherit'/>}
-            size='small'
-             >
-              <Typography color={'white'}>
-                {
-                  attachmentFiles?.length
-                }
-              </Typography>
-             </Button>
-             <Popover
-                id={attachmentId}
-                open={openAttachmentList}
-                anchorEl={attachmentAnchorEl}
-                onClose={handleAttachmentClose}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'left',
-                }}
-         >
-        <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:"column",
-            gap:1,
-            width:400
-          }}
-        >
-          {
-            attachmentFiles?.map((file,index)=>(
-               <Stack>
-                 <Stack
-              direction={'row'}
-              alignItems={'center'}
-              justifyContent={'space-between'}
-            >
-             <Stack>
-             <Typography variant='body2'>
-                {
-                  file?.name
-                }
-              </Typography>
-              <Typography variant='body2'>
-                {
-                  formatFileSize(file?.size)
-                }
-              </Typography>
-             </Stack>
-              <IconButton 
-              size='small'
-              onClick={()=>{
-                removeAttachmentFile(index)
-              }}
-              >
-                <DeleteIcon fontSize='small'/>
-              </IconButton>
-            </Stack>
-            <Divider/>
-               </Stack>
-            ))
-          }
-        </Box>
-              </Popover>
-                  </>
-                )
-               }
-             </Stack>
-          </Stack>        
-            </Grid>
-          </Grid>
-        </Paper>
-         {
-          documentSettings?.vouher_extension_by_defn?.length > 0 && (
-            <>
-         <Paper
-        sx={{
-          p:1,
-          borderRadius:0,
-          borderBottom:'1px solid #e5e5e4',    
-          borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px'
-        }}
-        >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Additional Information
-          </Typography>
-        </Paper>
-          <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-            background:'white',
-            mb:1,
-          }}
-          >
-          <Grid container>
-          <Grid item xs={12} sm={7}>
-             <Box
-             sx={{
-              display:'flex',
-              flexDirection:'column',
-              gap:2.5,
-             }}
-             >
-                {
-          documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
-                     
-                      return  (
-                        <React.Fragment
-                        key={ve?.code}
-                        >
-                          <Stack  spacing={.5}>
-                             <Stack
-                             direction={'row'}
-                             alignItems={'center'}
-                             spacing={1}
-                             >
-                                 <Typography variant="body2">
-                                  {ve.description}
-                                </Typography>
-                                 {
-                                  ve?.IsMandatory && (
-                                    <Typography variant="body2" color={'red'}>
-                                    *
-                                </Typography>
-                                  )
-                                 }
-                             </Stack>
-                               
-                              <Box>
-                                {
-                                   ve.ExDataType === 'Date Time' && (
-                                    <input
-                                   key={ve.description}
-                                   id={ve.description}
-                                   style={{
-                                     borderRadius: 4,
-                                     position: 'relative',
-                                     backgroundColor: '#F3F6F9',
-                                     border: '1px solid',
-                                     borderColor: '#E0E3E7',
-                                     fontSize: 16,
-                                     padding: '10px 12px',
-                                     width:'100%'
-                                   }}
-                                   type='date' 
-                                   name={ve.code}
-                                  //  onFocus={(e)=>e.target.type="date"}
-                                  //  onBlur={(e)=>e.target.type="text"}
-                                   onChange={handleVoucherExtenssionChange} 
-                                   value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:null}
-                                    />
-                                   )
-                                  }
-                                   {
-                                    ve.ExDataType === 'String' && (
-                                      <TextField 
-                                    fullWidth
-                                    id={ve.description}
-                                    onChange={handleVoucherExtenssionChange} 
-                                    value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}
-                                    key={ve.description} 
-                                    name={ve.code}  
-                                    inputProps={{required:ve.IsMandatory}}
-                                    />
-                                    )
-                                   }
-                                  {
-                                    ve.ExDataType === 'Combo' && (
-                                      <TextField
-                                      name={ve?.code}
-                                      fullWidth
-                                      select
-                                      id={ve.description}
-                                      onChange={handleVoucherExtenssionChange} 
-                                      value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}   
-                                      >
-                                       {
-                                        ve?.combo?.map((comboValues:any)=>(
-                                        <MenuItem 
-                                        value={comboValues?.description}
-                                        key={comboValues?.code}
-                                        >
-                                          {
-                                            comboValues?.description
-                                          }
-                                        </MenuItem>
-                                        ))
-                                       }
-                                      </TextField>
-                                    )
-                                  }
-                                
-                              </Box>
-                              </Stack>            
-                        </React.Fragment>
-                               )
-                    }
-                    )
-                }     
-         
-             </Box>
-          </Grid>
-          <Grid item xs={12} sm={5}>
+                          <Typography variant='body2'>
+                            Preview
+                          </Typography>
 
-          </Grid>
-          </Grid>
-          </Box>
+                        </Button>
+                        <Button
+                          sx={{
+                            color: 'black'
+                          }}
+                          variant="text" size="small"
+                          onClick={handleGoBack}
+                        >
+                          Cancel
+                        </Button>
+                      </Stack>
+                      <Box
+                        sx={{
+                          flexShrink: 1,
+                          alignSelf: { xs: 'flex-start', sm: 'center' },
+                        }}
+                      >
+                        <Typography variant="body2" fontWeight="bold">Total Amount : {
+                          `ETB ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)}`
+                        }</Typography>
+                        <Typography variant="caption">
+                          Total Quantity :{totalQuantity}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Paper>
+                </Fade>
+              </TrapFocus>
+              {
+                notificationSnackbarOpen && (
+                  <CustomAlert
+                    open={notificationSnackbarOpen}
+                    handleSnackBarClose={handleNotificationSnackbarClose}
+                    severity={notificationSeverity}
+                    errorMessage={addDocumentMutation.error?.message as string}
+                    successMessage={`${documentName} Saved Successfully`}
+                  />
+                )
+              }
+              {
+                attachmentNotificationSnackbarOpen && (
+                  <CustomAlert
+                    open={attachmentNotificationSnackbarOpen}
+                    handleSnackBarClose={handleAttachmentNotificationSnackbarClose}
+                    severity={attachmentNotificationSeverity}
+                    errorMessage={attachmentMutation.error?.message as string}
+                    successMessage={`Attachment Added Successfully`}
+                  />
+                )
+              }
             </>
           )
-         }
-          </Box> 
-        {/* </Stack> */}
-        </>
-            )
-          }
-        </Box>
-        <TrapFocus open disableAutoFocus disableEnforceFocus>
-        <Fade appear={false} in={true}>
-          <Paper
-            role="dialog"
-            aria-modal="false"
-            aria-label="Cookie banner"
-            square
-            variant="outlined"
-            tabIndex={-1}
-            sx={{
-              position: 'fixed',
-              bottom: 0,
-              left: navDrawerOpened?drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
-              right: 0,
-              m: 0,
-              p: 2,
-              borderWidth: 0,
-              borderTopWidth: 1,
-              height:80,
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              gap={2}
-            >
-              
-              <Stack
-                gap={2}
-                direction={{
-                  xs: 'row-reverse',
-                  sm: 'row',
-                }}
-                sx={{
-                  flexShrink: 0,
-                  alignSelf: { xs: 'flex-end', sm: 'center' },
-                }}
-              >
-                <Button 
-                size="small"  variant="contained"
-                onClick={handleVSave}
-                sx={{display:'flex',alignItems:'center',gap:.5}}
-                disabled = {isError}
-                >
-                  <Typography variant='body2'>
-                    {
-                      addDocumentMutation.isPending || attachmentMutation?.isPending ? 'Saving':'Save'
-                    }
-                  </Typography>
-                  {
-                    (addDocumentMutation.isPending || attachmentMutation?.isPending) &&(<CircularProgress  size={'1rem'} color='inherit'/>)
-                  }
-                </Button>
-                <Button 
-                size="small"  variant="contained"
-                onClick={()=>setShowPreview(true)}
-                sx={{display:'flex',alignItems:'center',gap:.5}}
-                disabled = {isError}
-                >
-                  <Typography variant='body2'>
-                    Preview
-                  </Typography>
-                
-                </Button>
-                <Button
-                sx={{
-                  color:'black'
-                }}
-                variant="text" size="small" 
-                onClick={handleGoBack}
-                >
-                  Cancel
-                </Button>
-              </Stack>
-              <Box
-                sx={{
-                  flexShrink: 1,
-                  alignSelf: { xs: 'flex-start', sm: 'center' },
-                }}
-              >
-                <Typography variant="body2" fontWeight="bold">Total Amount : {
-                  `ETB ${new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(total)}`
-                }</Typography>
-                <Typography variant="caption">
-                  Total Quantity :{totalQuantity}
-                </Typography>
-              </Box>
-            </Stack>
-          </Paper>
-        </Fade>
-      </TrapFocus>
-      { 
-         notificationSnackbarOpen&&(
-          <CustomAlert
-          open={notificationSnackbarOpen}
-          handleSnackBarClose = {handleNotificationSnackbarClose}
-          severity={notificationSeverity}
-          errorMessage={addDocumentMutation.error?.message as string}
-          successMessage={`${documentName} Saved Successfully`}
-          />
-         ) 
       }
-        { 
-         attachmentNotificationSnackbarOpen &&(
-          <CustomAlert
-          open={attachmentNotificationSnackbarOpen}
-          handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
-          severity={attachmentNotificationSeverity}
-          errorMessage={attachmentMutation.error?.message as string}
-          successMessage={`Attachment Added Successfully`}
-          />
-         ) 
-      }
-     </> 
-        )
-       }
-       {
-       <Modal
-       open={openBulkItem}>
-       <Box sx={{
-         position: 'absolute',
-         left: 100,
-         width: '85%',
-         bgcolor: 'background.paper',
-         p: 2,
-         height:'98vh'
-       }}>
-        <BulkItems valueType={valueType} valueIsTaxInclusive={valueIsTaxInclusive} viewMode='modal' handleClose={()=>setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId}/>
-       </Box>
-     </Modal>
-       }
-       
-       <Drawer
-        open={openReference}
-        onClose={()=>setOpenReference(false)}
-        anchor='top'
-        >
-          <DrawerHeader/>
-           <Box 
-           sx={{
-           p: 2,
-           pt:1,
-         }}>
-          <ItemsFromReferenced 
-            handleAddItems={handleAddItemsFromReference} 
-            referingDocumentCode = {dId!} 
-            handleClose={()=>setOpenReference(false)} 
-            references={documentReferences}
-            qtyRule = {referredQtyRule}
-            isEdit = {mode==='EDIT'}
-            lineitems = {mode==='EDIT' ? lineItemRows : undefined}
-            documentInEdit={documentCode}
-            dId={dId}
-            />
-         </Box>
-        </Drawer>
-       
-       {
-         <Menu
-         id="basic-menu"
-         anchorEl={addRowAnchorEl}
-         open={openAddRowMenu}
-         onClose={handleAddRowMenuClose}
-         MenuListProps={{
-           'aria-labelledby': 'addRowMenuOpen',
-         }}
-         anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
-        PaperProps={{sx:{p:.5}}}
-       >
-        {
-          !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && !defaultBulkView && (
-            <MenuItem 
-            sx={{
-             p:.7,
-             pr:1,pl:1,
-             '&:hover':{
-               background:theme.palette.primary.main,
-               color:'white',
-             },
-            }}
-            onClick={()=>{
-             setOpenBulkItem(true)
-             setItem(null);
-             handleAddRowMenuClose()
-            }}>Add items in bulk</MenuItem>
-          )
-        }
-        {
-          (Array.isArray(documentReferences) && documentReferences?.length>0 && mode !== 'REFERENCE') && (
-            <MenuItem 
-            sx={{
-             p:.7,
-             pr:1,pl:1,
-             '&:hover':{
-               background:theme.palette.primary.main,
-               color:'white',
-             },
-            
-            }}
-            onClick={()=>{
-             setOpenReference(true)
-             handleAddRowMenuClose()
-             setItem(null)
-            }}>
-              Add from Reference
-              </MenuItem>
-          )
-        }
-       </Menu>
-       }
-       {
+      {
         <Modal
-        open={blocker.state === 'blocked'}
-        >
-          <Box
-          sx={{
+          open={openBulkItem}>
+          <Box sx={{
             position: 'absolute',
-            left: mediumScreen ? 12 : 400,
+            left: 100,
+            width: '85%',
             bgcolor: 'background.paper',
             p: 2,
-            pl:3,
-            pr:8,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
+            height: '98vh'
+          }}>
+            <BulkItems valueType={valueType} valueIsTaxInclusive={valueIsTaxInclusive} viewMode='modal' handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId} />
+          </Box>
+        </Modal>
+      }
+
+      <Drawer
+        open={openReference}
+        onClose={() => setOpenReference(false)}
+        anchor='top'
+      >
+        <DrawerHeader />
+        <Box
+          sx={{
+            p: 2,
+            pt: 1,
+          }}>
+          <ItemsFromReferenced
+            handleAddItems={handleAddItemsFromReference}
+            referingDocumentCode={dId!}
+            handleClose={() => setOpenReference(false)}
+            references={documentReferences}
+            qtyRule={referredQtyRule}
+            isEdit={mode === 'EDIT'}
+            lineitems={mode === 'EDIT' ? lineItemRows : undefined}
+            documentInEdit={documentCode}
+            dId={dId}
+          />
+        </Box>
+      </Drawer>
+
+      {
+        <Menu
+          id="basic-menu"
+          anchorEl={addRowAnchorEl}
+          open={openAddRowMenu}
+          onClose={handleAddRowMenuClose}
+          MenuListProps={{
+            'aria-labelledby': 'addRowMenuOpen',
           }}
+          anchorOrigin={{
+            vertical: 'bottom',
+            horizontal: 'left',
+          }}
+          PaperProps={{ sx: { p: .5 } }}
+        >
+          {
+            !fixedDirectItemSelection && enableItemAdditionInBulk && mode !== 'REFERENCE' && (!defaultBulkView || mode === 'EDIT') && (
+              <MenuItem
+                sx={{
+                  p: .7,
+                  pr: 1, pl: 1,
+                  '&:hover': {
+                    background: theme.palette.primary.main,
+                    color: 'white',
+                  },
+                }}
+                onClick={() => {
+                  setOpenBulkItem(true)
+                  setItem(null);
+                  handleAddRowMenuClose()
+                }}>Add items in bulk</MenuItem>
+            )
+          }
+          {
+            (Array.isArray(documentReferences) && documentReferences?.length > 0 && mode !== 'REFERENCE') && (
+              <MenuItem
+                sx={{
+                  p: .7,
+                  pr: 1, pl: 1,
+                  '&:hover': {
+                    background: theme.palette.primary.main,
+                    color: 'white',
+                  },
+
+                }}
+                onClick={() => {
+                  setOpenReference(true)
+                  handleAddRowMenuClose()
+                  setItem(null)
+                }}>
+                Add from Reference
+              </MenuItem>
+            )
+          }
+        </Menu>
+      }
+      {
+        <Modal
+          open={blocker.state === 'blocked'}
+        >
+          <Box
+            sx={{
+              position: 'absolute',
+              left: mediumScreen ? 12 : 400,
+              bgcolor: 'background.paper',
+              p: 2,
+              pl: 3,
+              pr: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+            }}
           >
             <Typography>
-              Leave this Page ? 
+              Leave this Page ?
             </Typography>
 
             <Typography variant='body2'>
               If you leave your unsaved changes will be discarded
             </Typography>
-            <Divider/>
+            <Divider />
             <Stack direction={'row'} spacing={1}>
               <Button
-              size='small'
-              onClick={()=>{
-                if(blocker.state === 'blocked'){
-                  blocker.reset();
-                }
-              }}
+                size='small'
+                onClick={() => {
+                  if (blocker.state === 'blocked') {
+                    blocker.reset();
+                  }
+                }}
               >
-                Stay Here 
+                Stay Here
               </Button>
               <Button
-              size='small'
-              sx={{
-                color:'#5E5D5D',
-                background:'#f5f5f5',
-                '&: hover':{
-                  color:'#5E5D5D',
-                  background:'#f5f5f5'
-                }
-              }}
-              onClick={()=>{
-                if(blocker.state === 'blocked'){
-                  localStorage.removeItem('referedItems')
-                  clearDocumentFields();
-                  blocker.proceed();
-                }
-              }}
+                size='small'
+                sx={{
+                  color: '#5E5D5D',
+                  background: '#f5f5f5',
+                  '&: hover': {
+                    color: '#5E5D5D',
+                    background: '#f5f5f5'
+                  }
+                }}
+                onClick={() => {
+                  if (blocker.state === 'blocked') {
+                    localStorage.removeItem('referedItems')
+                    clearDocumentFields();
+                    blocker.proceed();
+                  }
+                }}
               >
-                Leave and Discard Changes 
+                Leave and Discard Changes
               </Button>
             </Stack>
           </Box>
         </Modal>
-       }
-       {
-       openBatchControl && (
-        <Drawer
-        open={openBatchControl}
-        onClose={closeBatchControl}
-        anchor='right'
-        PaperProps={{
-         sx:{
-           position:'absolute',
-           left:drawerWidth,
-           height:`calc(100vh - 80px)`,
-           
-           }
-        }}
-        >
-     
-       <BatchControl 
-         handleAddSerialInfo={handleAddSerialInformation}
-         itemCode={itemCodeForBatch}
-         itemName={itemNameForBatch}
-         handleClose={closeBatchControl}
-         lineItemRowId={lineItemRowId}
-         batchRows={batchRows}
-         handleBatchRowChange={handleBatchRowChange}
-         serialInputMode={serialInputType}
-         store={sourceStore?.store}
-         lineItems={lineItemRows}
-         lifeSpanData = {itemLifeSpanForBatch}
-         />
-        </Drawer>
-       )
-       }
-       {
-         <Drawer
-         anchor="right"
-         open={showPreview}
-         onClose={()=>setShowPreview(false)}
-         >
-           <DrawerHeader/>
-           <DocumentPreview
-              printValues={printValues}
-              handlePreviewClose={()=>{
-              setShowPreview(false)
-           }}   
-           consigneeInfo = {{
-            name:consignee?.name,
-            tin:consignee?.idNumber,
-            phone:consignee?.Address
-           }}
-           origin={'documentCreation'}
-           localData={{
-            voucher_data:{
-              code:mode==='CREATE'?documentSettings?.voucher_code:documentCode,
-              voucherDefinitionName:documentName,
-              IssuedDate: issueDate?.toDate(),
-              grandTotal:total??0
-            },
-            store_taransaction_data:{
-              sourceName:sourceStore?sourceStore?.remark:null,
-              destinationName: destinationStore?destinationStore?.remark:null,
-              source:sourceStore?sourceStore?.store:null,
-              destination:destinationStore?destinationStore?.store:null,
-            },
-            line_item_data:lineItemRows?.map((lineitem)=>({
-              lineItemCode:lineitem?.id,
-              articleCode:lineitem?.itemCode,
-              articleName:lineitem?.description,
-              unit:lineitem?.uomDesc,
-              unitAmt:valueType==='NotApplicable'?0:
-              valueIsTaxInclusive?
-              Number(lineitem?.unitAmnt)/(1+lineitem?.taxValue/100)
-              :
-              Number(lineitem?.unitAmnt),
-              quantity:lineitem?.Qty,
+      }
+      {
+        openBatchControl && (
+          <Drawer
+            open={openBatchControl}
+            onClose={closeBatchControl}
+            anchor='right'
+            PaperProps={{
+              sx: {
+                position: 'absolute',
+                left: drawerWidth,
+                height: `calc(100vh - 80px)`,
 
-            })),
-            voucher_value_data:{
-              discount:selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount)/100) * total,
-              subTotal:subTotal ?? 0,
-              additionalCharge: 0
-            },
-            // voucher_extension_transaction_data: extenssionDescription? createExtenssionObject(extenssionDescription):null
-            voucher_note_data:{
-              note:documentNote
-            }
-           }}
-           />
-         </Drawer>
-       }
-    <Drawer
-     open={openNewConsigneeModal.status}
-     anchor="right"
-     onClose={()=>setOPenNewConsigneeModal({
-      status:false,
-      consigneeType:null
-    })}
-    PaperProps={{
-      sx:{
-          width:500, 
-        }
-     }}
-     >
-      <DrawerHeader/>
-       {
-        (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
-          <ConsigneeForm 
-          closeForm={()=>{
-          setOPenNewConsigneeModal({
-            status:false,
-            consigneeType:null
-          })
-        }} 
-        documentId={dId}
-        branch={activeBranch}
-        type = {openNewConsigneeModal?.consigneeType as 6 | 7}
-        mode='CREATE'
-        displayMode='DRAWER'
-        />
+              }
+            }}
+          >
+
+            <BatchControl
+              handleAddSerialInfo={handleAddSerialInformation}
+              itemCode={itemCodeForBatch}
+              itemName={itemNameForBatch}
+              handleClose={closeBatchControl}
+              lineItemRowId={lineItemRowId}
+              batchRows={batchRows}
+              handleBatchRowChange={handleBatchRowChange}
+              serialInputMode={serialInputType}
+              store={sourceStore?.store}
+              lineItems={lineItemRows}
+              lifeSpanData={itemLifeSpanForBatch}
+            />
+          </Drawer>
         )
       }
-       {/* {
+      {
+        <Drawer
+          anchor="right"
+          open={showPreview}
+          onClose={() => setShowPreview(false)}
+        >
+          <DrawerHeader />
+          <DocumentPreview
+            printValues={printValues}
+            handlePreviewClose={() => {
+              setShowPreview(false)
+            }}
+            consigneeInfo={{
+              name: consignee?.name,
+              tin: consignee?.idNumber,
+              phone: consignee?.Address
+            }}
+            origin={'documentCreation'}
+            localData={{
+              voucher_data: {
+                code: mode === 'CREATE' ? documentSettings?.voucher_code : documentCode,
+                voucherDefinitionName: documentName,
+                IssuedDate: issueDate?.toDate(),
+                grandTotal: total ?? 0
+              },
+              store_taransaction_data: {
+                sourceName: sourceStore ? sourceStore?.remark : null,
+                destinationName: destinationStore ? destinationStore?.remark : null,
+                source: sourceStore ? sourceStore?.store : null,
+                destination: destinationStore ? destinationStore?.store : null,
+              },
+              line_item_data: lineItemRows?.map((lineitem) => ({
+                lineItemCode: lineitem?.id,
+                articleCode: lineitem?.itemCode,
+                articleName: lineitem?.description,
+                unit: lineitem?.uomDesc,
+                unitAmt: valueType === 'NotApplicable' ? 0 :
+                  valueIsTaxInclusive ?
+                    Number(lineitem?.unitAmnt) / (1 + lineitem?.taxValue / 100)
+                    :
+                    Number(lineitem?.unitAmnt),
+                quantity: lineitem?.Qty,
+
+              })),
+              voucher_value_data: {
+                discount: selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total,
+                subTotal: subTotal ?? 0,
+                additionalCharge: 0
+              },
+              // voucher_extension_transaction_data: extenssionDescription? createExtenssionObject(extenssionDescription):null
+              voucher_note_data: {
+                note: documentNote
+              }
+            }}
+          />
+        </Drawer>
+      }
+      <Drawer
+        open={openNewConsigneeModal.status}
+        anchor="right"
+        onClose={() => setOPenNewConsigneeModal({
+          status: false,
+          consigneeType: null
+        })}
+        PaperProps={{
+          sx: {
+            width: 500,
+          }
+        }}
+      >
+        <DrawerHeader />
+        {
+          (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
+            <ConsigneeForm
+              closeForm={() => {
+                setOPenNewConsigneeModal({
+                  status: false,
+                  consigneeType: null
+                })
+              }}
+              documentId={dId}
+              branch={activeBranch}
+              type={openNewConsigneeModal?.consigneeType as 6 | 7}
+              mode='CREATE'
+              displayMode='DRAWER'
+            />
+          )
+        }
+        {/* {
         openNewConsigneeModal?.consigneeType === 14 && (
           <EmployeeForm 
           closeForm={()=>{
@@ -5643,46 +5737,54 @@ return(
         />
         )
       } */}
-     </Drawer>
-     {
-      documentToPreview && (
-        <Drawer
-          open={Boolean(documentToPreview)}
-          anchor='right'
-          onClose={()=>{
-            setDocumentToPreview('')
-            if(mode !== 'CREATE'){
-              navigate(-1)
-            }
-          }}
-        >
-          <DrawerHeader/>
-          <Stack
-            sx={{
-              width:mediumScreen ? '100vw' : 800,
-              minHeight:'calc(100vh-56px)',
-             
+      </Drawer>
+      {
+        documentToPreview && (
+          <Drawer
+            open={Boolean(documentToPreview)}
+            anchor='right'
+            onClose={() => {
+              setDocumentToPreview('')
+              if (mode !== 'CREATE') {
+                navigate(-1)
+              }
             }}
           >
-        <DocumentPreview3
-        handlePreviewClose={()=>setDocumentToPreview('')}
-        origin='documentCreation'
-        providedDocumentCode={documentToPreview}
-        providedDocumentDef={dId}
-        customEditHandler={()=>{
-            setDocumentToPreview('')
-            removePrams('detailOpen')
-            if(mode === 'EDIT'){
-              window.location.reload();
-            }
-          }
-        }
-        />
-        </Stack>
-        </Drawer>
-      )
-     }
-    
+            <DrawerHeader />
+            <Stack
+              sx={{
+                width: mediumScreen ? '100vw' : 800,
+                minHeight: 'calc(100vh-56px)',
+
+              }}
+            >
+              <DocumentPreview3
+                handlePreviewClose={() => {
+                  setDocumentToPreview('');
+                  removePrams('detailOpen')
+                }}
+                origin='documentCreation'
+                providedDocumentCode={documentToPreview}
+                providedDocumentDef={dId}
+                customEditHandler={() => {
+                  setDocumentToPreview('')
+                  removePrams('detailOpen')
+                  if (mode === 'EDIT') {
+                    window.location.reload();
+                  }
+                  else {
+                    const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
+                    console.log('documentToNavigateTo', documentToNavigateTo)
+                    navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
+                  }
+                }
+                }
+              />
+            </Stack>
+          </Drawer>
+        )
+      }
+
       {/* Image Modal for Payment Verification */}
       <Modal
         open={imageModalOpen}
@@ -5825,11 +5927,11 @@ return(
         </Box>
       </Modal>
       <Dialog open={openNewConsigneeFromAutoComp} onClose={handleClose}>
-        <form 
-        onSubmit={(e)=>{
-          e.preventDefault();
-          addCustomer();
-        }}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addCustomer();
+          }}
         >
           <DialogTitle>Add New Customer</DialogTitle>
           <DialogContent>
@@ -5870,6 +5972,6 @@ return(
         </form>
       </Dialog>
       <Toaster />
-      </Box>
-    )
+    </Box>
+  )
 }

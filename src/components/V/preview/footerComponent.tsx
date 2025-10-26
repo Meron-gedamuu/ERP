@@ -44,7 +44,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
         }}
       >
         {
-          `Total Items: ${totalItems}`
+          `Total Items: ${totalItems?.toFixed(3)}`
         }
       </Typography>
       )

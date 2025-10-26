@@ -10,7 +10,7 @@ import getDocumentInfoByCode from '../../../api/document/getDocumentInfoBycode';
 import ModeEditOutlineOutlinedIcon from '@mui/icons-material/ModeEditOutlineOutlined';
 import dayjs, { Dayjs } from 'dayjs';
 import { FadingBalls } from 'react-cssfx-loading';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader, drawerWidth } from '../../../routes/root';
@@ -90,8 +90,10 @@ interface previewProps {
     const {title:documentTitle} = useParams()   
     const {mediumScreen} = useSmallScreen();
     const navigate = useNavigate()
+    const location = useLocation()
     const query = useReactRouterQuery()
     const documentCode = providedDocumentCode ? providedDocumentCode : query.get('selectedDocument')!
+    console.log(documentCode)
     const [sourceStoreCode,setSourceStoreCode] = useState('')
     const [lineItems,setLineitems] = React.useState<SubsitutionRow[]>([])
     const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
@@ -242,7 +244,7 @@ interface previewProps {
         })
         return;
       }
-      navigate(`/document/${documentTitle}/${documentCode}/edit`)
+      navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
     }
     
     const componentRef = React.useRef<null|HTMLElement>(null)
@@ -1190,7 +1192,7 @@ return(
                           onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                           return;
                         }
-                        navigate(`/document/${documentTitle}/${documentCode}/edit`)
+                        navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
                       }
                       if(handleActivityUpdate){
                         handleClose();
@@ -1260,7 +1262,7 @@ return(
                   onEdit(documentTitle!,documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
                   return;
                 }
-                navigate(`/document/${documentTitle}/${documentCode}/edit`)
+                navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
               }}
               sx={{
                 display:'flex',alignItems:'center',gap:.4,color:'#535252',

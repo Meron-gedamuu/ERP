@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -41,6 +41,7 @@ const hasHrRulesAccess = access?.find((acc:any)=>acc.description === 'Hr Rules')
 const hasAttendanceLogAccess = access?.find((acc:any)=>acc.description === 'Attendance Log')
 const hasAttendanceAnalysisSummaryAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Detail')
 const hasAttendanceAnalysisDetailAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Summary')
+const hasAttendanceMachineAccess = access?.find((acc:any)=>acc.description === 'Attendance Machine')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -152,14 +153,14 @@ const sideNavs = [
                 hidden:!hasOrderPrinterDeviceAccess,
                 dataToPass:null,
             },
-            // {
-            //     description:"Attendance Machine",
-            //     icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/device/attendance-machine',
-            //     name:'attendance_machine',
-            //     hidden:false,
-            //     dataToPass:null,
-            // }
+            {
+                description:"Attendance Machine",
+                icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
+                path:'/device/attendance-machine',
+                name:'attendance_machine',
+                hidden:!hasAttendanceMachineAccess,
+                dataToPass:null,
+            }
         ]
     },
     {
@@ -186,7 +187,8 @@ const sideNavs = [
         path:'*',
         name:'hr_setup',
         dataToPass:null,
-        hidden:!(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
+        // hidden:!(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
+        hiddend:false,
         children:[
             {
                 description:"Session",
@@ -194,14 +196,16 @@ const sideNavs = [
                 path:'/hr/session',
                 name:'session',
                 dataToPass:null,
-                hidden:!hasHrSessionAccess,
+                // hidden:!hasHrSessionAccess,  
+                hidden:false,
             },
             {
                 description:"Shift",
                 icon:<Tooltip placement='right' title="Shift"><CalendarMonth fontSize='small' color='inherit'/></Tooltip>,
                 path:'/hr/shift',
                 name:'shift',
-                hidden:!hasHrShiftAccess,
+                // hidden:!hasHrShiftAccess,
+                hidden:false,
                 dataToPass:null,
             },
             {
@@ -217,7 +221,8 @@ const sideNavs = [
                 icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
                 path:'*',
                 name:'attendanceSheet',
-                hidden:!(hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisDetailAccess),
+                // hidden:!(hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisDetailAccess),
+                hidden:false,
                 dataToPass:null,
                 children:[
                     {
@@ -225,7 +230,8 @@ const sideNavs = [
                         icon:<Tooltip placement='right' title="Log"><AccessTime fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceLog',
                         name:'attendanceLog',
-                        hidden:!hasAttendanceLogAccess,
+                        // hidden:!hasAttendanceLogAccess,
+                        hidden:false,
                         dataToPass:null,
                         hasNewPrevilage:false,
                     },
@@ -234,7 +240,8 @@ const sideNavs = [
                         icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceAnalysis',
                         name:'attendanceAnalysis',
-                        hidden:!hasAttendanceAnalysisSummaryAccess,
+                        // hidden:!hasAttendanceAnalysisSummaryAccess,
+                        hidden:false,
                         dataToPass:null,
                         hasNewPrevilage:false,
                     }
@@ -312,6 +319,16 @@ const sideNavs = [
         hidden:!deliveryEanbled,
         hasNewPrevilage: deliveryEanbled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
         addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
+    },
+    {
+        description:'Weight Bridge',
+        icon:<Tooltip title="Weight Bridge"><Scale fontSize='small' color='inherit'/></Tooltip>,
+        path:'/weightBridge',
+        name:"Weight Bridge",
+        children:[],
+        hidden:false,
+        hasNewPrevilage: false
+        // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
 
     {
@@ -406,4 +423,26 @@ const sideNavs = [
         dataToPass:null,
     }
 ]
+export const userAcceses = {
+    hasItemGeneralTab,
+    hasProductCategoryAccess,
+    hasAttendanceAnalysisDetailAccess,
+    hasStockReportAccess,
+    hasDocumentReportAccess,
+    hasCountPrevilage,
+    hasAttendanceAnalysisSummaryAccess,
+    hasAttendanceLogAccess,
+    hasEmployeeGeneralAccess,
+    hasCustomerGeneralAccess,
+    hasSupplierGeneralAccess,
+    hasProductGeneralTab,
+    hasAttendanceMachineAccess,
+    hasCategoryAccess,
+    hasHrRulesAccess,
+    hasRmsDeviceAccess,
+    hasOrderPrinterDeviceAccess,
+    hasHrSessionAccess,
+    hasHrShiftAccess,
+    hasRestaurantTableMgmtAccess,
+}
 export default sideNavs

@@ -118,7 +118,7 @@ function ItemDetailCard(props:CardProps){
     {
       categoriesAccess && (
         <NavLink 
-        to={`/category`}
+        to={`/items/category`}
         style={()=>
           (
            {

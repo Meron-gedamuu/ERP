@@ -43,7 +43,8 @@ export default function StockBalanceReport(){
     const [store,setStore] = useState<any[]>([])
       const [storeInputValue,setStoreInputValue] = useState('')
       const handleStoreChange = (event: any, newValue: any) => {
-        if(newValue === null){
+        console.log(newValue)
+        if(newValue.length === 0){
           setStore([])
           removePrams('store')
           return;
@@ -80,7 +81,7 @@ export default function StockBalanceReport(){
     const {data:stockBalances,refetch,isFetching} = useQuery({
         queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
-        enabled:Boolean(activeBranch) && Boolean(store)
+        enabled:Boolean(activeBranch) && store.length>0
    })
 const theme = useTheme()
 const {data:stores} = useQuery({
@@ -120,23 +121,22 @@ useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
     const storeFromQueryDetail = stores?.find((s:any)=>s?.code === storeFromQuery);
-    if(storeFromQueryDetail) {
-      setStore([storeFromQueryDetail])
-      return;
-    }
+    // if(storeFromQueryDetail) {
+    //   setStore([storeFromQueryDetail])
+    //   return;
+    // }
     if(defaultStore){
       setStore([defaultStore])
     }
   }
-},[stores,storeFromQuery])  
-
+},[stores])  
 useEffect(()=>{
   if(filterDate){
     addSearchParam('date',dayjs.utc(filterDate).format('YYYY-MM-DD'))
   }
 },[filterDate])
 useEffect(()=>{
-  if(store && (!storeFromQuery || storeFromQuery === 'undefined')){
+  if(store.length> 0 && (!storeFromQuery || storeFromQuery === 'undefined')){
     addSearchParam('store',store?.at(0)?.code)
   }
 },[store])

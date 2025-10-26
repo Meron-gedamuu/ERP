@@ -28,21 +28,21 @@ const columns: GridColDef[] = [
     { field: 'sessionName', headerName: 'Session', flex: 1 },
     { field: 'firstIn', headerName: 'In Time', flex: .5,
       valueGetter:(value)=>{
-        return new Date(value)},
-    valueFormatter:(value)=>{
-        return value !== 'Invalid Date' ? new Date(value).toTimeString():'-'
-      }
+        const firstIn = new Date(value)
+        console.log(firstIn)  
+        return firstIn instanceof Date && !isNaN(firstIn.getTime()) ? firstIn.toTimeString() : value
+      },
      },
     { field: 'inStatus', headerName: 'In Status', flex: .5 },
     { field: 'lastOut', headerName: 'Out Time', flex: .5,
-      valueGetter:(value)=>{
-        return new Date(value)},
-    valueFormatter:(value)=>{
-        return value !== 'Invalid Date' ? new Date(value).toTimeString():'-'}
+     valueGetter:(value)=>{
+        const lastOut = new Date(value)
+        return lastOut instanceof Date && !isNaN(lastOut.getTime()) ? lastOut.toTimeString() : value
+      },
      },
     { field: 'outStatus', headerName: 'Out Status', flex: .5},  
-    { field: 'lateInMinutes', headerName: 'Late Minutes', flex: .5},  
-    { field: 'totalWorkHour', headerName: 'Work Hour', flex: .5},    
+    { field: 'lateInMinutes', headerName: 'Late Minutes', flex: .5,type:'number'},  
+    { field: 'totalWorkHour', headerName: 'Work Hour', flex: .5,type:'number'},    
 ];
 
 export default function AttendanceAnalysis() {

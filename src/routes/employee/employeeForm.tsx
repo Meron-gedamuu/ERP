@@ -474,6 +474,10 @@ const mutation = useMutation({
   clearFields()
   queryClient.invalidateQueries({queryKey:['userForDb']})
   queryClient.invalidateQueries({queryKey:['userInfo']})
+  if(mode === 'EDIT'){
+    navigate(-1)
+    return;
+  }
   if(documentId && doucumentSourceBranch) {
     queryClient.invalidateQueries({
       predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === doucumentSourceBranch
@@ -485,19 +489,7 @@ const mutation = useMutation({
   },
 
 })
-// const resetPassMutation = useMutation({
-//   //networkMode:'always',
-//   mutationFn:resetPassword,
-//   onSuccess:()=>{
-//     setNotficationSeverity('success')
-//       },
-//       onError:()=>{
-//     setNotficationSeverity('error')
-//       },
-//       onSettled:()=>{
-//         setNotificationSnackbarOpen(true)
-//       }
-// })
+
 const handleEmployeeSave = ()=>{
   const userData:any = {
     firstName,

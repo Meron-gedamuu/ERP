@@ -88,7 +88,10 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
     const handleQtyChange = (lineItemCode:string,value:string)=> {
         const index = selectedItems.findIndex((item:any)=>item?.code === lineItemCode)
         const selectedItem = selectedItems.find((item:any)=>item?.code === lineItemCode)
-        const  updatedItem = {...selectedItem,Qty:(Number(value) > selectedItem?.qtyDue || Number(value) < 0 ) ? selectedItem?.qtyDue : Math.abs(Number(value))} 
+        const  updatedItem = {
+          ...selectedItem,
+          Qty:qtyRule !== 'Fixed' ? Math.abs(Number(value)) : (Number(value) > selectedItem?.qtyDue || Number(value) <= 0) ? selectedItem?.Qty : Math.abs(Number(value))
+        } 
         const selectedItemsCopy = [...selectedItems]
         selectedItemsCopy.splice(index,1,updatedItem)
         setSelectedItems(selectedItemsCopy)
@@ -712,15 +715,15 @@ export default function ItemsFromReferenced(props:ItemsFromReferencedProps){
                     type="number"
                     inputProps={{
                         min:1,
-                        max:selectedItem?.qtyDue
+                        max: qtyRule === 'Fixed' ?  selectedItem?.qtyDue : Number.MAX_SAFE_INTEGER
                     }}
                     value={ selectedItem?.Qty}
-                    onChange={(e)=>handleQtyChange(selectedItem?.code,Math.abs(Number(e.target.value)) === 0 ? '1' : e.target.value)}
+                    onChange={(e)=>handleQtyChange(selectedItem?.code, e.target.value)}
                     readOnly = {qtyRule === 'Fixed'}
                     />
                     </Box>
                     <IconButton 
-                    disabled = {Number(selectedItem?.Qty) === Number(selectedItem?.qtyDue) || qtyRule === 'Fixed'}
+                    disabled = {qtyRule !== 'Fixed' ? false : Number(selectedItem?.Qty) === Number(selectedItem?.qtyDue)}
                     size="small"
                     onClick={()=>increment(selectedItem?.code)}
                     >

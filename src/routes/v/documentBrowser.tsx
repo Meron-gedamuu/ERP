@@ -147,7 +147,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     navigate(`/document/${documentTitle}/${documentCode}/editNL`)
     return;
   }
-  navigate(`/document/${documentTitle}/${documentCode}/edit`)
+  navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
 }
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
     const updateData = {
@@ -242,6 +242,7 @@ React.useEffect(()=>{
     handleFromDate,
     handleToDate
   } = useDate(dateCriterion)
+  // console.log(dateCriterion,toDate)
   const [openSourceStores,setOpenSourceStores] = React.useState(false)
   const [openDestinationStores,setOpenDestinationStores] = React.useState(false)
   const {data:stores,isLoading:storesLoading} = useQuery({
@@ -290,6 +291,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
     addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const [selectedDocumentsDiscountSum,setSelectedDocumentsDiscountSum] = React.useState(0);
+  console.log(selectedDocumentsDiscountSum)
   const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
       queryKey:['reference_info',openReference],
       queryFn:()=>getDocumentReferenceInfo(rowSelectionModel.length > 0 ? rowSelectionModel.join(',') : ''),
@@ -426,7 +429,17 @@ const [userInputValue,setUserInputValue] = React.useState('')
       setShowDocumentDetail(true)
     }
   },[query])
- 
+ React.useEffect(()=>{
+  if(Array.isArray(documents) && documents?.length > 0){
+    if(rowSelectionModel?.length === 0){
+      setSelectedDocumentsDiscountSum(0)
+      return;
+    }
+    const selectedDocuments = documents?.filter((document:any)=>rowSelectionModel?.includes(document?.voucherCode))
+    const selectedDocumentsDiscountSum = selectedDocuments?.reduce((acc:number,cv:any)=>acc+cv?.discount,0)
+    setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
+  }
+ },[documents,rowSelectionModel])
   return (
     <Stack>
         {
@@ -538,7 +551,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   gap:.5
                 }}
                 onClick={()=>{
-                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`)
+                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`,{state:{documentViewState:location?.search}})
                 }} 
                 size='small'
                 >
@@ -633,7 +646,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 )
                 :
                 (
-                documentReferenceInfo?.map((ref:any)=>(
+                documentReferenceInfo?.filter((ref:any)=>ref?.isFullyConsumed === 'false')?.map((ref:any)=>(
                 <MenuItem 
                 key={ref.id}  
                 onClick={()=>{
@@ -1210,6 +1223,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
             providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
             mode='REFERENCE'
             onClose={handleCloseReferenceDocumentForm}
+            customProvidedDiscount={selectedDocumentsDiscountSum}
             />
           </Box>
         </Modal>

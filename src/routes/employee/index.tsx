@@ -315,9 +315,10 @@ React.useEffect(()=>{
                 }
               }
                 slots={{ toolbar: GridToolbar }}
+                rowSelectionModel={rowSelectionModel}
                 onRowSelectionModelChange={(newRowSelectionModel) => {  
-                setRowSelectionModel(newRowSelectionModel);    
-          }}
+               setRowSelectionModel(newRowSelectionModel);    
+            }}
              />
                 {
                         openDrawer&&(
@@ -418,6 +419,8 @@ React.useEffect(()=>{
         >
           <EmployeeBulkUpdateForm
             onClose={()=>setOpenBulkUpdate(false)}
+            employees={rowSelectionModel as string[]}
+            clearSelectedEmployees={()=>setRowSelectionModel([])}
           />
         </Box>
       </Modal>

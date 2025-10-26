@@ -1,8 +1,7 @@
 import React, { Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import Root from './routes/root'
-import { ThemeProvider} from  '@mui/material/styles';
-import { theme } from './theme';
+import { ThemeContextProvider } from './contexts/ThemeContext';
 import Index from './routes/index';
 import DocumentBrowser from './routes/v/documentBrowser'
 import {
@@ -37,6 +36,9 @@ import HrRules from './routes/hr/rules';
 import TableManagement from './routes/restaurant/TableManagement';
 import WaiterManagement from './routes/restaurant/WaiterManagement';
 import UOM from './routes/uom';
+import WeightBridge from './routes/weightBridge';
+import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
+import {userAcceses} from './Utils/sideNavigations'
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -75,6 +77,25 @@ const queryClient = new QueryClient({
 queryClient.setQueryDefaults([],{
   refetchOnWindowFocus:false,
 })
+const {
+  hasItemGeneralTab,
+  hasProductGeneralTab,
+  hasProductCategoryAccess,
+  hasCategoryAccess,
+  hasStockReportAccess,
+  hasDocumentReportAccess,
+  hasCountPrevilage,
+  hasAttendanceAnalysisDetailAccess,
+  hasAttendanceAnalysisSummaryAccess,
+  hasAttendanceLogAccess,
+  hasEmployeeGeneralAccess,
+  hasCustomerGeneralAccess,
+  hasSupplierGeneralAccess,
+  hasHrSessionAccess,
+  hasRestaurantTableMgmtAccess,
+  hasHrShiftAccess,
+  hasHrRulesAccess,
+} = userAcceses
 const router = createBrowserRouter(
   [
     {
@@ -118,21 +139,11 @@ const router = createBrowserRouter(
           path:'document/:title/:documentCode?/referenceNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
         },
-        
-        // {
-        //   path:'stockReports',
-        //   element:<AuthLayout><ReportList/></AuthLayout>
-        // },
-        // {
-        //   path:'documentReports',
-        //   element:<AuthLayout><DocumentReports/></AuthLayout>
-        // },
         {
           path:'salesReport',
           element:<AuthLayout><SalesReport/></AuthLayout>,
           children:[
             {
-              // path:'summerizedSalesReport',
               index:true,
               element:<AuthLayout><SummerizedSalesReport/></AuthLayout>
             },
@@ -144,7 +155,7 @@ const router = createBrowserRouter(
         },
         {
           path:'reports',
-          element:<AuthLayout><ReportCenter/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasDocumentReportAccess) || Boolean(hasStockReportAccess)}><ReportCenter/></AuthLayout>
         },
         {
           path:'reports/:reportType',
@@ -156,51 +167,51 @@ const router = createBrowserRouter(
         },
          {
           path:'employees/new',
-          element:<AuthLayout><EmployeeForm mode='CREATE' makeUser/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='CREATE' makeUser/></AuthLayout>
         },
          {
           path:'employees/edit/:code',
-          element:<AuthLayout><EmployeeForm mode='EDIT' makeUser/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='EDIT' makeUser/></AuthLayout>
         },
         {
           path:'items',
-          element:<AuthLayout><ItemList reference={1}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemList reference={1}/></AuthLayout>
         },
         {
           path:'products',
-          element:<AuthLayout><ItemList reference={2}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemList reference={2}/></AuthLayout>
         },
         {
           path:'items/category',
-          element:<AuthLayout><Category reference={1}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={1}/></AuthLayout>
         },
         {
           path:'products/category',
-          element:<AuthLayout><Category reference={2}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2}/></AuthLayout>
         },
         {
           path:'items/newItem',
-          element:<AuthLayout><ItemForm mode="CREATE" reference={1}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1}/></AuthLayout>
         },
         {
           path:'items/editItem/:code',
-          element:<AuthLayout><ItemForm mode='EDIT' reference={1}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode='EDIT' reference={1}/></AuthLayout>
         },
         {
           path:'products/newProduct',
-          element:<AuthLayout><ItemForm mode="CREATE" reference={2}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode="CREATE" reference={2}/></AuthLayout>
         },
         {
           path:'products/editProduct/:code',
-          element:<AuthLayout><ItemForm mode='EDIT' reference={2}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2}/></AuthLayout>
         },
         {
           path:'hr/session',
-          element:<AuthLayout><HrSession/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasHrSessionAccess)}><HrSession/></AuthLayout>
         },
         {
           path:'/restaurant/tables',
-          element:<AuthLayout><TableManagement/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasRestaurantTableMgmtAccess)}><TableManagement/></AuthLayout>
         },
         {
           path:'/uom',
@@ -212,55 +223,55 @@ const router = createBrowserRouter(
         },
         {
           path:'hr/shift',
-          element:<AuthLayout><HrShift/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShift/></AuthLayout>
         },
          {
           path:'hr/shift/new',
-          element:<AuthLayout><HrShiftForm/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShiftForm/></AuthLayout>
         },
         {
           path:'hr/attendance/attendanceLog',
-          element:<AuthLayout><AttendanceLog/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasAttendanceLogAccess)}><AttendanceLog/></AuthLayout>
         },
         {
           path:'hr/attendance/attendanceAnalysis',
-          element:<AuthLayout><AttendanceAnalysis/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasAttendanceAnalysisDetailAccess)}><AttendanceAnalysis/></AuthLayout>
         },
         {
           path:'/hr/hrRules',
-          element:<AuthLayout><HrRules/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasHrRulesAccess)}><HrRules/></AuthLayout>
         },
         {
           path:'suppliers',
-          element:<AuthLayout><Consignees type={7}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><Consignees type={7}/></AuthLayout>
         },
         {
           path:'customers',
-          element:<AuthLayout><Consignees type={6}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><Consignees type={6}/></AuthLayout>
         },
          {
           path:'customers/new',
-          element:<AuthLayout><ConsigneeForm mode='CREATE' type={6}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='CREATE' type={6}/></AuthLayout>
         },
          {
           path:'suppliers/new',
-          element:<AuthLayout><ConsigneeForm mode='CREATE' type={7}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='CREATE' type={7}/></AuthLayout>
         },
          {
           path:'customers/edit/:code',
-          element:<AuthLayout><ConsigneeForm mode='EDIT' type={6}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='EDIT' type={6}/></AuthLayout>
         },
          {
           path:'suppliers/edit/:code',
-          element:<AuthLayout><ConsigneeForm mode='EDIT' type={7}/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='EDIT' type={7}/></AuthLayout>
         },
         {
           path:'stores',
-          element:<AuthLayout><Store/></AuthLayout>
+          element:<AuthLayout ><Store/></AuthLayout>
         },
         {
           path:'count',
-          element:<AuthLayout><InventoryCount/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasCountPrevilage)}><InventoryCount/></AuthLayout>
         },
        
         {
@@ -283,6 +294,14 @@ const router = createBrowserRouter(
         {
           path:'accountSettings',
           element:<AuthLayout><AccountSettings/></AuthLayout>
+        },
+          {
+          path:'weightBridge',
+          element:<AuthLayout><WeightBridge/></AuthLayout>
+        },
+         {
+          path:'weightBridge/form',
+          element:<AuthLayout><WeightBridgeForm/></AuthLayout>
         },
       ]
   
@@ -322,14 +341,14 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
-    <ThemeProvider theme={theme}>
+    <ThemeContextProvider>
     <CssBaseline/>
     <GlobalProvider>
     <Suspense fallback={<Loading/>}>
     <RouterProvider router={router} />
     </Suspense>
     </GlobalProvider>
-    </ThemeProvider>
+    </ThemeContextProvider>
    </LocalizationProvider>
    </QueryClientProvider>
    <Toaster/>

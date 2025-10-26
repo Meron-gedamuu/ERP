@@ -81,10 +81,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const navigate = useNavigate();
     const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
           const documentType = isLineitem ? 'L' : 'NL'
-          console.log('wtf',isLineitem)
           const searchParams = new URLSearchParams(location.search);
           searchParams.set(key, value);
           searchParams.set('type',documentType)
+          console.log(documentDef)
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
@@ -416,7 +416,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                 <Stack direction={'row'} alignItems={'center'} gap={.5}>
                     {
                       [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                          <Typography
+                        <Stack
+                         direction= 'row'
+                         alignItems='center'
+                         spacing={1}
+                         key={ref?.code as string}
+                        >
+                            <Typography
                             variant='body2'
                             sx={{
                             cursor:'pointer',
@@ -428,12 +434,42 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                               updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
                             }
                             }}
-                            key={ref?.code as string}
+                            
                             >
                               {
                                 `${ref?.code}`
                               }
                         </Typography>
+                          {
+                            ref?.ancestor && (
+                            <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                             <Typography variant='body2'>
+                              {
+                              `${ref?.ancestorVoucherDefinitionName}#`
+                              }
+                             </Typography>
+                            <Typography
+                            variant='body2'
+                            sx={{
+                            cursor:'pointer',
+                            color:'#2E84CC',
+                            textDecoration:'underline'
+                            }}
+                            onClick={()=>{
+                            if(previlagedDocumentCodes?.includes(String(ref?.ancestorVoucherDefinition))){
+                              updateQueryParameter('selectedDocument',`${ref?.ancestor}`,ref?.ancestorVoucherDefinition,true)
+                            }
+                            }}
+                            key={ref?.code as string}
+                            >
+                              {
+                                `${ref?.ancestor}`
+                              }
+                        </Typography>
+                            </Stack>
+                            )
+                          }
+                        </Stack>
                       ))
                     }
                 </Stack>
@@ -797,7 +833,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         
            <StyledTableCell>
             {
-             documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.length > 1 ? formatToBirr(tax?.taxableAmount) : ''
+             (documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.length > 1 || documentAttachment?.voucher_value_data?.discount>0) ? formatToBirr(tax?.taxableAmount) : ''
             }
           </StyledTableCell>
            

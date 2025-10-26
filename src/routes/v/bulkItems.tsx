@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import getItemsForDocumentBrowser from "../../api/Warehouse/item/getItemsForDocumentBrowser";
 import { BranchContext } from "../../components/context/branchContext";
 import getCategories from "../../api/Warehouse/category/getCategories";
@@ -84,7 +84,6 @@ export default function BulkItems(props:BulkItemsProps){
     const [selectedItems,setSelectedItems] = useState<any[]>([])
     // console.log(selectedItems.length,selectedItems)
     const [selectedItemsBackup,setSelectedItemsBackup] = useState<any[] | null>(null)
-    console.log('backup',selectedItemsBackup);
     const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
       // Update the rows state with the new data
       const updatedData = selectedItems.map((row) =>
@@ -452,9 +451,9 @@ useEffect(()=>{
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                         setRowSelectionModel(newRowSelectionModel);    
                     }}
-                    onRowDoubleClick={(params)=>{
-                      console.log(params)
-                    }}
+                    // onRowDoubleClick={(params)=>{
+                    //   console.log(params)
+                    // }}
                     keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection
