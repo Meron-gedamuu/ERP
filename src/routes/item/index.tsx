@@ -119,6 +119,11 @@ const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectio
 const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
 const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
 const openBulkAction = Boolean(bulkActionAnchorEl);
+ const isEmbaskuDomain = (typeof window !== 'undefined') && [
+    'endurance.4loopes.com',
+    'test.4loopes.com',
+    'localhost'
+  ].includes(window.location.hostname);
 const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setBulkActionAnchorEl(event.currentTarget);
 };
@@ -159,13 +164,13 @@ const processRowUpdate = useCallback(
     const data  = {
        article:newRow.ArticleCode,
        priceValue:newRow?.defaultPriceValue,
-       branch:activeBranch
+       branch: isEmbaskuDomain ? null : activeBranch
       }
     await axios.put(`${BASE_URL}article/value/bulk`,[data]);
       setSnackbar({ children: 'successfully saved', severity: 'success' });
       return newRow;  
     },
-    [activeBranch],
+    [activeBranch,isEmbaskuDomain],
   );
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });

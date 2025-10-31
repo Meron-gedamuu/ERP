@@ -116,27 +116,27 @@ const router = createBrowserRouter(
           element:<AuthLayout><MyPrintableComponent/></AuthLayout>
         },
         {
-          path:'document/:title/new',
+          path:'document/:docTitle/new',
           element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
         },
         {
-          path:'document/:title/newNL',
+          path:'document/:docTitle/newNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='CREATE'/></AuthLayout>
         },
         {
-          path:'document/:title/:code?/edit',
+          path:'document/:docTitle/:code?/edit',
           element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
         },
         {
-          path:'document/:title/:code?/reference',
+          path:'document/:docTitle/:code?/reference',
           element:<AuthLayout><MainDocumentForm mode='REFERENCE'/></AuthLayout>
         },
         {
-          path:'document/:title/:documentCode?/editNL',
+          path:'document/:docTitle/:code?/editNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='EDIT'/></AuthLayout>
         },
         {
-          path:'document/:title/:documentCode?/referenceNL',
+          path:'document/:docTitle/:code?/referenceNL',
           element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
         },
         {
@@ -301,7 +301,7 @@ const router = createBrowserRouter(
         },
          {
           path:'weightBridge/form',
-          element:<AuthLayout><WeightBridgeForm/></AuthLayout>
+          element:<AuthLayout><WeightBridgeForm mode='IN'/></AuthLayout>
         },
       ]
   

@@ -36,9 +36,9 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
 
   return (
     <Box sx={{m:1}} ref={ref}>
-        {
-      totalItems && (
-        <Typography 
+      {
+        totalItems && totalItems > 0 ? (
+            <Typography 
         sx={{
           textAlign:'right'
         }}
@@ -47,8 +47,8 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           `Total Items: ${totalItems?.toFixed(3)}`
         }
       </Typography>
-      )
-     }
+        ) : null
+      }
     <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
       <Grid 
       container

@@ -56,6 +56,7 @@ interface IPreviewBodyProps {
     categoryInputValue:string
     setCategoryInputValue:React.Dispatch<React.SetStateAction<string>>
     setCategory:React.Dispatch<React.SetStateAction<any[]>>
+    type:'L'|'NL' // lineitem or non lineitem
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
@@ -68,7 +69,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       category,
       categoryInputValue,
       setCategoryInputValue,
-      setCategory
+      setCategory,
+      type
     } = props
     const categoryCodes = category?.map((c:any)=>c?.code)
     const theme = useTheme()
@@ -546,8 +548,48 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           
     <Stack
     >
-   {
-    categories.length > 1 && (
+    {
+      type == 'NL' && (
+        <Box
+         sx={{
+          mt:2
+         }}
+        >
+            {
+                            typeof documentAttachment?.voucher_data?.grandTotal === 'number' && (
+                              <>
+                              <Typography 
+                              >
+                                  {
+                                    `Sum of Birr : ${documentAttachment?.voucher_data?.grandTotal}`
+                                  }
+                              </Typography>
+                            
+                              </>
+                            )
+                          }
+                          {
+                            typeof documentAttachment?.voucher_data?.grandTotal === 'number' && (
+                              <>
+                              <Typography 
+                              fontStyle={'italic'}
+                              >
+                                  {
+                                    `In Words : ${convertToWords(documentAttachment?.voucher_data?.grandTotal)}`
+                                  }
+                              </Typography>
+                            
+                              </>
+                            )
+                          }
+        </Box>
+      )
+    }
+  {
+    type === 'L' && (
+      <>
+        {
+    categories.length > 1 && type === 'L' && (
     <CategoryFilter>
    <Autocomplete
     value={category}
@@ -786,14 +828,16 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     </TableBody>
   </Table>
   </TableContainer>
-  
+      </>
+    )
+  }
   <Stack
    direction={'row'}
    alignItems={'center'}
    justifyContent={'space-between'}
   >
   {
-        (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
+        (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 && type==='L'&&(
           <Box sx={{mt:1,width:300,}}>
           <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
     {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
@@ -801,7 +845,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           </Box>
         )
        }
-  <Box sx={{mt:1,}}>
+    {
+      type === 'L' && (
+   <Box sx={{mt:1,}}>
     <Stack
     spacing={2}
     >
@@ -918,6 +964,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
      
     </Stack>
   </Box>
+      )
+    }
   </Stack>
   {
    (Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0) && printValues !== 'None' && (
@@ -998,7 +1046,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         }}
         >
           <Typography
-          variant='body2'
+          // variant='body2'
           fontWeight={'bold'}
           >
           Payment Methods
@@ -1009,6 +1057,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               variant='body2'
               textAlign={'center'}
               key={paymentInfo?.description}
+              fontWeight={'bold'}
+              fontStyle={'italic'}
               >
                 {
                   `${paymentInfo?.description} : ${formatToBirr(paymentInfo?.amount)}`
@@ -1027,7 +1077,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           }
             {
               paymentDate && (
-                <Typography variant='caption' color={'secondary'}>
+                <Typography variant='caption' color={'secondary'} fontWeight={'bold'}>
                   {
                     `Payment Date : ${dayjs(paymentDate?.date).format('YYYY-MM-DD')}`
                   }

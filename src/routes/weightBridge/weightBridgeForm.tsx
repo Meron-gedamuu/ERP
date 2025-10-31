@@ -1,12 +1,12 @@
 import {
     Stack, Typography, IconButton, Button, Paper, Fade, CircularProgress,
-    Box, Grid, Tooltip, Card, CardContent, Avatar, Chip, Alert,
-    Drawer, Divider, ToggleButton, ToggleButtonGroup
+    Box, Grid, Tooltip, Card, CardContent, Avatar, Alert,
+    Drawer
 } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import { useQuery } from "@tanstack/react-query";
-import React, { useState } from 'react';
+import { useMutation, useQuery } from "@tanstack/react-query";
+import React, { useEffect, useState } from 'react';
 import { BranchContext } from "../../components/context/branchContext";
 import getItems from "../../api/Warehouse/item/getItems";
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
@@ -16,36 +16,41 @@ import match from 'autosuggest-highlight/match';
 import { useTheme } from '@mui/material';
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import {
-    LocalShipping, Scale, PlayArrow, CheckCircle,
-    Warning, Inventory, Business, DirectionsCar,
-    AddOutlined,
+    Scale, PlayArrow, CheckCircle,
+     Inventory, Business, DirectionsCar,
     AddCircleOutline
 } from "@mui/icons-material";
 import { DrawerHeader, drawerStateContext, drawerWidth } from "../root";
 import ConsigneeForm from "../consignee/consigneeForm";
 import { useNavigate } from "react-router-dom";
+import readWeighBridgeData from "../../api/weighbridge/readWeighBridgeData";
+import saveWeightBridgeData from "../../api/weighbridge/saveWeightBridgeData";
+import toast from 'react-hot-toast'
 interface WeightBridgeFormProps {
-    onClose?: () => void
+    mode:'IN'|'OUT'
 }
 export default function WeightBridgeForm(props: WeightBridgeFormProps) {
-    const { onClose } = props
+    const {mode} = props
     const theme = useTheme()
     const { activeBranch } = React.useContext(BranchContext)
-    const [type, setType] = React.useState<'incoming' | 'outgoing'>('incoming')
     const navigate = useNavigate();
     const { open: navDrawerOpened } = React.useContext(drawerStateContext)
-    const { data: items } = useQuery({
+    const [openItems,setOpenItems] = useState(false)
+    const [openSuppliers,setOpenSuppliers] = useState(false)
+    const { data: items,isLoading:itemsLoading } = useQuery({
         queryKey: ['allItems', activeBranch],
         queryFn: () => getItems({ branch: activeBranch }),
+        enabled:openItems
     })
     const articleFilterOptions = createFilterOptions({
         stringify: (option: any) => option.ArticleName + option.ArticleCode
     });
-    const { data: suppliers } = useQuery({
+    const { data: suppliers,isLoading:suppliersLoading } = useQuery({
         queryKey: ['consigneeList'],
         queryFn: () => getConsigneesForDocumentBrowser({
             gslType: 7,
-        })
+        }),
+        enabled:openSuppliers
     })
     const [openNewSupplier,setOpenNewSupplier] = useState(false);
     const [item, setItem] = React.useState<any>(null);
@@ -61,24 +66,47 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
     const [plateNumber, setPlateNumber] = React.useState('');
     const [inWeight, setInWeight] = React.useState('');
     const [outWeight, setOutWeight] = React.useState('');
-    const [isWeighing, setIsWeighing] = React.useState<'in' | 'out' | null>(null);
-
     const netWeight = inWeight && outWeight ? Math.abs(Number(inWeight) - Number(outWeight)) : 0;
-
-    const handleStartWeighing = (type: 'in' | 'out') => {
-        setIsWeighing(type);
-        // Simulate weighing process
-        setTimeout(() => {
-            setIsWeighing(null);
-              if(type === 'in'){
-            setInWeight(Math.floor(Math.random() * 1000).toString());
-        }else{
-            setOutWeight(Math.floor(Math.random() * 1000).toString());
+    const {data:weighBridgeData,isRefetching,isLoading,isFetching,refetch:handleStartWeighing} = useQuery({
+        queryKey:['weighBridgeData'],
+        queryFn:()=>readWeighBridgeData(),
+        enabled:false
+    })
+    const isWeighing = isRefetching || isLoading || isFetching
+    const weightBridgeMutation = useMutation({
+        mutationFn:saveWeightBridgeData,
+        onSuccess:()=>{
+            toast.success('Weight Bridge Data Saved Successfully')
+        },
+        onError:(error)=>{
+            toast.error(error.message)
         }
-        }, 3000);
-      
-    };
-
+    })
+    const handleSave = () => {
+       if(isWeighing || weightBridgeMutation.isPending) {
+        return;
+       }
+       const payload =  {
+                plateNumber,
+                weighBridge: 'bridge-1',
+                item: item?.ArticleCode,
+                supplier: supplier ?  supplier?.OrganizationCode : null,
+                firstWeight: Number(inWeight),
+                status: 'Open',
+                recordType: 'Inbound'
+            }
+       weightBridgeMutation.mutate(payload)
+    }
+    useEffect(()=>{
+        if(weighBridgeData){
+            if(mode === 'IN'){
+                setInWeight(weighBridgeData.inWeight)
+            }
+            else {
+                setOutWeight(weighBridgeData.outWeight)
+            }
+        }
+    },[weighBridgeData])
     return (
      <>
         <Box sx={{overflowY:'auto'}}>
@@ -120,7 +148,7 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                 <Stack spacing={3}>
                                     <Autocomplete
                                         options={items?.filter((obj: any, index: any, self: any) =>
-                                            index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) || []}
+                                        index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) || []}
                                         renderInput={(params) =>
                                             <TextField
                                                 {...params}
@@ -133,6 +161,10 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                             />
                                         }
                                         value={item}
+                                        open={openItems}
+                                        onOpen={()=>setOpenItems(true)}
+                                        onClose={()=>setOpenItems(false)}
+                                        loading={itemsLoading}
                                         inputValue={itemInputValue}
                                         onInputChange={handleItemInputValueChange}
                                         filterOptions={articleFilterOptions}
@@ -173,6 +205,10 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                     >
                                       <Autocomplete
                                         options={suppliers || []}
+                                        open={openSuppliers}
+                                        onOpen={()=>setOpenSuppliers(true)}
+                                        onClose={()=>setOpenSuppliers(false)}
+                                        loading={suppliersLoading}
                                         renderInput={(params) =>
                                             <TextField
                                                 {...params}
@@ -256,7 +292,7 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                         sx={{
                                             p: 2,
                                             borderRadius: 2,
-                                            bgcolor: isWeighing === 'in' ? 'action.hover' : 'background.paper'
+                                            bgcolor: isWeighing && mode === 'IN' ? 'action.hover' : 'background.paper'
                                         }}
                                     >
                                         <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -272,15 +308,17 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                                 <span>
                                                     <IconButton
                                                         color="primary"
-                                                        onClick={() => handleStartWeighing('in')}
-                                                        disabled={isWeighing !== null}
+                                                        onClick={() => {
+                                                            handleStartWeighing()
+                                                        }}
+                                                        disabled={isWeighing || mode === 'OUT'}
                                                     >
-                                                        {isWeighing === 'in' ? <CircularProgress size={20} /> : <PlayArrow />}
+                                                        {isWeighing && mode === 'IN' ? <CircularProgress size={20} /> : <PlayArrow />}
                                                     </IconButton>
                                                 </span>
                                             </Tooltip>
                                         </Stack>
-                                        {isWeighing === 'in' && (
+                                        {isWeighing && mode === 'IN' && (
                                             <Alert severity="info" sx={{ mt: 1 }}>
                                                 Weighing in progress... Please wait.
                                             </Alert>
@@ -293,7 +331,7 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                         sx={{
                                             p: 2,
                                             borderRadius: 2,
-                                            bgcolor: isWeighing === 'out' ? 'action.hover' : 'background.paper'
+                                            bgcolor: isWeighing && mode === 'OUT' ? 'action.hover' : 'background.paper'
                                         }}
                                     >
                                         <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -309,15 +347,17 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                                 <span>
                                                     <IconButton
                                                         color="primary"
-                                                        onClick={() => handleStartWeighing('out')}
-                                                        disabled={isWeighing !== null}
+                                                        onClick={() => {
+                                                            handleStartWeighing()
+                                                        }}
+                                                        disabled={isWeighing || mode === 'IN'}
                                                     >
-                                                        {isWeighing === 'out' ? <CircularProgress size={20} /> : <PlayArrow />}
+                                                        {isWeighing && mode === 'OUT' ? <CircularProgress size={20} /> : <PlayArrow />}
                                                     </IconButton>
                                                 </span>
                                             </Tooltip>
                                         </Stack>
-                                        {isWeighing === 'out' && (
+                                        {isWeighing && mode === 'OUT' && (
                                             <Alert severity="info" sx={{ mt: 1 }}>
                                                 Weighing in progress... Please wait.
                                             </Alert>
@@ -394,16 +434,16 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                                  >
                                    <Button
                                      size="small" variant="contained"
-                                     onClick={()=>navigate(-1)}
+                                     onClick={handleSave}
                                      sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
                                    >
                                      <Typography variant='body2'>
                                        {
-                                         false ? 'Saving' : 'Save'
+                                         weightBridgeMutation.isPending ? 'Saving' : 'Save'
                                        }
                                      </Typography>
                                      {
-                                       false && (<CircularProgress size={'1rem'} color='inherit' />)
+                                       weightBridgeMutation.isPending && (<CircularProgress size={'1rem'} color='inherit' />)
                                      }
                                    </Button>
                                    <Button

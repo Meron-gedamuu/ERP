@@ -557,7 +557,7 @@ export default function Root() {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  width: isMobile ? '80px' : '120px', // or any fixed width
+                  width: isMobile ? '80px' : '220px', // or any fixed width
                  }} 
                 >
                   {

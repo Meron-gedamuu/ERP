@@ -22,7 +22,7 @@ export default function NotificationContent(props:{notifications:any,isLoading:b
       queryKey:['get_seen_notifications',value],
       queryFn:()=>getNotifications({
         user:localStorage.getItem('code') as string,
-        seen:true,
+        seen:value === '1' ? false : true,
       }),
       enabled:Boolean(localStorage.getItem('code'))
     })

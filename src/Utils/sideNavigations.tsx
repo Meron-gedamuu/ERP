@@ -326,7 +326,7 @@ const sideNavs = [
         path:'/weightBridge',
         name:"Weight Bridge",
         children:[],
-        hidden:false,
+        hidden:true,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },

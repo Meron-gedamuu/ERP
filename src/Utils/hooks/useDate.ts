@@ -7,8 +7,8 @@ function useDate(dateCriterion:string){
     const query = useReactRouterQuery()
     const selectedFromDate = query.get('fromDate')
     const selectedToDate = query.get('toDate')
-    const [fromDate,setFromDate] = React.useState<Dayjs | null>(selectedFromDate ? dayjs(selectedFromDate) : date)
-    const [toDate,setToDate] = React.useState<Dayjs | null>(selectedToDate ? dayjs(selectedToDate) : date)
+    const [fromDate,setFromDate] = React.useState<Dayjs | null>(null)
+    const [toDate,setToDate] = React.useState<Dayjs | null>(null)
     React.useEffect(()=>{
         switch(dateCriterion){
           case 'daily':

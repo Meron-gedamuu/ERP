@@ -22,7 +22,7 @@ import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useParams,useNavigate, useBlocker} from 'react-router-dom';
+import { useParams,useNavigate, useBlocker, useSearchParams} from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
@@ -65,6 +65,7 @@ import getNonlineitemReferences from '../../api/document/getNonlineitemReference
 import { useReactToPrint } from 'react-to-print';
 import { rowsMetaStateInitializer } from '@mui/x-data-grid/internals';
 import NonLineitemPreview, { PdfModal } from '../../components/V/preview/nonLineItemPreview';
+import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({theme})=>({
   '& .MuiInput-underline:after': {
@@ -197,16 +198,26 @@ export type LINEITEM = {
   taxType:number
   serial?:serialData[]
 }
-
-export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'REFERENCE'}){
+interface NonLineItemDocumentFormProps{
+  mode:'EDIT'|'CREATE'|'REFERENCE',
+  providedDocumentId?:string,
+  providedDocumentCode?:string,
+  providedDocumentTitle?:string,
+  onClose?:(clearSelected?:boolean)=>void,
+  customSuccessCallback?:()=>void
+}
+export default function NonLineItemDocumentForm(props:NonLineItemDocumentFormProps){
+  const {mode,providedDocumentId,providedDocumentCode,providedDocumentTitle,onClose,customSuccessCallback} = props
   const loggedinUserCode = localStorage.getItem('code')
-  const {title,documentCode} = useParams()
+  const {docTitle,code} = useParams()
+  const title = providedDocumentTitle ? providedDocumentTitle : docTitle
+  const documentCode = providedDocumentCode ? providedDocumentCode : code
   const [period,setPeriod] = React.useState('')
   const queryClient = useQueryClient()
-  const dId:any = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const dId: any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
   const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
     queryKey:['document_info'],
-    queryFn:()=>getDocumentToUpdateInfo(documentCode as string),
+    queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
     enabled:!!documentCode
     },
   )
@@ -217,6 +228,7 @@ export default function NonLineItemDocumentForm({mode}:{mode:'EDIT'|'CREATE'|'RE
     amount:number,
     dataSource:'rowSelected'|'cellUpdated'
   }[]>([])
+  console.log(selectedDocumentDetail)
   const apiRef = useGridApiRef();
   // const apiRef = useGridApiRef();
   // const [hasUnsavedRows, setHasUnsavedRows] = React.useState(false);
@@ -359,7 +371,6 @@ const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
     description:''
   }
 ])
-console.log('payment rows',paymentRows)
 const onlyOnePaymentRowLeft = paymentRows?.length === 1
 const handlePaymentRowRemove = (id:string)=>{
 if(onlyOnePaymentRowLeft){
@@ -417,12 +428,26 @@ const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
    setPaymentRows(rowsCopy)
   }
  }
+  const [searchParams, setSearchParams] = useSearchParams();
+   const params = new URLSearchParams(searchParams.toString());
+   const addSearchParam = (name: string, value: string) => {
+     params.set(name, value);
+     setSearchParams(params);
+   };
+   const removePrams = (name: string,) => {
+     params.delete(name);
+     setSearchParams(params);
+   };
 const [showPreview,setShowPreview] = React.useState(false)
 const [fromDate,setFromDate] = React.useState(dayjs())
 const [toDate,setToDate] = React.useState(dayjs())
 const [documentStates,setDocumentStates] = React.useState<any[]>([])
  const handleGoBack = ()=>{
   // const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+  if(onClose){
+    onClose(false)
+    return
+  }
   const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
   navigate(path)
  }
@@ -520,6 +545,7 @@ const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
 const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
 const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
 const [amount,setAmount] = React.useState('0')
+const [providedNonLineitemReference,setProvidedNonLineitemReference] = React.useState<{code:string,amount:number}[]>([])
 const [maxReferedAmount,setMaxReferedAmount] = React.useState(-1)
 const documentName = title?.replace(/-/g, ' ')
 const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
@@ -530,20 +556,7 @@ const navigate = useNavigate();
 // get details for mulitiple items
 // load detail of the document that's saved if automatic document preveiew is on 
 const [documentToPreview,setDocumentToPreview] = React.useState('')
-const [showAttachment,setShowAttachment] = React.useState(false)
-const {data:documentAttachmentInfo,isFetching,isSuccess:previewSuccess} = useQuery({
-  queryKey:['document_info',documentToPreview,enableAttachment],
-  queryFn:()=>getDocumentInfoByCode(documentToPreview),
-  enabled:Boolean(documentToPreview) && enableAttachment
-})
-React.useEffect(()=>{
-  if(previewSuccess){
-    setShowAttachment(true)
-  }
-},[previewSuccess])
-
 const [mandatoryConsigneeError,setMandatoryConsigneeError] = React.useState('')
-console.log(mandatoryConsigneeError)
 const [zeroAmountError,setZeroAmountError] = React.useState('')
 const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
 const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
@@ -551,7 +564,6 @@ const [termValidationErros,setTermValidationErrors] = React.useState<{name:strin
 const [showValidationErrors,setShowValidationErrors] = React.useState(false)
 const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
 const clearDocumentFields = ()=>{
-  console.log('clearingin on nonlineitem')
      setPaymentRows([
       {
         id:randomId(),
@@ -634,15 +646,26 @@ const mutation = useMutation({
     if(mode === 'EDIT' && !enableAttachment) {
       navigate(-1)
     }
-    if(enableAttachment) {
-      setDocumentToPreview(documentCode)
-    }
+   if(enableAttachment) {
+        setDocumentToPreview(documentCode)
+        addSearchParam('detailOpen', `${true}`)
+         if(providedDocumentId){
+        addSearchParam('selectedDocument', documentCode)  
+        }
+      }
+        if(customSuccessCallback){
+        customSuccessCallback()
+        return;
+      }
      if(mode !== 'CREATE' && !enableAttachment) {
           const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
           const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
           const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
           navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
         }
+      if(onClose){
+        onClose(true)
+      }
   },
   onError:()=>{
     setNotficationSeverity('error')
@@ -762,10 +785,15 @@ const handleVSave = async ()=>{
   }
  }
   if(mode==='REFERENCE'){
-   nonLineItemReference.push({
+    if(providedDocumentCode && providedDocumentCode?.split(',').length>0){
+      nonLineItemReference = providedNonLineitemReference
+    }
+    else {
+      nonLineItemReference.push({
      code:documentCode as string,
      amount:Number(amount),
    })
+    }
   }
   const vData:any = {
     branch:activeBranch,
@@ -981,7 +1009,7 @@ React.useEffect(()=>{
     })))
   }
   setIssueDate(prodIdedIssueDate)
-  if(providedGrandTotal){
+  if(providedGrandTotal && mode !== 'REFERENCE'){
     setAmount(providedGrandTotal)
   }
   setVoucherExtenssions(providedExtenssions)
@@ -1127,16 +1155,25 @@ React.useEffect(()=>{
 React.useEffect(()=>{
  if(mode !== 'REFERENCE'){
   const remainingAmountSum = selectedDocumentDetail?.reduce((acc:number,cv)=>acc + cv.amount,0);
+  console.log('remaining amount',remainingAmountSum)
   setAmount(remainingAmountSum?.toFixed(3));
  }
 },[selectedDocumentDetail,mode])
 React.useEffect(()=>{
  if(mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0){
-    const docDetail = documentsToRefer[0]
-    if(docDetail){
-      setAmount(docDetail?.amountDue)
-      setMaxReferedAmount(docDetail?.amountDue)
-    }
+     const amntSum = documentsToRefer?.reduce((acc:number,cv:any)=>acc + cv.amountDue,0)
+      setAmount(amntSum?.toFixed(3))
+      setMaxReferedAmount(amntSum?.toFixed(3))
+      if(providedDocumentCode && providedDocumentCode?.split(',').length>0){
+        setProvidedNonLineitemReference(
+          documentsToRefer.map((doc:any)=>(
+            {
+              code:doc?.code,
+              amount:doc?.amountDue,
+            }
+          ))
+        )
+      }
  }
 },[documentsToRefer,mode])
 React.useEffect(()=>{
@@ -1168,7 +1205,7 @@ return(
       }}
       >
        {
-        documentSettingFetching || documentInfoLoading ? (
+        (documentSettingFetching || documentInfoLoading || documentsToReferLoading) ? (
           <Box
           sx={{
             alignSelf:'center',
@@ -1771,7 +1808,7 @@ return(
             </Typography>
             <TextField
            fullWidth
-           defaultValue={mode==='CREATE'?documentSettings?.voucher_code:documentCode}
+           defaultValue={mode!=='EDIT'?documentSettings?.voucher_code:documentCode}
            InputProps={{
              readOnly: true,
            }}
@@ -2860,7 +2897,7 @@ return(
         )
       }
      </Drawer>
-     {
+     {/* {
       showAttachment && (
         <Drawer
           open={showAttachment}
@@ -2921,18 +2958,6 @@ return(
          }}
          ref={componentRef}
         >
-        {/* <PreviewBody
-          companyInfo={companyDetail} 
-          documentAttachment={documentAttachmentInfo}
-          isFromPreparation={false}
-          printValues={printValues}
-          ref={mainContentRef}
-          />
-          <PreviewFooterComponent
-            activity_data={documentAttachmentInfo?.activity_data}
-            ref={footerRef}
-            documentDef={dId}
-          /> */}
           <NonLineitemPreview
             handlePreviewClose={()=>setShowAttachment(false)}
             origin='documentCreation'
@@ -2945,7 +2970,56 @@ return(
         </Stack>
         </Drawer>
       )
-     }
+     } */}
+       {
+             documentToPreview && (
+               <Drawer
+                 open={Boolean(documentToPreview)}
+                 anchor='right'
+                 onClose={() => {
+                   setDocumentToPreview('')
+                   if (mode !== 'CREATE') {
+                     navigate(-1)
+                   }
+                 }}
+               >
+                 <DrawerHeader />
+                 <Stack
+                   sx={{
+                     width: mediumScreen ? '100vw' : 800,
+                     minHeight: 'calc(100vh-56px)',
+     
+                   }}
+                 >
+                   <DocumentPreview3
+                     handlePreviewClose={() => {
+                       setDocumentToPreview('');
+                       removePrams('detailOpen');
+                       if(mode !== 'CREATE'){
+                         handleGoBack();
+                       }
+                     }}
+                     origin='documentCreation'
+                     providedDocumentCode={documentToPreview}
+                     providedDocumentDef={dId}
+                     customEditHandler={() => {
+                       setDocumentToPreview('')
+                       removePrams('detailOpen')
+                       if (mode === 'EDIT') {
+                         window.location.reload();
+                       }
+                       else {
+                         const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
+                         navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
+                       }
+                     }
+                     }
+                     type='NL'
+                   />
+                 </Stack>
+               </Drawer>
+             )
+           }
       {!!snackbar && (
             <Snackbar
               open

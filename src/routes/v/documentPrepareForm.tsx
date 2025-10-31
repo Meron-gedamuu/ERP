@@ -262,10 +262,13 @@ export function PaperComponent(props: PaperProps) {
 }
 interface DocumentProps {
   mode: 'EDIT' | 'CREATE' | 'REFERENCE' | 'CLONE'
-  providedDocumentCode?: string,
-  providedDocumentId?: string,
-  onClose?: () => void
-  customProvidedDiscount?: number  // for reference documents from document browser
+  providedDocumentCode?: string;
+  providedDocumentId?: string;
+  onClose?: (clearSelected?:boolean) => void;
+  customProvidedDiscount?: number;  // for reference documents from document browser,
+  providedDocumentTitle?:string;
+  hideLineitems?:boolean;
+  customSuccessCallback?:()=>void;
 }
 interface serialData {
   code: string,
@@ -316,10 +319,11 @@ export const documentExpirationValueFactorList = [
   }
 ]
 export default function MainDocumentForm(props: DocumentProps) {
-  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount} = props
+  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount,providedDocumentTitle,hideLineitems=false,customSuccessCallback} = props
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
-  const { title, code } = useParams()
+  const { docTitle, code } = useParams()
+  const title = providedDocumentTitle ? providedDocumentTitle : docTitle
   const [period, setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId: any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
@@ -335,9 +339,9 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSearchParams(params);
   };
   const { data: documentInfo, isLoading: documentInfoLoading } = useQuery({
-    queryKey: ['document_info'],
+    queryKey: ['document_info_for_update',documentCode],
     queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
-    enabled: !!documentCode
+    enabled: !!documentCode && mode !== 'CREATE'
   },
   )
   const { activeBranch } = React.useContext(BranchContext)
@@ -365,7 +369,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     stringify: (option: any) => option.ArticleName + option.ArticleCode
   });
   const { data: documentSettings, error, isFetching: documentSettingFetching, isError } = useQuery({
-    queryKey: ['document_settings', dId, activeBranch],
+    queryKey: ['document_settings_for_initialization', dId, activeBranch],
     queryFn: () => InitializeDocument({ voucherDef: String(dId), loggedInUserCode: loggedinUserCode as string, branch: activeBranch }),
     enabled: Boolean(activeBranch)
   })
@@ -547,7 +551,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   // change handler functions and states  bellow
   const handleGoBack = () => {
     if (onClose) {
-      onClose()
+      onClose(false)
       return
     }
     const path = `/document/${title?.replace(/\s/g, '-')}/view${documentViewState}`
@@ -674,8 +678,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
   const [documentExpiryDate, setDocumentExpiryDate] = React.useState<Dayjs | null>(date.add(3, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
-  const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
-  const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
+  const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('3')
+  const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('day')
   const [reserveItemsInStore, setReserveItemsInstore] = React.useState(false)
   const [openBatchControl, setOpenBatchControl] = React.useState(false)
   const [lineItemRowId, setLineItemRowId] = React.useState('')
@@ -786,6 +790,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [documentViewState, setDocumentViewState] = React.useState('')
+  console.log(documentViewState)
   const initialRowState: ROW[] = [
     {
       id: randomId(),
@@ -812,7 +817,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
-  console.log(lineItemRows)
   const itemsAreFromReference = lineItemRows?.some((item) => item?.referencedLineitem)
   const referencedLineItems = lineItemRows?.filter((lt) => (lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
   //  which are refered from other documents
@@ -923,32 +927,39 @@ export default function MainDocumentForm(props: DocumentProps) {
       unitPrice: number,
       defaultUomCode: string,
       description: string,
-    },
+    }[],
     appendExisting?: boolean
   ) => {
-    setLineItemRows([...appendExisting ? lineItemRows : [], {
+    const existing = appendExisting ? lineItemRows : []
+    setLineItemRows(
+      existing.concat(
+        values.map((v)=>(
+           {
       id: randomId(),
-      description: values?.description,
+      description: v?.description,
       Qty: '1',
-      unitAmnt: values.unitAmnt,
-      defaultPrice: values?.defaultPrice,
+      unitAmnt: v.unitAmnt,
+      defaultPrice: v?.defaultPrice,
       placeHolder: 'click to select an item',
-      itemCategory: values?.itemCategory,
-      itemCode: values?.itemCode,
-      uomCode: values?.uomCode,
-      uomDesc: values?.uomDesc,
-      taxableAmount: values?.taxableAmount,
-      taxAmount: values?.taxAmount,
-      totalAmount: values?.totalAmount,
-      taxValue: values?.taxValue,
-      taxId: values?.taxId,
+      itemCategory: v?.itemCategory,
+      itemCode: v?.itemCode,
+      uomCode: v?.uomCode,
+      uomDesc: v?.uomDesc,
+      taxableAmount: v?.taxableAmount,
+      taxAmount: v?.taxAmount,
+      totalAmount: v?.totalAmount,
+      taxValue: v?.taxValue,
+      taxId: v?.taxId,
       balanceOnSourceStore: 0,
       imageUrl: '',
-      unitPrice: values?.unitPrice,
-      defaultUomCode: values?.defaultUomCode,
+      unitPrice: v?.unitPrice,
+      defaultUomCode: v?.defaultUomCode,
       conversionUomCodes: [],
       source: 'newRow'
-    }])
+    }
+        ))
+      )
+    )
   }
   const handleAddItemsFromReference = (referedDocumentDef: string, itemsFromReferenced: any[]) => {
     if (itemsFromReferenced?.length === 0) {
@@ -1168,7 +1179,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
       // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
     }),
-    enabled: (itemsAreFromReference && !ignoreReferenceValueData) ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0 || Boolean(item))
+    enabled: (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0 || Boolean(item))
     // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
     // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
   })
@@ -1184,7 +1195,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   })
   // load detail of the document that's saved if automatic document preveiew is on 
   const [documentToPreview, setDocumentToPreview] = React.useState('')
-  console.log(documentToPreview)
   // const [showAttachment,setShowAttachment] = React.useState(false)
   // const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
   //   queryKey:['document_info',documentToPreview,enableAttachment],
@@ -1378,7 +1388,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [termValidationErros, setTermValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
   const [showValidationErrors, setShowValidationErrors] = React.useState(false)
   const errorBoxRef = React.useRef<HTMLDivElement | null>(null)
-  console.log('validation erros', validationErrors)
   const handleValidationErrors = (...errors: typeof validationErrors) => {
     for (const err of errors) {
       const errorAlreadyExists = validationErrors.findIndex((error) => error.name === err.name)
@@ -1392,6 +1401,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const clearDocumentFields = () => {
     setItem(null)
     setLineItemRows(initialRowState)
+    setClearBulkItems(true);
     setPaymentRows([
       {
         id: randomId(),
@@ -1475,17 +1485,26 @@ export default function MainDocumentForm(props: DocumentProps) {
         })
       }
       localStorage.removeItem('referedItems')
-      setClearBulkItems(true);
       setSelectedUnitAdjType("%");
       setUnitAmountToAdd('0');
       if (enableAttachment) {
         setDocumentToPreview(documentCode)
         addSearchParam('detailOpen', `${true}`)
+         if(providedDocumentId){
+        addSearchParam('selectedDocument', documentCode)  
+        }
+      }
+      if(customSuccessCallback){
+        customSuccessCallback()
+        return;
       }
       if (mode !== 'CREATE' && !enableAttachment) {
         const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
         const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == documentDef)
         navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view${documentViewState}`)
+      }
+      if(onClose){
+        onClose(true);
       }
     },
     onError: () => {
@@ -1620,6 +1639,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
         uomDesc: defaultUomDescription,
         uomCode: defaultUomCode,
+        // uomCode: defaultItemUomCode,
         taxId: tax,
         taxDescription: taxDesc,
         taxValue,
@@ -1758,7 +1778,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     const vData: any = {
       branch: activeBranch,
       voucher_data: {
-        code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
+        code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentCode,
         referredVoucherDefn: referedDocumentDef ? referedDocumentDef : null,
         referencedDocumentCode: referencedDocuments?.length > 0 ? referencedDocuments : null,
         voucherDefinition: Number(dId),
@@ -1774,7 +1794,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         period: null,
         remark: '',
         type: (paymentRows?.length > 0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method : 'LKUP000000853',
-        latestObj: mode !== 'EDIT' ? "OSD000000043" : "OSD000000051",
+        latestObj: mode === 'EDIT' ? location?.state?.isPostApproval ? "OSD000000100" : "OSD000000051" : "OSD000000043",
       },
       dateExtension: dateExtension?.length > 0 ? dateExtension : null,
       line_item_data: lineItemRows.map(row => (
@@ -1814,10 +1834,11 @@ export default function MainDocumentForm(props: DocumentProps) {
         orgUnitDef: activeBranch,
         device: null,
         user: localStorage.getItem('code'),
-        activitiyDefinition: mode !== 'EDIT' ?
-          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
-          : documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition
-        ,
+        activitiyDefinition: mode === 'EDIT' ?
+         location?.state?.isPostApproval ?
+         documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Post Approval Edit')?.activityDefinition :
+         documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition:
+         documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
       voucher_value_data: {
         discount: lineItemTotal - total,
@@ -1881,6 +1902,11 @@ export default function MainDocumentForm(props: DocumentProps) {
     localStorage.removeItem('referedItems')
   }, [])
   React.useEffect(() => {
+    if(clearBulkItems){
+      setClearBulkItems(false)
+    }
+  }, [clearBulkItems])
+  React.useEffect(() => {
     const itemsInLocalStorage = localStorage.getItem('referedItems')
     let itemsInLocalStorageParsed
     if (itemsInLocalStorage) {
@@ -1928,7 +1954,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const referedItemsSubtotal = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.totalAmount, 0)
         const referedItemsTaxAmount = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.taxAmount, 0)
         if(customProvidedDiscount){
-          setTransactionLevelDiscount(`${referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount}`)          
+          setTransactionLevelDiscount((referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount).toFixed(3))          
         }
         handleAddItemsFromReference(
           documentInfo?.voucher_data?.voucherDefinition as string,
@@ -2297,7 +2323,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const subTotal = providedLineItems?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0)
 
       if (discount > 0 && !customProvidedDiscount) {
-        setTransactionLevelDiscount(`${subTotal + totalTaxAmount - discount}`)
+        setTransactionLevelDiscount((subTotal + totalTaxAmount - discount).toFixed(3))
       }
       if (mode === 'EDIT' || mode === 'CLONE') {
         setIssueDate(prodIdedIssueDate)
@@ -3358,7 +3384,9 @@ export default function MainDocumentForm(props: DocumentProps) {
 
                           </Grid>
                         </Grid>
-                        <Box>
+                        {
+                          !hideLineitems && (
+                              <Box>
                           <Paper
                             sx={{
                               p: 1,
@@ -3725,7 +3753,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                       (
                                                         <Autocomplete
                                                           sx={{ mt: 1 }}
-                                                          disabled={lineItemRows?.some((row => Boolean(row?.referencedLineitem))) || fixedDirectItemSelection}
+                                                          disabled={lineItemRows?.some((row => Boolean(row?.referencedLineitem) && referredQtyRule !== 'Exceed')) || fixedDirectItemSelection}
                                                           disableClearable
                                                           options={documentSettings ? removeDuplicates(documentSettings['article']) : []}
                                                           renderInput={(params) => <TableTextField {...params} placeholder={row?.placeHolder} />}
@@ -4670,6 +4698,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                             }
                           </Box>
                         </Box>
+                          )
+                        }
                         <Box>
                           {/* payment methods */}
                           {
@@ -5371,7 +5401,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                           size="small" variant="contained"
                           onClick={handleVSave}
                           sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
-                          disabled={isError}
+                          disabled={isError || referedLineitemsLoading || documentInfoLoading}
                         >
                           <Typography variant='body2'>
                             {
@@ -5761,7 +5791,11 @@ export default function MainDocumentForm(props: DocumentProps) {
               <DocumentPreview3
                 handlePreviewClose={() => {
                   setDocumentToPreview('');
-                  removePrams('detailOpen')
+                  removePrams('detailOpen');
+                  removePrams('selectedDocument')
+                  if(mode !== 'CREATE'){
+                    handleGoBack();
+                  }
                 }}
                 origin='documentCreation'
                 providedDocumentCode={documentToPreview}
@@ -5769,16 +5803,17 @@ export default function MainDocumentForm(props: DocumentProps) {
                 customEditHandler={() => {
                   setDocumentToPreview('')
                   removePrams('detailOpen')
+                  removePrams('selectedDocument')
                   if (mode === 'EDIT') {
                     window.location.reload();
                   }
                   else {
                     const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
-                    console.log('documentToNavigateTo', documentToNavigateTo)
                     navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
                   }
                 }
                 }
+                type='L'
               />
             </Stack>
           </Drawer>
