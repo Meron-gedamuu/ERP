@@ -84,7 +84,7 @@ import DocumentPreview3 from '../../../../components/V/preview/documentPreview3'
                 removePrams('binCardItem')
             }}   
             providedDocumentDef={selectedRow?.documentDef as string}
-            providedDocumentCode={selectedRow?.documentCode}
+            // providedDocumentCode={selectedRow?.documentCode}
             origin='binCard'
             type='L'
             />

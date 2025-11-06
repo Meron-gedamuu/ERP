@@ -2,13 +2,15 @@ import axios from '../axios'
 import BASE_URL from '../apiConfig'
 export interface EmployeeBulkUpdateData {
 employee:string[],
-department:string[],
+department?:string[],
+onlyUser?:boolean,
+isActive?:boolean
 }
 async function employeeBulkUpdate(bulkData:EmployeeBulkUpdateData){
 try {
     return await axios.post(
         `${BASE_URL}user/person/bulkAction`,
-        bulkData
+        {...bulkData,onlyUser:false}
     )
 } catch (error:any) {
     console.log(error)

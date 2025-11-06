@@ -71,7 +71,7 @@ const {activeBranch} = React.useContext(BranchContext)
 const {smallScreen} = useSmallScreen();
 const [openFilter,setOpenFilter] = React.useState(false)
 const [openDrawer,setOPenDrawer] = React.useState(false)
-const [dateCriterion,setDateCriterion]=React.useState<string>('daily')
+const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
       const [searchParams, setSearchParams] = useSearchParams();
       const params = new URLSearchParams(searchParams.toString());
       const addSearchParam = (name:string,value:string) => {

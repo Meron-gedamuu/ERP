@@ -23,7 +23,8 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
     
     const {data:documetnSates} = useQuery({
         queryKey:['document_states',documentDef],
-        queryFn:()=>getDocumentStates(String(documentDef))
+        queryFn:()=>getDocumentStates(String(documentDef)),
+        enabled:Boolean(documentDef)
        })
      
     const getIsManualStates = ()=>{
@@ -44,7 +45,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
         }}
       >
         {
-          `Total Items: ${totalItems?.toFixed(3)}`
+          `Total Items: ${totalItems}`
         }
       </Typography>
         ) : null

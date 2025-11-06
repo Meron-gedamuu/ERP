@@ -4,8 +4,8 @@ import BASE_URL from '../apiConfig'
 async function saveLookup(lookupData:any){
 try {
     const {data} = await axios.post(
-        `${BASE_URL}organization/lookup`,
-        lookupData,
+        `${BASE_URL}lookup`,
+        {...lookupData,isDefault:false},
     )
     return data
 } catch (error:any) {

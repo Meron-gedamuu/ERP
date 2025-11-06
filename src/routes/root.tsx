@@ -524,6 +524,17 @@ export default function Root() {
       socket.disconnect();
     }
   }, [])
+  //  React.useEffect(() => {
+  //   const handleKeyDown = (e: KeyboardEvent) => {
+  //     if (e.key === "F3") {
+  //       e.preventDefault(); // optional, prevents browser default behavior
+  //       handleOpenSearch()
+  //     }
+  //   };
+
+  //   window.addEventListener("keydown", handleKeyDown);
+  //   return () => window.removeEventListener("keydown", handleKeyDown);
+  // }, []);
   return (
     <>
       <Box sx={{ display: 'flex', }}>

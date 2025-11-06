@@ -9,16 +9,22 @@ import getUsersForDb from '../../api/User/getUsersForDB';
 import { BranchContext } from '../../components/context/branchContext';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { useNavigate } from 'react-router-dom';
-import { Fingerprint } from '@mui/icons-material';
+import { Check, Fingerprint } from '@mui/icons-material';
 import SaveToMachineForm from './saveToMachineForm';
 import EditIcon from '@mui/icons-material/Edit';
 import LockReset from '@mui/icons-material/LockReset';
 import resetPassword from '../../api/User/resetPassword';
 import toast, { Toaster } from 'react-hot-toast';
 import EmployeeBulkUpdateForm from './bulkUpdateForm';
+import ArrowDropDownOutlined from '@mui/icons-material/ArrowDropDownOutlined';
+import Close from '@mui/icons-material/Close';
+import { FadingBalls } from 'react-cssfx-loading';
+import employeeBulkUpdate from '../../api/User/employeeBulkUpdate';
+import { useQueryClient } from '@tanstack/react-query';
 export default function Employees(){
   const {activeBranch} = React.useContext(BranchContext)
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const {data:userForDb,isLoading,refetch,isRefetching} = useQuery({
       queryFn:()=>getUsersForDb(activeBranch),
       queryKey:['userForDb']
@@ -32,6 +38,24 @@ export default function Employees(){
       toast.error(error.message || 'Failed to reset password')
     }
   })
+ const bulkActionMutation = useMutation({
+    mutationFn: employeeBulkUpdate,
+    onSuccess: () => {
+      toast.success('Employees Updated successfully')
+      queryClient.invalidateQueries({queryKey:['userForDb']})
+      setRowSelectionModel([])
+      handleBulkActionClose();
+    },
+    onError: (error:any) => {
+      toast.error(error.message || 'Failed to update employees')
+    }
+  })
+const handleBulkActionUpdate = (isActive:boolean)=>{
+  bulkActionMutation.mutate({
+    employee:rowSelectionModel as string[],
+    isActive,
+  })
+}
 const [openDrawer,setOPenDrawer] = React.useState(false)
 const [openSaveToMachine,setOpenSaveToMachine] = React.useState(false)
 const inputForMachineFormRef = React.useRef<{name:string,id:string}|null>(null)
@@ -41,6 +65,14 @@ const handleSaveToMachineClose = ()=>{
 }
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 const [openBulkUpdate,setOpenBulkUpdate] = React.useState(false)
+const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
+const openBulkAction = Boolean(bulkActionAnchorEl);
+const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  setBulkActionAnchorEl(event.currentTarget);
+};
+const handleBulkActionClose = () => {
+  setBulkActionAnchorEl(null);
+};
 // const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
 // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
 //   setDateCriterion(e.target.value)
@@ -59,6 +91,11 @@ const columns: GridColDef[] = React.useMemo(()=>(
     { field: 'middleName', headerName: 'Middle Name',flex:1 },
     {field:'lastName',headerName:'Last Name',flex:.5,},
     {field:'genderdesc',headerName:'Gender',flex:.5},
+    {field:'isActive',headerName:'Is Active',flex:.5,
+      renderCell:({row})=>(
+        row?.isActive ? <Check color='success' fontSize='small'/> : <Close color='error' fontSize='small'/>
+      )
+    },
     {field:'department',headerName:'Department',flex:1,
          valueGetter:((_,row)=>{
             return row?.department?.description
@@ -170,12 +207,67 @@ React.useEffect(()=>{
      {
       rowSelectionModel.length> 0 ?
       (
-       <Button
+       <Stack
+         direction={'row'}
+         alignItems={'center'}
+         spacing={2}
+       >
+      <Button
         size='small'
-        onClick={()=>setOpenBulkUpdate(true)}
+       
        >
         Bulk Update
        </Button>
+       <Button
+           sx={{
+               display:'flex',
+               alignItems:'center',
+               justifyContent:'space-between'
+           }}
+           size='small'
+           color='inherit'
+           id="employee-bulk-action"
+           aria-controls={openBulkAction ? 'employee-bulk-action-menu' : undefined}
+           aria-haspopup="true"
+           aria-expanded={openBulkAction ? 'true' : undefined}
+           onClick={handleBulkActionClick}
+           >
+           
+           <Typography
+          //  variant='body2'
+           >
+            Bulk Actions
+           </Typography>
+           <ArrowDropDownOutlined fontSize='small' />
+           </Button>
+       <Menu
+        id="employee-bulk-action-menu"
+        anchorEl={bulkActionAnchorEl}
+        open={openBulkAction}
+        onClose={handleBulkActionClose}
+        MenuListProps={{
+          'aria-labelledby': 'employee-bulk-action',
+        }}
+        slotProps={{
+          paper:{
+            sx:{height:90,width:150}
+          }
+        }}
+      >
+       {
+        bulkActionMutation.isPending ? (
+          <MenuItem>
+          <FadingBalls color='black'/>
+          </MenuItem>
+        ) : (
+          <>
+            <MenuItem onClick={()=>handleBulkActionUpdate(true)}>Mark as Active</MenuItem>
+            <MenuItem onClick={()=>handleBulkActionUpdate(false)}>Mark as Inactive</MenuItem>
+          </>
+        )
+       }
+      </Menu>
+       </Stack>
       ):
       (
       <Typography>
@@ -291,9 +383,21 @@ React.useEffect(()=>{
              getRowId={(row)=>row.personcode}
              density='compact'
              disableColumnFilter
-             disableColumnSelector
+            //  disableColumnSelector
+            disableRowSelectionOnClick
              disableDensitySelector
              checkboxSelection
+                initialState={{
+                columns: {
+                  columnVisibilityModel: {
+                    titleDescription: false,
+                    genderdesc:false,
+                    lastName:false,
+                    personcode:false,
+                    
+                  },
+                },
+              }}
               slotProps={
                   {
                   row: {

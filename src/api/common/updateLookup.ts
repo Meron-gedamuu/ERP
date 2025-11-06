@@ -5,7 +5,7 @@ async function updateLookup(lookupData:any){
 const {code} = lookupData
 try {
     const {data} = await axios.put(
-        `${BASE_URL}organization/lookup/${code}`,
+        `${BASE_URL}lookup/${code}`,
         lookupData,
     )
     return data

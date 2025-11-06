@@ -101,7 +101,7 @@ interface previewProps {
       };
     const location = useLocation()
     const query = useReactRouterQuery()
-    const documentCode = providedDocumentCode ? providedDocumentCode : query.get('selectedDocument')!
+    const [documentCode,setDocumentCode] = useState('')
     const [sourceStoreCode,setSourceStoreCode] = useState('')
     const [lineItems,setLineitems] = React.useState<SubsitutionRow[]>([])
     const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
@@ -115,24 +115,26 @@ interface previewProps {
     const [saveOnFullModalClicked,setSaveOnFullModalCicked] = useState(false)
     const [userHasViewWorkFlow,setUserHasViewWorkflow] = React.useState(false)
     const queryClient = useQueryClient();
-      const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
-      const [instantNotificationSeverity,setInstantNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-      const handleInstantNotificationSnackbarClose = ()=>{
+    const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
+    const [instantNotificationSeverity,setInstantNotficationSeverity] = React.useState<'error'|'success'|undefined>()
+    const handleInstantNotificationSnackbarClose = ()=>{
         setInstantNotificationSnackbarOpen(false)
       }
+      const [openQuickEditModal,setOpenQuickEditModal] = React.useState(false)
       const {data:documentAttachmentInfo,isFetching,isSuccess:documentAttachmentInfoSuccess} = useQuery({
-      queryKey:['document_info',documentCode,dId],
+      queryKey:['document_info',documentCode],
       queryFn:()=>getDocumentInfoByCode(documentCode),
       enabled:Boolean(documentCode)
     })
+    
          const {data:activities} = useQuery({
-          queryKey:['documentPrevilages',dId,documentAttachmentInfoSuccess],
+          queryKey:['documentPrevilages',documentAttachmentInfo],
           queryFn:()=>getDocumentPrivelages({voucherDef:String(documentAttachmentInfo?.voucher_data?.voucherDefinition),loggedInUserCode:localStorage.getItem('code') as string}),
           enabled:documentAttachmentInfoSuccess
          })
-  
+      
       const {data:configuration,isFetching:configurationFetching} = useQuery({
-        queryKey:['configuration_settings',dId,documentAttachmentInfoSuccess],
+        queryKey:['configuration_settings',dId,documentAttachmentInfo],
         queryFn:()=>getConfiguration({reference:String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}),
         enabled:Boolean(activeBranch) && documentAttachmentInfoSuccess
        })
@@ -158,12 +160,12 @@ interface previewProps {
     }
      const [referenceError,setReferenceError] = React.useState({
         error:false,
-        errorMessage:'Test Error',
+        errorMessage:'',
       })
 
   
     const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
-      queryKey:['reference_info',documentCode,dId,documentAttachmentInfoSuccess],
+      queryKey:['reference_info',documentCode],
       queryFn:()=>getDocumentReferenceInfo(documentAttachmentInfo?.voucher_data?.code),
       enabled:Boolean(documentCode) && enableDirectReferencing && documentAttachmentInfoSuccess
     })
@@ -189,6 +191,7 @@ interface previewProps {
             query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
         })
         handleDocumentFormClose();
+        setOpenQuickEditModal(false);
     }
     const addDocumentMutation = useMutation({
       //networkMode:'always',
@@ -798,6 +801,15 @@ React.useEffect(()=>{
     getLineItemDetail();
   }
 },[saveOnFullModalClicked])
+useEffect(()=>{
+  if(providedDocumentCode){
+    setDocumentCode(providedDocumentCode)
+  }
+  else if(query.get('selectedDocument')){
+    setDocumentCode(query.get('selectedDocument')!)
+  }
+},[providedDocumentCode,query])
+
 React.useEffect(()=>{
   if(isSuccess || lineitemsLoadError){
     setSaveOnFullModalCicked(false)
@@ -864,13 +876,13 @@ React.useEffect(()=>{
   }
 },[documentAttachmentInfo])
 useEffect(()=>{
-if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
+if(Array.isArray(activities?.activity)){
   const viewWorkflow = activities?.activity.find((ra:any)=> ra?.ADdescription === 'View')
   if(viewWorkflow){
     setUserHasViewWorkflow(true)
   }
   const activitiesToFilter = [
-      'View','PREPARED','Substitute','Edit'
+      'View','PREPARED','Substitute','Edit','quick edit'
   ]
   const actionableActivities = activities?.activity?.filter((ra:any)=> !activitiesToFilter.includes(ra?.ADdescription))
   setFilteredActiviteis(actionableActivities)
@@ -878,7 +890,7 @@ if(Array.isArray(activities?.activity) && activities?.activity?.length > 0){
 },[activities])
 React.useEffect(()=>{
   const userDocumentDefs = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
-  if(Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0) {
+  if(Array.isArray(documentReferenceInfo)) {
     const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
     const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
     const uniqueDirectReferenceEligiable = Array.from(
@@ -896,10 +908,11 @@ React.useEffect(()=>{
         ))
       )
     }
-  }
-  else {
+    else {
     setDirectReferenceEligiableDocuments([])
   }
+  }
+ 
  },[documentReferenceInfo,documentAttachmentInfo])
     // const [isReferenceOpen, setIsReferenceOpen] = useState(false);
    
@@ -1490,6 +1503,23 @@ return(
                 </>
               )
              }
+             {
+              type === 'L' && (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000112')) &&
+             (
+              <Tooltip title="Edit Document Detail Excluding Line Items">
+              <Button
+               variant='text'
+              //  size='small'
+               color='inherit'
+               onClick={()=>{
+                setOpenQuickEditModal(true)
+               }}
+               >
+                Quick Edit
+               </Button>
+              </Tooltip>
+              )
+             }
             </Box>
             {/* <Divider/> */}
             <PrintContainer
@@ -1786,7 +1816,42 @@ return(
                   </Box>
                 )}
               </Box>
-            </Modal>
+         </Modal>
+    <Modal
+        open= {openQuickEditModal}
+        onClose={()=>setOpenQuickEditModal(false)}
+      >
+        <Box
+             sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '90vw',
+                  height: '90vh',
+                  bgcolor: 'background.paper',
+                  border: '2px solid #000',
+                  boxShadow: 24,
+                  p: 2,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+        >
+          
+          <MainDocumentForm
+           mode='EDIT'
+           providedDocumentCode= {documentCode}
+           providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
+           providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
+           hideLineitems
+           onClose={()=>setOpenQuickEditModal(false)}
+           customSuccessCallback={handleDocumentDetailInvalidation}
+           isQuickEdit
+         />
+          
+           
+        </Box>
+      </Modal>
       <Toaster/>
     </>
       )

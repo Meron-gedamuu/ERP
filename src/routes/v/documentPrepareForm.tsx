@@ -269,6 +269,7 @@ interface DocumentProps {
   providedDocumentTitle?:string;
   hideLineitems?:boolean;
   customSuccessCallback?:()=>void;
+  isQuickEdit?:boolean;
 }
 interface serialData {
   code: string,
@@ -319,7 +320,7 @@ export const documentExpirationValueFactorList = [
   }
 ]
 export default function MainDocumentForm(props: DocumentProps) {
-  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount,providedDocumentTitle,hideLineitems=false,customSuccessCallback} = props
+  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount,providedDocumentTitle,hideLineitems=false,customSuccessCallback,isQuickEdit} = props
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()
@@ -831,7 +832,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const { data: rferedLineItemDetails,isRefetching:referedLineitemsLoading } = useQuery({
     queryKey: ['lineitem_history2', referencedDocumentCodes, activeBranch],
     queryFn: () => getLineItemReferenceHistory(referencedDocumentCodes as string, `${dId!}`, mode === 'EDIT' ? true : undefined),
-    enabled: Boolean(referencedDocumentCodes) && Boolean(activeBranch)
+    enabled: Boolean(referencedDocumentCodes) && Boolean(activeBranch) && !isQuickEdit
   })
   const getReferedLineitemDetail = (code: string) => {
     const lineitem = lineItemRows?.find((item) => item.referencedLineitem === code)
@@ -1049,7 +1050,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         return row
       }
       // const baseUnitAmnt = Number(row?.unitAmnt) || 0
-      const baseUnitAmnt = Number(row?.defaultPrice) || 0
+      const baseUnitAmnt = mode === 'CREATE' ? Number(row?.defaultPrice) || 0 : Number(row?.unitAmnt) || 0
       const delta = selectedUnitAdjType === 'Amount' ? addValue : (baseUnitAmnt * (addValue / 100))
       const newUnitAmntNum = baseUnitAmnt + delta
       const qtyNum = Number(row?.Qty) || 0
@@ -1794,7 +1795,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         period: null,
         remark: '',
         type: (paymentRows?.length > 0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method : 'LKUP000000853',
-        latestObj: mode === 'EDIT' ? location?.state?.isPostApproval ? "OSD000000100" : "OSD000000051" : "OSD000000043",
+        latestObj: mode === 'EDIT' ? location?.state?.isPostApproval ? "OSD000000100" : isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
       },
       dateExtension: dateExtension?.length > 0 ? dateExtension : null,
       line_item_data: lineItemRows.map(row => (
@@ -1837,7 +1838,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         activitiyDefinition: mode === 'EDIT' ?
          location?.state?.isPostApproval ?
          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Post Approval Edit')?.activityDefinition :
-         documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition:
+         isQuickEdit ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Quick Edit')?.activityDefinition: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition:
          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
       voucher_value_data: {
@@ -2005,7 +2006,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (!lineItemRows?.length) return null;
 
     const validItems = lineItemRows.filter(row => row?.itemCode);
-
     return {
       invalidItemName: lineItemRows.some(row => !row?.itemCode),
       zeroPricedItems: validItems.some(row => Number(row.unitPrice) === 0) && valueType !== 'NotApplicable',
@@ -2019,9 +2019,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       )
     };
   }, [lineItemRows, valueType, serialInputType, getBalanceOnSourceStore]);
-
-  const validationResults = React.useMemo(() => validateLineItems(), [validateLineItems]);
-
+  const validationResults = React.useMemo(() => validateLineItems(), [validateLineItems,lineItemRows]);
   // Consolidated error state
   const [lineItemErrors, setLineItemErrors] = React.useState({
     invalidItemName: false,
@@ -2033,7 +2031,6 @@ export default function MainDocumentForm(props: DocumentProps) {
 
   React.useEffect(() => {
     if (!validationResults) return;
-
     const {
       invalidItemName,
       zeroPricedItems,
@@ -2474,8 +2471,9 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (defaultPaymentMethod) {
         setSelectedPaymentMethod(defaultPaymentMethod)
         setDefaultPaymentMethod(defaultPaymentMethod)
-        setPaymentRows(
-          [
+        const paymentRowsWithAmount = paymentRows.filter((pRow)=>Number(pRow?.amount) > 0)
+         if(paymentRowsWithAmount.length === 0){
+          setPaymentRows([
             {
               id: randomId(),
               method: defaultPaymentMethod.code,
@@ -2485,8 +2483,8 @@ export default function MainDocumentForm(props: DocumentProps) {
               description: defaultPaymentMethod?.description,
               value: defaultPaymentMethod?.value,
             }
-          ]
-        )
+          ])
+         }
       }
     }
   }, [paymentMethods])

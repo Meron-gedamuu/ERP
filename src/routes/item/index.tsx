@@ -117,13 +117,13 @@ export default function ItemList(props:{reference:number}){
       })
 const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
 const selectedItems = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
-const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
-const openBulkAction = Boolean(bulkActionAnchorEl);
- const isEmbaskuDomain = (typeof window !== 'undefined') && [
+const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
+const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
+const openBulkAction = Boolean(bulkActionAnchorEl);
 const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
   setBulkActionAnchorEl(event.currentTarget);
 };

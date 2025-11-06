@@ -126,6 +126,7 @@ export default function DocumentBrowser() {
   };
 const {activeBranch,userDetail}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
+const [branchsesForFilter,setBranchesForFilter] = React.useState<null | string[]>(null)
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen') ? true:false)
 const handlePreviewClose = ()=>{
@@ -341,9 +342,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
     stateUpdateMutation.mutate(updateData)
   }
 
-   const {data:activityPrevilages} = useQuery({
+   const {data:activityPrevilages,isLoading:activityPrevilagesLoading} = useQuery({
     queryKey:['documentPrevilages',dId],
-    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
+    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string}),
+    enabled: Boolean(dId) && (contextMenu !== null || open)
    })
    const [openStates,setOpenStates] = React.useState(false)
    const {data:documetnSates,isLoading:statesLoading} = useQuery({
@@ -370,11 +372,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
         Destination:destinationStore?.code,
         ObjectStateDescription:state?.objectstateDefCode,
         consignee:consignee?.code,
-        branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        branch:!branchsesForFilter ? activeBranch : branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
         // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
       }),
       // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
+      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch) && branch.length > 0,
     })
   React.useEffect(()=>{
     setConsignee(null)
@@ -599,13 +601,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
                paper:{
                 sx:{
                   p:.5,
-                  mt:.5 
+                  mt:.5 ,
+                  width:250,
                 }
                }
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute')?.map((os:any)=>(
+               activityPrevilagesLoading ? (
+                <FadingBalls color='black'/>
+               ):
+               (
+                 activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute' && ra?.ADdescription!=='quick edit')?.map((os:any)=>(
                   <MenuItem 
                   key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}
                   sx={{
@@ -622,6 +629,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     </span>
                     </MenuItem>
                 ))
+               )
               } 
               </Menu>
                <Menu
@@ -741,6 +749,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   : undefined
               }
               slotProps={{
+                paper:{
+                  sx:{
+                    width:250,
+                  }
+                },
                 root: {
                   onContextMenu: (e) => {
                     e.preventDefault();
@@ -750,17 +763,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&&ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute')?.map((roleActivity:any)=>(
-                  <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
-                    stateCode:roleActivity?.objectstateCode,
-                    activityDef:roleActivity?.activityDefinition,
-                    hasEffect:roleActivity?.hasIssuingEffect,
-                  })}>
-                  {
-                    roleActivity?.ADdescription
-                  }
-                  </MenuItem>
-                ))
+                activityPrevilagesLoading ? (
+                  <FadingBalls color='black'/>
+                ):
+                (
+                  activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&& ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute' && ra?.ADdescription !== 'quick edit')?.map((roleActivity:any)=>(
+                    <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
+                      stateCode:roleActivity?.objectstateCode,
+                      activityDef:roleActivity?.activityDefinition,
+                      hasEffect:roleActivity?.hasIssuingEffect,
+                    })}>
+                    {
+                      roleActivity?.ADdescription
+                    }
+                    </MenuItem>
+                  ))
+                )
               }
             </Menu>
                <Modal
@@ -1014,6 +1032,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     value={branch}
                     onChange={(event: any, newValue: any) => {
                     setBranch(newValue);
+                    setBranchesForFilter(newValue?.map((b:any)=>b?.code))
                   }}
                 inputValue={branchInputValue}
                 onInputChange={(event, newInputValue) => {

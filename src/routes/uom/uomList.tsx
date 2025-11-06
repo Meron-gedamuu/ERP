@@ -37,14 +37,7 @@ const useUomColumns = (onEdit:(row:UomRow)=>void):GridColDef[] => [
              label="Edit"
              onClick={()=>onEdit(row as UomRow)}
               />,
-              <GridActionsCellItem
-               icon={
-               <DeleteOutline
-                 color={"error"}
-               />
-               }
-               label="Delete"
-            />
+            
           ]
         }
       }

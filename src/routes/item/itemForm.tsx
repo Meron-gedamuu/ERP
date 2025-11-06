@@ -122,6 +122,9 @@ export default function ItemForm(props:ItemFormProps){
   const {mode,reference} = props
   const {code} = useParams()
   const navigate = useNavigate();
+   const isEmbaskuDomain = (typeof window !== 'undefined') && [
+      'endurance.4loopes.com',
+    ].includes(window.location.hostname);
   const {activeBranch} = React.useContext(BranchContext)
   const [enableSerial,setEnableSerial] = React.useState(false)
   const [enableStockLevel,setEnableStockLevel] = React.useState(false)
@@ -184,7 +187,8 @@ const [categoryInputValue,setCategoryInputValue] = React.useState('')
 const [factor,setFactor] = React.useState('')
 const [beggningCost,setBeggningCost] = React.useState('0')
 const [useOnlyActiveBranch,setUseOnlyActiveBranch] = React.useState(false)
-const [assignSelectedBranchesToValue,setAssignSelectedBranchesToValue] = React.useState(false)
+const [assignSelectedBranchesToValue,setAssignSelectedBranchesToValue] = React.useState(isEmbaskuDomain ? false : true)
+console.log(assignSelectedBranchesToValue)
 const [lifeTime,setLifeTime] = React.useState<string>('')
 const [price,setPrice] = React.useState<string>('')
 const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
@@ -1051,7 +1055,7 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
                      type="number"
                           
                   />
-                    <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox value={assignSelectedBranchesToValue} onChange={(e)=>setAssignSelectedBranchesToValue(e.target.checked)} size='small' />} label="Use the above value for selected branches"/>
+                    <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox checked={assignSelectedBranchesToValue} value={assignSelectedBranchesToValue} onChange={(e)=>setAssignSelectedBranchesToValue(e.target.checked)} size='small' />} label="Use the above value for selected branches"/>
                 </Stack>
                 <Stack
                  spacing={.5}
