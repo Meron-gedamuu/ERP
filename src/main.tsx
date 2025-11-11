@@ -9,7 +9,7 @@ import {
   RouterProvider
 } from 'react-router-dom' 
 import '@fontsource/poppins';
-import { CssBaseline, Table } from '@mui/material';
+import { CssBaseline, Table, ThemeProvider } from '@mui/material';
 import './index.css'
 import GlobalProvider from './components/context/branchContext';
 import {QueryCache, QueryClient,QueryClientProvider} from '@tanstack/react-query'
@@ -40,6 +40,7 @@ const  Schedule = React.lazy(()=>import('./routes/schedule'));
 import WeightBridge from './routes/weightBridge';
 import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
 import {userAcceses} from './Utils/sideNavigations'
+import { theme } from './theme';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -361,13 +362,13 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient} >
    <LocalizationProvider dateAdapter={AdapterDayjs}>
     <ThemeProvider theme={theme}>
-       <CssBaseline/>
+    <CssBaseline/>
     <GlobalProvider>
     <Suspense fallback={<Loading/>}>
     <RouterProvider router={router} />
     </Suspense>
     </GlobalProvider>
-    </ThemeContextProvider>
+    </ThemeProvider>
    </LocalizationProvider>
    </QueryClientProvider>
    <Toaster/>

@@ -592,7 +592,7 @@ export default function Root() {
                 width: 200,
               }}
             >
-              {
+              {/* {
                 !isMobile && (
                   <Autocomplete
                 disabled={branchSelectionOff}
@@ -661,7 +661,7 @@ export default function Root() {
                 }}
               />
                 )
-              }
+              } */}
             </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Tooltip title="Quick create/search">
@@ -1023,7 +1023,7 @@ export default function Root() {
                     />
               </DrawerHeader>
               {/* Mobile-only Branch selector inside drawer */}
-              <Box sx={{ px: 2, pb: 1 }}>
+              {/* <Box sx={{ px: 2, pb: 1 }}>
                 <Autocomplete
                   disabled={branchSelectionOff}
                   value={branch}
@@ -1089,7 +1089,7 @@ export default function Root() {
                     );
                   }}
                 />
-              </Box>
+              </Box> */}
               <List
                 sx={{
                   '& .MuiListItemIcon-root': {
