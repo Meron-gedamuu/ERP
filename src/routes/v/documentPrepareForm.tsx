@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions } from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -76,7 +76,7 @@ import { useReactToPrint } from 'react-to-print';
 import { ArrowBack, KeyboardArrowDown, PriceCheckOutlined } from '@mui/icons-material';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
-import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
+import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 import taxes from '../../Utils/taxes';
 import { kMaxLength } from 'buffer';
 dayjs.extend(utc)
@@ -560,6 +560,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     navigate(path)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
+  console.log(consignee)
   const [openNewConsigneeFromAutoComp, setOpenNewConsigneeFromAutoComp] = React.useState(false)
   const handleClose = () => {
     setDialogValue({
@@ -631,9 +632,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [fourthConsignee, setFourthConsignee] = React.useState<any>(null)
   const [thirdConsigneeInputValue, setThirdConsigneeInputValue] = React.useState<any>(null)
   const [fourthConsigneeInputVlaue, setFourthConsigneeInputValue] = React.useState<any>(null)
-  const handleConsigneeChange = (e: any, newValue: any) => {
-    setConsignee(newValue)
-  }
   const [item, setItem] = React.useState<any>(null)
   const [itemInputValue, setItemInputValue] = React.useState('')
   const [terms, setTerms] = React.useState<{ [key: string]: any } | any>()
@@ -790,8 +788,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
+  console.log(location)
   const [documentViewState, setDocumentViewState] = React.useState('')
-  console.log(documentViewState)
   const initialRowState: ROW[] = [
     {
       id: randomId(),
@@ -1018,6 +1016,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedDiscountType(discountType)
     setTransactionLevelDiscount('0')
   }
+  const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
   const [enableWithHolding, setEnableWithHolding] = React.useState(false)
   const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
   const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding);
@@ -1247,19 +1246,19 @@ export default function MainDocumentForm(props: DocumentProps) {
         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
         const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
         const defaultUomDescription = enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-        if (mode === 'EDIT') {
-          setRowItemDetail(
-            lineitemId,
-            { name: 'imageUrl', value: itemImage ? itemImage : '' },
-            { name: 'defaultUomCode', value: defaultUomCode },
-            { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
-            { name: 'uomDesc', value: defaultUomDescription },
-            { name: 'uomCode', value: defaultUomCode },
-            { name: 'uoms', value: itemUoms },
-            { name: 'defaultValue', value: itemDetail?.article_info?.value }
-          )
-          return;
-        }
+        // if (mode === 'EDIT') {
+        //   setRowItemDetail(
+        //     lineitemId,
+        //     { name: 'imageUrl', value: itemImage ? itemImage : '' },
+        //     { name: 'defaultUomCode', value: defaultUomCode },
+        //     { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
+        //     { name: 'uomDesc', value: defaultUomDescription },
+        //     { name: 'uomCode', value: defaultUomCode },
+        //     { name: 'uoms', value: itemUoms },
+        //     { name: 'defaultValue', value: itemDetail?.article_info?.value }
+        //   )
+        //   return;
+        // }
         setRowItemDetail(
           lineitemId,
           { name: 'unitAmnt', value: (existinUnitAmnt && Number(existinUnitAmnt) > 0) ? existinUnitAmnt : itemValue },
@@ -1712,7 +1711,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       )
     }
     if (itemsAreFromReference) {
-      const uniqueSet = new Set(lineItemRows?.map((item) => item?.referencedDocumentCode))
+      const uniqueSet = new Set(lineItemRows?.filter((item)=>item?.referencedDocumentCode)?.map((item) => item?.referencedDocumentCode))
       referencedDocuments = Array.from(uniqueSet)
     }
     if (!itemsAreFromReference) {
@@ -2210,7 +2209,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [voucherExtenssions, documentSettings])
   React.useEffect(() => {
     if (documentCode && mode !== 'CREATE') {
-      const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
+      const provIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
       const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
       const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
       const proVIdedSourceStore = documentSettings?.source_store.find((ss: any) => ss?.store === documentInfo?.store_taransaction_data?.source)
@@ -2262,7 +2261,10 @@ export default function MainDocumentForm(props: DocumentProps) {
             taxDescription: ltData?.taxType,
             balanceOnSourceStore: 0,
             source: 'newRow',
-            maxQty: referredQtyRule === 'Exceed' ? undefined : (mode === 'EDIT' && ltData?.referencedDocumentCode) ? ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue : 0) + Number(ltData?.quantity)) : null,
+            maxQty: referredQtyRule === 'Exceed' ? undefined :
+                     (mode === 'EDIT' && ltData?.referencedDocumentCode?.qtyDue) ? 
+                     ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue : 0) + Number(ltData?.quantity)) : 
+                      undefined,
             imageUrl: Array.isArray(ltData?.images) && ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
             serialData: (ltData?.serial_definition && ltData?.serial_definition?.length > 0) ? ltData?.serial_definition?.map((s: any) => (
               {
@@ -2352,8 +2354,8 @@ export default function MainDocumentForm(props: DocumentProps) {
           setDocumentExpiryDate(dayjs(providedDocumentExpiryDate?.date))
         }
       }
-      if (prodIdedConsignee) {
-        setConsignee(prodIdedConsignee)
+      if (provIdedConsignee) {
+        setConsignee(provIdedConsignee)
       }
       if (enableSourceStore && proVIdedSourceStore) {
         setSourceStore(proVIdedSourceStore)
@@ -2440,13 +2442,14 @@ export default function MainDocumentForm(props: DocumentProps) {
       setDocumentViewState(location?.state?.documentViewState)
     }
   }, [location])
-  // React.useEffect(()=>{
-  //   if(mode !== 'CREATE' && location?.state?.items){
-  //     return;
-  //   }
-  //   console.log('im bout to clear')
-  //   clearDocumentFields();
-  // },[dId,mode,location])
+   React.useEffect(()=>{
+    console.log('is this running')
+    if(location?.state?.consignee && mode === 'CREATE'){
+      console.log('why is this not running')
+      const consignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === location?.state?.consignee)
+      setConsignee(consignee)
+    }
+   },[location,documentSettings,mode])
   // open serial Drawer if serial is mandatory for the selected item
   React.useEffect(() => {
     if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber) {
@@ -2818,6 +2821,16 @@ export default function MainDocumentForm(props: DocumentProps) {
                                         // }}
                                         />
                                         <Box sx={{ p: 1 }}>
+                                         {
+                                          (consignee?.code || consignee?.idNumber) && (
+                                              <Stack direction={{xs:'column',sm:'row'}} spacing={{xs:0,sm:1}} alignItems={{xs:'flex-start',sm:'center'}}>
+                                             {
+                                            consignee?.code && (
+                                              <Button variant='text' size='small' color='inherit'>
+                                                Code: <span style={{ color: '#1C8BEC' }}>{consignee?.code}</span>
+                                              </Button>
+                                            )
+                                          }
                                           {
                                             consignee?.idNumber && (
                                               <Typography variant='body2'>
@@ -2825,6 +2838,9 @@ export default function MainDocumentForm(props: DocumentProps) {
                                               </Typography>
                                             )
                                           }
+                                          </Stack>
+                                          )
+                                         }
                                           {
                                             consignee?.Address && (
                                               <Typography variant='body2'>
@@ -3475,7 +3491,10 @@ export default function MainDocumentForm(props: DocumentProps) {
                           <Box sx={{ backgroundColor: 'white', p: 1, display: 'flex', flexDirection: 'column' }}>
                             {
                               (defaultBulkView && mode === 'CREATE' && !onReference) ? (
-                                <BulkItems
+                                <>
+                                 {
+                                  !fixedDirectItemSelection ? (
+                                  <BulkItems
                                   setRowItemDetail={setRowItemDetail}
                                   viewMode='inPage'
                                   handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk}
@@ -3515,6 +3534,12 @@ export default function MainDocumentForm(props: DocumentProps) {
                                   handleLineItemRemove={handleLineItemRemove}
                                   clearItems={clearBulkItems}
                                 />
+                                  ):
+                                  (
+                                    null
+                                  )
+                                 }
+                                </>
                               ) :
                                 (
                                   <TableContainer>
@@ -3885,7 +3910,10 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                   onChange={(e) => {
                                                     const value = e.target.value
                                                     const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                                    handleRowChange(row.id, 'Qty', !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+                                                    handleRowChange(
+                                                      row.id,
+                                                      'Qty',
+                                                      referredQtyRule === 'Exceed' ? sanitizedValue : !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
                                                   }}
                                                   value={row?.Qty}
                                                   type="number"
@@ -3894,9 +3922,9 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                     readOnly: !row?.itemCode,
 
                                                   }}
-                                                  inputProps={{
-                                                    max: row.maxQty ? row.maxQty : undefined
-                                                  }}
+                                                  inputProps={
+                                                    referredQtyRule === 'Exceed' ? {max:Number.MAX_SAFE_INTEGER} : {max: row.maxQty ? row.maxQty : undefined}
+                                                  }
                                                 />
                                                 {
                                                   (multipleItemDetailsLoading && stockBalanceViewOption !== 'NotApplicable' && sourceStore) && (itemsAreFromReference ? true : (item?.rowId === row?.id))
@@ -4905,6 +4933,12 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 setIframeError(false);
                                                                 setReceiptModalOpen(true);
                                                               }
+                                                              else if (paymentRow?.description?.includes('BOA')) {
+                                                                const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                                setReceiptUrl(url);
+                                                                setIframeError(false);
+                                                                setReceiptModalOpen(true);
+                                                              }
                                                             }}
                                                             disabled={!paymentRow?.referenceNumber}
                                                           >
@@ -5369,7 +5403,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                     sx={{
                       position: 'fixed',
                       bottom: 0,
-                      left: navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
+                      left: (navDrawerOpened && !smallScreen) ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
                       right: 0,
                       m: 0,
                       p: 2,
@@ -5437,9 +5471,13 @@ export default function MainDocumentForm(props: DocumentProps) {
                           alignSelf: { xs: 'flex-start', sm: 'center' },
                         }}
                       >
-                        <Typography variant="body2" fontWeight="bold">Total Amount : {
-                          `ETB ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)}`
-                        }</Typography>
+                        {
+                          valueType !== 'NotApplicable' && (
+                            <Typography variant="body2" fontWeight="bold">Total Amount : {
+                              `ETB ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)}`
+                            }</Typography>
+                          )
+                        }
                         <Typography variant="caption">
                           Total Quantity :{totalQuantity}
                         </Typography>
@@ -5670,6 +5708,8 @@ export default function MainDocumentForm(props: DocumentProps) {
         >
           <DrawerHeader />
           <DocumentPreview
+            providedDocumentCode={dId}
+            // providedDocumentName={documentName}
             printValues={printValues}
             handlePreviewClose={() => {
               setShowPreview(false)

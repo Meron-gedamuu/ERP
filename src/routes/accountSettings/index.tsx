@@ -6,6 +6,7 @@ import { BranchContext } from "../../components/context/branchContext";
 import PasswordChangeForm from "../../components/changePasswordForm";
 import CloseIcon from '@mui/icons-material/Close'
 import { useNavigate } from "react-router-dom";
+import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 interface TabPanelProps {
     children?: React.ReactNode;
     index: number;
@@ -36,7 +37,7 @@ function CustomTabPanel(props: TabPanelProps) {
 export default function AccountSettings(){
     const [value, setValue] = React.useState(0);
     const {userDetail} = useContext(BranchContext)
-    console.log(userDetail)
+    const {smallScreen} = useSmallScreen();
     const navigate = useNavigate()
     const theme = useTheme();
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -45,17 +46,16 @@ export default function AccountSettings(){
     return (
        <Stack
        sx={{
-        px:6,
-        p:2,
+        p:1,
         background:'#ebedef',
-        height:'calc(100vh - 66px)'
+        height:smallScreen?'100%':'calc(100vh - 66px)'
        }}
        spacing={1}
+
        >
         <Paper
         sx={{
             p:1,
-            px:2,
             display:'flex',
             alignItems:'center',
             justifyContent:'space-between'
@@ -74,13 +74,15 @@ export default function AccountSettings(){
             <CloseIcon/>
          </IconButton>
         </Paper>
-        <Paper
+        <Stack
         sx={{
-            p:2,
-            minHeight:'calc(100vh - 140px)'
+            p:1,
         }}
+        spacing={1}
+        alignItems={smallScreen ? 'center' : 'flex-start'}
+        justifyContent={smallScreen ? 'center' : 'flex-start'}
         >
-         <Box sx={{ width: '100%' }}>
+    
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={value} onChange={handleChange} aria-label="basic tabs example">
           <Tab 
@@ -101,7 +103,7 @@ export default function AccountSettings(){
         <Paper
         sx={{
             p:1,
-            width:400,
+            width:smallScreen ? '100%' : 500,
         }}
         >
         <Stack
@@ -218,15 +220,13 @@ export default function AccountSettings(){
         <Paper
         sx={{
             p:1,
-            width:600,
+            width:smallScreen ? '100%' : 500,
         }}
         >
         <PasswordChangeForm/>
         </Paper>
       </CustomTabPanel>
-     
-    </Box>
-        </Paper>
+        </Stack>
        </Stack>
     )
 }

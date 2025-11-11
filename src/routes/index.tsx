@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { Autocomplete, Button, Divider, Grid, IconButton, Modal, Stack, TextField, Typography, useTheme,} from '@mui/material';
+import { Autocomplete, Button, Divider, Grid, IconButton, Modal, Stack, TextField, Typography, useMediaQuery, useTheme,} from '@mui/material';
 import InventoryInfo from '../components/dashboard/inventoryInfo';
 import SalesSummary from '../components/dashboard/salesSummray';
 import MinStockItems from '../components/dashboard/miniStockItems';
@@ -41,6 +41,7 @@ export default function Index(){
   const userBranches = userDetail?.organizationunitdefinition?.map((orgn:any)=>orgn?.code)
   const [store,setStore] = useState<any>(null)
   const [storeInputValue,setStoreInputValue] = useState('')
+  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const handleStoreChange = (event: any, newValue: any) => {
     setStore(newValue)
 }
@@ -302,55 +303,46 @@ export default function Index(){
               gap:1,
               position: 'absolute',
               right: 1,
-              width: 420,
+              width: smallScreen ? '100%' : 420,
               bgcolor: 'background.paper',
-              p: 1,
+              p: 1.5,
             }}
             >
-              <IconButton
-              sx={{
-                alignSelf:'flex-end'
-              }}
-              onClick={()=>setOpenFilter(false)}
-              >
-                <CloseIcon/>
-              </IconButton>
-              <Divider/>
             <Autocomplete
-                          fullWidth
-                          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
-                          value={store}
-                          onChange={handleStoreChange}
-                          inputValue={storeInputValue}
-                          onInputChange={handleStoreInputValueChange}
-                          renderInput={(params) => <TextField {...params} label="Store" />}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
+                fullWidth
+                options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                value={store}
+                onChange={handleStoreChange}
+                inputValue={storeInputValue}
+                onInputChange={handleStoreInputValueChange}
+                renderInput={(params) => <TextField {...params} label="Store" />}
+                getOptionLabel={(option:any)=>option?.description}
+                renderOption={(props, option, { inputValue })=>{
+                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                  const descriptionParts = parse(option.description, descriptionMatches);
+                  return (
+                    
+                    <Box component='li' sx={{display:"flex"}} {...props} >
+                        <li style={{flexGrow:1}}>
+                      <div>
+                        {descriptionParts?.map((part:any, index:number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text.toUpperCase()}
+                          </span>
+                        ))}
+                      </div>
+                    </li>
+                    </Box>
+                    
+                  );
+                }}
+                />
             
                 <Stack direction={'row'} alignItems={'center'} spacing={1}>
                 <DatePicker
@@ -373,8 +365,16 @@ export default function Index(){
 
                   />
                 </Stack>
-                
-                  <Button
+                <Divider/>
+                 <Stack 
+                  direction={'row'} 
+                  alignItems={'center'} 
+                  spacing={1}
+                  sx={{
+                    alignSelf:'flex-end'
+                  }}
+                  >
+                   <Button
                   size='small'
                   onClick={()=>{
                     refetch()
@@ -386,8 +386,8 @@ export default function Index(){
                     setOpenFilter(false)
                   }}
                   sx={{
-                    display:'flex',alignItems:'center',gap:.5,
-                    alignSelf:'flex-end',
+                    display:'flex',
+                    alignItems:'center',gap:.5,
                     '&:disabled':{
                       color:'white',
                       border:'1px solid green'
@@ -399,6 +399,14 @@ export default function Index(){
                     Filter
                     </Typography>
                   </Button>
+                  <Button
+                    variant='text'
+                    onClick={()=>setOpenFilter(false)}
+                    size='small'
+                  >
+                    Cancel
+                  </Button>
+                 </Stack>
             </Box>
           </Modal>
         </Box>

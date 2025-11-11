@@ -1,30 +1,16 @@
 import * as React from 'react'
-import { Box, TextField,Divider, Button,IconButton, FormControl, InputLabel, OutlinedInput, Stack } from '@mui/material'
+import {Divider, Button,IconButton, FormControl, InputLabel, OutlinedInput, Stack, Typography } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close';
-import { useQuery,useMutation,QueryClient } from '@tanstack/react-query';
-import {useTheme} from '@mui/material'
-import CustomAlert from './common/alert';
+import { useMutation } from '@tanstack/react-query';
 import InputAdornment from '@mui/material/InputAdornment'
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import updatePassword from '../api/User/updatePassword';
-import { DrawerHeader } from '../routes/root';
-const queryClient = new QueryClient()
-const ITEM_HEIGHT = 48;
-const ITEM_PADDING_TOP = 8;
-const MenuProps = {
-  PaperProps: {
-    style: {
-      maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
-      width: 250,
-    },
-  },
-}
+import toast from 'react-hot-toast';
 type formProps = {
     closeForm:()=>void
 }
-export default function PasswordChangeForm(){
-const theme = useTheme()
+export default function PasswordChangeForm({closeForm}:formProps){
 const [showPassword,setShowPassword] = React.useState<{[key:string]:any}>({
   old:false,
   new:false,
@@ -42,28 +28,22 @@ const handleClearFields = ()=>{
   setNewPassword('')
   setConfirmPassword('')
 }
-const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleNotificationSnackbarClose = ()=>{
-    setNotificationSnackbarOpen(false)
-  }
-  const mutation = useMutation({
+const mutation = useMutation({
     mutationFn:updatePassword,
     //networkMode:'always',
     onSuccess:()=>{
-      setNotficationSeverity('success')
+    toast.success('Password updated successfully')
       setNewPassword('')
       setConfirmPassword('')
       setOldPassword('')
     },
-    onError:()=>{
-      setNotficationSeverity('error')
+    onError:(e)=>{
+    toast.error(e.message || 'Failed to update password')
     },
-    onSettled:()=>{
-        setNotificationSnackbarOpen(true)
-    }
+   
   })
-  const handlePasswordUpdate = ()=>{
+  const handlePasswordUpdate = (e:React.FormEvent)=>{
+    e.preventDefault()
     const data = {
        userId:localStorage.getItem('code') as string,
        old_password:oldPassword,
@@ -80,122 +60,148 @@ const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(fa
       setPasswordsMatchError(false)
     }
   },[newPassword,confirmPassword])
+
+
     return (
-       <>
-    <Box sx={{display:"flex",flexDirection:'column',gap:2,p:2}}>
-    
-<FormControl fullWidth  variant="outlined">
-<InputLabel htmlFor="old-password">Old Password</InputLabel>
-<OutlinedInput
-required
-value={oldPassword}
-onChange={(e)=>setOldPassword(e.target.value)}
-id="old-password"
-type={showPassword['old'] ? 'text' : 'password'}
-endAdornment={
-<InputAdornment position="end">
-<IconButton
-aria-label="toggle password visibility"
-onClick={()=>handleClickShowPassword('old')}
-
-edge="end"
->
-{showPassword['old'] ? <VisibilityOff /> : <Visibility />}
-</IconButton>
-</InputAdornment>
-}
-label="Old Password"
-/>
-</FormControl>
-    
-    
-<FormControl fullWidth variant="outlined">
-<InputLabel htmlFor="new-password">New Password</InputLabel>
-<OutlinedInput
-required
-id="new-password"
-value={newPassword}
-onChange={(e)=>setNewPassword(e.target.value)}
-type={showPassword['new'] ? 'text' : 'password'}
-endAdornment={
-<InputAdornment position="end">
-<IconButton
-aria-label="toggle password visibility"
-onClick={()=>handleClickShowPassword('new')}
-
-edge="end"
->
-{showPassword['new'] ? <VisibilityOff /> : <Visibility />}
-</IconButton>
-</InputAdornment>
-}
-label="New Password"
-/>
-
-</FormControl>
-    
-<FormControl error={passwordsMatchError} fullWidth variant="outlined">
-<InputLabel htmlFor="confirm-password">Confirm Password</InputLabel>
-<OutlinedInput
-required
-value={confirmPassword}
-onChange={(e)=>setConfirmPassword(e.target.value)}
-id="confirm-password"
-type={showPassword['confirm'] ? 'text' : 'password'}
-endAdornment={
-<InputAdornment position="end">
-<IconButton
-aria-label="toggle password visibility"
-onClick={()=>handleClickShowPassword('confirm')}
-
-edge="end"
->
-{showPassword['confirm'] ? <VisibilityOff /> : <Visibility />}
-</IconButton>
-</InputAdornment>
-}
-label="Confirm Password"
-/>
-{
-passwordsMatchError&&(<span style={{color:'red'}}>passwords do not match</span>)
-}
-</FormControl>
       <Stack
-      direction="row"
-      alignItems={'center'}
-      spacing={1}
-      sx={{
-        alignSelf:'flex-end'
-      }}
+       spacing={1}
+       sx={{
+        p:1,
+       }}
+       component={'form'}
+       onSubmit={handlePasswordUpdate}
       >
-         <Button
-        disabled={mutation.isPending}
-        onClick={handlePasswordUpdate}
-        disableElevation
-        // size='small'
+     <Stack
+       direction={'row'}
+       alignItems={'center'}
+       justifyContent={'space-between'}
+     >
+     <Typography
+     >
+     Change Password
+     </Typography>
+     <IconButton
+     onClick={closeForm}
+     size='small'
+     >
+     <CloseIcon color='error'/>
+     </IconButton>
+     </Stack>
+     <Divider/>
+    <FormControl fullWidth  variant="outlined">
+    <InputLabel htmlFor="old-password">Old Password</InputLabel>
+    <OutlinedInput
+    required
+    value={oldPassword}
+    onChange={(e)=>setOldPassword(e.target.value)}
+    id="old-password"
+    type={showPassword['old'] ? 'text' : 'password'}
+    endAdornment={
+    <InputAdornment position="end">
+    <IconButton
+    aria-label="toggle password visibility"
+    onClick={()=>handleClickShowPassword('old')}
+    edge="end"
+    size='small'
+    >
+    {showPassword['old'] ? <VisibilityOff fontSize='small'/> : <Visibility fontSize='small'/>}
+    </IconButton>
+    </InputAdornment>
+    }
+    label="Old Password"
+    />
+    </FormControl>
+      
+      
+    <FormControl fullWidth variant="outlined">
+    <InputLabel htmlFor="new-password">New Password</InputLabel>
+    <OutlinedInput
+    required
+    id="new-password"
+    value={newPassword}
+    onChange={(e)=>setNewPassword(e.target.value)}
+    type={showPassword['new'] ? 'text' : 'password'}
+    endAdornment={
+    <InputAdornment position="end">
+    <IconButton
+    aria-label="toggle password visibility"
+    onClick={()=>handleClickShowPassword('new')}
+
+    edge="end"
+    size='small'
+    >
+    {showPassword['new'] ? <VisibilityOff fontSize='small'/> : <Visibility fontSize='small'/>}
+    </IconButton>
+    </InputAdornment>
+    }
+    label="New Password"
+    />
+
+    </FormControl>
+      
+    <FormControl error={passwordsMatchError} fullWidth variant="outlined">
+    <InputLabel htmlFor="confirm-password">Confirm Password</InputLabel>
+    <OutlinedInput
+    required
+    value={confirmPassword}
+    onChange={(e)=>setConfirmPassword(e.target.value)}
+    id="confirm-password"
+    type={showPassword['confirm'] ? 'text' : 'password'}
+    endAdornment={
+    <InputAdornment position="end">
+    <IconButton
+    aria-label="toggle password visibility"
+    onClick={()=>handleClickShowPassword('confirm')}
+
+    edge="end"
+    size='small'
+    >
+    {showPassword['confirm'] ? <VisibilityOff fontSize='small'/> : <Visibility fontSize='small'/>}
+    </IconButton>
+    </InputAdornment>
+    }
+    label="Confirm Password"
+    />
+    {
+    passwordsMatchError&&(<span style={{color:'red'}}>passwords do not match</span>)
+    }
+    </FormControl>
+    <Divider/>
+        <Stack
+        direction="row"
+        alignItems={'center'}
+        spacing={1}
+        sx={{
+          alignSelf:'flex-end'
+        }}
         >
-        Change Password
-      </Button>
-      <Button
-      variant='outlined'
-      size='small'
-      onClick={handleClearFields}
-       >
-        Clear
-      </Button>
+          <Button
+          disabled={mutation.isPending}
+          type='submit'
+          disableElevation
+          size='small'
+          >
+          Apply
+        </Button>
+        <Divider orientation='vertical' flexItem/>
+        <Button
+        variant='outlined'
+        size='small'
+        onClick={handleClearFields}
+          >
+          Clear
+        </Button>
+        <Divider orientation='vertical' flexItem/>
+         <Button
+        variant='text'
+        size='small'
+        onClick={closeForm}
+        disabled={mutation.isPending}
+        color='inherit'
+          >
+          Cancel
+        </Button>
+        </Stack>
       </Stack>
-    </Box>
-    
-          {
-            notificationSnackbarOpen&&(
-              <CustomAlert
-              open={notificationSnackbarOpen}
-              handleSnackBarClose = {handleNotificationSnackbarClose}
-              severity={notificationSeverity}
-              errorMessage={mutation.error?.message as string}
-              />
-            )
-            }
-       </>
-    )
+  )
 }

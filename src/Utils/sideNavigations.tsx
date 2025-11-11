@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -218,7 +218,7 @@ const sideNavs = [
                 dataToPass:null,
             },
             {
-                description:"Attendance Sheet",
+                description:"Attendance",
                 icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
                 path:'*',
                 name:'attendanceSheet',
@@ -237,7 +237,7 @@ const sideNavs = [
                         hasNewPrevilage:false,
                     },
                     {
-                        description:"Attendance Analysis",
+                        description:"Analysis Detail",
                         icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceAnalysis',
                         name:'attendanceAnalysis',
@@ -247,11 +247,20 @@ const sideNavs = [
                         hasNewPrevilage:false,
                     },
                     {
-                        description:"Attendance Analysis Summary",
+                        description:"Analysis Summary",
                         icon:<Tooltip placement='right' title="Summary"><Summarize fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceAnalysisSummary',
                         name:'attendanceAnalysisSummary',
                         hidden:!hasAttendanceAnalysisSummaryAccess,
+                        // hidden:false,
+                        dataToPass:null,
+                    },
+                      {
+                        description:"Overtime",
+                        icon:<Tooltip placement='right' title="Summary"><MoreTime fontSize='small' color='inherit'/></Tooltip>,
+                        path:'/hr/attendance/ot',
+                        name:'ot',
+                        hidden:false,
                         // hidden:false,
                         dataToPass:null,
                     }
@@ -331,12 +340,12 @@ const sideNavs = [
         addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
     {
-        description:'Weight Bridge',
-        icon:<Tooltip title="Weight Bridge"><Scale fontSize='small' color='inherit'/></Tooltip>,
+        description:'Weigh Bridge',
+        icon:<Tooltip title="Weigh Bridge"><Scale fontSize='small' color='inherit'/></Tooltip>,
         path:'/weightBridge',
-        name:"Weight Bridge",
+        name:"Weigh Bridge",
         children:[],
-        hidden:true,
+        hidden:false,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },

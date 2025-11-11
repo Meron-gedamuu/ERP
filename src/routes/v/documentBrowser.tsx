@@ -2,7 +2,7 @@ import * as React from 'react';
 import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
@@ -56,6 +56,7 @@ import { GridToolbar } from "@mui/x-data-grid";
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import MainDocumentForm from './documentPrepareForm';
 import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -197,9 +198,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     stringify: (option:any) => option.name + option.code
   });
   const selectedDateCriteria = query.get('dateCriteria')
-  console.log(selectedDateCriteria)
   const [dateCriterion,setDateCriterion] = React.useState<string>(selectedDateCriteria!);
-  console.log(dateCriterion)
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [anchorElReference, setAnchorElReference] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -286,6 +285,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setSearchParams(params);
   };
   const theme = useTheme()
+  const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
+
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
     addSearchParam('dateCriteria',e.target.value)
@@ -459,21 +460,33 @@ const [userInputValue,setUserInputValue] = React.useState('')
             </Box>
           ):
           (
-            <Box sx={{display:"flex",flexDirection:'column',gap:.5,p:1,}}>  
+            <Stack 
+            spacing={.5}
+            sx={{p:1,}}
+            
+            >  
               <Paper
                 sx={{
                   display:'flex',
-                  alignItems:'center',
+                  alignItems:smallScreen ? 'flex-start' : 'center',
+                  flexDirection:smallScreen ? 'column' : 'row',
                   justifyContent:'space-between',
                   p:1,
                 }}
                 >
-                  <Typography>
-            {
-              sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
-            }
+              <Typography>
+                  {
+                    sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
+                  }
             </Typography>
-            <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ml:4,mt:1}}>
+            <Stack 
+              direction={'row'} 
+              spacing={1} 
+              alignItems={smallScreen ? 'flex-start' : 'center'} 
+              sx={{mt:1}}
+              flexWrap={ smallScreen ? 'wrap' : 'nowrap'}
+              rowGap={smallScreen ? 1 : 0}
+              >
             <Button
              id="bulk-button"
             disabled={!(rowSelectionModel.length > 0)}
@@ -787,14 +800,16 @@ const [userInputValue,setUserInputValue] = React.useState('')
                <Box
               sx={{
               position: 'absolute',
-              left: 100,
-              width: '85%',
+              left: smallScreen ? 1 : 100,
+              top:2,
+              width: smallScreen ? '100%' : '85%',
               bgcolor: 'background.paper',
-              p: 2,
-              pl:3,
-              pr:8,
+              p: smallScreen ? 2 : 2,
+              pl:smallScreen ? 1 : 3,
+              pr:smallScreen ? 1 : 8,
               display:'flex',
               flexDirection:'column',
+              borderRadius:2,
               gap:1,
               }}
                >
@@ -814,12 +829,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   <IconButton
                 aria-label="close"
                 onClick={()=>setOpenAdvancedFilter(false)}
-                sx={{
-                 
-                  color: (theme) => theme.palette.grey[500],
-                }}
               >
-                <CloseIcon fontSize='small' />
+                <CloseIcon color="error" fontSize='small' />
               </IconButton>
               </Box>
               <Divider sx={{mb:1}}/>
@@ -1184,7 +1195,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                    } */}
                   </Drawer>
                }
-          </Box>
+          </Stack>
           )
         }
            {

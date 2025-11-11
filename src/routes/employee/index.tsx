@@ -41,13 +41,13 @@ export default function Employees(){
  const bulkActionMutation = useMutation({
     mutationFn: employeeBulkUpdate,
     onSuccess: () => {
-      toast.success('Employees Updated successfully')
+      toast.success('Employees Updated successfully',{ position:'top-right',duration:2000})
       queryClient.invalidateQueries({queryKey:['userForDb']})
       setRowSelectionModel([])
       handleBulkActionClose();
     },
     onError: (error:any) => {
-      toast.error(error.message || 'Failed to update employees')
+      toast.error(error.message || 'Failed to update employees',{ position:'top-right',duration:2000})
     }
   })
 const handleBulkActionUpdate = (isActive:boolean)=>{

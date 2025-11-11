@@ -1,10 +1,10 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert} from '@mui/material'
+import { Box, Divider,Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert, useMediaQuery} from '@mui/material'
 import { useCallback, useContext, useEffect, useState} from 'react';
 import AddIcon from '@mui/icons-material/Add'
 import { GridColDef, GridRowSelectionModel,GridToolbar, GridRowModel } from '@mui/x-data-grid';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import TuneIcon from '@mui/icons-material/Tune'
 import React from 'react';
@@ -28,9 +28,19 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { constructCategory, filterItemData } from './itemForm'; 
 import axios from '../../api/axios';
 import BASE_URL from '../../api/apiConfig';
+import itemBulkUpdate from '../../api/Warehouse/item/itemBulkUpdate';
+import { FadingBalls } from 'react-cssfx-loading';
+import Check from '@mui/icons-material/Check';
+import Close from '@mui/icons-material/Close';
+import toast from 'react-hot-toast';
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code',width:100},
   {field:'ArticleName',headerName:'Name',flex:1},
+   {field:'isActive',headerName:'Is Active',flex:.5,
+    renderCell:({row}:any)=>(
+          row?.isActive ? <Check color='success' fontSize='small'/> : <Close color='error' fontSize='small'/>
+      )
+    },
   {field:'preferenceDesc',headerName:'Category',flex:1},
   {field:'uomDesc',headerName:'Default UOM',flex:0.5},
   {field:'defaultPriceValue',headerName:'Default Price',flex:0.5},  
@@ -130,7 +140,30 @@ const handleBulkActionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
 const handleBulkActionClose = () => {
   setBulkActionAnchorEl(null);
 };
-
+const bulkActionMutation = useMutation({
+    mutationFn:itemBulkUpdate,
+    onSuccess:()=>{
+        toast.success('Items updated successfully',{
+            duration:2000,
+            position:'top-right'
+        })
+        setRowSelectionModel([])
+        handleBulkActionClose()
+    },
+    onError:(error:any)=>{
+        toast.error(error.message || 'Failed to update items',{
+            duration:2000,
+            position:'top-right'
+        })
+    }
+})
+const handleActiveStatusUpdate = (isActive:boolean)=>{
+    const bulkData = {
+        codes:selectedItems?.map((item:any)=>item?.ArticleCode),
+        isActive,
+    }
+    bulkActionMutation.mutate(bulkData)
+}
 const [newTransactionAnchorEl, setNewTransactionAnchorEl] = React.useState<null | HTMLElement>(null);
 const openNewTransaction = Boolean(newTransactionAnchorEl);
 const handleNewTransactionClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -140,7 +173,8 @@ const handleNewTransactionClose = () => {
   setNewTransactionAnchorEl(null);
 };
 const [openSearch,setOpenSearch] = useState(false);
-const {smallScreen} = useSmallScreen();
+// const {smallScreen} = useSmallScreen();
+const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
 const navigate = useNavigate();
 const [snackbar, setSnackbar] = useState<Pick<
 AlertProps,
@@ -236,10 +270,11 @@ document.title = `Items | For Loop Inventory`
     >
         <Paper
            sx={{
+             display:'flex',
+            alignItems:smallScreen ? 'flex-start' : 'center',
+            flexDirection:smallScreen ? 'column' : 'row',
+            justifyContent:'space-between',
             p:1,
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
           }}
         >
              {
@@ -272,7 +307,7 @@ document.title = `Items | For Loop Inventory`
            </Typography>
            <ArrowDropDownOutlinedIcon fontSize='small' />
            </Button>
-           <Menu
+        <Menu
         id="item-bulk-action-menu"
         anchorEl={bulkActionAnchorEl}
         open={openBulkAction}
@@ -280,10 +315,31 @@ document.title = `Items | For Loop Inventory`
         MenuListProps={{
           'aria-labelledby': 'item-bulk-action',
         }}
+        slotProps={{
+          paper:{
+            sx:{
+              height:120,
+              width:150,
+              display:'flex',
+              flexDirection:'column',
+              alignItems:'center',
+              justifyContent:'center'
+            }
+          }
+        }}
       >
-        <MenuItem onClick={handleBulkActionClose}>Bulk Update</MenuItem>
-        <MenuItem onClick={handleBulkActionClose}>Mark as Active</MenuItem>
-        <MenuItem onClick={handleBulkActionClose}>Mark as Inactive</MenuItem>
+        {/* <MenuItem onClick={handleBulkActionClose}>Bulk Update</MenuItem> */}
+        {
+          bulkActionMutation.isPending ? (
+            <FadingBalls color='black'/>
+          ):
+          (
+             <>
+             <MenuItem onClick={()=>handleActiveStatusUpdate(true)}>Mark as Active</MenuItem>
+        <MenuItem onClick={()=>handleActiveStatusUpdate(false)}>Mark as Inactive</MenuItem>
+             </>
+          )
+        }
       </Menu>
       
            <Button
@@ -333,6 +389,7 @@ document.title = `Items | For Loop Inventory`
         :
         (
             <Typography
+            fontWeight='bold'
             // variant='h5'
           
             >
@@ -344,9 +401,12 @@ document.title = `Items | For Loop Inventory`
      }
        
          <Stack
-          direction={'row'}
-          alignItems={'center'}
-          spacing={1}
+          direction={'row'} 
+          spacing={1} 
+          alignItems={smallScreen ? 'flex-start' : 'center'} 
+          sx={{mt:1}}
+          flexWrap={ smallScreen ? 'wrap' : 'nowrap'}
+          rowGap={smallScreen ? 1 : 0}
          >
           {
             (reference === 1 ? hasItemValueAccess : hasProductValueAccess) && (
@@ -483,6 +543,7 @@ document.title = `Items | For Loop Inventory`
                     display:'flex',
                     flexDirection:'column',
                     gap:2,
+                    borderRadius:2,
                    }}
                 >
                 <Stack

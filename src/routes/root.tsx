@@ -25,7 +25,7 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { groupedDocuments, sampleDocuments } from '../Utils/sampleDocuments';
-import { SettingsOutlined, LightMode, DarkMode } from '@mui/icons-material';
+import { SettingsOutlined, LightMode, DarkMode, Password } from '@mui/icons-material';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { useMediaQuery } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
@@ -39,6 +39,8 @@ import { socket } from '../api/socket'
 import dayjs from 'dayjs';
 import getNotifications from '../api/notification/getNotifications';
 import NotificationContent from '../components/common/notificationContent';
+import PasswordChangeForm from '../components/changePasswordForm';
+import useSmallScreen from '../Utils/hooks/useSmallScreen';
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
   open: false,
@@ -135,6 +137,7 @@ export default function Root() {
   // const { mode, toggleTheme } = useThemeMode();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const {smallScreen} = useSmallScreen()
   // Determine if current host matches the intended production domain(s)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
@@ -429,6 +432,10 @@ export default function Root() {
 
   const openNotification = Boolean(notificationAnchorEl);
   const notificationId = openNotification ? 'notification-popover' : undefined;
+  const [openChangePasswordForm,setOpenChangePasswordForm] = React.useState(false)
+  const handleCloseChangePasswordForm = ()=>{
+    setOpenChangePasswordForm(false)
+  }
   // Close quick search when route changes
   React.useEffect(() => {
     setOpenSearch(false);
@@ -927,7 +934,7 @@ export default function Root() {
                         },
                       }}
                     >
-                      <ListItemButton
+                      {/* <ListItemButton
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAccountMenuClose();
@@ -942,7 +949,7 @@ export default function Root() {
                         <ListItemText
                           primary="Account Settings"
                         />
-                      </ListItemButton>
+                      </ListItemButton> */}
                       <ListItemButton
                         onClick={(e) => {
                           e.stopPropagation();
@@ -957,6 +964,20 @@ export default function Root() {
                         </ListItemIcon>
                         <ListItemText
                           primary='Logout'
+                        />
+                      </ListItemButton>
+                        <ListItemButton
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAccountMenuClose()
+                          setOpenChangePasswordForm(true)
+                        }}
+                      >
+                        <ListItemIcon>
+                          <Password fontSize='small' />
+                        </ListItemIcon>
+                        <ListItemText
+                          primary='Change Password'
                         />
                       </ListItemButton>
                     </List>
@@ -1573,8 +1594,41 @@ export default function Root() {
             </Box>
           </drawerStateContext.Provider>
         </Box>
-
       </Box>
+      <Modal
+        open={openChangePasswordForm}
+        onClose = {handleCloseChangePasswordForm}
+      >
+        <Box
+         sx={
+          smallScreen ? {
+          position:'absolute',
+          top:'20%',
+          left:5,
+          right:5,
+          width: '100%',
+          background:'white',
+          p:2,
+          borderRadius:'8px',
+          boxShadow:'0 2px 4px rgba(0,0,0,0.1)'
+          } :  
+          {
+          position:'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%,-50%)',
+          width: '500px',
+          background:'white',
+          p:2,
+          borderRadius:'8px',
+          boxShadow:'0 2px 4px rgba(0,0,0,0.1)'
+         }
+         }
+          >
+          <PasswordChangeForm closeForm={handleCloseChangePasswordForm}/>
+        </Box>
+
+      </Modal>
     </>
   );
 }

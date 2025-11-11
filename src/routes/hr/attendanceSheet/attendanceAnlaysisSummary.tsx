@@ -94,20 +94,7 @@ type DepartmentData = {
     employeeAttendanceDetail: EmployeeAttendance[];
 };
 
-function formatMinutes(minutes: number): string {
-     if(minutes === 0){
-        return '-';
-     }
-    const hrs = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    if (hrs > 0 && mins > 0) {
-        return `${hrs}h ${mins}m`;
-    } else if (hrs > 0) {
-        return `${hrs}h`;
-    } else {
-        return `${mins}m`;
-    }
-}
+
 
 function formatHours(hours: number): string {
     if(hours === 0){
@@ -233,7 +220,7 @@ export default function AttendanceAnalysisSummary() {
                             <Button
                                 onClick={() => setOpenFilter(true)}
                                 size="small"
-                                startIcon={<FilterList />}
+                                startIcon={<FilterList/>}
                             >
                                 Filter
                             </Button>
@@ -357,9 +344,10 @@ export default function AttendanceAnalysisSummary() {
                                         <TableCell align="center" sx={headerCellStyle}>Late</TableCell>
                                         <TableCell align="center" sx={headerCellStyle}>Late Days</TableCell>
                                         <TableCell align="center" sx={headerCellStyle}>Early Out</TableCell>
+                                        <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell>
                                         <TableCell align="center" sx={headerCellStyle}>Expected Hours</TableCell>
                                         <TableCell align="center" sx={headerCellStyle}>Actual Hours</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell>
+                                        <TableCell align="center" sx={headerCellStyle}>Attendance %</TableCell>
                                     </TableRow>
                                 </TableHead>
                                 <TableBody>
@@ -369,7 +357,7 @@ export default function AttendanceAnalysisSummary() {
                                             <React.Fragment key={dept.department}>
                                                 <TableRow>
                                                     <TableCell 
-                                                        colSpan={12} 
+                                                        colSpan={13} 
                                                         sx={{ 
                                                             backgroundColor: 'primary.light', 
                                                             color: 'primary.contrastText',
@@ -404,14 +392,16 @@ export default function AttendanceAnalysisSummary() {
                                                         <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalLateTime)}</TableCell>
                                                         <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalLateDays}</TableCell>
                                                         <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalEarlyOutTime)}</TableCell>
+                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell>
                                                         <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalExpectedHours)}</TableCell>
                                                         <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalWorkedHours)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell>
+                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{`${emp.attendancePercentage}%`}</TableCell>
+                                                        
                                                     </TableRow>
                                                 ))}
                                                 <TableRow>
                                                     <TableCell 
-                                                        colSpan={12} 
+                                                        colSpan={13} 
                                                         sx={{ 
                                                             pt: 1, 
                                                             pb: 1,

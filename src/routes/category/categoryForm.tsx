@@ -19,6 +19,7 @@ import getDevicesByType from '../../api/device/getDevicesByType';
 import { GridActionsCellItem, GridColDef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { RemoveCircle } from '@mui/icons-material';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 interface IOrderStationMap {
   deviceCode:string,
   deviceName:string,
@@ -102,6 +103,7 @@ export default function CategoryForm(props:formProps){
     const [openDevices,setOpenDevices] = React.useState(false)
     const [openOrderPrinter,setOpenOrderPrinter] = React.useState(false)
     const [orderStationMap,setOrderStationMap] = React.useState<IOrderStationMap[]>([])
+    const {smallScreen} = useSmallScreen();
     const handleOrderStationMapAdd = ()=>{
       if(orderPrinter && device){
         const existing = orderStationMap.find(station=>station.deviceCode === device.code)
@@ -233,55 +235,55 @@ export default function CategoryForm(props:formProps){
   return (
   <>
     <DrawerHeader/>
-    <Stack sx={{padding:1,width:500,position:'relative',height:'calc(100vh - 80px)'}}>
+    <Stack sx={{padding:1,width:smallScreen ? '100vw' : 500,position:'relative',height:'calc(100vh - 80px)'}}>
     <Box sx={{display:'flex',alignItems:'center',gap:3}}>
     <Box>
-    <h3 style={{fontWeight:'bold',flexGrow:1}}>Category</h3>
+    <Typography >Category</Typography>
     </Box>
     <Box sx={{flexGrow:1}}>
     <Autocomplete
-            options={categories?categories:[]}
-            value={selectedCategory}
-            onChange={(event: any, newValue: any) => {
-              if(newValue === null) {
-                setDescription('')
-                setRemark('')
-                setParent(null)
-              }
-              setSelectedCategory(newValue)
-            }}
-            inputValue={selectedCategoryInputValue}
-            onInputChange={(event, newInputValue) => {
-              setSelectedCategoryInputValue(newInputValue);
-            }}
-            renderInput={(params) => <TextField {...params} label="Select Category" />}
-            getOptionLabel={(option:any)=>option?.description}
-            renderOption={(props, option, { inputValue })=>{
-              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-              const descriptionParts = parse(option.description, descriptionMatches);
-              return (
-                
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                  <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                      <span
-                        key={index}
-                        style={{
-                          fontWeight: part.highlight ? 700 : 400,
-                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                      >
-                        {part.text.toUpperCase()}
-                      </span>
-                    ))}
-                  </div>
-                </li>
-                </Box>
-                
-              );
-            }}
-            />
+      options={categories?categories:[]}
+      value={selectedCategory}
+      onChange={(event: any, newValue: any) => {
+        if(newValue === null) {
+          setDescription('')
+          setRemark('')
+          setParent(null)
+        }
+        setSelectedCategory(newValue)
+      }}
+      inputValue={selectedCategoryInputValue}
+      onInputChange={(event, newInputValue) => {
+        setSelectedCategoryInputValue(newInputValue);
+      }}
+      renderInput={(params) => <TextField {...params} label="Select Category" />}
+      getOptionLabel={(option:any)=>option?.description}
+      renderOption={(props, option, { inputValue })=>{
+        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+        const descriptionParts = parse(option.description, descriptionMatches);
+        return (
+          
+          <Box component='li' sx={{display:"flex"}} {...props} >
+              <li style={{flexGrow:1}}>
+            <div>
+              {descriptionParts?.map((part:any, index:number) => (
+                <span
+                  key={index}
+                  style={{
+                    fontWeight: part.highlight ? 700 : 400,
+                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                  }}
+                >
+                  {part.text.toUpperCase()}
+                </span>
+              ))}
+            </div>
+          </li>
+          </Box>
+          
+        );
+      }}
+      />
     </Box>
     <IconButton onClick={()=>closeForm()}>
     <CloseIcon color='primary'/>

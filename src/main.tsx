@@ -66,6 +66,7 @@ const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProf
 const Test = React.lazy(()=>import('./routes/test/pdfTest'))
 const  ConsigneeForm  = React.lazy(()=>import('./routes/consignee/consigneeForm'))
 const AttendanceAnalysisSummary = React.lazy(()=>import('./routes/hr/attendanceSheet/attendanceAnlaysisSummary'))
+const OT = React.lazy(()=>import('./routes/hr/attendanceSheet/ot'))
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -86,7 +87,7 @@ const {
   hasStockReportAccess,
   hasDocumentReportAccess,
   hasCountPrevilage,
-  hasAttendanceAnalysisDetailAccess,
+  hasAttendanceAnalysisAccess,
   hasAttendanceAnalysisSummaryAccess,
   hasAttendanceLogAccess,
   hasEmployeeGeneralAccess,
@@ -236,11 +237,15 @@ const router = createBrowserRouter(
         },
         {
           path:'hr/attendance/attendanceAnalysis',
-          element:<AuthLayout routeGuard={Boolean(hasAttendanceAnalysisDetailAccess)}><AttendanceAnalysis/></AuthLayout>
+          element:<AuthLayout routeGuard={Boolean(hasAttendanceAnalysisAccess)}><AttendanceAnalysis/></AuthLayout>
         },
         {
           path:'hr/attendance/attendanceAnalysisSummary',
           element:<AuthLayout ><AttendanceAnalysisSummary/></AuthLayout>
+        },
+          {
+          path:'hr/attendance/ot',
+          element:<AuthLayout ><OT/></AuthLayout>
         },
         {
           path:'/hr/hrRules',
