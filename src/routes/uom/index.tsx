@@ -3,11 +3,14 @@ import { Box, Button, Drawer, Modal, Paper, Stack, Typography } from "@mui/mater
 import UomList from "./uomList";
 import React from "react";
 import UomForm from "./uomForm";
-
+import { useTheme } from "@mui/material/styles";
+import { useMediaQuery } from "@mui/material";
 type Uom = { code?:string; description:string; isActive:number|boolean; remark?:string }
 export default function UOM(){
     const [openDrawer,setOpenDrawer] = React.useState(false)
     const [uomToEdit,setUomToEdit] = React.useState<Uom|null>(null)
+    const theme = useTheme()
+    const smallScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const handleOpen = ()=>{
         setUomToEdit(null)
         setOpenDrawer(true)
@@ -55,14 +58,28 @@ export default function UOM(){
                  onClose={handleClose}
                 >
                 <Box
-                 sx={{
+                 sx={
+                    smallScreen ? {
+                        position:'absolute',
+                        top:'20%',
+                        right:5,
+                        width: '100%',
+                        background:'white',
+                        p:2,
+                        borderRadius:'8px',
+                        boxShadow:'0 2px 4px rgba(0,0,0,0.1)'
+                    }
+                    :
+                    {
                     position: 'absolute',
-                    left: '20%',
-                    top:100,
-                    width: '55%',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%,-50%)',
+                    width: 500,
                     bgcolor: 'background.paper',
-                    p: 2,
-                 }}
+                    p: 1,
+                 }
+                }
                 >
                 <UomForm onClose={handleClose} dataToUpdate={uomToEdit ? uomToEdit : undefined}/>
                 </Box>

@@ -43,7 +43,8 @@ const hasHrShiftAccess = access?.find((acc:any)=>acc.description === 'Shift')
 const hasHrRulesAccess = access?.find((acc:any)=>acc.description === 'Hr Rules')
 const hasAttendanceLogAccess = access?.find((acc:any)=>acc.description === 'Attendance Log')
 const hasAttendanceAnalysisSummaryAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Detail')
-const hasAttendanceAnalysisDetailAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Summary')
+const hasAttendanceAnalysisAccess = access?.find((acc:any)=>acc.description === 'Attendance Analysis Summary')
+const hasAttendanceMachineAccess = access?.find((acc:any)=>acc.description === 'Attendance Machine')
 const sideNavs = [
     {
         description:"Dashboard",
@@ -54,24 +55,24 @@ const sideNavs = [
         dataToPass:null,
         hidden:false
     },
-    // {
-    //     description:"Common Masters",
-    //     icon:<Tooltip placement='right' title="Common Masters"><Public fontSize='small' color='inherit'/></Tooltip>,
-    //     path:'*',
-    //     name:'common_masters',
-    //     dataToPass:null,
-    //     hidden:!(hasCategoryAccess || hasItemGeneralTab),
-    //     children:[
-    //         {
-    //             description:"UOM",
-    //             icon:<Tooltip placement='right' title="item"><Scale fontSize='small' color='inherit'/></Tooltip>,
-    //             path:'/uom',
-    //             name:'uom',
-    //             hidden:false,
-    //             dataToPass:null,
-    //         },
-    //     ]
-    // },
+    {
+        description:"Common Masters",
+        icon:<Tooltip placement='right' title="Common Masters"><Public fontSize='small' color='inherit'/></Tooltip>,
+        path:'*',
+        name:'common_masters',
+        dataToPass:null,
+        hidden:!(hasCategoryAccess || hasItemGeneralTab),
+        children:[
+            {
+                description:"UOM",
+                icon:<Tooltip placement='right' title="item"><Scale fontSize='small' color='inherit'/></Tooltip>,
+                path:'/uom',
+                name:'uom',
+                hidden:false,
+                dataToPass:null,
+            },
+        ]
+    },
     {
         description:"Warehouse",
         icon:<Tooltip placement='right' title="Warehouse"><WarehouseIcon fontSize='small' color='inherit'/></Tooltip>,
@@ -155,14 +156,14 @@ const sideNavs = [
                 hidden:!hasOrderPrinterDeviceAccess,
                 dataToPass:null,
             },
-            // {
-            //     description:"Attendance Machine",
-            //     icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
-            //     path:'/device/attendance-machine',
-            //     name:'attendance_machine',
-            //     hidden:false,
-            //     dataToPass:null,
-            // }
+            {
+                description:"Attendance Machine",
+                icon:<Tooltip placement='right' title="Attendance Machine"><Fingerprint fontSize='small' color='inherit'/></Tooltip>,
+                path:'/device/attendance-machine',
+                name:'attendance_machine',
+                hidden:!hasAttendanceMachineAccess,
+                dataToPass:null,
+            }
         ]
     },
     {
@@ -190,6 +191,7 @@ const sideNavs = [
         name:'hr_setup',
         dataToPass:null,
         hidden:!(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
+        // hiddend:false,
         children:[
             {
                 description:"Session",
@@ -197,7 +199,8 @@ const sideNavs = [
                 path:'/hr/session',
                 name:'session',
                 dataToPass:null,
-                hidden:!hasHrSessionAccess,
+                hidden:!hasHrSessionAccess,  
+                // hidden:false,
             },
             {
                 description:"Shift",
@@ -205,6 +208,7 @@ const sideNavs = [
                 path:'/hr/shift',
                 name:'shift',
                 hidden:!hasHrShiftAccess,
+                // hidden:false,
                 dataToPass:null,
             },
             {
@@ -213,14 +217,16 @@ const sideNavs = [
                 path:'/hr/hrRules',
                 name:'hr_rules',
                 hidden:!hasHrRulesAccess,
+                // hidden:false,
                 dataToPass:null,
             },
             {
-                description:"Attendance Sheet",
+                description:"Attendance",
                 icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
                 path:'*',
                 name:'attendanceSheet',
-                hidden:!(hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisDetailAccess),
+                hidden:!(hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisAccess),
+                // hidden:false,
                 dataToPass:null,
                 children:[
                     {
@@ -229,17 +235,37 @@ const sideNavs = [
                         path:'/hr/attendance/attendanceLog',
                         name:'attendanceLog',
                         hidden:!hasAttendanceLogAccess,
+                        // hidden:false,
                         dataToPass:null,
                         hasNewPrevilage:false,
                     },
                     {
-                        description:"Attendance Analysis",
+                        description:"Analysis Detail",
                         icon:<Tooltip placement='right' title="Log"><SafetyCheck fontSize='small' color='inherit'/></Tooltip>,
                         path:'/hr/attendance/attendanceAnalysis',
                         name:'attendanceAnalysis',
-                        hidden:!hasAttendanceAnalysisSummaryAccess,
+                        hidden:!hasAttendanceAnalysisAccess,
+                        // hidden:false,
                         dataToPass:null,
                         hasNewPrevilage:false,
+                    },
+                    {
+                        description:"Analysis Summary",
+                        icon:<Tooltip placement='right' title="Summary"><Summarize fontSize='small' color='inherit'/></Tooltip>,
+                        path:'/hr/attendance/attendanceAnalysisSummary',
+                        name:'attendanceAnalysisSummary',
+                        hidden:!hasAttendanceAnalysisSummaryAccess,
+                        // hidden:false,
+                        dataToPass:null,
+                    },
+                      {
+                        description:"Overtime",
+                        icon:<Tooltip placement='right' title="Summary"><MoreTime fontSize='small' color='inherit'/></Tooltip>,
+                        path:'/hr/attendance/ot',
+                        name:'ot',
+                        hidden:false,
+                        // hidden:false,
+                        dataToPass:null,
                     }
                 ]
             }
@@ -315,6 +341,16 @@ const sideNavs = [
         hidden:!deliveryEanbled,
         hasNewPrevilage: deliveryEanbled?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)?.includes('OSD000000043'),
         addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
+    },
+    {
+        description:'Weigh Bridge',
+        icon:<Tooltip title="Weigh Bridge"><Scale fontSize='small' color='inherit'/></Tooltip>,
+        path:'/weightBridge',
+        name:"Weigh Bridge",
+        children:[],
+        hidden:false,
+        hasNewPrevilage: false
+        // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
 
     {
@@ -418,4 +454,26 @@ const sideNavs = [
         dataToPass:null,
     }
 ]
+export const userAcceses = {
+    hasItemGeneralTab,
+    hasProductCategoryAccess,
+    hasAttendanceAnalysisAccess,
+    hasStockReportAccess,
+    hasDocumentReportAccess,
+    hasCountPrevilage,
+    hasAttendanceAnalysisSummaryAccess,
+    hasAttendanceLogAccess,
+    hasEmployeeGeneralAccess,
+    hasCustomerGeneralAccess,
+    hasSupplierGeneralAccess,
+    hasProductGeneralTab,
+    hasAttendanceMachineAccess,
+    hasCategoryAccess,
+    hasHrRulesAccess,
+    hasRmsDeviceAccess,
+    hasOrderPrinterDeviceAccess,
+    hasHrSessionAccess,
+    hasHrShiftAccess,
+    hasRestaurantTableMgmtAccess,
+}
 export default sideNavs

@@ -106,7 +106,7 @@ interface previewProps {
     const navigate = useNavigate()
     const query = useReactRouterQuery()
     const documentCode = query.get('selectedDocument')!
-    const {title:documentTitle} = useParams()   
+    const {docTitle:documentTitle} = useParams()   
     const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
     const {data:documentAttachmentInfo,isLoading,refetch} = useQuery({
       queryKey:['attachment',query,documentCode],
@@ -390,7 +390,6 @@ interface previewProps {
         >
         <DrawerHeader/>
        <DocumentHistory
-       documentName={providedTitle? providedTitle : documentTitle!.replace(/-/g, ' ')}
        data={documentAttachmentInfo?.activity_data?.activity_history}
        close={()=>setOpenDocumentHistory(false)}
        />
@@ -418,13 +417,11 @@ function PreviewBoddy(
 
   })){
   const theme = useTheme()
-  console.log(documentAttachment)
+  const {docTitle:documentTitle} = useParams()   
   const location = useLocation()
   const navigate = useNavigate();
-  const {title,documentCode} = useParams()
-  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const dId = providedDocumentCode ? providedDocumentCode : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
   const updateQueryParameter = (key:string, value:string,documentDef:number) => {
-    
       const searchParams = new URLSearchParams(location.search);
       searchParams.set(key, value);
       navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}`);

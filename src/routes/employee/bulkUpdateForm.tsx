@@ -1,17 +1,22 @@
 import { Close } from '@mui/icons-material'
 import { Autocomplete, Box, Button, Divider, Grid, IconButton, Stack, TextField, Typography,useTheme } from '@mui/material'
 import getOrganizationDef from '../../api/User/getOrganizationDef'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery,useQueryClient } from '@tanstack/react-query'
 import match from 'autosuggest-highlight/match'
 import parse from 'autosuggest-highlight/parse'
 import * as React from 'react'
 import taxes from '../../Utils/taxes'
+import employeeBulkUpdate from '../../api/User/employeeBulkUpdate'
+import toast,{Toaster} from 'react-hot-toast'
 interface Props{
-    onClose:()=>void
+    onClose:()=>void,
+    employees:string[];
+    clearSelectedEmployees:()=>void
 }
 export default function EmployeeBulkUpdateForm(props:Props){
-    const {onClose} = props
+    const {onClose,employees,clearSelectedEmployees} = props
     const [openDepts,setOpenDepts] = React.useState(false)
+    const queryClient = useQueryClient()
     const {data:departments,isLoading:deptsLoading} = useQuery({
       queryKey:['get_departemens'],
       queryFn:()=>getOrganizationDef('LKUP000000492'),
@@ -22,7 +27,33 @@ export default function EmployeeBulkUpdateForm(props:Props){
     const [tax,setTax] = React.useState<any[]>([])
     const [taxInputValue,setTaxInputvalue] = React.useState('')
     const theme = useTheme()
+    const bulkActionMutation = useMutation({
+        mutationFn:employeeBulkUpdate,
+        mutationKey:['employee_bulk_update'],
+        onSuccess:()=>{
+            toast.success('Employees Updated Successfully')
+            clearSelectedEmployees()
+            onClose()
+            queryClient.invalidateQueries({
+                queryKey:['userForDb']
+            })
+            },
+        onError:(error)=>{
+            toast.error(error.message)
+        }
+    })
+    const handleBulkUpdate = ()=>{
+        if(bulkActionMutation.isPending){
+            return;
+        }
+        const payload = {
+            employee:employees,
+            department:department?.code,
+        }
+        bulkActionMutation.mutate(payload)
+    }
     return (
+       <>
         <Stack  
          sx={{
             py:1,
@@ -168,7 +199,8 @@ export default function EmployeeBulkUpdateForm(props:Props){
            >
             <Button
              size='small'
-             onClick={onClose}
+             onClick={handleBulkUpdate}
+             disabled={bulkActionMutation.isPending}
             >
                 Save
             </Button>
@@ -182,5 +214,7 @@ export default function EmployeeBulkUpdateForm(props:Props){
             </Button>
           </Stack> 
         </Stack>
+       <Toaster/>
+       </>
     )
 }

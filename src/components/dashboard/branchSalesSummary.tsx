@@ -5,7 +5,6 @@ import { DefaultizedPieValueType } from '@mui/x-charts/models';
 import { PieChart, pieArcLabelClasses } from '@mui/x-charts/PieChart';
 import { StyledTableCell, StyledTableRow } from '../../routes/v/documentPrepareForm';
 import formatToBirr from '../../Utils/formatInBirr';
-import ReactApexChart from 'react-apexcharts';
 interface IBranchSaleProps {
     isLoading:boolean,
     branchSalesData:any[],

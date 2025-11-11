@@ -31,7 +31,7 @@ if(relationalStates){
     url=`${url}&relationalStates=${relationalStates}`
 }
 if(code){
-    url=`${url}&codes=${code}`
+    url=`${url}&code=${code}`
 }
 if(branch){
     url=`${url}&branch=${branch}`

@@ -19,7 +19,6 @@ export default function UomForm(props:UomFormProps){
     const [remark,setRemark] = useState('')
     const [notificationOpen,setNotificationOpen] = useState(false)
     const [notificationSeverity,setNotificationSeverity] = useState<'error'|'success'|undefined>()
-
     useEffect(()=>{
         if(dataToUpdate){
             setDescription(dataToUpdate?.description || '')
@@ -38,6 +37,7 @@ export default function UomForm(props:UomFormProps){
         onSuccess:()=>{
             setNotificationSeverity('success')
             queryClient.invalidateQueries({queryKey:['units']})
+            onClose();
         },
         onError:()=>{
             setNotificationSeverity('error')

@@ -585,7 +585,6 @@ const handleShiftCreation = ()=>{
           disableColumnFilter
           disableColumnSelector   
           checkboxSelection
-          disableRowSelectionOnClick
           loading={employeesLoading}
           getRowId={(row)=>row.personcode}
           rowSelectionModel={rowSelectionModel}

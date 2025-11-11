@@ -474,6 +474,10 @@ const mutation = useMutation({
   clearFields()
   queryClient.invalidateQueries({queryKey:['userForDb']})
   queryClient.invalidateQueries({queryKey:['userInfo']})
+  if(mode === 'EDIT'){
+    navigate(-1)
+    return;
+  }
   if(documentId && doucumentSourceBranch) {
     queryClient.invalidateQueries({
       predicate:(query)=> query.queryKey[0]==='document_settings' && query.queryKey[1] === documentId && query.queryKey[2] === doucumentSourceBranch
@@ -485,19 +489,7 @@ const mutation = useMutation({
   },
 
 })
-// const resetPassMutation = useMutation({
-//   //networkMode:'always',
-//   mutationFn:resetPassword,
-//   onSuccess:()=>{
-//     setNotficationSeverity('success')
-//       },
-//       onError:()=>{
-//     setNotficationSeverity('error')
-//       },
-//       onSettled:()=>{
-//         setNotificationSnackbarOpen(true)
-//       }
-// })
+
 const handleEmployeeSave = ()=>{
   const userData:any = {
     firstName,
@@ -563,7 +555,7 @@ React.useEffect(() => {
     setUserName(effectiveInitialValues.username || '');
     setIsActive(typeof effectiveInitialValues.isActive === 'boolean' ? effectiveInitialValues.isActive : true);
     // setRole(effectiveInitialValues.role ? { code: effectiveInitialValues.code, description: effectiveInitialValues.description } : null);
-    if(effectiveInitialValues?.role){
+    if(effectiveInitialValues?.role && Array.isArray(roles) && roles?.length > 0){
       setRole(roles?.find((role:any)=>role?.code === effectiveInitialValues?.role?.code))
     }
     setBranch(effectiveInitialValues.organizationunitdefinition ? effectiveInitialValues.organizationunitdefinition.map((b:any) => b.code) : []);
@@ -577,25 +569,7 @@ React.useEffect(() => {
     setRelations(effectiveInitialValues.relation || []);
     // Add more fields as needed
   }
-  if (mode === 'CREATE') {
-    setFirstName('');
-    setMiddleName('');
-    setLastName('');
-    setGender('');
-    setDateOfBirth(null);
-    setUserName('');
-    setIsActive(true);
-    setRole(null);
-    setBranch([]);
-    setTitle(null);
-    setMartialStatus(null);
-    setDepartment(null);
-    setTax([]);
-    setSelctedStates(["OSD000000041"]);
-    setIdentification([]);
-    setBankAccntDetail([]);
-    setRelations([]);
-  }
+
 }, [effectiveInitialValues, mode,roles]);
 React.useEffect(()=>{
   if(Array.isArray(identifications) && identifications?.length > 0){

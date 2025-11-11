@@ -2,7 +2,7 @@ import * as React from 'react';
 import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
@@ -55,6 +55,8 @@ const Transition = React.forwardRef(function Transition(
 import { GridToolbar } from "@mui/x-data-grid";
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import MainDocumentForm from './documentPrepareForm';
+import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
+import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -125,6 +127,7 @@ export default function DocumentBrowser() {
   };
 const {activeBranch,userDetail}  = React.useContext(BranchContext)
 const [branch,setBranch] = React.useState<any>([])
+const [branchsesForFilter,setBranchesForFilter] = React.useState<null | string[]>(null)
 const [branchInputValue,setBranchInputValue] = React.useState('')
 const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen') ? true:false)
 const handlePreviewClose = ()=>{
@@ -147,7 +150,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     navigate(`/document/${documentTitle}/${documentCode}/editNL`)
     return;
   }
-  navigate(`/document/${documentTitle}/${documentCode}/edit`)
+  navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
 }
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
     const updateData = {
@@ -166,22 +169,19 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       return
     }
     if(activityData?.stateCode === 'OSD000000051' || activityData?.stateCode === 'OSD000000100'){
-      // if(selectedRow?.length ===13){
-      //   setReferenceError({
-      //     error:true,
-      //     errorMessage:'This document is Refered Please Void Thoses first'
-      //   })
-      //   handleContextMenuClose()
-      //   return;
-      // }
-      // navigate(`/document/${title}/${selectedRow}/edit`)
-      handleDocumentEdit(title!,selectedRow!,(Array.isArray((selectedDocument?.refering) && selectedDocument?.refering?.length>0) ? selectedDocument?.refering?.every((ref:any)=>ref?.isvoid):true))
+      handleDocumentEdit(
+        title!,
+        selectedRow!,
+        Array.isArray(selectedDocument?.refering) && selectedDocument?.refering?.length>0 ? selectedDocument?.refering?.every((ref:any)=> ref?.isvoid) : true
+      )
       return;
     }
     stateUpdateMutation.mutate(updateData)
   }
   const [isIssued,setIsissued] = React.useState(true)
   const [isVoid,setIsVoid] = React.useState(false)
+  const [documentToPreview,setDocumentToPreview] = React.useState('')
+  const [documentIdToPreview,setDocumentIdToPreview] = React.useState('')
   const {title} = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
   const dId = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
@@ -198,7 +198,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
     stringify: (option:any) => option.name + option.code
   });
   const selectedDateCriteria = query.get('dateCriteria')
-  const [dateCriterion,setDateCriterion]=React.useState<string>(selectedDateCriteria!);
+  const [dateCriterion,setDateCriterion] = React.useState<string>(selectedDateCriteria!);
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [anchorElReference, setAnchorElReference] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -285,11 +285,14 @@ const [userInputValue,setUserInputValue] = React.useState('')
     setSearchParams(params);
   };
   const theme = useTheme()
+  const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
+
   const handleDateCriterialChange = (e:SelectChangeEvent)=>{
     setDateCriterion(e.target.value)
     addSearchParam('dateCriteria',e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const [selectedDocumentsDiscountSum,setSelectedDocumentsDiscountSum] = React.useState(0);
   const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
       queryKey:['reference_info',openReference],
       queryFn:()=>getDocumentReferenceInfo(rowSelectionModel.length > 0 ? rowSelectionModel.join(',') : ''),
@@ -297,10 +300,16 @@ const [userInputValue,setUserInputValue] = React.useState('')
     })
   const [openReferenceDocumentForm,setOpenReferenceDocumentForm] = React.useState(false)
   const [referenceDocumentId,setReferenceDocumentId] = React.useState('')
-  const handleCloseReferenceDocumentForm = ()=>{
+  const [referenceDocumentType,setReferenceDocumentType] = React.useState('')
+  const [referenceDocumentTitle,setReferenceDocumentTitle] = React.useState('');
+  const handleCloseReferenceDocumentForm = (clearSelected?:boolean)=>{
     handleCloseReference();
     setOpenReferenceDocumentForm(false)
     setReferenceDocumentId('')
+    setReferenceDocumentTitle('')
+    if(clearSelected){
+      setRowSelectionModel([])
+    }
   }
   const handleObjectstateClick = (
     os:any,
@@ -334,9 +343,10 @@ const [userInputValue,setUserInputValue] = React.useState('')
     stateUpdateMutation.mutate(updateData)
   }
 
-   const {data:activityPrevilages} = useQuery({
+   const {data:activityPrevilages,isLoading:activityPrevilagesLoading} = useQuery({
     queryKey:['documentPrevilages',dId],
-    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string})
+    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string}),
+    enabled: Boolean(dId) && (contextMenu !== null || open)
    })
    const [openStates,setOpenStates] = React.useState(false)
    const {data:documetnSates,isLoading:statesLoading} = useQuery({
@@ -352,7 +362,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       enabled:Boolean(dId)
     })
     const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId],
+      queryKey:['document_list',dId,activeBranch],
       queryFn:() => getDocuments({
         voucherDefnition:String(dId), 
         code,
@@ -363,11 +373,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
         Destination:destinationStore?.code,
         ObjectStateDescription:state?.objectstateDefCode,
         consignee:consignee?.code,
-        // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
-        branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):activeBranch,
+        branch:!branchsesForFilter ? activeBranch : branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
+        // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
       }),
       // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch)
+      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch) && branch.length > 0,
     })
   React.useEffect(()=>{
     setConsignee(null)
@@ -394,9 +404,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
         headerName:format?.caption,
         width:format?.width||150,
         valueGetter:(_,row)=>{
-          // if(format?.fieldComponent === 'IssuedDate'){
-          //   return dayjs(row?.IssuedDate)
-          // }
+          if(format?.fieldComponent === 'IssuedDate'){
+            return dayjs(row?.IssuedDate)
+          }
           return row[format?.fieldComponent]
         },
       }))
@@ -426,7 +436,17 @@ const [userInputValue,setUserInputValue] = React.useState('')
       setShowDocumentDetail(true)
     }
   },[query])
- 
+ React.useEffect(()=>{
+  if(Array.isArray(documents) && documents?.length > 0){
+    if(rowSelectionModel?.length === 0){
+      setSelectedDocumentsDiscountSum(0)
+      return;
+    }
+    const selectedDocuments = documents?.filter((document:any)=>rowSelectionModel?.includes(document?.voucherCode))
+    const selectedDocumentsDiscountSum = selectedDocuments?.reduce((acc:number,cv:any)=>acc+cv?.discount,0)
+    setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
+  }
+ },[documents,rowSelectionModel])
   return (
     <Stack>
         {
@@ -440,21 +460,33 @@ const [userInputValue,setUserInputValue] = React.useState('')
             </Box>
           ):
           (
-            <Box sx={{display:"flex",flexDirection:'column',gap:.5,p:1,}}>  
+            <Stack 
+            spacing={.5}
+            sx={{p:1,}}
+            
+            >  
               <Paper
                 sx={{
                   display:'flex',
-                  alignItems:'center',
+                  alignItems:smallScreen ? 'flex-start' : 'center',
+                  flexDirection:smallScreen ? 'column' : 'row',
                   justifyContent:'space-between',
                   p:1,
                 }}
                 >
-                  <Typography>
-            {
-              sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
-            }
+              <Typography>
+                  {
+                    sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
+                  }
             </Typography>
-            <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ml:4,mt:1}}>
+            <Stack 
+              direction={'row'} 
+              spacing={1} 
+              alignItems={smallScreen ? 'flex-start' : 'center'} 
+              sx={{mt:1}}
+              flexWrap={ smallScreen ? 'wrap' : 'nowrap'}
+              rowGap={smallScreen ? 1 : 0}
+              >
             <Button
              id="bulk-button"
             disabled={!(rowSelectionModel.length > 0)}
@@ -538,7 +570,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   gap:.5
                 }}
                 onClick={()=>{
-                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`)
+                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`,{state:{documentViewState:location?.search}})
                 }} 
                 size='small'
                 >
@@ -582,13 +614,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
                paper:{
                 sx:{
                   p:.5,
-                  mt:.5 
+                  mt:.5 ,
+                  width:250,
                 }
                }
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute')?.map((os:any)=>(
+               activityPrevilagesLoading ? (
+                <FadingBalls color='black'/>
+               ):
+               (
+                 activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute' && ra?.ADdescription!=='quick edit')?.map((os:any)=>(
                   <MenuItem 
                   key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}
                   sx={{
@@ -605,6 +642,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     </span>
                     </MenuItem>
                 ))
+               )
               } 
               </Menu>
                <Menu
@@ -633,11 +671,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 )
                 :
                 (
-                documentReferenceInfo?.map((ref:any)=>(
+                documentReferenceInfo?.filter((ref:any)=>ref?.isFullyConsumed === 'false')?.map((ref:any)=>(
                 <MenuItem 
                 key={ref.id}  
                 onClick={()=>{
                   setReferenceDocumentId(ref?.voucherDefinition)
+                  setReferenceDocumentTitle(ref?.name)
+                  setReferenceDocumentType(ref?.isLineitem ? 'L' : 'NL')
                   setOpenReferenceDocumentForm(true)
                 }}
                 sx={{
@@ -678,6 +718,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   setIsissued(params.row.IsIssued)
                   addSearchParam('detailOpen',`${true}`)
                   addSearchParam('selectedDocument',`${params.row.voucherCode}`)
+                  setDocumentToPreview(params.row.voucherCode)
+                  setDocumentIdToPreview(params.row.voucherDefinition)
                 }}
                 slotProps={
                   {
@@ -720,6 +762,11 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   : undefined
               }
               slotProps={{
+                paper:{
+                  sx:{
+                    width:250,
+                  }
+                },
                 root: {
                   onContextMenu: (e) => {
                     e.preventDefault();
@@ -729,17 +776,22 @@ const [userInputValue,setUserInputValue] = React.useState('')
               }}
             >
               {
-                activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&&ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute')?.map((roleActivity:any)=>(
-                  <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
-                    stateCode:roleActivity?.objectstateCode,
-                    activityDef:roleActivity?.activityDefinition,
-                    hasEffect:roleActivity?.hasIssuingEffect,
-                  })}>
-                  {
-                    roleActivity?.ADdescription
-                  }
-                  </MenuItem>
-                ))
+                activityPrevilagesLoading ? (
+                  <FadingBalls color='black'/>
+                ):
+                (
+                  activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&& ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute' && ra?.ADdescription !== 'quick edit')?.map((roleActivity:any)=>(
+                    <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
+                      stateCode:roleActivity?.objectstateCode,
+                      activityDef:roleActivity?.activityDefinition,
+                      hasEffect:roleActivity?.hasIssuingEffect,
+                    })}>
+                    {
+                      roleActivity?.ADdescription
+                    }
+                    </MenuItem>
+                  ))
+                )
               }
             </Menu>
                <Modal
@@ -748,14 +800,16 @@ const [userInputValue,setUserInputValue] = React.useState('')
                <Box
               sx={{
               position: 'absolute',
-              left: 100,
-              width: '85%',
+              left: smallScreen ? 1 : 100,
+              top:2,
+              width: smallScreen ? '100%' : '85%',
               bgcolor: 'background.paper',
-              p: 2,
-              pl:3,
-              pr:8,
+              p: smallScreen ? 2 : 2,
+              pl:smallScreen ? 1 : 3,
+              pr:smallScreen ? 1 : 8,
               display:'flex',
               flexDirection:'column',
+              borderRadius:2,
               gap:1,
               }}
                >
@@ -775,12 +829,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   <IconButton
                 aria-label="close"
                 onClick={()=>setOpenAdvancedFilter(false)}
-                sx={{
-                 
-                  color: (theme) => theme.palette.grey[500],
-                }}
               >
-                <CloseIcon fontSize='small' />
+                <CloseIcon color="error" fontSize='small' />
               </IconButton>
               </Box>
               <Divider sx={{mb:1}}/>
@@ -798,9 +848,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
         >
           {
          dateCriteria.map((Dc,index)=>{
-            const modifiedDc = {...Dc,dummy:`dummy ${index}`}
             return (
-              <MenuItem key={modifiedDc.id} value={modifiedDc.id}>{modifiedDc.label}</MenuItem>
+              <MenuItem key={Dc.id} value={Dc.id}>{Dc.label}</MenuItem>
             )
            
       })
@@ -994,6 +1043,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                     value={branch}
                     onChange={(event: any, newValue: any) => {
                     setBranch(newValue);
+                    setBranchesForFilter(newValue?.map((b:any)=>b?.code))
                   }}
                 inputValue={branchInputValue}
                 onInputChange={(event, newInputValue) => {
@@ -1122,7 +1172,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   // hideBackdrop
                   >
                     <DrawerHeader/>
-                   {
+                   {/* {
                     documentType === 'NL' ? (
                       <NonLineitemPreview
                       handlePreviewClose={handlePreviewClose}   
@@ -1133,20 +1183,19 @@ const [userInputValue,setUserInputValue] = React.useState('')
                       activityUpdatePending = {stateUpdateMutation.isPending}
                       />
                     ):
-                    (
-                      <DocumentPreview3
+                    ( */}
+                    <DocumentPreview3
                       handlePreviewClose={handlePreviewClose}   
-                      // onEdit={handleDocumentEdit}
                       origin={'documentBrowser'}
-                      // activities={activityPrevilages}
-                      // handleActivityUpdate={handleObjectstateClick}
-                      // activityUpdatePending = {stateUpdateMutation.isPending}
+                      type= {documentType === 'NL' ? 'NL' : 'L'}
+                      // providedDocumentCode={documentToPreview}
+                      providedDocumentDef={documentIdToPreview}
                       />
-                    )
-                   }
+                    {/* )
+                   } */}
                   </Drawer>
                }
-          </Box>
+          </Stack>
           )
         }
            {
@@ -1187,7 +1236,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
         </Dialog>
         <Modal
          open={openReferenceDocumentForm}
-         onClose={handleCloseReferenceDocumentForm}
+         onClose={()=>handleCloseReferenceDocumentForm(false)}
         >
           <Box
            sx={{
@@ -1205,12 +1254,27 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   flexDirection: 'column',
                 }}
           >
-          <MainDocumentForm
+           {
+            referenceDocumentType === 'L' ? (
+               <MainDocumentForm
             providedDocumentId={referenceDocumentId}
             providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
             mode='REFERENCE'
             onClose={handleCloseReferenceDocumentForm}
+            customProvidedDiscount={selectedDocumentsDiscountSum}
+            providedDocumentTitle={referenceDocumentTitle}
             />
+            ):
+            (
+              <NonLineItemDocumentForm
+                mode='REFERENCE'
+                providedDocumentId={referenceDocumentId}
+                providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
+                onClose={handleCloseReferenceDocumentForm}
+                providedDocumentTitle={referenceDocumentTitle}
+              />
+            )
+           }
           </Box>
         </Modal>
     </Stack>

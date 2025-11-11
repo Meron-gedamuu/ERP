@@ -23,7 +23,8 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
     
     const {data:documetnSates} = useQuery({
         queryKey:['document_states',documentDef],
-        queryFn:()=>getDocumentStates(String(documentDef))
+        queryFn:()=>getDocumentStates(String(documentDef)),
+        enabled:Boolean(documentDef)
        })
      
     const getIsManualStates = ()=>{
@@ -33,12 +34,12 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           manualStatesHistoryIncluded:documetnSates?.filter((state:any)=>state?.isManual)
         }
       }  
-  
+
   return (
     <Box sx={{m:1}} ref={ref}>
-        {
-      totalItems && (
-        <Typography 
+      {
+        totalItems && totalItems > 0 ? (
+            <Typography 
         sx={{
           textAlign:'right'
         }}
@@ -47,8 +48,8 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           `Total Items: ${totalItems}`
         }
       </Typography>
-      )
-     }
+        ) : null
+      }
     <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
       <Grid 
       container
@@ -61,6 +62,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
          xs={12}
          sm={6}
          md={4}
+         key={history?.code}
          >
            <Box key={history?.id} sx={{display:'flex',gap:1}}>
           <Typography variant='body2'>
@@ -99,6 +101,7 @@ const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
           xs={12}
           sm={6}
           md={4}
+          key={state?.code}
           >
          <Box
          sx={{

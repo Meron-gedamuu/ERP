@@ -52,10 +52,11 @@ interface IPreviewBodyProps {
     showGrandTotalInfo?:boolean,
     hideVatColumn?:boolean
     dId?:string
-    category:{code:string,name:string} | null
+    category:any[]
     categoryInputValue:string
     setCategoryInputValue:React.Dispatch<React.SetStateAction<string>>
-    setCategory:React.Dispatch<React.SetStateAction<{code:string,name:string} | null>>
+    setCategory:React.Dispatch<React.SetStateAction<any[]>>
+    type:'L'|'NL' // lineitem or non lineitem
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
@@ -68,9 +69,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       category,
       categoryInputValue,
       setCategoryInputValue,
-      setCategory
+      setCategory,
+      type
     } = props
-    
+    const categoryCodes = category?.map((c:any)=>c?.code)
     const theme = useTheme()
     const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Z')?.number
     const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext:any)=>ext?.name === 'Deposit')?.number
@@ -81,10 +83,10 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const navigate = useNavigate();
     const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
           const documentType = isLineitem ? 'L' : 'NL'
-          console.log('wtf',isLineitem)
           const searchParams = new URLSearchParams(location.search);
           searchParams.set(key, value);
           searchParams.set('type',documentType)
+          console.log(documentDef)
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
@@ -195,11 +197,12 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
             columnSpacing={3}
             >
               {
-            documentAttachment?.address_info?.map((addressInfo:any)=>(
+            documentAttachment?.address_info?.map((addressInfo:any,index:number)=>(
               <Grid
                 item
                 xs={12}
                 sm={6}
+                key={`${addressInfo?.description}-${index}`}
               >
               <Typography 
               variant='body2'
@@ -414,7 +417,13 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                 <Stack direction={'row'} alignItems={'center'} gap={.5}>
                     {
                       [...new Set(documentAttachment?.referening)]?.map((ref:any)=>(
-                          <Typography
+                        <Stack
+                         direction= 'row'
+                         alignItems='center'
+                         spacing={1}
+                         key={ref?.code as string}
+                        >
+                            <Typography
                             variant='body2'
                             sx={{
                             cursor:'pointer',
@@ -426,12 +435,42 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                               updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
                             }
                             }}
-                            key={ref?.code as string}
+                            
                             >
                               {
                                 `${ref?.code}`
                               }
                         </Typography>
+                          {
+                            ref?.ancestor && (
+                            <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                             <Typography variant='body2'>
+                              {
+                              `${ref?.ancestorVoucherDefinitionName}#`
+                              }
+                             </Typography>
+                            <Typography
+                            variant='body2'
+                            sx={{
+                            cursor:'pointer',
+                            color:'#2E84CC',
+                            textDecoration:'underline'
+                            }}
+                            onClick={()=>{
+                            if(previlagedDocumentCodes?.includes(String(ref?.ancestorVoucherDefinition))){
+                              updateQueryParameter('selectedDocument',`${ref?.ancestor}`,ref?.ancestorVoucherDefinition,true)
+                            }
+                            }}
+                            key={ref?.code as string}
+                            >
+                              {
+                                `${ref?.ancestor}`
+                              }
+                        </Typography>
+                            </Stack>
+                            )
+                          }
+                        </Stack>
                       ))
                     }
                 </Stack>
@@ -508,8 +547,48 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           
     <Stack
     >
-   {
-    categories.length > 1 && (
+    {
+      type == 'NL' && (
+        <Box
+         sx={{
+          mt:2
+         }}
+        >
+            {
+                            typeof documentAttachment?.voucher_data?.grandTotal === 'number' && (
+                              <>
+                              <Typography 
+                              >
+                                  {
+                                    `Sum of Birr : ${documentAttachment?.voucher_data?.grandTotal}`
+                                  }
+                              </Typography>
+                            
+                              </>
+                            )
+                          }
+                          {
+                            typeof documentAttachment?.voucher_data?.grandTotal === 'number' && (
+                              <>
+                              <Typography 
+                              fontStyle={'italic'}
+                              >
+                                  {
+                                    `In Words : ${convertToWords(documentAttachment?.voucher_data?.grandTotal)}`
+                                  }
+                              </Typography>
+                            
+                              </>
+                            )
+                          }
+        </Box>
+      )
+    }
+  {
+    type === 'L' && (
+      <>
+        {
+    categories.length > 1 && type === 'L' && (
     <CategoryFilter>
    <Autocomplete
     value={category}
@@ -521,20 +600,21 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       setCategoryInputValue(newValue)
     }}
     options={categories}
+    multiple
     getOptionLabel={(option:any)=>option?.name}
     renderInput={(params) => <TextField {...params} label="Category"/>}
     size='small'
     sx={{
-      width:200
+      width:300
     }}
     />
     </CategoryFilter>
     )
    }
    {
-    category && (
+    category.length > 0 && (
       <Typography variant='body2'>
-        {category?.name} Items : 
+        {category?.map((c:any)=>c?.name).join(', ')} Items : 
       </Typography>
     )
    }
@@ -571,10 +651,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     </TableHead>
     <TableBody>
       {
-      lineItems?.filter((lt:any)=> !category?.code ? true : lt?.preference === category?.code)?.map((lt:any,index:number) => (
-       <>
-        <StyledTableRow
+      lineItems?.filter((lt:any)=> category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.map((lt:any,index:number) => (
+       <React.Fragment
           key={lt?.lineItemCode}
+       >
+        <StyledTableRow
           sx={{
             backgroundColor:binCardItem === lt?.articleCode ? 'yellow' : ''
           }}
@@ -739,21 +820,23 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           </>
         )
          }
-       </>
+       </React.Fragment>
         
       ))}
       
     </TableBody>
   </Table>
   </TableContainer>
-  
+      </>
+    )
+  }
   <Stack
    direction={'row'}
    alignItems={'center'}
    justifyContent={'space-between'}
   >
   {
-        (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 &&(
+        (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal>0 && type==='L'&&(
           <Box sx={{mt:1,width:300,}}>
           <Typography variant='caption'  fontStyle={'italic'} fontWeight={'bold'}>
     {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
@@ -761,7 +844,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           </Box>
         )
        }
-  <Box sx={{mt:1,}}>
+    {
+      type === 'L' && (
+   <Box sx={{mt:1,}}>
     <Stack
     spacing={2}
     >
@@ -793,7 +878,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         
            <StyledTableCell>
             {
-             documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.length > 1 ? formatToBirr(tax?.taxableAmount) : ''
+             (documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType !== 6)?.length > 1 || documentAttachment?.voucher_value_data?.discount>0) ? formatToBirr(tax?.taxableAmount) : ''
             }
           </StyledTableCell>
            
@@ -878,6 +963,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
      
     </Stack>
   </Box>
+      )
+    }
   </Stack>
   {
    (Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd:any)=>ttd?.taxType === 6)?.length > 0) && printValues !== 'None' && (
@@ -958,7 +1045,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         }}
         >
           <Typography
-          variant='body2'
+          // variant='body2'
           fontWeight={'bold'}
           >
           Payment Methods
@@ -969,6 +1056,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
               variant='body2'
               textAlign={'center'}
               key={paymentInfo?.description}
+              fontWeight={'bold'}
+              fontStyle={'italic'}
               >
                 {
                   `${paymentInfo?.description} : ${formatToBirr(paymentInfo?.amount)}`
@@ -987,7 +1076,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           }
             {
               paymentDate && (
-                <Typography variant='caption' color={'secondary'}>
+                <Typography variant='caption' color={'secondary'} fontWeight={'bold'}>
                   {
                     `Payment Date : ${dayjs(paymentDate?.date).format('YYYY-MM-DD')}`
                   }

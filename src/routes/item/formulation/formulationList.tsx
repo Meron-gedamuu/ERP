@@ -27,10 +27,11 @@ const removeFormulationMutation = useMutation({
     console.log(data)
   }
 })
-const handleRemoveFormulationData = (id:string)=>{
+const  handleRemoveFormulationData = async (id:string)=>{
     if(ArticleCode){
-      removeFormulationMutation.mutate(id);
-      return;
+      await removeFormulationMutation.mutateAsync(id);
+     setFormulationData(formulationData.filter((sc:any)=>sc.id !== id))
+     return;
     }
     setFormulationData(formulationData.filter((sc:any)=>sc.id !== id))
   }

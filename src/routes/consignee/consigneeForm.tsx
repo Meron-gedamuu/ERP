@@ -109,7 +109,7 @@ const [relationDescription,setRelationDescription] = React.useState('')
 const [relationValue,setRelationValue] = React.useState<any>(null)
 const [relationValueInput,setRelationValueInput] = React.useState('')
 const [remark,setRemark] = React.useState('')
-const [selectedStates,setSelctedStates] = React.useState<string[]>(['OSD000000021'])
+const [selectedStates,setSelctedStates] = React.useState<string[]>(type === 6 ? ['OSD000000021'] : ['OSD000000022'])
 const {activeBranch} = React.useContext(BranchContext)
 const {open:navDrawerOpened} = React.useContext(drawerStateContext)
  const [tabValue, setTabValue] = React.useState(0);
@@ -309,18 +309,22 @@ React.useEffect(()=>{
       setTradeName(consigneeToUpdate?.tradeName||'')
       setTinNumber(consigneeToUpdate?.TIN||'')
       setCode(consigneeToUpdate?.OrganizationCode)
-      // setRemark(consigneeToUpdate?.remark)
       setSelctedStates(consigneeToUpdate?.objectStateDefnCode ? [consigneeToUpdate?.objectStateDefnCode as string] : [])
-      // setAddress(consigneeToUpdate?.address || [])
-      // setRelations(consigneeToUpdate?.relation || [])
+      if(Array.isArray(consigneeInfo?.address_map) && consigneeInfo?.address_map.length > 0){
+      const addressList = consigneeInfo?.address_map.map((address:any)=>({
+        description:address?.description,
+        preference:address?.prefrrence,
+        value:''
+      }))
       const providedAddress = consigneeToUpdate?.address
-      if(Array.isArray(providedAddress) && providedAddress.length > 0) {
-        const addressList = providedAddress.map((address:any)=>({
-          description:address?.description,
-          preference:address?.prefrrence,
-          value:address?.value
-        }))
-        setAddress(addressList)
+       if(Array.isArray(providedAddress) && providedAddress.length > 0) {
+         setAddress(
+          addressList.map((address:any)=>({
+            ...address,
+            value:providedAddress.find((pAddress:any)=>pAddress?.preference === address?.preference)?.value||''
+          }))
+         )
+      }
       }
       if(consigneeToUpdate?.transactionLimit){
         setCreditLimit(String(consigneeToUpdate?.transactionLimit.value))

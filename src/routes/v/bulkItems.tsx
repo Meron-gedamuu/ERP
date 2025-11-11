@@ -3,7 +3,7 @@ import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import getItemsForDocumentBrowser from "../../api/Warehouse/item/getItemsForDocumentBrowser";
 import { BranchContext } from "../../components/context/branchContext";
 import getCategories from "../../api/Warehouse/category/getCategories";
@@ -36,7 +36,7 @@ interface BulkItemsProps {
     unitPrice: number;
     defaultUomCode: string;
     description: string;
-},appendExisting?:boolean) => void,
+}[],appendExisting?:boolean) => void,
     handleAddItemsInbulk?:(items:{
       code:string,
       name:string,
@@ -82,9 +82,7 @@ export default function BulkItems(props:BulkItemsProps){
     }
     const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
     const [selectedItems,setSelectedItems] = useState<any[]>([])
-    // console.log(selectedItems.length,selectedItems)
     const [selectedItemsBackup,setSelectedItemsBackup] = useState<any[] | null>(null)
-    console.log('backup',selectedItemsBackup);
     const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
       // Update the rows state with the new data
       const updatedData = selectedItems.map((row) =>
@@ -250,16 +248,15 @@ useEffect(()=>{
     const selectedItemDetails = itemsForDB?.filter((item:any)=>rowSelectionModel?.includes(item?.ArticleCode))
     setSelectedItems(selectedItemDetails?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue})))
     if(addLineItemWithValues){
-      const selectedItem = selectedItemDetails?.[0];
-      const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
-      const taxAmount = valueType==='NotApplicable'?0:
-      valueIsTaxInclusive?
-      (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100))*(selectedItem?.taxTypeValue/100)
-      :
-      (selectedItem?.taxTypeValue/100)*(Number(selectedItem?.defaultPriceValue))
-      const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100)) : (Number(selectedItem?.defaultPriceValue))
-      addLineItemWithValues(
-        {
+      const values = selectedItemDetails?.map((selectedItem:any)=>{
+        const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
+        const taxAmount = valueType==='NotApplicable'?0:
+        valueIsTaxInclusive?
+        (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100))*(selectedItem?.taxTypeValue/100)
+        :
+        (selectedItem?.taxTypeValue/100)*(Number(selectedItem?.defaultPriceValue))
+        const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100)) : (Number(selectedItem?.defaultPriceValue))
+        return{
           unitAmnt:selectedItem?.defaultPriceValue,
           defaultPrice:selectedItem?.defaultPriceValue,
           itemCategory:selectedItem?.preferenceDesc,
@@ -274,9 +271,9 @@ useEffect(()=>{
           unitPrice:calculatedUnitPrice,
           defaultUomCode:selectedItem?.uomCode,
           description:selectedItem?.ArticleName,
-        },
-        false
-      )
+        }
+      })
+      addLineItemWithValues(values,false)
     }
     return;
   }
@@ -298,33 +295,33 @@ useEffect(()=>{
   const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue}))
   setSelectedItems([...selectedItems,...newItemDetails])
   if(addLineItemWithValues && newItemDetails?.length > 0){
-    const selectedItem = newItemDetails?.[0];
-    const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(selectedItem?.defaultPriceValue)/(1+selectedItem?.taxTypeValue/100)) : Number(selectedItem?.defaultPriceValue)
+    console.log('this should be running')
+   const values = newItemDetails?.map((itemDetail:any,index:number)=>{
+    const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(itemDetail?.defaultPriceValue)/(1+itemDetail?.taxTypeValue/100)) : Number(itemDetail?.defaultPriceValue)
     const taxAmount = valueType==='NotApplicable'?0:
     valueIsTaxInclusive?
-    (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100))*(selectedItem?.taxTypeValue/100)
+    (Number(itemDetail?.defaultPriceValue))/(1+(itemDetail?.taxTypeValue/100))*(itemDetail?.taxTypeValue/100)
     :
-    (selectedItem?.taxTypeValue/100)*(Number(selectedItem?.defaultPriceValue))
-    const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.defaultPriceValue))/(1+(selectedItem?.taxTypeValue/100)) : (Number(selectedItem?.defaultPriceValue))
-    addLineItemWithValues(
-      {
-        unitAmnt:selectedItem?.defaultPriceValue,
-        defaultPrice:selectedItem?.defaultPriceValue,
-        itemCategory:selectedItem?.preferenceDesc,
-        itemCode:selectedItem?.ArticleCode,
-        uomCode:selectedItem?.uomCode,
-        uomDesc:selectedItem?.uomDesc,
+    (itemDetail?.taxTypeValue/100)*(Number(itemDetail?.defaultPriceValue))
+    const totalAmount = valueType==='NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue))/(1+(itemDetail?.taxTypeValue/100)) : (Number(itemDetail?.defaultPriceValue))
+      return{
+        unitAmnt:itemDetail?.defaultPriceValue,
+        defaultPrice:itemDetail?.defaultPriceValue,
+        itemCategory:itemDetail?.preferenceDesc,
+        itemCode:itemDetail?.ArticleCode,
+        uomCode:itemDetail?.uomCode,
+        uomDesc:itemDetail?.uomDesc,
         taxableAmount:totalAmount,
         taxAmount:taxAmount,
         totalAmount:totalAmount,
-        taxValue:selectedItem?.taxTypeValue,
-        taxId:selectedItem?.taxTypeCode,
+        taxValue:itemDetail?.taxTypeValue,
+        taxId:itemDetail?.taxTypeCode,
         unitPrice:calculatedUnitPrice,
-        defaultUomCode:selectedItem?.uomCode,
-        description:selectedItem?.ArticleName,
-      },
-      true,
-    )
+        defaultUomCode:itemDetail?.uomCode,
+        description:itemDetail?.ArticleName,
+      }
+    })
+    addLineItemWithValues(values,true)
   }
 },[rowSelectionModel])
 useEffect(()=>{
@@ -452,9 +449,9 @@ useEffect(()=>{
                     onRowSelectionModelChange={(newRowSelectionModel) => {  
                         setRowSelectionModel(newRowSelectionModel);    
                     }}
-                    onRowDoubleClick={(params)=>{
-                      console.log(params)
-                    }}
+                    // onRowDoubleClick={(params)=>{
+                    //   console.log(params)
+                    // }}
                     keepNonExistentRowsSelected
                     rowSelection
                     checkboxSelection
