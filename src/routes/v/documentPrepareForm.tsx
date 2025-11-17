@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery } from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery, Collapse } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -348,7 +348,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const { activeBranch } = React.useContext(BranchContext)
   const { open: navDrawerOpened } = React.useContext(drawerStateContext)
   const theme = useTheme();
-  const { mediumScreen } = useSmallScreen();
   const date = dayjs()
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -1016,7 +1015,15 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedDiscountType(discountType)
     setTransactionLevelDiscount('0')
   }
-  const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
+  const {smallScreen,mediumScreen} = useSmallScreen();
+  const [expandedPaymentRows, setExpandedPaymentRows] = React.useState<Record<string, boolean>>({});
+  const togglePaymentRow = (id: string) => {
+    setExpandedPaymentRows(prev => ({ ...prev, [id]: !prev[id] }))
+  }
+  const [expandedLineRows, setExpandedLineRows] = React.useState<Record<string, boolean>>({});
+  const toggleLineRow = (id: string) => {
+    setExpandedLineRows(prev => ({ ...prev, [id]: !prev[id] }))
+  }
   const [enableWithHolding, setEnableWithHolding] = React.useState(false)
   const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
   const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding);
@@ -3410,14 +3417,21 @@ export default function MainDocumentForm(props: DocumentProps) {
                               borderTopLeftRadius: '8px'
                             }}
                           >
-                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box sx={{ display: 'flex', alignItems: {xs:'flex-start',sm:'center'}, justifyContent: 'space-between',flexDirection:{xs:'column',sm:'row'},gap:{xs:1,sm:0}}}
+                            >
                               <Typography fontWeight={'bold'} variant="subtitle1">
-                                Item Table
+                                {
+                                  smallScreen ? "Item List" : "Item Table"
+                                }
                               </Typography>
                               <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                 <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p: .2 }}>
-                                  <InputBase
-                                    sx={{ ml: 1, flex: 1, minWidth: 140 }}
+                                  <Stack
+                                   direction={'row'}
+                                   alignItems={'center'}
+                                  >
+                                     <InputBase
+                                    sx={{ ml: 1, flex: 1, minWidth: {xs:100,sm:140} }}
                                     placeholder="Unit adjustment"
                                     inputProps={{ 'aria-label': 'unit amount adjustment' }}
                                     disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
@@ -3478,6 +3492,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                         }
                                       </List>
                                     </Popover>
+                                  </Stack>
                                   </Stack>
                                   <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
                                   <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
@@ -3542,6 +3557,401 @@ export default function MainDocumentForm(props: DocumentProps) {
                                 </>
                               ) :
                                 (
+                                  smallScreen ? (
+                                    <Stack spacing={1}>
+                                      {lineItemRows?.map((row) => (
+                                        <Box
+                                          key={row?.id}
+                                          sx={{ border: '1px solid #e5e5e4', borderRadius: 1, p: 1, backgroundColor: 'white' }}
+                                        >
+                                          <Stack spacing={1}>
+                                            <Stack
+                                              direction={'row'}
+                                              alignItems={'center'}
+                                              justifyContent={'space-between'}
+                                              sx={{ cursor: 'pointer' }}
+                                              onClick={() => toggleLineRow(row.id)}
+                                            >
+                                              <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                                                {row?.imageUrl && (
+                                                  <Box sx={{ width: 36 }}>
+                                                    <img
+                                                      width={'100%'}
+                                                      src={row?.imageUrl}
+                                                      style={{ objectFit: 'contain' }}
+                                                      onError={(e) => { e.currentTarget.src = '/fallbackPic.svg' }}
+                                                    />
+                                                  </Box>
+                                                )}
+                                                <Stack>
+                                                  <Typography variant="body2" fontWeight={'bold'}>
+                                                    {row?.description || 'Select Item'}
+                                                  </Typography>
+                                                  {(row?.itemCode || row?.itemCategory) && (
+                                                    <Typography variant="caption" color={'text.secondary'}>
+                                                      {row?.itemCode ? `Code - ${row?.itemCode}` : ''} {row?.itemCategory ? `  |  Category - ${row?.itemCategory}` : ''}
+                                                    </Typography>
+                                                  )}
+                                                </Stack>
+                                              </Stack>
+                                              <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                                                <Typography variant="body2">
+                                                  {row?.Qty ? `${row?.Qty}` : ''}
+                                                  {valueType !== 'NotApplicable' && row?.unitPrice ? ` x ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(row?.unitPrice || 0)}` : ''}
+                                                </Typography>
+                                                {valueType !== 'NotApplicable' && (
+                                                  <Typography variant="body2" fontWeight={'bold'}>
+                                                    {new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}
+                                                  </Typography>
+                                                )}
+                                                <KeyboardArrowDown
+                                                  sx={{
+                                                    transform: (expandedLineRows[row.id] !== false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                    transition: 'transform 150ms ease'
+                                                  }}
+                                                />
+                                              </Stack>
+                                            </Stack>
+                                            <Collapse in={expandedLineRows[row.id] !== false} timeout="auto" unmountOnExit>
+                                              <Stack spacing={2}>
+                                                     {/* Item details / selector */}
+                                                <Box>
+                                                  {
+                                                    row?.itemCode ? (
+                                                      <Stack>
+                                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                          {/* <Box sx={{ display: 'flex', gap: 1 }}>
+                                                            <Box sx={{ width: 40 }}>
+                                                              <img width={'100%'} src={row?.imageUrl} style={{ objectFit: 'contain' }} onError={(e) => { e.currentTarget.src = '/fallbackPic.svg' }} />
+                                                            </Box>
+                                                            <Stack>
+                                                              <Typography variant="caption" fontSize={'.8rem'}>Category - {row?.itemCategory}</Typography>
+                                                              <Typography variant="caption">Code - {row?.itemCode}</Typography>
+                                                            </Stack>
+                                                          </Box> */}
+                                                        </Box>
+                                                        <Stack spacing={1} direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                                                          <TextField
+                                                            name={`description`}
+                                                            sx={{ ml: '41px', mt: .5, flexGrow: 1 }}
+                                                            InputProps={{ readOnly: !enableLineitemExtenssion }}
+                                                            onChange={(e) => { handleRowChange(row.id, 'description', e.target.value) }}
+                                                            value={row?.description}
+                                                          />
+                                                          {enableSerialNumber && !row?.referencedLineitem && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
+                                                            <Tooltip title="Manage Batch">
+                                                              <IconButton aria-describedby={serialSelectionId} onClick={() => { handleOpenBatchControl(row?.id, row?.itemCode, row?.description, getDetailOfItem(row?.itemCode)?.serial_definition, getDetailOfItem(row?.itemCode)?.life_time) }} size='small'>
+                                                                <BatchPredictionIcon color='primary' fontSize='small' />
+                                                              </IconButton>
+                                                            </Tooltip>
+                                                          )}
+                                                            {(!itemsAreFromReference || (itemsAreFromReference && onlyOneItemLeft)) && (
+                                                              <IconButton onClick={() => { setItem(null); setItemInputValue(''); handleClearSerialData(row.id); resetRow(row.id); }} size='small'>
+                                                                <CloseIcon color='error' fontSize="small" />
+                                                              </IconButton>
+                                                          )}
+                                                        </Stack>
+                                                        {Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
+                                                          <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                                                            <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2'>
+                                                              {`Serial Number - ${row?.serialData?.map((s: any) => s?.serialNumber).join(',')}`}
+                                                            </Typography>
+                                                            {!row?.referencedLineitem && (
+                                                              <Tooltip title="clear serial data">
+                                                                <IconButton size='large' onClick={() => handleClearSerialData(row?.id)}>
+                                                                  <CloseIcon fontSize='large' />
+                                                                </IconButton>
+                                                              </Tooltip>
+                                                            )}
+                                                          </Stack>
+                                                        )}
+                                                      </Stack>
+                                                    ) : (
+                                                      <Autocomplete
+                                                        sx={{ mt: 1 }}
+                                                        disabled={lineItemRows?.some((row => Boolean(row?.referencedLineitem) && referredQtyRule !== 'Exceed')) || fixedDirectItemSelection}
+                                                        disableClearable
+                                                        options={documentSettings ? removeDuplicates(documentSettings['article']) : []}
+                                                        renderInput={(params) => <TextField {...params} placeholder={row?.placeHolder} />}
+                                                        value={item?.rowId === row?.id ? item : null}
+                                                        inputValue={itemInputValue}
+                                                        onInputChange={(event, newInputValue) => { setItemInputValue(newInputValue); }}
+                                                        isOptionEqualToValue={(option, value) => option?.ArticleCode === value?.ArticleCode}
+                                                        filterOptions={articleFilterOptions}
+                                                        popupIcon={null}
+                                                        onChange={(e, newValue: any) => {
+                                                          setItem({ ...newValue, rowId: row.id, source: 'fromAutoComplete' })
+                                                          if (enableUomConversion) {
+                                                            setRowItemDetail(
+                                                              row?.id,
+                                                              { name: 'description', value: newValue?.ArticleName },
+                                                              { name: 'itemCode', value: newValue?.ArticleCode },
+                                                              { name: 'itemCategory', value: newValue?.preferenceDesc },
+                                                              { name: 'taxValue', value: newValue?.TaxValue },
+                                                              { name: 'taxId', value: String(newValue?.tax) },
+                                                            )
+                                                            return;
+                                                          }
+                                                          setRowItemDetail(
+                                                            row?.id,
+                                                            { name: 'description', value: newValue?.ArticleName },
+                                                            { name: 'itemCode', value: newValue?.ArticleCode },
+                                                            { name: 'itemCategory', value: newValue?.preferenceDesc },
+                                                            { name: 'taxValue', value: newValue?.TaxValue },
+                                                            { name: 'taxId', value: String(newValue?.tax) },
+                                                            { name: 'uomCode', value: String(newValue?.uom) },
+                                                            { name: 'uomDesc', value: String(newValue?.Unit) },
+                                                          )
+                                                        }}
+                                                        getOptionLabel={(option: any) => `${option.ArticleName}`}
+                                                        renderOption={(props, option, { inputValue }) => {
+                                                          const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                                                          const nameParts = parse(option.ArticleName, nameMatches);
+                                                          const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
+                                                          const codeParts = parse(option.ArticleCode, codeMatches);
+                                                          return (
+                                                            <Box component='li' sx={{ display: 'flex' }} {...props}>
+                                                              <li style={{ flexGrow: 1 }}>
+                                                                <div>
+                                                                  {nameParts.map((part: any, index: number) => (
+                                                                    <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                      {part.text.toLowerCase()}
+                                                                    </span>
+                                                                  ))}
+                                                                </div>
+                                                              </li>
+                                                              <li>
+                                                                <div>
+                                                                  {codeParts.map((part: any, index: number) => (
+                                                                    <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                      {part.text}
+                                                                    </span>
+                                                                  ))}
+                                                                </div>
+                                                              </li>
+                                                            </Box>
+                                                          );
+                                                        }}
+                                                      />
+                                                    )
+                                                  }
+                                                </Box>
+
+                                                {/* Qty and stock info */}
+                                               
+                                                  {/* <Typography variant='caption' fontWeight={'bold'}>Qty</Typography> */}
+                                                  <TextField
+                                                    name={`Qty`}
+                                                    label='Qty'
+                                                    onChange={(e) => {
+                                                      const value = e.target.value
+                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                      handleRowChange(
+                                                        row.id,
+                                                        'Qty',
+                                                        referredQtyRule === 'Exceed' ? sanitizedValue : !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+                                                    }}
+                                                    value={row?.Qty}
+                                                    type="number"
+                                                    InputProps={{ readOnly: !row?.itemCode }}
+                                                    inputProps={referredQtyRule === 'Exceed' ? { max: Number.MAX_SAFE_INTEGER } : { max: row.maxQty ? row.maxQty : undefined }}
+                                                  />
+                                                  {(multipleItemDetailsLoading && stockBalanceViewOption !== 'NotApplicable' && sourceStore) && (itemsAreFromReference ? true : (item?.rowId === row?.id))
+                                                    ? <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                    : (
+                                                      row?.uomDesc && (typeof getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit)) === 'number') && stockBalanceViewOption !== 'NotApplicable' && (enableSourceStore || enableDestinationStore) ? (
+                                                        <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                                                          <Typography sx={{ ml: 1, color: (Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit))) && enableSourceStore) ? theme.palette.error.main : '' }} variant="caption">
+                                                            {` Stock on Hand${row?.serialData?.some((serialData: any) => serialData?.selectedBatchBalance)
+                                                                ? row?.serialData?.reduce((acc: any, cv: any) => acc + cv?.selectedBatchBalance, 0)
+                                                                : `${getBalanceOnSourceStore(row?.itemCode as string, row?.uomCode, Number(row?.qtyToEdit))}`
+                                                              }
+                                                            ${row.uomDesc}`}
+                                                          </Typography>
+                                                          <Typography variant='caption' sx={{ ml: 1, display: 'flex', alignItems: 'center', gap: .5, color: theme.palette.primary.main }}>
+                                                            <StoreIcon sx={{ fontSize: '1rem' }} fontSize='small' color='primary' />
+                                                            <span>{enableSourceStore ? sourceStore?.remark : destinationStore?.remark}</span>
+                                                          </Typography>
+                                                        </Stack>
+                                                      ) : null
+                                                    )}
+                                                
+
+                                                {/* UOM */}
+                                                {enableUomConversion && (
+                                                  <>
+                                                    {!row?.uomDesc ? (
+                                                      (multipleItemDetailsLoading && enableUomConversion && item?.rowId === row?.id)
+                                                        ? <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                        : (
+                                                          <Autocomplete
+                                                            defaultValue={row?.uoms?.find((uom) => uom?.value === row?.uomCode)}
+                                                            disableClearable
+                                                            onChange={(e, newValue: any) => {
+                                                              const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                                              const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + row?.taxValue / 100)) || 0 : Number(itemValue) || 0
+                                                              const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (row?.taxValue / 100))) * Number(row?.Qty) : Number(itemValue) * Number(row?.Qty)
+                                                              const taxAmount = valueType === 'NotApplicable' ? 0 :
+                                                              valueIsTaxInclusive ?
+                                                                  ((Number(itemValue)) / (1 + (row?.taxValue / 100)) * (row?.taxValue / 100)) * Number(row?.Qty)
+                                                                  :
+                                                                  ((row?.taxValue / 100) * (Number(itemValue))) * Number(row?.Qty)
+                                                              setRowItemDetail(
+                                                                row?.id,
+                                                                { name: 'uomCode', value: newValue?.value },
+                                                                { name: 'uomDesc', value: newValue?.description },
+                                                                { name: 'conversionFactor', value: newValue?.conversionFactor },
+                                                                { name: 'unitAmnt', value: itemValue },
+                                                                { name: 'unitPrice', value: calculatedUnitPrice },
+                                                                { name: 'totalAmount', value: totalAmount },
+                                                                { name: 'taxAmount', value: taxAmount },
+                                                              )
+                                                            }}
+                                                            disabled={(Boolean(row?.uomCode) && row.conversionUomCodes?.length === 0) || !row?.itemCode}
+                                                            options={row?.uoms || []}
+                                                            getOptionLabel={(option: any) => option?.description}
+                                                            renderInput={(params) => <TextField {...params} placeholder='unit of measurement' label='UOM' />}
+                                                            popupIcon={null}
+                                                            renderOption={(props, option, { inputValue }) => {
+                                                              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                                              const descriptionParts = parse(option.description, descriptionMatches);
+                                                              return (
+                                                                <Box component='li' sx={{ display: 'flex' }} {...props}>
+                                                                  <li style={{ flexGrow: 1 }}>
+                                                                    <div>
+                                                                      {descriptionParts?.map((part: any, index: number) => (
+                                                                        <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                          {part.text.toLowerCase()}
+                                                                        </span>
+                                                                      ))}
+                                                                    </div>
+                                                                  </li>
+                                                                </Box>
+                                                              );
+                                                            }}
+                                                          />
+                                                        )
+                                                    ) : (
+                                                      <Stack spacing={.5}>
+                                                        <Typography variant='body2' sx={{ cursor: 'pointer' }}
+                                                          onClick={() => {
+                                                            if (itemsAreFromReference) { return; }
+                                                            if (mode === 'EDIT') {
+                                                              if (row?.conversionUomCodes?.length === 0) {
+                                                                const item = documentSettings?.article?.find((a: any) => a?.ArticleCode === row?.itemCode)
+                                                                setItem({ ...item, rowId: row.id, source: 'uomOnEdit' })
+                                                              }
+                                                            }
+                                                            setRowItemDetail(row?.id, { name: 'uomDesc', value: '' })
+                                                          }}
+                                                        >
+                                                          {`UOM - ${row.uomDesc}`}
+                                                        </Typography>
+                                                        {row?.conversionUomCodes?.length > 1 && (
+                                                          <Typography variant='caption' sx={{ color: theme.palette.primary.main }}>
+                                                            Other Units of measurments are available for selection
+                                                          </Typography>
+                                                        )}
+                                                      </Stack>
+                                                    )}
+                                                  </>
+                                                )}
+
+                                                {/* Tax */}
+                                                {enableFlexibleTax && (
+                                                  <>
+                                                    {/* <Typography variant='caption' fontWeight={'bold'}>Tax</Typography> */}
+                                                    {!row?.taxDescription ? (
+                                                      (itemInfoLoading && enableFlexibleTax)
+                                                        ? <Skeleton variant='text' width={'100%'} animation="wave" />
+                                                        : (
+                                                          <Autocomplete
+                                                            loading={itemInfoLoading}
+                                                            defaultValue={itemInfo?.tax_by_catagory?.find((tax: any) => tax?.code === row?.taxId)}
+                                                            disableClearable
+                                                            onChange={(e, newValue: any) => {
+                                                              const itemTaxValue = newValue?.amount
+                                                              const itemValue = Number(row?.unitAmnt)
+                                                              const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + itemTaxValue / 100)) || 0 : Number(itemValue) || 0
+                                                              const totalAmount = valueType === 'NotApplicable' ? 0 : calculatedUnitPrice * Number(row?.Qty)
+                                                              const taxAmount = valueType === 'NotApplicable' ? 0 : calculatedUnitPrice * (itemTaxValue / 100) * Number(row?.Qty)
+                                                              setRowItemDetail(
+                                                                row?.id,
+                                                                { name: 'taxValue', value: newValue?.amount },
+                                                                { name: 'taxDescription', value: newValue?.description },
+                                                                { name: 'taxId', value: newValue?.code },
+                                                                { name: 'unitPrice', value: calculatedUnitPrice },
+                                                                { name: 'totalAmount', value: totalAmount },
+                                                                { name: 'taxAmount', value: taxAmount },
+                                                              )
+                                                            }}
+                                                            options={itemInfo ? itemInfo?.tax_by_catagory : []}
+                                                            getOptionLabel={(option: any) => option?.description}
+                                                            renderInput={(params) => <TextField {...params} placeholder='Tax' label="Tax" />}
+                                                            popupIcon={null}
+                                                            renderOption={(props, option, { inputValue }) => {
+                                                              const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                                              const descriptionParts = parse(option.description, descriptionMatches);
+                                                              return (
+                                                                <Box component='li' sx={{ display: 'flex' }} {...props} >
+                                                                  <li style={{ flexGrow: 1 }}>
+                                                                    <div>
+                                                                      {descriptionParts?.map((part: any, index: number) => (
+                                                                        <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                          {part.text.toLowerCase()}
+                                                                        </span>
+                                                                      ))}
+                                                                    </div>
+                                                                  </li>
+                                                                </Box>
+                                                              );
+                                                            }}
+                                                          />
+                                                        )
+                                                    ) : (
+                                                      <Typography variant='body2' sx={{ cursor: 'pointer' }} onClick={() => { if (itemsAreFromReference) { return; } setRowItemDetail(row?.id, { name: 'taxDescription', value: '' }) }}>
+                                                        {`Tax - ${row.taxDescription}`}
+                                                      </Typography>
+                                                    )}
+                                                  </>
+                                                )}
+
+                                                {/* Unit Amount (direct input on mobile) */}
+                                                {valueType !== 'NotApplicable' && (
+                                                    <TextField
+                                                      name={'unitAmnt'}
+                                                      label="Unit Amt"
+                                                      onChange={(e) => { handleRowChange(row.id, 'unitAmnt', e.target.value) }}
+                                                      value={row?.unitAmnt}
+                                                      type="number"
+                                                      inputProps={{ min: 0 }}
+                                                      InputProps={{ readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                    />
+                                                )}
+
+                                                {/* Totals and Remove */}
+                                                <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                                                  {valueType !== 'NotApplicable' && (
+                                                    <Typography variant="body2" fontWeight={'bold'}>
+                                                      {
+                                                        `Total - ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}`
+                                                      }
+                                                    </Typography>
+                                                  )}
+                                                  <Tooltip title={onlyOneItemLeft ? "" : "Remove"} arrow={false} placement="right-end">
+                                                    <IconButton onClick={() => { handleLineItemRemove(row?.id, false) }} size='large'>
+                                                      <DoDisturbOnOutlinedIcon color="error" fontSize="small" />
+                                                    </IconButton>
+                                                  </Tooltip>
+                                                </Stack>
+                                              
+                                              </Stack>
+                                            </Collapse>
+                                          </Stack>
+                                        </Box>
+                                      ))}
+                                    </Stack>
+                                  ) : (
                                   <TableContainer>
                                     <Table size="small">
                                       <TableHead>
@@ -4400,19 +4810,22 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       </TableBody>
                                     </Table>
                                   </TableContainer>
+                                  )
                                 )
                             }
                             <Box
                               sx={{
                                 display: 'flex',
-                                alignItems: 'flex-start',
-                                justifyContent: 'space-between',
-                                mt: 2,
-                                color: '#212529'
+                                 flexDirection:{xs:'column',sm:'row'},
+                                 alignItems:{xs:'flex-start',sm:'center'},
+                                 justifyContent: 'space-between',
+                                 gap:{xs:1,sm:0},
+                                 mt: 2,
+                                 color: '#212529'
                               }}
                             >
 
-                              <ButtonGroup size='large' color='inherit'>
+                              <ButtonGroup size='large' color='inherit' sx={{alignSelf:{sx:'center',sm:'flex-start'}}}>
                                 <Button
                                   onClick={handleLineItemAdd}
                                   // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
@@ -4469,7 +4882,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                     sx={{
                                       backgroundColor: '#f9f9fb',
                                       p: 2,
-                                      width: '50%',
+                                      width: {xs:'100%',sm:'50%'},
                                       display: 'flex',
                                       flexDirection: 'column',
                                       gap: 1,
@@ -4557,7 +4970,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       sx={{
                                         display: 'flex',
                                         alignItems: 'center',
-                                        justifyContent: 'space-between'
+                                        justifyContent: 'space-between',
+                                        gap:1,
                                       }}
                                     >
                                       <Stack
@@ -4760,227 +5174,421 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       value={paymentDate}
                                       onChange={(newValue) => setPaymentDate(newValue as Dayjs)}
                                     />
-                                    <TableContainer
-                                      sx={{
-                                        background: 'white'
-                                      }}
-                                    >
-                                      <Table>
-                                        <TableHead>
-                                          <StyledTableRow>
-                                            <StyledTableCell
-                                              sx={{ width: '35%' }}
-                                            >
-                                              Payment Method
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              sx={{ width: '20%' }}
-                                            >
-                                              Amount
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              sx={{ width: '30%' }}
-                                            >
-                                              Reference
-                                            </StyledTableCell>
-                                            <StyledTableCell
-                                              //  align="right"
-                                              sx={{ width: '15%' }}
-                                            >
-                                              Remark
-                                            </StyledTableCell>
-                                          </StyledTableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                          {
-                                            paymentRows?.map((paymentRow) => (
-                                              <StyledTableRow key={paymentRow.id}>
-                                                <StyledTableCell>
-
-                                                  {
-                                                    paymentRow?.method ? (
+                                    {smallScreen ? (
+                                      <Stack spacing={1}>
+                                        {paymentRows?.map((paymentRow) => (
+                                          <Box
+                                            key={paymentRow.id}
+                                            sx={{
+                                              border: '1px solid #e5e5e4',
+                                              borderRadius: 1,
+                                              p: 1,
+                                              backgroundColor: 'white'
+                                            }}
+                                          >
+                                            <Stack spacing={1}>
+                                              <Stack
+                                                direction={'row'}
+                                                alignItems={'center'}
+                                                justifyContent={'space-between'}
+                                                onClick={() => togglePaymentRow(paymentRow.id)}
+                                                sx={{ cursor: 'pointer' }}
+                                              >
+                                                <Stack>
+                                                  <Typography variant="body2" fontWeight={'bold'}>
+                                                    {paymentRow?.description || 'Select Method'}
+                                                  </Typography>
+                                                </Stack>
+                                                <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                                                  <Typography variant="body2">
+                                                    {paymentRow?.amount || ''}
+                                                  </Typography>
+                                                  <KeyboardArrowDown
+                                                    sx={{
+                                                      transform: (expandedPaymentRows[paymentRow.id] !== false) ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                      transition: 'transform 150ms ease'
+                                                    }}
+                                                  />
+                                                </Stack>
+                                              </Stack>
+                                              <Collapse in={expandedPaymentRows[paymentRow.id] !== false} timeout="auto" unmountOnExit>
+                                                <Stack spacing={1} sx={{ mt: .5 }}>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption">Payment Method</Typography>
+                                                    {paymentRow?.method ? (
                                                       <Button
                                                         variant='text'
                                                         onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                        sx={{ justifyContent: 'flex-start' }}
                                                       >
-                                                        {
-                                                          paymentRow?.description
-                                                        }
+                                                        {paymentRow?.description}
                                                       </Button>
-                                                    ) :
-                                                      (
-                                                        <Stack
-                                                          direction={'row'}
-                                                          alignItems={'center'}
-                                                          spacing={.5}
+                                                    ) : (
+                                                      <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                                                        <Autocomplete
+                                                          value={selectedPaymentMethod}
+                                                          inputValue={paymentMethodInputValue}
+                                                          onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                          onChange={(event: any, value: any) => {
+                                                            setSelectedPaymentMethod(value)
+                                                            setPaymentRowDetail(paymentRow.id,
+                                                              {
+                                                                name: 'method',
+                                                                value: value?.code,
+                                                              },
+                                                              {
+                                                                name: 'description',
+                                                                value: value?.description
+                                                              },
+                                                              {
+                                                                name: 'value',
+                                                                value: value?.value || ''
+                                                              }
+                                                            )
+                                                          }}
+                                                          options={paymentMethods || []}
+                                                          getOptionLabel={(option: any) => option?.description}
+                                                          renderInput={(params) => <TextField {...params} size='small' />}
+                                                          sx={{ width: '100%' }}
+                                                        />
+                                                        <IconButton
+                                                          size="small"
+                                                          onClick={() => {
+                                                            setPaymentRowDetail(paymentRow.id,
+                                                              {
+                                                                name: 'method',
+                                                                value: selectedPaymentMethod?.code,
+                                                              },
+                                                              {
+                                                                name: 'description',
+                                                                value: selectedPaymentMethod?.description
+                                                              },
+                                                              {
+                                                                name: 'value',
+                                                                value: selectedPaymentMethod?.value || ''
+                                                              }
+                                                            )
+                                                          }}
                                                         >
-                                                          <Autocomplete
-                                                            value={selectedPaymentMethod}
-                                                            inputValue={paymentMethodInputValue}
-                                                            onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
-                                                            onChange={(event: any, value: any) => {
-                                                              setSelectedPaymentMethod(value)
-                                                              setPaymentRowDetail(paymentRow.id,
-                                                                {
-                                                                  name: 'method',
-                                                                  value: value?.code,
-                                                                },
-                                                                {
-                                                                  name: 'description',
-                                                                  value: value?.description
-                                                                },
-                                                                {
-                                                                  name: 'value',
-                                                                  value: value?.value || ''
-                                                                }
-                                                              )
-                                                            }}
-                                                            options={paymentMethods || []}
-                                                            getOptionLabel={(option: any) => option?.description}
-                                                            renderInput={(params) => <TextField {...params} size='small' />}
-                                                            sx={{
-                                                              width: '100%'
-                                                            }}
-                                                          />
-                                                          <IconButton
-                                                            size="small"
-                                                            onClick={() => {
-                                                              setPaymentRowDetail(paymentRow.id,
-                                                                {
-                                                                  name: 'method',
-                                                                  value: selectedPaymentMethod?.code,
-                                                                },
-                                                                {
-                                                                  name: 'description',
-                                                                  value: selectedPaymentMethod?.description
-                                                                },
-                                                                {
-                                                                  name: 'value',
-                                                                  value: selectedPaymentMethod?.value || ''
-                                                                }
-                                                              )
-                                                            }}
-                                                          >
-                                                            <ArrowBack color="primary" fontSize="small" />
-                                                          </IconButton>
-                                                        </Stack>
-                                                      )
-                                                  }
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    fullWidth
-                                                    value={paymentRow.amount}
-                                                    onChange={(e) => {
-                                                      const value = e.target.value
-                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                                      handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
-                                                    }}
-                                                    name="amount"
-                                                    placeholder='Amount'
-                                                  />
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    value={paymentRow.referenceNumber}
-                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
-                                                    disabled={paymentRow.method === 'LKUP000000508'}
-                                                    fullWidth
-                                                    placeholder="Reference Number"
-                                                    name="referenceNumber"
-                                                  />
-                                                </StyledTableCell>
-                                                <StyledTableCell>
-                                                  <TableTextField
-                                                    value={paymentRow.remark}
-                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
-                                                    placeholder="Remark"
-                                                    name="remark"
-                                                  />
-                                                </StyledTableCell>
-                                                <TableCell>
+                                                          <ArrowBack color="primary" fontSize="small" />
+                                                        </IconButton>
+                                                      </Stack>
+                                                    )}
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption">Amount</Typography>
+                                                    <TableTextField
+                                                      fullWidth
+                                                      value={paymentRow.amount}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                      }}
+                                                      name="amount"
+                                                      placeholder='Amount'
+                                                    />
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption">Reference</Typography>
+                                                    <TableTextField
+                                                      value={paymentRow.referenceNumber}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      disabled={paymentRow.method === 'LKUP000000508'}
+                                                      fullWidth
+                                                      placeholder="Reference Number"
+                                                      name="referenceNumber"
+                                                    />
+                                                  </Stack>
+                                                  <Stack spacing={.5}>
+                                                    <Typography variant="caption">Remark</Typography>
+                                                    <TableTextField
+                                                      value={paymentRow.remark}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                      placeholder="Remark"
+                                                      name="remark"
+                                                    />
+                                                  </Stack>
                                                   <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                                                    {
-                                                      Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
-                                                        <Tooltip
-                                                          title={'Verify Amount'}
-                                                          arrow={false}
-                                                          placement="bottom"
+                                                    {Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                      <Tooltip title={'Verify Amount'} arrow={false} placement="bottom">
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            if (paymentRow?.description?.includes('CBE')) {
+                                                              const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                              fetch(url)
+                                                                .then(response => {
+                                                                  if (response.ok) {
+                                                                    return response.blob();
+                                                                  }
+                                                                  throw new Error('Failed to fetch PDF');
+                                                                })
+                                                                .then(blob => {
+                                                                  const pdfUrl = URL.createObjectURL(blob);
+                                                                  setReceiptUrl(pdfUrl);
+                                                                  setReceiptModalOpen(true);
+                                                                })
+                                                                .catch(error => {
+                                                                  toast.error('Error fetching PDF:', error);
+                                                                });
+                                                            } else if (paymentRow?.description?.includes('Tele Birr')) {
+                                                              const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
+                                                              setReceiptUrl(url);
+                                                              setIframeError(false);
+                                                              setReceiptModalOpen(true);
+                                                            } else if (paymentRow?.description?.includes('BOA')) {
+                                                              const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                              setReceiptUrl(url);
+                                                              setIframeError(false);
+                                                              setReceiptModalOpen(true);
+                                                            }
+                                                          }}
+                                                          disabled={!paymentRow?.referenceNumber}
                                                         >
-                                                          <IconButton
-                                                            onClick={() => {
-                                                              if (paymentRow?.description?.includes('CBE')) {
-                                                                const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
-                                                                fetch(url)
-                                                                  .then(response => {
-                                                                    if (response.ok) {
-                                                                      return response.blob();
-                                                                    }
-                                                                    throw new Error('Failed to fetch PDF');
-                                                                  })
-                                                                  .then(blob => {
-                                                                    const pdfUrl = URL.createObjectURL(blob);
-                                                                    setReceiptUrl(pdfUrl);
-                                                                    setReceiptModalOpen(true);
-                                                                  })
-                                                                  .catch(error => {
-                                                                    toast.error('Error fetching PDF:', error);
-                                                                  });
-                                                              }
-                                                              else if (paymentRow?.description?.includes('Tele Birr')) {
-                                                                const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
-                                                                setReceiptUrl(url);
-                                                                setIframeError(false);
-                                                                setReceiptModalOpen(true);
-                                                              }
-                                                              else if (paymentRow?.description?.includes('BOA')) {
-                                                                const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
-                                                                setReceiptUrl(url);
-                                                                setIframeError(false);
-                                                                setReceiptModalOpen(true);
-                                                              }
-                                                            }}
-                                                            disabled={!paymentRow?.referenceNumber}
-                                                          >
-                                                            <PriceCheckOutlined color="primary" />
-                                                          </IconButton>
-                                                        </Tooltip>
-                                                      )
-                                                    }
-                                                    <Tooltip
-                                                      title={onlyOnePaymentRowLeft ? "" : "Remove"}
-                                                      arrow={false}
-                                                      placement="bottom"
-                                                    >
-                                                      <IconButton
-                                                        onClick={() => {
-                                                          handlePaymentRowRemove(paymentRow?.id)
-                                                        }}
-                                                      >
-                                                        <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                          <PriceCheckOutlined color="primary" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                    )}
+                                                    <Tooltip title={onlyOnePaymentRowLeft ? "" : "Remove"} arrow={false} placement="bottom">
+                                                      <IconButton onClick={() => { handlePaymentRowRemove(paymentRow?.id) }}>
+                                                        <DoDisturbOnOutlinedIcon  color="error" fontSize="small" />
                                                       </IconButton>
                                                     </Tooltip>
-                                                    <Tooltip
-                                                      title={"Clear"}
-                                                      arrow={false}
-                                                      placement="bottom"
-                                                    >
-                                                      <IconButton
-                                                        onClick={() => {
-                                                          resetPaymentRow(paymentRow?.id)
-                                                        }}
-                                                      >
-                                                        <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                    <Tooltip title={"Clear"} arrow={false} placement="bottom">
+                                                      <IconButton onClick={() => { resetPaymentRow(paymentRow?.id) }}>
+                                                        <HighlightOffOutlinedIcon  color="error" fontSize="small" />
                                                       </IconButton>
                                                     </Tooltip>
                                                   </Stack>
-                                                </TableCell>
-                                              </StyledTableRow>
-                                            ))
-                                          }
-                                        </TableBody>
-                                      </Table>
-                                    </TableContainer>
+                                                </Stack>
+                                              </Collapse>
+                                            </Stack>
+                                          </Box>
+                                        ))}
+                                      </Stack>
+                                    ) : (
+                                      <TableContainer
+                                        sx={{
+                                          background: 'white'
+                                        }}
+                                      >
+                                        <Table>
+                                          <TableHead>
+                                            <StyledTableRow>
+                                              <StyledTableCell
+                                                sx={{ width: '35%' }}
+                                              >
+                                                Payment Method
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                sx={{ width: '20%' }}
+                                              >
+                                                Amount
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                sx={{ width: '30%' }}
+                                              >
+                                                Reference
+                                              </StyledTableCell>
+                                              <StyledTableCell
+                                                //  align="right"
+                                                sx={{ width: '15%' }}
+                                              >
+                                                Remark
+                                              </StyledTableCell>
+                                            </StyledTableRow>
+                                          </TableHead>
+                                          <TableBody>
+                                            {
+                                              paymentRows?.map((paymentRow) => (
+                                                <StyledTableRow key={paymentRow.id}>
+                                                  <StyledTableCell>
+
+                                                    {
+                                                      paymentRow?.method ? (
+                                                        <Button
+                                                          variant='text'
+                                                          onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                        >
+                                                          {
+                                                            paymentRow?.description
+                                                          }
+                                                        </Button>
+                                                      ) :
+                                                        (
+                                                          <Stack
+                                                            direction={'row'}
+                                                            alignItems={'center'}
+                                                            spacing={.5}
+                                                          >
+                                                            <Autocomplete
+                                                              value={selectedPaymentMethod}
+                                                              inputValue={paymentMethodInputValue}
+                                                              onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                              onChange={(event: any, value: any) => {
+                                                                setSelectedPaymentMethod(value)
+                                                                setPaymentRowDetail(paymentRow.id,
+                                                                  {
+                                                                    name: 'method',
+                                                                    value: value?.code,
+                                                                  },
+                                                                  {
+                                                                    name: 'description',
+                                                                    value: value?.description
+                                                                  },
+                                                                  {
+                                                                    name: 'value',
+                                                                    value: value?.value || ''
+                                                                  }
+                                                                )
+                                                              }}
+                                                              options={paymentMethods || []}
+                                                              getOptionLabel={(option: any) => option?.description}
+                                                              renderInput={(params) => <TextField {...params} size='small' />}
+                                                              sx={{
+                                                                width: '100%'
+                                                              }}
+                                                            />
+                                                            <IconButton
+                                                              size="small"
+                                                              onClick={() => {
+                                                                setPaymentRowDetail(paymentRow.id,
+                                                                  {
+                                                                    name: 'method',
+                                                                    value: selectedPaymentMethod?.code,
+                                                                  },
+                                                                  {
+                                                                    name: 'description',
+                                                                    value: selectedPaymentMethod?.description
+                                                                  },
+                                                                  {
+                                                                    name: 'value',
+                                                                    value: selectedPaymentMethod?.value || ''
+                                                                  }
+                                                                )
+                                                              }}
+                                                            >
+                                                              <ArrowBack color="primary" fontSize="small" />
+                                                            </IconButton>
+                                                          </Stack>
+                                                        )
+                                                    }
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      fullWidth
+                                                      value={paymentRow.amount}
+                                                      onChange={(e) => {
+                                                        const value = e.target.value
+                                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                        handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                      }}
+                                                      name="amount"
+                                                      placeholder='Amount'
+                                                    />
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      value={paymentRow.referenceNumber}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                      disabled={paymentRow.method === 'LKUP000000508'}
+                                                      fullWidth
+                                                      placeholder="Reference Number"
+                                                      name="referenceNumber"
+                                                    />
+                                                  </StyledTableCell>
+                                                  <StyledTableCell>
+                                                    <TableTextField
+                                                      value={paymentRow.remark}
+                                                      onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                      placeholder="Remark"
+                                                      name="remark"
+                                                    />
+                                                  </StyledTableCell>
+                                                  <TableCell>
+                                                    <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                                      {
+                                                        Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                          <Tooltip
+                                                            title={'Verify Amount'}
+                                                            arrow={false}
+                                                            placement="bottom"
+                                                          >
+                                                            <IconButton
+                                                              onClick={() => {
+                                                                if (paymentRow?.description?.includes('CBE')) {
+                                                                  const url = `${CBE_RECEIPT_URL}?id=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                                  fetch(url)
+                                                                    .then(response => {
+                                                                      if (response.ok) {
+                                                                        return response.blob();
+                                                                      }
+                                                                      throw new Error('Failed to fetch PDF');
+                                                                    })
+                                                                    .then(blob => {
+                                                                      const pdfUrl = URL.createObjectURL(blob);
+                                                                      setReceiptUrl(pdfUrl);
+                                                                      setReceiptModalOpen(true);
+                                                                    })
+                                                                    .catch(error => {
+                                                                      toast.error('Error fetching PDF:', error);
+                                                                    });
+                                                                }
+                                                                else if (paymentRow?.description?.includes('Tele Birr')) {
+                                                                  const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
+                                                                  setReceiptUrl(url);
+                                                                  setIframeError(false);
+                                                                  setReceiptModalOpen(true);
+                                                                }
+                                                                else if (paymentRow?.description?.includes('BOA')) {
+                                                                  const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
+                                                                  setReceiptUrl(url);
+                                                                  setIframeError(false);
+                                                                  setReceiptModalOpen(true);
+                                                                }
+                                                              }}
+                                                              disabled={!paymentRow?.referenceNumber}
+                                                            >
+                                                              <PriceCheckOutlined color="primary" />
+                                                            </IconButton>
+                                                          </Tooltip>
+                                                        )
+                                                      }
+                                                      <Tooltip
+                                                        title={onlyOnePaymentRowLeft ? "" : "Remove"}
+                                                        arrow={false}
+                                                        placement="bottom"
+                                                      >
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            handlePaymentRowRemove(paymentRow?.id)
+                                                          }}
+                                                        >
+                                                          <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                      <Tooltip
+                                                        title={"Clear"}
+                                                        arrow={false}
+                                                        placement="bottom"
+                                                      >
+                                                        <IconButton
+                                                          onClick={() => {
+                                                            resetPaymentRow(paymentRow?.id)
+                                                          }}
+                                                        >
+                                                          <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                    </Stack>
+                                                  </TableCell>
+                                                </StyledTableRow>
+                                              ))
+                                            }
+                                          </TableBody>
+                                        </Table>
+                                      </TableContainer>
+                                    )}
 
                                     <Stack
                                       direction={'row'}
@@ -5403,7 +6011,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                     sx={{
                       position: 'fixed',
                       bottom: 0,
-                      left: (navDrawerOpened && !smallScreen) ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
+                      left: (smallScreen || mediumScreen) ? 2 : navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
                       right: 0,
                       m: 0,
                       p: 2,
@@ -5469,6 +6077,10 @@ export default function MainDocumentForm(props: DocumentProps) {
                         sx={{
                           flexShrink: 1,
                           alignSelf: { xs: 'flex-start', sm: 'center' },
+                          display:'flex',
+                          flexDirection : {xs:'row',sm:'column'},
+                          alignItems:{xs:'center',sm:'flex-start'},
+                          gap:1,
                         }}
                       >
                         {
@@ -5768,7 +6380,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         })}
         PaperProps={{
           sx: {
-            width: 500,
+            width: {xs: '100%', sm: 500},
           }
         }}
       >

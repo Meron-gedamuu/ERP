@@ -360,8 +360,8 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     </GlobalProvider>
     </ThemeContextProvider>
    </LocalizationProvider>
-   </QueryClientProvider>
    <Toaster/>
+   </QueryClientProvider>
   </React.StrictMode>,
 )
 registerServiceWorker();

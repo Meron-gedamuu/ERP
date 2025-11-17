@@ -261,7 +261,6 @@ const sideNavs = [
                         path:'/hr/attendance/ot',
                         name:'ot',
                         hidden:false,
-                        // hidden:false,
                         dataToPass:null,
                     }
                 ]
@@ -345,7 +344,7 @@ const sideNavs = [
         path:'/weightBridge',
         name:"Weigh Bridge",
         children:[],
-        hidden:false,
+        hidden:true,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
