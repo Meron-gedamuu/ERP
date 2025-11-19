@@ -25,7 +25,8 @@ export default function StockBalanceReport(){
     const withWorth = query.get('withWorth')
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
-    const {activeBranch} = useContext(BranchContext)
+    const {activeBranch,userDetail} = useContext(BranchContext)
+    const userBranches = userDetail?.organizationunitdefinition?.map((orgn:any)=>orgn?.code)?.join()
     const handleIncludeWacChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       setIncludeWac(event.target.checked);
     };
@@ -85,8 +86,8 @@ export default function StockBalanceReport(){
    })
 const theme = useTheme()
 const {data:stores} = useQuery({
-   queryKey:['store',activeBranch],
-    queryFn:()=>getStores(activeBranch),
+   queryKey:['store'],
+    queryFn:()=>getStores(userBranches),
     enabled:Boolean(activeBranch)
   })
   const {data:items} = useQuery({
@@ -121,16 +122,16 @@ useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
     const storeFromQueryDetail = stores?.find((s:any)=>s?.code === storeFromQuery);
-    // if(storeFromQueryDetail) {
-    //   setStore([storeFromQueryDetail])
-    //   return;
-    // }
-    // if(defaultStore){
-    //   setStore([defaultStore])
-    // }
-    if(Array.isArray(stores) && stores?.length > 0){
-      setStore(stores)
+    if(storeFromQueryDetail) {
+      setStore([storeFromQueryDetail])
+      return;
     }
+    if(defaultStore){
+      setStore([defaultStore])
+    }
+    // if(Array.isArray(stores) && stores?.length > 0){
+    //   setStore(stores)
+    // }
   }
 },[stores])  
 useEffect(()=>{
@@ -168,7 +169,8 @@ useEffect(()=>{
               md={3}
             >
             <Autocomplete
-          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+          options={stores||[]}
+          // options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
           value={store}
           onChange={handleStoreChange}
           inputValue={storeInputValue}
@@ -192,7 +194,7 @@ useEffect(()=>{
                         color: part.highlight ? theme.palette.primary.main : 'inherit',
                       }}
                     >
-                      {part.text.toUpperCase()}
+                      {part.text}
                     </span>
                   ))}
                 </div>

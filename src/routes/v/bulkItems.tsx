@@ -530,7 +530,7 @@ useEffect(()=>{
       
         </Box>
           {
-            viewMode === 'modal' && (
+            viewMode === 'modal'  && (
               <TrapFocus open disableAutoFocus disableEnforceFocus>
                 <Fade appear={false} in={true}>
                   <Paper

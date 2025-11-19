@@ -6149,11 +6149,11 @@ export default function MainDocumentForm(props: DocumentProps) {
           open={openBulkItem}>
           <Box sx={{
             position: 'absolute',
-            left: 100,
-            width: '85%',
+            left: smallScreen ? 1 : 100,
+            width: smallScreen ? '100%' : '85%',
             bgcolor: 'background.paper',
             p: 2,
-            height: '98vh'
+            // height: '98vh'
           }}>
             <BulkItems valueType={valueType} valueIsTaxInclusive={valueIsTaxInclusive} viewMode='modal' handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId} />
           </Box>
