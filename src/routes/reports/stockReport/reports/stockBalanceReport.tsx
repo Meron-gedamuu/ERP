@@ -41,8 +41,8 @@ export default function StockBalanceReport(){
     };
     const [type,setType] = useState<1|2>(1)
     const [store,setStore] = useState<any[]>([])
-      const [storeInputValue,setStoreInputValue] = useState('')
-      const handleStoreChange = (event: any, newValue: any) => {
+    const [storeInputValue,setStoreInputValue] = useState('')
+    const handleStoreChange = (event: any, newValue: any) => {
         console.log(newValue)
         if(newValue.length === 0){
           setStore([])
@@ -125,8 +125,11 @@ useEffect(()=>{
     //   setStore([storeFromQueryDetail])
     //   return;
     // }
-    if(defaultStore){
-      setStore([defaultStore])
+    // if(defaultStore){
+    //   setStore([defaultStore])
+    // }
+    if(Array.isArray(stores) && stores?.length > 0){
+      setStore(stores)
     }
   }
 },[stores])  

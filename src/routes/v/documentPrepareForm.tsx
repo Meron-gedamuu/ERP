@@ -1891,7 +1891,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         {
           paymentMethod: paymentRow.method,
           amount: Number(paymentRow.amount),
-          depositRef: paymentRow.referenceNumber,
+          depositRef: paymentRow.referenceNumber ? paymentRow?.referenceNumber?.toUpperCase() : '',
           remark: paymentRow.remark,
         }
       ))

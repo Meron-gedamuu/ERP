@@ -1,8 +1,8 @@
-import { Autocomplete, Box, Button, Divider, Drawer, FormControl, Grid, IconButton, InputLabel, MenuItem, Modal, Paper, Select, SelectChangeEvent, Stack, TextField, Typography, useTheme } from "@mui/material";
-import type { GridAlignment, GridColDef } from "@mui/x-data-grid";
+import { Alert, AlertProps, Autocomplete, Box, Button, Divider, Drawer, FormControl, Grid, IconButton, InputLabel, MenuItem, Modal, Paper, Select, SelectChangeEvent, Snackbar, Stack, TextField, Typography, useTheme } from "@mui/material";
+import type { GridAlignment, GridColDef, GridRowModel } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../../../components/common/styledDataGrid";
 import { GridColumnGroupingModel } from "@mui/x-data-grid";
-import React, { useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import NewOtRequest from "./newOtRequest";
 import { DrawerHeader } from "../../../root";
 import getEmployeesOt from "../../../../api/hr/attendance/ot/getEmployeesOt";
@@ -18,6 +18,9 @@ import { BranchContext } from "../../../../components/context/branchContext";
 import toast from "react-hot-toast";
 import getOtTypes from "../../../../api/hr/attendance/ot/getOtTypes";
 import { FadingBalls } from "react-cssfx-loading";
+import useSmallScreen from "../../../../Utils/hooks/useSmallScreen";
+import axios from "../../../../api/axios";
+import BASE_URL from "../../../../api/apiConfig";
   const rows = [    
     {
       id: 1,
@@ -59,13 +62,10 @@ import { FadingBalls } from "react-cssfx-loading";
       holidayActual: 0.75,
     },
   ];
-  const colGroupHeader =    {
-    groupId: 'Overtime',
-    headerAlign:'center' as GridAlignment,
-    description: '',
-    }
+ 
 export default function OT(){
 const [open,setOpen] = React.useState(false)
+const {smallScreen} = useSmallScreen(); 
 const handleOpen = () => {
   setOpen(true)
 }
@@ -83,12 +83,15 @@ const {data:otTypes,isFetching:otTypesLoading} = useQuery({
   queryKey:['get_otTypes'],
   queryFn:()=>getOtTypes(),
 })
+
 const {activeBranch} = React.useContext(BranchContext)
 const theme = useTheme();
  const [person,setPerson] = React.useState<any>(null);
  const [personInputValue,setPersonInputvalue] = React.useState('')
  const [openPerson,setOpenPerson] = React.useState(false)
  const [dateCriterion,setDateCriterion]= React.useState<string>('daily')
+ const [lastEdit, setLastEdit] = useState<any>(null);
+ console.log(lastEdit)
  const {
         fromDate,
         toDate,
@@ -126,7 +129,7 @@ const [columns,setColumns] = React.useState<GridColDef[]>([
    { field: "personName", headerName: "Full Name", flex: 1, minWidth: 180 },
    { field: "workDate", headerName: "Date", width: 130 },
 ])
-console.log(columns)
+
 const [coluGroup,setColGroup] = useState<GridColumnGroupingModel>([
   {
     groupId: 'Basic Info',
@@ -134,13 +137,19 @@ const [coluGroup,setColGroup] = useState<GridColumnGroupingModel>([
     description: '',
     children:[
       {
-        field:'fullName',
+        field:'personName',
       },
       {
-        field:'date',
+        field:'workDate',
       }
     ]
   },
+  {
+     groupId: 'Overtime',
+    headerAlign:'center' as GridAlignment,
+    description: '',
+    children:[]
+  }
 ])
 const columnGroupingModel: GridColumnGroupingModel = [
     {
@@ -212,9 +221,37 @@ const columnGroupingModel: GridColumnGroupingModel = [
     ]
   },
 ];
+const [snackbar, setSnackbar] = useState<Pick<
+AlertProps,
+'children' | 'severity'
+> | null>(null);
+const handleCloseSnackbar = () => setSnackbar(null);
+const processRowUpdate = useCallback(
+    async (newRow: GridRowModel, oldRow?: GridRowModel) => {
+    const adjustedOt = lastEdit?.field||'';
+    const otDescription = adjustedOt?.replace(/ Adjusted$/i, "");
+    const otType = otTypes.find((item:any)=>item?.ruleName === otDescription)?.id
+    const adjustedOtMinutes = newRow?.[adjustedOt]
+    const data  = {
+       employee:newRow?.personCode,
+       otType,
+       workDate:newRow?.workDate,
+       adjustedOtMinutes,
+      }
+     await axios.put(`${BASE_URL}hr/ot/request`,data);
+      setSnackbar({ children: 'successfully saved', severity: 'success' });
+      console.log(newRow)
+      return newRow;  
+    },
+    [lastEdit],
+  );
+  const handleProcessRowUpdateError = useCallback((error: any) => {
+    setSnackbar({ children: error.response.data.message, severity: 'error' });
+  }, []);
+  
 console.log(coluGroup)
 console.log(columnGroupingModel)
-
+console.log(columns)
 React.useEffect(()=>{
   if(Array.isArray(otTypes) && otTypes.length>0){
     const logOtCol : GridColDef[] = []
@@ -238,6 +275,7 @@ React.useEffect(()=>{
       actualOtCol.push({
         field:`${item?.ruleName} Adjusted`,
         headerName:`Actual`,
+        editable:true,
       })  
     })
      const colGroupChildren : GridColumnGroupingModel = []
@@ -255,10 +293,16 @@ React.useEffect(()=>{
         ]
       })
     })
-    const cg = {...colGroupHeader,children:colGroupChildren}
+    // const cg = {...colGroupHeader,children:colGroupChildren}
     setColumns(columns.concat(logOtCol,actualOtCol))
-    coluGroup.push(cg)
-    setColGroup(coluGroup)
+    // coluGroup.push(cg)
+    const colGroupCopy = [...coluGroup]
+    const otHeader = colGroupCopy.find((col)=>col.groupId === 'Overtime')
+    if(otHeader){
+      otHeader.children = colGroupChildren
+       colGroupCopy.splice(1,1,otHeader)
+    }
+    setColGroup(colGroupCopy)
   }
 },[otTypes])
   return (
@@ -329,6 +373,11 @@ React.useEffect(()=>{
             density="compact"
             loading={employeesOtLoading}
             getRowId={(row)=>row?.personCode}
+            processRowUpdate={processRowUpdate}
+            onProcessRowUpdateError={handleProcessRowUpdateError}
+            onCellEditStop={(params)=>{
+              setLastEdit(params as any)
+            }}
           />
       </Paper>
           </>
@@ -350,16 +399,15 @@ React.useEffect(()=>{
                <Box
                     sx={{
                     position: 'absolute',
-                    left: '20%',
-                    top:'20%',
-                    width: '40%',
+                    left: smallScreen ? 1 : '25%',
+                    top: smallScreen ?  1 : '20%',
+                    width: smallScreen ? '100%' : '40%',
                     bgcolor: 'background.paper',
-                    p: 2,
-                    pl:3,
-                    pr:8,
+                    p: 1,
                     display:'flex',
                     flexDirection:'column',
                     gap:1,
+                    borderRadius:2,
                     }}
                 >
                  <Stack
@@ -368,7 +416,7 @@ React.useEffect(()=>{
                   justifyContent={'space-between'}
                  >
                   <Typography>
-                      Filter Attendace Log
+                      Filter Ot
                   </Typography>
                   <IconButton
                     onClick={()=>setOpenFilter(false)}
@@ -378,7 +426,7 @@ React.useEffect(()=>{
                  </Stack>
                  <Divider/> 
                  <Grid container spacing={2} columnSpacing={5} >
-                 <Grid item xs={12} sm={6}>
+                 <Grid item xs={12}>
               <FormControl fullWidth>
               <InputLabel id="date-criteria-select-label">Date Criteria</InputLabel>
               <Select
@@ -402,7 +450,7 @@ React.useEffect(()=>{
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid item xs={12} sm={6}>
+              <Grid item xs={12}>
                         <Stack direction={'row'} spacing={1}>
                                 <DatePicker
                                 slotProps={{textField:{size:'small',fullWidth:true}}}
@@ -425,7 +473,7 @@ React.useEffect(()=>{
                                 />
                               </Stack>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
+                    <Grid item xs={12}>
                               <Autocomplete
                               loading={employeesLoading}
                               open={openPerson}
@@ -510,6 +558,16 @@ React.useEffect(()=>{
                       </Stack>
               </Box>
               </Modal>
+                 {!!snackbar && (
+                            <Snackbar
+                              open
+                              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                              onClose={handleCloseSnackbar}
+                              autoHideDuration={6000}
+                            >
+                              <Alert {...snackbar} onClose={handleCloseSnackbar} />
+                            </Snackbar>
+                  )}
    </>
   );
 }
