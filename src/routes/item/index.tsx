@@ -52,6 +52,8 @@ export default function ItemList(props:{reference:number}){
       const access = JSON.parse(localStorage.getItem('access') as string)
       const hasItemValueAccess = access?.find((acc:any)=>acc.description === 'Item Price Tab')
       const hasProductValueAccess = access?.find((acc:any)=>acc.description === 'Product Price Tab')
+      const canMantainItem = access?.find((acc:any)=>acc.description === 'Item Balance')
+      const canMantainProduct = access?.find((acc:any)=>acc.description === 'Product Balance')
       const [enablePriceUpdateOnRow,setEnablePriceUpdateRow] = useState(false)
       const [enableWeightUpdateOnRow,setEnableWeightUpdateOnRow] = useState(false)
       const [columns,setColumns] = React.useState<GridColDef[]>(initialColumns)
@@ -409,7 +411,7 @@ document.title = `Items | For Loop Inventory`
           rowGap={smallScreen ? 1 : 0}
          >
           {
-            (reference === 1 ? hasItemValueAccess : hasProductValueAccess) && (
+            (reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : false) && (
               <FormControlLabel
               control={
                   <Switch
@@ -460,22 +462,26 @@ document.title = `Items | For Loop Inventory`
          Search Options
         </Typography>
         </Button>
-         <Button
-        sx={{
-            display:'flex',
-            alignItems:'center',
-            gap:.5,
-        }}
-        size='small'
-        onClick={()=>navigate(reference === 1 ? '/items/newItem' : '/products/newProduct')}
-        >
-        <AddIcon fontSize='small' />
-        <Typography
-        variant='body2'
-        >
-            New
-        </Typography>
-        </Button>
+         {
+           ( reference === 1 ? canMantainItem : reference === 2 ? canMantainProduct : false) && (
+            <Button
+            sx={{
+                display:'flex',
+                alignItems:'center',
+                gap:.5,
+            }}
+            size='small'
+            onClick={()=>navigate(reference === 1 ? '/items/newItem' : '/products/newProduct')}
+            >
+            <AddIcon fontSize='small' />
+            <Typography
+            variant='body2'
+            >
+                New
+            </Typography>
+            </Button>
+          )
+         }
          </Stack>
         </Paper>
         <Box

@@ -3,7 +3,7 @@ import BASE_URL from '../../../apiConfig'
 async function getOtTypes(){
 try {
     const {data} = await axios.get(
-        `${BASE_URL}hr/attendance/rules`
+        `${BASE_URL}hr/ot/rules`
     )
     return data
 } catch (error:any) {

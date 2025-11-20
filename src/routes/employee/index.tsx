@@ -214,7 +214,7 @@ React.useEffect(()=>{
        >
       <Button
         size='small'
-       
+       onClick={()=>setOpenBulkUpdate(true)}
        >
         Bulk Update
        </Button>

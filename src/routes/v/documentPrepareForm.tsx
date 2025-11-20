@@ -884,30 +884,49 @@ export default function MainDocumentForm(props: DocumentProps) {
     setLineItemRows(lineItemRows.filter((row: any) => row.id !== id))
   }
   const handleLineItemAdd = () => {
+    // Precompute new row id to open and scroll to it after insertion
+    const newId = randomId();
+
     setItem(null)
     setItemInputValue('')
-    setLineItemRows([...lineItemRows, {
-      id: randomId(),
-      description: '',
-      Qty: '1',
-      unitAmnt: '0',
-      placeHolder: 'click to select an item',
-      itemCategory: '',
-      itemCode: '',
-      uomCode: '',
-      uomDesc: '',
-      taxableAmount: 0,
-      taxAmount: 0,
-      totalAmount: 0,
-      taxValue: 0,
-      taxId: '0',
-      balanceOnSourceStore: 0,
-      imageUrl: '',
-      unitPrice: 0,
-      defaultUomCode: '',
-      conversionUomCodes: [],
-      source: 'newRow'
-    }])
+    // Add the new row using functional update
+    setLineItemRows(prev => ([
+      ...prev,
+      {
+        id: newId,
+        description: '',
+        Qty: '1',
+        unitAmnt: '0',
+        placeHolder: 'click to select an item',
+        itemCategory: '',
+        itemCode: '',
+        uomCode: '',
+        uomDesc: '',
+        taxableAmount: 0,
+        taxAmount: 0,
+        totalAmount: 0,
+        taxValue: 0,
+        taxId: '0',
+        balanceOnSourceStore: 0,
+        imageUrl: '',
+        unitPrice: 0,
+        defaultUomCode: '',
+        conversionUomCodes: [],
+        source: 'newRow'
+      }
+    ]))
+
+    // On small screens: close existing panels and open the new one
+    if (smallScreen) {
+      setExpandedLineRows(() => {
+        const next: Record<string, boolean> = {};
+        for (const row of lineItemRows) {
+          next[row.id] = false; // close all existing
+        }
+        next[newId] = true; // open the new row
+        return next;
+      })
+    }
   }
   const addLineItemWithValues = (
     values: {
@@ -1021,6 +1040,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setExpandedPaymentRows(prev => ({ ...prev, [id]: !prev[id] }))
   }
   const [expandedLineRows, setExpandedLineRows] = React.useState<Record<string, boolean>>({});
+  const rowRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
   const toggleLineRow = (id: string) => {
     setExpandedLineRows(prev => ({ ...prev, [id]: !prev[id] }))
   }
@@ -3562,7 +3582,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       {lineItemRows?.map((row) => (
                                         <Box
                                           key={row?.id}
-                                          sx={{ border: '1px solid #e5e5e4', borderRadius: 1, p: 1, backgroundColor: 'white' }}
+                                          // ref={(el) => { rowRefs.current[row.id] = el; }}
+                                          sx={{ border: '1px solid #e5e5e4', borderRadius: 1, p: 1, backgroundColor: 'white', scrollMarginTop: '80px' }}
                                         >
                                           <Stack spacing={1}>
                                             <Stack
@@ -3613,7 +3634,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                               </Stack>
                                             </Stack>
                                             <Collapse in={expandedLineRows[row.id] !== false} timeout="auto" unmountOnExit>
-                                              <Stack spacing={2}>
+                                              <Stack spacing={2} sx={{backgroundColor:'#F7F7F7',p:1}}>
                                                      {/* Item details / selector */}
                                                 <Box>
                                                   {

@@ -867,7 +867,7 @@ export default function Root() {
                       color: 'white',
                       border: '1px solid white'
                     }}>
-                    {userDetail?.at(0)?.firstName[0].toUpperCase()}
+                    {userDetail?.at(0)?.firstName?.at(0)?.toUpperCase()}
                   </Avatar>
                 </IconButton>
                 <Popover

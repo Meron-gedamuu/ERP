@@ -115,15 +115,15 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
     selectedEmployees.forEach((employee)=>{
       selectdOtDetails.forEach((otType)=>{
         payload.push({
-          employeeCode:employee,
+          employee:employee,
           otType:otType.id,
-          date:date?.format('YYYY-MM-DD'),
+          workDate:date?.format('YYYY-MM-DD'),
           workedHour:otType.workedHour
         })
       })
     })
-    // mutateManualOt(payload)
-    console.log(payload)
+    mutateManualOt(payload)
+    // console.log(payload)
   }
     return(
       <Stack

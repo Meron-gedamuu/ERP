@@ -1,5 +1,5 @@
 import { Autocomplete, Box, Button, Divider, Drawer, FormControl, Grid, IconButton, InputLabel, MenuItem, Modal, Paper, Select, SelectChangeEvent, Stack, TextField, Typography, useTheme } from "@mui/material";
-import type { GridColDef } from "@mui/x-data-grid";
+import type { GridAlignment, GridColDef } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../../../components/common/styledDataGrid";
 import { GridColumnGroupingModel } from "@mui/x-data-grid";
 import React, { useState } from 'react'
@@ -59,6 +59,11 @@ import { FadingBalls } from "react-cssfx-loading";
       holidayActual: 0.75,
     },
   ];
+  const colGroupHeader =    {
+    groupId: 'Overtime',
+    headerAlign:'center' as GridAlignment,
+    description: '',
+    }
 export default function OT(){
 const [open,setOpen] = React.useState(false)
 const handleOpen = () => {
@@ -121,6 +126,7 @@ const [columns,setColumns] = React.useState<GridColDef[]>([
    { field: "personName", headerName: "Full Name", flex: 1, minWidth: 180 },
    { field: "workDate", headerName: "Date", width: 130 },
 ])
+console.log(columns)
 const [coluGroup,setColGroup] = useState<GridColumnGroupingModel>([
   {
     groupId: 'Basic Info',
@@ -136,7 +142,6 @@ const [coluGroup,setColGroup] = useState<GridColumnGroupingModel>([
     ]
   },
 ])
-console.log(coluGroup)
 const columnGroupingModel: GridColumnGroupingModel = [
     {
     groupId: 'Basic Info',
@@ -208,41 +213,49 @@ const columnGroupingModel: GridColumnGroupingModel = [
   },
 ];
 console.log(coluGroup)
+console.log(columnGroupingModel)
+
 React.useEffect(()=>{
   if(Array.isArray(otTypes) && otTypes.length>0){
-    const logOtCol = otTypes.map((item:any)=>{
-      return {
-        field:item?.ruleName,
-        headerName:'Log',
+    const logOtCol : GridColDef[] = []
+    otTypes.forEach((item:any)=>{
+      const existing = columns.find((col)=>col.field === item?.ruleName)
+      if(existing){
+        return
       }
+      logOtCol.push({
+        field:item?.ruleName as string,
+        headerName:'Log',
+      })
     })
-      const actualOtCol = otTypes.map((item:any)=>{
-      return {
+
+      const actualOtCol : GridColDef[] = []
+      otTypes.forEach((item:any)=>{
+      const existing = columns.find((col)=>col.field === `${item?.ruleName} Adjusted`)
+      if(existing){
+        return
+      }
+      actualOtCol.push({
         field:`${item?.ruleName} Adjusted`,
         headerName:`Actual`,
-      }
+      })  
     })
-     const colGroupChildren = otTypes.map((otType:any)=>(
-        {
-            groupId:otType?.ruleName,
-            headerAlign:'center',
-            children:[
-                {
-                  field:otType?.ruleName,
-                },
-                {
-                    field:`${otType?.ruleName} Adjusted`,
-                }
-            ]
-        }
-    ))
-    const colGroupHeader =    {
-    groupId: 'Overtime',
-    headerAlign:'center',
-    description: '',
-    }
+     const colGroupChildren : GridColumnGroupingModel = []
+      otTypes.forEach((otType:any)=>{
+        colGroupChildren.push({
+        groupId:otType?.ruleName,
+        headerAlign:'center' as GridAlignment,
+        children:[
+            {
+              field:otType?.ruleName as string,
+            },
+            {
+                field:`${otType?.ruleName} Adjusted`,
+            }
+        ]
+      })
+    })
     const cg = {...colGroupHeader,children:colGroupChildren}
-    console.log('cg',cg)
     setColumns(columns.concat(logOtCol,actualOtCol))
     coluGroup.push(cg)
     setColGroup(coluGroup)

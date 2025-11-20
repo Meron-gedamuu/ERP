@@ -39,6 +39,7 @@ import UOM from './routes/uom';
 import WeightBridge from './routes/weightBridge';
 import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
 import {userAcceses} from './Utils/sideNavigations'
+import Error from './components/common/error';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -103,6 +104,7 @@ const router = createBrowserRouter(
     {
       path:'/',
       element:<AuthLayout><Root/></AuthLayout>,
+      errorElement:<Error/>,
       children:[
         {
           index:true,
@@ -355,7 +357,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <CssBaseline/>
     <GlobalProvider>
     <Suspense fallback={<Loading/>}>
-    <RouterProvider router={router} />
+    <RouterProvider  router={router} />
     </Suspense>
     </GlobalProvider>
     </ThemeContextProvider>
