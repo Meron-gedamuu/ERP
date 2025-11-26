@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Typography,IconButton, Stack } from '@mui/material';
+import { Box, Button, Divider, Typography,IconButton } from '@mui/material';
 import Modal from '@mui/material/Modal';
 import {useTheme} from '@mui/material/styles'
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
@@ -6,6 +6,15 @@ import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import CloseIcon from '@mui/icons-material/Close'
 import { useState } from 'react';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import "yet-another-react-lightbox/plugins/captions.css";
+import "yet-another-react-lightbox/plugins/thumbnails.css";
+import Lightbox from "yet-another-react-lightbox";
+import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
+import Inline from "yet-another-react-lightbox/plugins/inline";
+import Slideshow from "yet-another-react-lightbox/plugins/slideshow";
+import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
+import Zoom from "yet-another-react-lightbox/plugins/zoom";
+
 type image = {
     src:string
 }
@@ -17,23 +26,10 @@ interface imagePreviewProps {
     onClose:()=>void;
 
 }
-const style =  {
-    position: 'absolute' as 'absolute',
-    mt:2,
-    top: '40%',
-    left: '50%',
-    height:500,
-    transform: 'translate(-50%, -50%)',
-    bgcolor: 'background.paper',
-    border: '2px solid #EFEFEF',
-    boxShadow: 24,
-    display:'flex',
-    flexDirection:'column',
-}
+
 export default function ImagePreview(props:imagePreviewProps){
-    const smallScreen = useSmallScreen()
+    const {smallScreen} = useSmallScreen()
     const {open,onClose,itemName,itemCode,images} = props
-    console.log(images)
     const theme = useTheme()
     const [imageIndex,setImageIndex] = useState(0)
     const handlePreviousClick = ()=>{
@@ -49,45 +45,65 @@ export default function ImagePreview(props:imagePreviewProps){
         }
         setImageIndex(imageIndex+1)
     }
+    const slides = images?.map((image:any)=>(
+        {
+            src:image.src
+        }
+    ))
+    const [openLightBox,setOpenLightBox] = useState(true)
     return (
         <Modal
         open={open}
         onClose={onClose}
         >
         <Box
-        sx={{...style,width:smallScreen?'100%':800,}}
+        sx={{ 
+            width:smallScreen?'100%':900,
+            position: 'absolute' as 'absolute',
+            mt:2,
+            top: '40%',
+            left: '50%',
+            height:500,
+            transform: 'translate(-50%, -50%)',
+            bgcolor: 'background.paper',
+            // border: '2px solid #EFEFEF',
+            // boxShadow: 24,
+            display:'flex',
+            flexDirection:'column',
+        }}
         >
       
         <Box 
         sx={{
             display:'flex',alignItems:'center',
-            justifyContent:'space-between',background:theme.palette.primary.main,
+            justifyContent:'space-between',
+            background:theme.palette.primary.main,
             color:'white',
             p:1
         }}
         >
-            <Typography variant='h6'>
+            <Typography >
                 Item Pictures
             </Typography>
            <Box sx={{display:'flex',gap:2,alignItems:'center'}}>
-           <Typography variant='h6'>
+           <Typography >
                 {
                     `${itemCode}/${itemName}`
                 }
             </Typography>
             <IconButton
             onClick={onClose}
-            sx={{color:'white'}}>
+            sx={{color:'white'}}
+            >
             <CloseIcon fontSize='small'/>
         </IconButton>
            </Box>
         </Box>
         <Box
-        sx={{height:'100%',width:'100%',m:1}}
+        sx={{height:'100%',m:1}}
         >
               <Box
                   sx={{
-                  
                   height:'100%',
                   background:`url(${images?.at(imageIndex)?.src?.replace(/ /g,"%20")})`,
                   backgroundSize:'contain',                   
@@ -129,6 +145,12 @@ export default function ImagePreview(props:imagePreviewProps){
                   <ArrowForwardIosIcon fontSize='small'/>
               </Button>
         </Box>
+        {/* <Lightbox
+        open={openLightBox}
+        close={() => setOpenLightBox(false)}
+        slides={slides}
+        plugins={[Fullscreen, Slideshow, Thumbnails, Zoom]}
+      /> */}
         </Box>
         </Modal>
     )   

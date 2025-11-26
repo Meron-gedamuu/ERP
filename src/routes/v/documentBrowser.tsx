@@ -35,7 +35,6 @@ import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
 import { Refresh } from '@mui/icons-material';
@@ -68,6 +67,7 @@ export default function DocumentBrowser() {
       setRowSelectionModel([])
       setOpenVoidReason(false);
       setVoidActivityDefn('');
+      setVoidReason('');
       queryClient.invalidateQueries({
         predicate:(query)=>(
           query.queryKey[0] === 'document_list'
@@ -302,6 +302,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const [referenceDocumentType,setReferenceDocumentType] = React.useState('')
   const [referenceDocumentTitle,setReferenceDocumentTitle] = React.useState('');
   const [openVoidReason,setOpenVoidReason] = React.useState(false)
+  const [voidReason,setVoidReason] = React.useState('');
   const [voidActivityDefn,setVoidActivityDefn] = React.useState('');
   const handleCloseReferenceDocumentForm = (clearSelected?:boolean)=>{
     handleCloseReference();
@@ -317,6 +318,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       objectstateCode:string;
       hasIssuingEffect:boolean;
       activityDefinition:string;
+      activitiyRemark?:string;
     },
     documentToUpdate?:string
     )=>{
@@ -333,6 +335,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       // user:os.userId,
       user:localStorage.getItem('code') as string,
       activitiyDefinition:os.activityDefinition,
+      activitiyRemark:os.activitiyRemark||'',
       orgUnitDef:activeBranch,
     }
     :
@@ -344,6 +347,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       objectstate:os?.objectstateCode,
       user:localStorage.getItem('code'),
       activitiyDefinition:os.activityDefinition,
+      activitiyRemark:os.activitiyRemark||'',
       orgUnitDef:activeBranch,
     }
     stateUpdateMutation.mutate(updateData)
@@ -587,7 +591,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 </Button>
               )
             }
-            {
+            {/* {
               dId === '161' && (
                 <Button
                 sx={{
@@ -604,7 +608,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   </Typography>
                 </Button>
               )
-            }
+            } */}
             </Stack>
               </Paper>
                <Box>
@@ -1303,12 +1307,15 @@ const [userInputValue,setUserInputValue] = React.useState('')
           </Box>
         </Modal>
 
-         <Dialog open={openVoidReason} onClose={()=>setOpenVoidReason(false)}>
-        <DialogTitle>Void</DialogTitle>
+         <Dialog 
+          open={openVoidReason} 
+          onClose={()=>setOpenVoidReason(false)}
+          >
+        {/* <DialogTitle>Void</DialogTitle> */}
         <DialogContent>
           <DialogContentText>
            {
-            `Please enter your reasons to void selected document(s)`
+            `Please enter your reason to void selected document(s)`
            }
           </DialogContentText>
           <form onSubmit={(e)=>{
@@ -1316,7 +1323,8 @@ const [userInputValue,setUserInputValue] = React.useState('')
             handleObjectstateClick({
             activityDefinition:voidActivityDefn,
             hasIssuingEffect:false,
-            objectstateCode:'OSD000000044'
+            objectstateCode:'OSD000000044',
+            activitiyRemark:voidReason,
           },
           selectedRow ? selectedRow : undefined
         )
@@ -1324,11 +1332,13 @@ const [userInputValue,setUserInputValue] = React.useState('')
             <TextField
               autoFocus
               margin="dense"
-              id="name"
-              name="email"
-              label="Void Reason"
+              id="voidReason"
+              name="voidReason"
+              // label="Void Reason"
               fullWidth
               variant="standard"
+              value={voidReason}
+              onChange={(e)=>setVoidReason(e.target.value)}
             />
           </form>
         </DialogContent>

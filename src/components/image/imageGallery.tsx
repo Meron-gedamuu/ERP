@@ -5,7 +5,6 @@ import { useTheme } from "@mui/material/styles";
 export default function ImageGallery(props:{images:any}){
     // const smallScreen = useSmallScreen()
     const {images} = props
-    console.log(images)
     const theme = useTheme()
     const [selectedImage,setSelectedImage] = useState(images[0]?.id)
     const selectedImgeDetail = images.find((image:any)=>image.id == selectedImage)
@@ -23,7 +22,6 @@ export default function ImageGallery(props:{images:any}){
         <Stack 
              spacing={1}
              direction={'row'}
-             
              > 
              {
                  images?.map((image:any)=>(

@@ -40,6 +40,7 @@ import WeightBridge from './routes/weightBridge';
 import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
 import {userAcceses} from './Utils/sideNavigations'
 import Error from './components/common/error';
+import BatchReport from './components/common/readyMixBatchReport';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList =  React.lazy(()=>import('./routes/item'))
 const Store = React.lazy(()=>import('./routes/store'))
@@ -68,6 +69,8 @@ const Test = React.lazy(()=>import('./routes/test/pdfTest'))
 const  ConsigneeForm  = React.lazy(()=>import('./routes/consignee/consigneeForm'))
 const AttendanceAnalysisSummary = React.lazy(()=>import('./routes/hr/attendanceSheet/attendanceAnlaysisSummary'))
 const OT = React.lazy(()=>import('./routes/hr/attendanceSheet/ot'))
+const OvertTimeReport = React.lazy(()=>import('./routes/hr/attendanceSheet/ot/otReport'))
+const OTApproval = React.lazy(()=>import('./routes/hr/attendanceSheet/ot/otApproval'))
 const queryClient = new QueryClient({
  queryCache: new QueryCache({
   onError:(error)=>{
@@ -246,8 +249,16 @@ const router = createBrowserRouter(
           element:<AuthLayout ><AttendanceAnalysisSummary/></AuthLayout>
         },
           {
-          path:'hr/attendance/ot',
+          path:'hr/attendance/ot/mgmt',
           element:<AuthLayout ><OT/></AuthLayout>
+        },
+        {
+          path:'hr/attendance/ot/approval',
+          element:<AuthLayout ><OTApproval/></AuthLayout>
+        },
+        {
+          path:'hr/attendance/ot/report',
+          element:<AuthLayout ><OvertTimeReport/></AuthLayout>
         },
         {
           path:'/hr/hrRules',
@@ -315,6 +326,10 @@ const router = createBrowserRouter(
           path:'weightBridge/form',
           element:<AuthLayout><WeightBridgeForm mode='IN'/></AuthLayout>
         },
+        //    {
+        //   path:'batchReport',
+        //   element:<AuthLayout><BatchReport/></AuthLayout>
+        // },
       ]
   
     },

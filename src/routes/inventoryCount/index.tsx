@@ -5,7 +5,7 @@ import getStores from "../../api/Warehouse/store/getStores";
 import { forwardRef, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, Collapse, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography, useMediaQuery } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import {useTheme} from '@mui/material'
@@ -40,10 +40,10 @@ import {useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import type { Column } from "react-data-grid";
 import GslTypeSelect from "../../components/report/gslTypeSelect";
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import { drawerStateContext, drawerWidth } from "../root";
+import { drawerStateContext} from "../root";
 import { AnimatePresence, motion } from "motion/react";
+import { FilterAlt, FilterAltOff, GridOn, TableChart, TableRows, ViewList, ViewModule } from "@mui/icons-material";
+import getCategories from "../../api/Warehouse/category/getCategories";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -107,7 +107,7 @@ export default function InventoryCount(){
     const [period,setPeriod] = useState<any>(null)
     const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
     const navigate = useNavigate();
-    const [openFilterPanel,setOpenFilterPanel] = useState(true)
+    const [hideFilter,setHideFilter] = useState(false)
     const [type,setType] = useState<1|2>(1)
     const [openPeriod,setOpenPeriod] = useState(false)
     const [openModal,setOPenModal] = useState(true)
@@ -122,6 +122,19 @@ export default function InventoryCount(){
         setOPenModal(false);
         
       };
+    const [category,setcategory] = useState<any>(null)
+    const [categoryInputValue,setcategoryInputValue] = useState('')
+    const handlecategoryChange = (event: any, newValue: any) => {
+              setcategory(newValue)
+            }
+      const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
+          setcategoryInputValue(newInputValue);
+      }
+        const {data:categories} = useQuery({
+          queryKey:['category',type],
+          queryFn:()=>getCategories( {component:'CoMP000000060',reference:String(type)}),
+          enabled:Boolean(type)
+        })
     const userAllowedCountActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
     const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
     const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
@@ -130,16 +143,6 @@ export default function InventoryCount(){
     const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")  
     const userAllowedSalesReturnActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
     const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")  
-    
-    // Debug permissions (remove this after fixing)
-    console.log('User permissions:', {
-        userHasCountPreparePrevilage,
-        userHasSalesReturnEntryPrevilage,
-        userAllowedCountActivites,
-        userAllowedSalesReturnActivites,
-        userDocuments
-    });
-    
     const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
     const [salesType,setSalesType] = useState<'sales'|'return'>('return')
     const [includeCost,setIncludeCost] = useState(false)
@@ -281,7 +284,6 @@ export default function InventoryCount(){
     const queryClient = useQueryClient()
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
-    const {open:navDrawerOpened} = useContext(drawerStateContext)
     const {data:stores,isLoading:storesLoading} = useQuery({
         queryFn:()=>getStores(activeBranch),
         queryKey:['store',activeBranch],
@@ -306,6 +308,7 @@ export default function InventoryCount(){
             priceType:priceType?.storeSpecialization || undefined,
             wac:includeCost,
             gslType:type,
+            category:category?.code
         }),
         enabled:false
     })
@@ -345,7 +348,8 @@ export default function InventoryCount(){
       }, [date,store]);
   const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
   const [notificationSeverity,setNotficationSeverity] = useState<'error'|'success'|undefined>()
-  const {smallScreen} = useSmallScreen();
+  const {smallScreen,mediumScreen} = useSmallScreen();
+  const [viewMode,setViewMode] = useState<'card'|'table'>(smallScreen || mediumScreen ? 'card' : 'table')
   const handleNotificationSnackbarClose = ()=>{
     setNotificationSnackbarOpen(false)
   }
@@ -507,28 +511,23 @@ export default function InventoryCount(){
         ):
         (
             <>
-            <Box
+            <Stack
             sx={{
-             py:1,
-             px:.5,
+             p:1,
              background:'#ebedef',
              height:'calc(100vh - 65px)',
-             my:0,
              overflow:'hidden',
-            //  width:'calc(100vw - 49px)',
-             width:`calc(100vw - ${navDrawerOpened ? drawerWidth : 59}px)`,
-
             }}
+            spacing={1} 
             >
             <Paper
               sx={{
                 p:1,
-                borderRadius:0,
                 display:'flex',
                 alignItems:'center',
                 justifyContent:'space-between',
-                mb:1,
               }}
+              variant='outlined'
             >
                  <Typography>
              {
@@ -562,24 +561,27 @@ export default function InventoryCount(){
                 }
               </Stack>
             </Paper>
-             <Box
-                  sx={{
-                    overflow:'hidden'
-                  }}
-                  >
-          <Stack
+            
+          <Paper
              sx={{
-                background:'white',
-                p:openFilterPanel ? 1 : 2.5,
+                p:hideFilter ? 2:1,
                 position:'relative'
               }}
+              variant="outlined"
           >
-            <Collapse in={openFilterPanel}>
-            <Stack
+            <AnimatePresence>
+                 {
+              !hideFilter && (
+               <motion.div
+                 initial={{ opacity: 0, y: 30 }}
+                 animate={{ opacity: 1, y: 0 }}
+                 exit={{ opacity: 0, y: -30 }}
+                 transition={{ duration: 0.4, ease: "easeOut" }}
+                 key={'box'}
+               >
+
+                 <Stack
                   spacing={1}
-                  sx={{
-                    p:1,
-                  }}
                 >
                 <Grid
                 container
@@ -651,6 +653,42 @@ export default function InventoryCount(){
                    )
                   }
                   <Grid item xs={12} sm={4} md={3}>
+                     <Autocomplete
+                                options={categories?categories:[]}
+                                value={category}
+                                onChange={handlecategoryChange}
+                                inputValue={categoryInputValue}
+                                onInputChange={handlecategoryInputValueChange}
+                                renderInput={(params) => <TextField {...params} label="Category" />}
+                                getOptionLabel={(option:any)=>option?.description}
+                                renderOption={(props, option, { inputValue })=>{
+                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                  const descriptionParts = parse(option.description, descriptionMatches);
+                                  return (
+                                    
+                                    <Box component='li' sx={{display:"flex"}} {...props} >
+                                        <li style={{flexGrow:1}}>
+                                      <div>
+                                        {descriptionParts?.map((part:any, index:number) => (
+                                          <span
+                                            key={index}
+                                            style={{
+                                              fontWeight: part.highlight ? 700 : 400,
+                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                            }}
+                                          >
+                                            {part.text.toUpperCase()}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </li>
+                                    </Box>
+                                    
+                                  );
+                                }}
+                                />
+                  </Grid>
+                  <Grid item xs={12} sm={4} md={3}>
                  <Autocomplete
                 sx={{width:'100%'}}
                 value={period}
@@ -715,7 +753,7 @@ export default function InventoryCount(){
          <Divider/>
            <Grid
             container
-            spacing={1}
+            spacing={.5}
            >
          <Grid item xs={12} sm={6}>
             <Stack spacing={2} direction={'row'} alignItems={'center'}>
@@ -724,10 +762,13 @@ export default function InventoryCount(){
                         <Switch
                         checked={includeCost}
                         onChange={(e)=>setIncludeCost(e.target.checked)}
+                        size="small"
                       />
                     }
                     labelPlacement="start"
                     label={ `Include ${salesMode ? 'Price' : 'Cost'} ?`}
+                    
+                  
                   />
                   <Divider orientation="vertical" flexItem />
                 <Button
@@ -740,7 +781,29 @@ export default function InventoryCount(){
                     <VisibilityIcon fontSize="small"/>
                 </Button>
                 <Divider orientation="vertical" flexItem />
-
+                <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                  <IconButton
+                 onClick={()=>setViewMode('table')}
+                 color={viewMode === 'table' ? 'primary' : 'default'}
+                 >
+                  {
+                    <GridOn/>
+                  }
+                 </IconButton>
+                  <IconButton
+                 onClick={()=>setViewMode('card')}
+                 color={viewMode === 'card' ? 'primary' : 'default'}
+                 >
+                  {
+                    <ViewList/>
+                  }
+                 </IconButton>
+                </Stack>
+                {
+                  rowSelectionModel?.length>0 && (
+                <Divider orientation="vertical" flexItem />
+                  )
+                }
                 {
                     rowSelectionModel?.length > 0 && (
                         <Stack
@@ -804,27 +867,32 @@ export default function InventoryCount(){
             </Stack>
         </Grid>
            </Grid>
-                </Stack>
-            </Collapse>
+                </Stack> 
+               </motion.div>
+              )
+             }
+            </AnimatePresence>
             <IconButton
             sx={{
               position:'absolute',
               bottom:0,
-              right:1,
+              right:0,
             }}
-            onClick={()=>setOpenFilterPanel(!openFilterPanel)}
+            onClick={()=>setHideFilter(!hideFilter)}
+            size="small"
             >
            {
-            openFilterPanel ? <KeyboardArrowUpIcon/> : <KeyboardArrowDownIcon/>
+            hideFilter ? <FilterAltOff fontSize="small"/> : <FilterAlt fontSize="small"/>
            }
           </IconButton>
-          </Stack>
-      <Box sx={{ 
-        height: salesMode ? `calc(100vh - ${openFilterPanel ? '328px':'200px'})` : `calc(100vh - ${openFilterPanel ? '280px':'185px'})`,
-        background:'white',
-        mt:1,
+          </Paper>
+          <Paper 
+      sx={{ 
+        height: salesMode ? `calc(100vh - ${hideFilter ? '328px':'200px'})` : `calc(100vh - 185px)`,
         width:'100%'
-        }}>
+        }}
+        variant="outlined"
+        >
        <StyledDataGrid
         density="compact"
         disableColumnFilter
@@ -876,10 +944,8 @@ export default function InventoryCount(){
       rowKeyGetter={(row:any)=>row?.article}
       
      /> */}
-    </Box>
-
-                  </Box>
-            </Box>
+        </Paper>
+            </Stack>
   
     {!!snackbar && (
         <Snackbar

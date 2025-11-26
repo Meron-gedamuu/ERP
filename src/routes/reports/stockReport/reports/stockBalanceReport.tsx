@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react"
 import Box from '@mui/material/Box'
-import { Autocomplete, Button, createFilterOptions, Divider,FormControl,FormControlLabel,Grid,InputLabel,MenuItem,Select,Stack, Switch, TextField, useTheme } from "@mui/material"
+import { Autocomplete, Button, createFilterOptions,FormControlLabel,Grid,IconButton,Paper,Stack, Switch, TextField, useTheme } from "@mui/material"
 import getStockBalanceReport from '../../../../api/report/stock report/getStockBalanceReport';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from "dayjs"
@@ -17,6 +17,9 @@ import utc from 'dayjs/plugin/utc'
 import GslTypeSelect from "../../../../components/report/gslTypeSelect";
 import gslTypes from "../../../../Utils/gslTypes";
 import useReactRouterQuery from "../../../../Utils/hooks/useQuery";
+import { FilterAlt, FilterAltOff } from "@mui/icons-material";
+import { AnimatePresence, motion } from "motion/react";
+
 dayjs.extend(utc)
 const date = dayjs.utc()
 export default function StockBalanceReport(){
@@ -79,7 +82,7 @@ export default function StockBalanceReport(){
         category:category?.code,
         gslType:type,
     }
-    const {data:stockBalances,refetch,isFetching} = useQuery({
+    const {data:stockBalances,refetch,isFetching,isSuccess} = useQuery({
         queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
         enabled:Boolean(activeBranch) && store.length>0
@@ -103,6 +106,7 @@ const {data:stores} = useQuery({
 const articleFilterOptions = createFilterOptions({
   stringify: (option:any) => option.ArticleName + option.ArticleCode
 });
+const [hideFilter,setHideFilter] = useState(false)
    useEffect(()=>{
     if(store && includeWac && (item || category)){
       refetch();
@@ -144,6 +148,11 @@ useEffect(()=>{
     addSearchParam('store',store?.at(0)?.code)
   }
 },[store])
+useEffect(()=>{
+  if(isSuccess){
+    setHideFilter(true)
+  }
+},[isSuccess])
   return (
        <Stack
        spacing={1}
@@ -152,13 +161,38 @@ useEffect(()=>{
         height:'100%',
        }}
        >
-        <Box
+        <Paper
          sx={{
-          background:'white',
-          p:1,
+          p:hideFilter ? 2 : 1,
+          position:'relative'
          }}
+         variant="outlined"
         >
-          <Grid
+           <IconButton
+           sx={{
+            position:'absolute',
+            right:5,
+            bottom:hideFilter ? '' : 0.5,
+            top:!hideFilter ? '' : 0.5,
+           }}
+          onClick={()=>{
+            setHideFilter(!hideFilter)
+          }}
+          size="small"
+          >
+            {hideFilter ? <FilterAlt fontSize='small'/> : <FilterAltOff fontSize='small'/>}
+          </IconButton>
+         <AnimatePresence>
+           {
+            !hideFilter && (
+             <motion.div
+               key="box"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -30 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+             >
+               <Grid
           container
           spacing={1}
           >
@@ -361,7 +395,13 @@ useEffect(()=>{
 
           </Grid>
           </Grid>
-        </Box>
+             </motion.div> 
+            )
+           }
+          
+          </AnimatePresence>
+         
+        </Paper>
         <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances : []} includeWac={includeWac}/>
        </Stack>
     )

@@ -1,12 +1,12 @@
 import axios from '../../../axios'
 import BASE_URL from '../../../apiConfig'
-interface IAttendanceLogFilters {
+interface otFilters {
     personCode?:string;
-    department?:string;
+    department:string;
     startDate?:string;
     endDate?:string;
 }
-async function getEmployeesOt(filters:IAttendanceLogFilters){
+async function getEmployeesOt(filters:otFilters){
 const {personCode,department,startDate,endDate} = filters
 const params = []
 if(personCode){

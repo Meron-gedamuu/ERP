@@ -14,6 +14,7 @@ import { DatePicker } from "@mui/x-date-pickers";
 import dayjs, { Dayjs } from "dayjs";
 import createManualOt from "../../../../api/hr/attendance/ot/createManualOt";
 import toast from "react-hot-toast";
+import getOtTypes from "../../../../api/hr/attendance/ot/getOtTypes";
 interface NewOtRequestProps{
     onClose:()=>void
 }
@@ -75,23 +76,11 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
           queryFn:()=>getUsersForDb(activeBranch),
           queryKey:['userForDb']
         })
-  const [otTypeOptions,setOtTypeOptions] = React.useState<any[]>([
-      {
-        id:1,
-        description:'Normal OT',
-        workedHour:0,
-      },
-      {
-        id:2,
-        description:'Weekend OT',
-        workedHour:0,
-      },
-      {
-        id:3,
-        description:'Holiday OT',
-        workedHour:0,
-      }
-  ])
+     const {data:otTypes,isFetching:otTypesLoading} = useQuery({
+       queryKey:['get_otTypes'],
+       queryFn:()=>getOtTypes(),
+     }) 
+  const [otTypeOptions,setOtTypeOptions] = React.useState<any[]>([])
  const processRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
     const updatedRow = { ...oldRow, ...newRow };
     setOtTypeOptions((prevRows) =>
@@ -125,6 +114,15 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
     mutateManualOt(payload)
     // console.log(payload)
   }
+  React.useEffect(()=>{
+    if(Array.isArray(otTypes) && otTypes.length>0){
+      setOtTypeOptions(otTypes.map((otType:any)=>({
+        id:otType.id,
+        description:otType.ruleName,
+        workedHour:0,
+      })))
+    }
+  },[otTypes])
     return(
       <Stack
        spacing={1}
@@ -197,7 +195,7 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
                             color: part.highlight ? theme.palette.primary.main : 'inherit',
                           }}
                         >
-                          {part.text.toUpperCase()}
+                          {part.text.toLowerCase()}
                         </span>
                       ))}
                     </div>
@@ -282,6 +280,7 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
                   setSelectedOtTypes(newRowSelectionModel);    
                   }}
                   processRowUpdate={processRowUpdate}
+                  loading={otTypesLoading}
                 />
                 </Box>
               </Paper>

@@ -18,6 +18,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import * as React from 'react'
 import { BranchContext } from '../../context/branchContext';
 import styled from '@emotion/styled';
+import groupByName from '../../../Utils/groupDocumentExtns';
 dayjs.extend(relativeTime)
 const CategoryFilter = styled.footer`
   align-self: flex-end;
@@ -380,7 +381,7 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                   >
                     Additional Info
                   </Typography>
-                    <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+                    {/* <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
                    {
                     
                     (
@@ -395,6 +396,24 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                       
                       }
                       </>
+                    )
+                  }
+                   </Box> */}
+                      <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
+                   {
+                    
+                    (
+                      <Stack spacing={0.5}>
+                      {
+                          
+                          Object.keys(groupByName(documentAttachment?.voucher_extension_transaction_data))?.map((ext)=>(
+                          <Typography variant="body2" key={ext}>
+                          {`${ext}: ${groupByName(documentAttachment?.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}`}
+                      </Typography>
+                        ))
+                      
+                      }
+                      </Stack>
                     )
                   }
                    </Box>
@@ -443,11 +462,14 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                               }
                         </Typography>
                           {
-                            ref?.ancestor && (
-                            <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                            Array.isArray(ref?.ancestors) && ref?.ancestors.length > 0 && (
+                             <>
+                              {
+                                ref?.ancestors.map((ancestor: any, index: number) => (
+                                   <Stack direction={'row'} alignItems={'center'} spacing={.5}>
                              <Typography variant='body2'>
                               {
-                              `${ref?.ancestorVoucherDefinitionName}#`
+                              `${ancestor?.ancestorVoucherDefinitionName}#`
                               }
                              </Typography>
                             <Typography
@@ -458,17 +480,20 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             textDecoration:'underline'
                             }}
                             onClick={()=>{
-                            if(previlagedDocumentCodes?.includes(String(ref?.ancestorVoucherDefinition))){
-                              updateQueryParameter('selectedDocument',`${ref?.ancestor}`,ref?.ancestorVoucherDefinition,true)
+                            if(previlagedDocumentCodes?.includes(String(ancestor?.ancestorVoucherDefinition))){
+                              updateQueryParameter('selectedDocument',`${ancestor?.ancestor}`,ancestor?.ancestorVoucherDefinition,true)
                             }
                             }}
-                            key={ref?.code as string}
+                            key={ancestor?.code as string}
                             >
                               {
-                                `${ref?.ancestor}`
+                                `${ancestor?.ancestor}`
                               }
                         </Typography>
                             </Stack>
+                                ))
+                              }
+                             </>
                             )
                           }
                         </Stack>

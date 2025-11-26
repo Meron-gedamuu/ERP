@@ -23,6 +23,7 @@ import utc from 'dayjs/plugin/utc'
 import Value from "./price";
 import PriceProvider from "./price/priceContext";
 import ProductFormulation from "./productFormulation";
+import { randomId } from "@mui/x-data-grid-generator";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -80,6 +81,12 @@ interface TabPanelProps {
       'aria-controls': `item-tabpanel-${index}`,
     };
   }
+export interface ImageType {
+  id:string,
+  file:File|null,
+  preview:string,
+  key?:string
+}
 export default function ItemDetail(props:ItemDetailProps){
 const {handleClose,reference} = props
 const access = JSON.parse(localStorage.getItem('access') as string)
@@ -114,33 +121,38 @@ const {data:stockBalances,isFetching:stockBalancesLoading} = useQuery({
   }),
   enabled:Boolean(stores)
 })
-const [selectedImages, setSelectedImages] = React.useState<any>([]);
-const [activeImage,setActiveImage] = React.useState(-1)
-const [primaryImage,setPrimaryImage] =React.useState(-1)
-const openImages = (acceptedImages:any) => {
-  const newFiles = acceptedImages.map((file:any,index:number) => {
+const [selectedImages, setSelectedImages] = React.useState<ImageType[]>([]);
+const [activeImage,setActiveImage] = React.useState<ImageType|null>(null)
+const openImages = (acceptedImages:File[]) => {
+  const newFiles = acceptedImages.map((file) => {
     return {
       file,
       preview: URL.createObjectURL(file),
+      id:randomId(),
     };
   });
-  setSelectedImages((prevFiles:any) => [...prevFiles, ...newFiles]);
-  setActiveImage(0)
-  setPrimaryImage(0)
+  setSelectedImages((prevFiles) => [...prevFiles, ...newFiles]);
+  setActiveImage(null)
 };
 // remove selected images
-const removeImage = (index:number) => {
+const removeImage = (id:string) => {
   const updatedFiles = [...selectedImages];
+  const index = updatedFiles.findIndex((file) => file.id === id);
   updatedFiles.splice(index, 1);
   setSelectedImages(updatedFiles);
-  if(index !==0){
-    setActiveImage(index-1)
-  }
-  if(index===primaryImage){
-    setPrimaryImage(0)
-  }
 }
-
+React.useEffect(()=>{
+  if(Array.isArray(ItemDetail?.article_info?.attachment) && ItemDetail?.article_info?.attachment.length > 0){
+    setSelectedImages(ItemDetail?.article_info?.attachment.map((image:any)=>{
+      return {
+        id:image?.code,
+        file:null,
+        preview:image?.url,
+        key:image?.key
+      }
+    }))
+  }
+},[ItemDetail])
  return (
     <Box
     sx={{
@@ -456,8 +468,6 @@ const removeImage = (index:number) => {
           openImages={openImages}
           activeImage={activeImage}
           setActiveImage={setActiveImage}
-          primaryImage={primaryImage}
-          setPrimaryImage={setPrimaryImage}
           removeImage={removeImage}
           itemCode={itemCode}
               />

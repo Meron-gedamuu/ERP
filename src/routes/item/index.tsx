@@ -524,7 +524,7 @@ document.title = `Items | For Loop Inventory`
         },
         csvOptions:{
             utf8WithBom:true,
-            fileName:`item list`
+          fileName:`item list`
         }
     
     }

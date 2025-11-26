@@ -78,7 +78,7 @@ import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
 import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 import taxes from '../../Utils/taxes';
-import { kMaxLength } from 'buffer';
+import ImagePreview from '../../components/image/imagePreview';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -101,7 +101,7 @@ export interface ROW {
   totalAmount?: number,
   taxValue: number,
   balanceOnSourceStore?: number,
-  imageUrl?: string,
+  imageUrl?: {url:string,key:string}[],
   serialData?: any,
   unitPrice?: number,
   defaultUomCode: string,
@@ -339,8 +339,8 @@ export default function MainDocumentForm(props: DocumentProps) {
     params.delete(name);
     setSearchParams(params);
   };
-  const { data: documentInfo, isLoading: documentInfoLoading } = useQuery({
-    queryKey: ['document_info_for_update',documentCode],
+  const { data: documentInfo, isLoading: documentInfoLoading,isSuccess:documentInfoSuccess } = useQuery({
+    queryKey: ['document_info_for_update',documentCode,mode,providedDocumentCode],
     queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
     enabled: !!documentCode && mode !== 'CREATE'
   },
@@ -368,7 +368,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const articleFilterOptions = createFilterOptions({
     stringify: (option: any) => option.ArticleName + option.ArticleCode
   });
-  const { data: documentSettings, error, isFetching: documentSettingFetching, isError } = useQuery({
+  const { data: documentSettings, error, isFetching: documentSettingFetching, isError,isSuccess:documentSettingSuccess } = useQuery({
     queryKey: ['document_settings_for_initialization', dId, activeBranch],
     queryFn: () => InitializeDocument({ voucherDef: String(dId), loggedInUserCode: loggedinUserCode as string, branch: activeBranch }),
     enabled: Boolean(activeBranch)
@@ -401,6 +401,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const valueRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value Rule')?.currentValue
   const enableSerialNumber = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Serial Number Or LifeSpan')?.currentValue === 'True'
   const serialInputType = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Serial Input Type')?.currentValue //NewInsert or Selection
+  const defaulPaymentOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Default payment Option')?.currentValue
   const enablePaymentOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const enableUomConversion = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
   const stockBalanceViewOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Stock Balance View Option')?.currentValue
@@ -431,7 +432,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
     queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
-    enabled: enablePaymentOption
+    enabled: enablePaymentOption && (mode !== "CREATE" ? (documentInfoSuccess && documentSettingSuccess) : documentSettingSuccess )
   })
   const { data: dateExtns, } = useQuery({
     queryKey: ['dateExtns'],
@@ -451,6 +452,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       value: '',
     }
   ])
+  console.log(paymentRows)
   const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
   const [imageModalOpen, setImageModalOpen] = React.useState(false);
   const [verificationImage, setVerificationImage] = React.useState<string>('');
@@ -559,7 +561,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     navigate(path)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
-  console.log(consignee)
   const [openNewConsigneeFromAutoComp, setOpenNewConsigneeFromAutoComp] = React.useState(false)
   const handleClose = () => {
     setDialogValue({
@@ -655,7 +656,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const handleDestinationStoreChange = (e: any, newValue: any) => {
     setDestinationStore(newValue)
   }
-
   const [voucherExtenssions, setVoucherExtenssions] = React.useState<{ [key: string]: any | null } | any>(null)
   const handleVoucherExtenssionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -787,7 +787,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
-  console.log(location)
   const [documentViewState, setDocumentViewState] = React.useState('')
   const initialRowState: ROW[] = [
     {
@@ -806,7 +805,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       taxValue: 0,
       taxId: '0',
       balanceOnSourceStore: 0,
-      imageUrl: '',
+      imageUrl: [],
       unitPrice: 0,
       defaultUomCode: '',
       conversionUomCodes: [],
@@ -815,6 +814,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
+  // console.log(lineItemRows)
   const itemsAreFromReference = lineItemRows?.some((item) => item?.referencedLineitem)
   const referencedLineItems = lineItemRows?.filter((lt) => (lt?.referencedDocumentCode && lt?.referencedLineitem && (mode === 'EDIT' || mode === 'REFERENCE'))) || []  // this are items in the main line
   //  which are refered from other documents
@@ -883,6 +883,10 @@ export default function MainDocumentForm(props: DocumentProps) {
     handleClearSerialData(id)
     setLineItemRows(lineItemRows.filter((row: any) => row.id !== id))
   }
+  const handleRemoveLineItems = (ids:string[])=>{
+    const newItems = lineItemRows.filter((lItem)=>!ids.includes(lItem?.id))
+    setLineItemRows(newItems)
+  }
   const handleLineItemAdd = () => {
     // Precompute new row id to open and scroll to it after insertion
     const newId = randomId();
@@ -908,7 +912,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         taxValue: 0,
         taxId: '0',
         balanceOnSourceStore: 0,
-        imageUrl: '',
+        imageUrl: [],
         unitPrice: 0,
         defaultUomCode: '',
         conversionUomCodes: [],
@@ -968,7 +972,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       taxValue: v?.taxValue,
       taxId: v?.taxId,
       balanceOnSourceStore: 0,
-      imageUrl: '',
+      imageUrl: [],
       unitPrice: v?.unitPrice,
       defaultUomCode: v?.defaultUomCode,
       conversionUomCodes: [],
@@ -1040,9 +1044,18 @@ export default function MainDocumentForm(props: DocumentProps) {
     setExpandedPaymentRows(prev => ({ ...prev, [id]: !prev[id] }))
   }
   const [expandedLineRows, setExpandedLineRows] = React.useState<Record<string, boolean>>({});
-  const rowRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const [openImagePreview,setOpenImagePreview] = React.useState(false)
+  const [selectedRowToPreview,setSelectedRowToPreview] = React.useState<ROW|null>(null)
   const toggleLineRow = (id: string) => {
     setExpandedLineRows(prev => ({ ...prev, [id]: !prev[id] }))
+  }
+  const handleImagePreview = (row:ROW)=>{
+    setSelectedRowToPreview(row)
+    setOpenImagePreview(true)
+  }
+  const handleCloseImagePreview = ()=>{
+    setOpenImagePreview(false)
+    setSelectedRowToPreview(null)
   }
   const [enableWithHolding, setEnableWithHolding] = React.useState(false)
   const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
@@ -1185,7 +1198,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         unitPrice: 0,
         conversionUomCodes: [],
         defaultUomCode: '',
-        imageUrl: '',
+        imageUrl: [],
         taxId: '0',
         taxValue: 0,
         taxableAmount: 0,
@@ -1253,7 +1266,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             ((Number(itemValue)) / (1 + (itemTaxValue / 100)) * (itemTaxValue / 100)) * Number(existingQty)
             :
             ((itemTaxValue / 100) * (Number(itemValue))) * Number(existingQty)
-        const itemImage = itemDetail?.attachment?.at(0)?.url
+        const itemImage = itemDetail?.article_info?.attachment?.map((attachment:any)=>({url:attachment.url,key:attachment.key}))
         const defaultItemUomCode = itemDetail?.article_info?.uom || ''
         const defaultItemUomDescription = itemDetail?.article_info?.description
         const defaultUomDetail = {
@@ -1292,7 +1305,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'unitPrice', value: (existingUnitPrice && Number(existingUnitPrice) > 0) ? existingUnitPrice : calculatedUnitPrice },
           { name: 'totalAmount', value: (existingTotalAmount && Number(existingTotalAmount) > 0) ? existingTotalAmount : totalAmount },
           { name: 'taxAmount', value: (existingTaxAmount && Number(existingTaxAmount) > 0) ? existingTaxAmount : taxAmount },
-          { name: 'imageUrl', value: itemImage ? itemImage : '' },
+          { name: 'imageUrl', value: itemImage ? itemImage : [] },
           { name: 'defaultUomCode', value: defaultUomCode },
           { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
           { name: 'uomDesc', value: defaultUomDescription },
@@ -1328,7 +1341,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             ((Number(itemValue)) / (1 + (itemTaxValue / 100)) * (itemTaxValue / 100)) * Number(existingQty)
             :
             ((itemTaxValue / 100) * (Number(itemValue))) * Number(existingQty)
-        const itemImage = itemDetail?.attachment?.at(0)?.url
+        const itemImage = itemDetail?.article_info?.attachment?.map((image:any)=>({url:image?.url,key:image?.key}))
         const defaultItemUomCode = itemDetail?.article_info?.uom || ''
         const defaultItemUomDescription = itemDetail?.article_info?.description
         const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
@@ -1351,7 +1364,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         if (mode === 'EDIT') {
           lineItemDetail.push({
             ...existingLineItemDetail,
-            imageUrl: itemImage ? itemImage : '',
+            imageUrl: itemImage ? itemImage : [],
             defaultUomCode: defaultUomCode,
             conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
             uomDesc: defaultUomDescription,
@@ -1371,7 +1384,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           unitPrice: (Number(existingUnitPrice) > 0) ? existingUnitPrice : calculatedUnitPrice,
           totalAmount: (existingTotalAmount && Number(existingTotalAmount) > 0) ? existingTotalAmount : totalAmount,
           taxAmount: (existingTaxAmount && Number(existingTaxAmount) > 0) ? existingTaxAmount : taxAmount,
-          imageUrl: itemImage ? itemImage : '',
+          imageUrl: itemImage ? itemImage : [],
           defaultUomCode: defaultUomCode,
           conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
           uomDesc: defaultUomDescription,
@@ -1391,11 +1404,16 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [multipleItemDetails])
   React.useEffect(() => {
     // console.log('is this running payment method',total,withHoldAmnt,paymentRows)
+    if(!isQuickEdit){
+     if(paymentRows?.length === 1){
+      console.log('running only payment row is 1 in length')
     const stateCopy = [...paymentRows]
     const firstEl = stateCopy[0]
     const updatedRow = { ...firstEl, amount: (total - withHoldAmnt).toFixed(3) }
     stateCopy.splice(0, 1, updatedRow)
     setPaymentRows(stateCopy)
+     }
+    }
   }, [total, withHoldAmnt])
   const getDetailOfItem = (itemCode: string) => {
     if (multipleItemDetailsLoading) {
@@ -1640,7 +1658,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           (Number(price)) / (1 + (taxValue / 100)) * (taxValue / 100)
           :
           (taxValue / 100) * (Number(price))
-      const itemImage = ''
+      // const itemImage = []
       const defaultItemUomCode = uom || ''
       const defaultItemUomDescription = uomDesc
       // const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
@@ -1661,7 +1679,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         unitPrice: calculatedUnitPrice,
         totalAmount: qty * totalAmount,
         taxAmount: qty * taxAmount,
-        imageUrl: itemImage ? itemImage : '',
+        imageUrl: [],
         defaultUomCode: defaultUomCode,
         conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
         uomDesc: defaultUomDescription,
@@ -2244,6 +2262,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const prodIdedNote = documentInfo?.voucher_note_data?.note
       const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
       const providedPaymentMethodDetail = documentInfo?.payment_info
+      console.log('provided payment method',providedPaymentMethodDetail)
       const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
       const dateExtn = documentInfo?.date_extension
       const discount = documentInfo?.voucher_value_data?.discount
@@ -2336,9 +2355,10 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       }
       if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
+        console.log('this should be running')
         setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail: any) => ({
           id: randomId(),
-          method: paymentDetail?.paymentMethod,
+          method: paymentDetail?.paymentMethod||'',
           amount: paymentDetail?.amount,
           referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
           description: paymentDetail?.description,
@@ -2354,7 +2374,9 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (mode === 'EDIT' || mode === 'CLONE') {
         setIssueDate(prodIdedIssueDate)
       }
+      if(Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length>0){
       setVoucherExtenssions(providedExtenssions)
+      }
       if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0) {
         setTerms(
           documentInfo?.voucher_term?.reduce((acc: any, cv: any) => ({
@@ -2470,9 +2492,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [location])
    React.useEffect(()=>{
-    console.log('is this running')
     if(location?.state?.consignee && mode === 'CREATE'){
-      console.log('why is this not running')
       const consignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === location?.state?.consignee)
       setConsignee(consignee)
     }
@@ -2496,13 +2516,18 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [item, multipleItemDetails])
   React.useEffect(() => {
+    const providedPaymentMethodDetail = documentInfo?.payment_info
+    if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0){
+      return;
+    }
     if (Array.isArray(paymentMethods) && paymentMethods.length > 0) {
       const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
       if (defaultPaymentMethod) {
         setSelectedPaymentMethod(defaultPaymentMethod)
         setDefaultPaymentMethod(defaultPaymentMethod)
-        const paymentRowsWithAmount = paymentRows.filter((pRow)=>Number(pRow?.amount) > 0)
-         if(paymentRowsWithAmount.length === 0){
+        const paymentRowsWithAmountAndMethod = paymentRows.filter((pRow)=>Number(pRow?.amount) > 0 && pRow?.method)
+         if(paymentRowsWithAmountAndMethod.length === 0 ){
+          console.log('setting default payment method')
           setPaymentRows([
             {
               id: randomId(),
@@ -2517,7 +2542,7 @@ export default function MainDocumentForm(props: DocumentProps) {
          }
       }
     }
-  }, [paymentMethods])
+  }, [paymentMethods,documentInfo])
   React.useEffect(() => {
     if (useCurrentUserAsConsignee && Array.isArray(documentSettings?.first_consignee?.consignee) && documentSettings?.first_consignee?.consignee?.length > 0) {
       const personDetail = documentSettings?.first_consignee?.consignee?.find((person: any) => person?.code === personCode);
@@ -3555,7 +3580,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       taxValue: 0,
                                       taxId: '0',
                                       balanceOnSourceStore: 0,
-                                      imageUrl: '',
+                                      imageUrl: [],
                                       unitPrice: 0,
                                       defaultUomCode: '',
                                       conversionUomCodes: [],
@@ -3566,7 +3591,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                   addLineItemWithValues={addLineItemWithValues}
                                   valueIsTaxInclusive={valueIsTaxInclusive}
                                   valueType={valueType}
-                                  handleLineItemRemove={handleLineItemRemove}
+                                  handleLineItemsRemove={handleRemoveLineItems}
                                   clearItems={clearBulkItems}
                                 />
                                   ):
@@ -3594,16 +3619,16 @@ export default function MainDocumentForm(props: DocumentProps) {
                                               onClick={() => toggleLineRow(row.id)}
                                             >
                                               <Stack direction={'row'} alignItems={'center'} spacing={1}>
-                                                {row?.imageUrl && (
+                                                {/* {Array.isArray(row?.imageUrl) && row.imageUrl.length > 0 && ( */}
                                                   <Box sx={{ width: 36 }}>
                                                     <img
                                                       width={'100%'}
-                                                      src={row?.imageUrl}
+                                                      src={row?.imageUrl?.at(0)?.url||''}
                                                       style={{ objectFit: 'contain' }}
                                                       onError={(e) => { e.currentTarget.src = '/fallbackPic.svg' }}
                                                     />
                                                   </Box>
-                                                )}
+                                                {/* )} */}
                                                 <Stack>
                                                   <Typography variant="body2" fontWeight={'bold'}>
                                                     {row?.description || 'Select Item'}
@@ -4092,10 +4117,17 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                         }}
                                                                       >
                                                                         <img
-                                                                          width={'100%'} src={row?.imageUrl}
+                                                                          width={'100%'} 
+                                                                          src={row?.imageUrl?.at(0)?.url||''}
                                                                           style={{ objectFit: 'contain' }}
                                                                           onError={(e) => {
                                                                             e.currentTarget.src = '/fallbackPic.svg'
+                                                                          }}
+                                                                          onClick={()=>{
+                                                                            if(Array.isArray(row?.imageUrl) && row?.imageUrl.length > 0){
+                                                                            handleImagePreview(row)
+                                                                              
+                                                                            }
                                                                           }}
                                                                         />
                                                                       </Box>
@@ -6439,6 +6471,18 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       } */}
       </Drawer>
+      {
+        openImagePreview && (
+          <ImagePreview
+            open={openImagePreview}
+            itemName={selectedRowToPreview?.description as string}
+            itemCode={selectedRowToPreview?.itemCode as string}
+            images={selectedRowToPreview?.imageUrl?.map((image:any)=>({src:image?.url as string}))}
+            onClose={handleCloseImagePreview}
+          />
+         
+        )
+      }   
       {
         documentToPreview && (
           <Drawer
