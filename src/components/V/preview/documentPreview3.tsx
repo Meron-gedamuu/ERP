@@ -874,7 +874,7 @@ React.useEffect(()=>{
              description:ltData?.remark ? ltData?.remark : ltData?.articleName,
              Qty:`${ltData?.quantity}`,
              qtyToEdit:ltData?.quantity,
-             qtyToReplace:`0`,
+             qtyToReplace:`${ltData?.quantity}`,
              unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
              unitPrice:ltData?.unitAmt,
              placeHolder:'click to select an item',
@@ -1432,7 +1432,8 @@ return(
               }
             <Divider orientation="vertical" variant="middle" flexItem />
              {
-                  activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute') && (
+                  activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute')
+                  && (
                     <>
                   <Tooltip title="Substitute items">
                 <IconButton

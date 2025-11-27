@@ -561,6 +561,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
                         size="small"  variant="contained"
                         onClick={()=>handleItemSubstitiution(computedLineItems)}
                         sx={{display:'flex',alignItems:'center',gap:.5}}
+                        disabled={updateDocumentMutation.isPending || computedLineItems.every((cl)=>cl.code)}
                         >
                           <Typography variant='body2'>
                             {

@@ -66,7 +66,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
         taxValue:0,
         taxId:'0',
         balanceOnSourceStore:0,
-        imageUrl:'',
+        imageUrl:[],
         unitPrice:0,
         defaultUomCode:'',
         conversionUomCodes:[],
@@ -148,7 +148,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
             taxValue:0,
             taxId:'0',
             balanceOnSourceStore:0,
-            imageUrl:'',
+            imageUrl:[],
             unitPrice:0,
             defaultUomCode:'',
             conversionUomCodes:[]
@@ -493,7 +493,7 @@ export default function SubstitutingItemsTable(props:ISubstitutionItemsTable){
                                 }}
                                 >
                                 <img
-                                 width={'100%'} src={row?.imageUrl}
+                                 width={'100%'} src={row?.imageUrl?.at(0)?.url||''}
                                  style={{objectFit:'contain'}} 
                                  onError={(e)=>{
                                  e.currentTarget.src = '/fallbackPic.svg'
