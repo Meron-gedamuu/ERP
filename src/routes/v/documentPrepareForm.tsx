@@ -81,6 +81,7 @@ import taxes from '../../Utils/taxes';
 import ScheduleIcon  from '@mui/icons-material/Schedule';
 import Schedule from '../schedule';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import ImagePreview from '../../components/image/imagePreview';
 dayjs.extend(utc)
 // import getLookups from '../../api/';
 export interface ROW {
@@ -4871,7 +4872,7 @@ const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | Decent Gr
                 </TableBody>
               </Table>
             </TableContainer>
-            )
+            ))
           }
         <Box
         sx={{

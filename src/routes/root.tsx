@@ -639,8 +639,8 @@ export default function Root() {
   const drawerContent = (
     <Box sx={{ height: '100vh', }}>
       <DrawerHeader sx={{ padding: '8px 16px', minHeight: '64px' }}>
-         {!isMobile && open && <img src='/4loopLogo.svg' width={90} height={80} />}
-         {isMobile && <img src='/4loopLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
+         {!isMobile && open && <img src='/logo_small2.png' width={90} height={80} />}
+         {isMobile && <img src='/logo_small2.png' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
          {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
       </DrawerHeader>
 
@@ -825,7 +825,7 @@ export default function Root() {
                     }}
                   />
                 )
-              } */}
+              } 
             </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Tooltip title="Quick create/search">
