@@ -31,6 +31,7 @@ import BranchSalesSummary from '../components/dashboard/branchSalesSummary';
 import getBranchSalesSummary from '../api/dashBoard/getBranchSalesSummary';
 import PayableAndReceivableSummary from '../components/dashboard/payableAndReceivableSummary';
 import getPaymentSummary from '../api/dashBoard/orders/getPaymentSummary';
+import getOrganizationDef from '../api/User/getOrganizationDef';
 export default function Index(){
   const date = dayjs()
   const theme = useTheme()
@@ -53,6 +54,10 @@ export default function Index(){
     queryFn:()=>getStores(activeBranch),
     enabled:Boolean(activeBranch)
   })
+ const {data:branches} = useQuery({
+   queryKey:['branches'],
+   queryFn:()=>getOrganizationDef('LKUP000000491')
+ })
   const {data:inventorySummaryData,refetch,isFetching:inventorySummaryFetching} = useQuery({
     queryKey:['inventorySummary',store,activeBranch],
     queryFn:()=>inventorySummary(
@@ -116,8 +121,10 @@ export default function Index(){
     queryFn:()=>getBranchSalesSummary({
       startDate:dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(fromDate)?.format('YYYY-MM-DD'):dayjs().format('YYYY-MM-DD'),
       endDate:dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date'?dayjs(toDate)?.format('YYYY-MM-DD'):dayjs().format('YYYY-MM-DD'),
-      branches:userBranches?.join(',')
-    })
+      // branches:userBranches?.join(',')
+      branches:branches?.map((b:any)=>b?.code)?.join()
+    }),
+    enabled:Array.isArray(branches) && branches?.length>0
   })
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasDashboardAccess = access?.find((acc:any)=>acc.description === 'Dashboard Report')

@@ -10,10 +10,13 @@ import getCategories from "../../api/Warehouse/category/getCategories";
 import { constructCategory } from "../item/itemForm";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import { GridColDef,GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
+import { GridActionsCellItem, GridColDef,GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import { ROW } from "./documentPrepareForm";
+import useSmallScreen from "../../Utils/hooks/useSmallScreen";
+import { ArrowBack, DoneAll } from "@mui/icons-material";
+import { AnimatePresence, motion } from "framer-motion";
 interface BulkItemsProps {
     handleClose:()=>void,
     documentDef:string,
@@ -54,7 +57,7 @@ interface BulkItemsProps {
   existingLineItems?: ROW[],
   valueIsTaxInclusive:boolean,
   valueType:string,
-  handleLineItemRemove?: (id: string, removeAll: boolean) => void,
+  handleLineItemsRemove?: (ids: string[]) => void,
   clearItems?:boolean;
   unitAdjType?: 'Amount' | '%';
   unitAdjValue?: number;
@@ -69,11 +72,13 @@ const columns: GridColDef[] = [
     // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemRemove,setRowItemDetail,clearItems,unitAdjType,unitAdjValue,unitAdjSignal,unitAdjClearSignal} = props
+    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemsRemove,setRowItemDetail,clearItems,unitAdjType,unitAdjValue,unitAdjSignal,unitAdjClearSignal} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setCategory] = useState<any>(null)
     const [categoryInputValue,setCategoryInputValue] = useState('')
+    const {smallScreen,mediumScreen} = useSmallScreen();
+    const [showSelectedItemsOnSmScreen,setShowSelectedItemsOnSmScreen] = useState(false)
     const handleCategoryChange = (event: any, newValue: any) => {
     setCategory(newValue);
     };
@@ -142,12 +147,12 @@ export default function BulkItems(props:BulkItemsProps){
       // Remove from rowSelectionModel
       setRowSelectionModel(rowSelectionModel.filter(id => id !== articleCode));
       // Handle line item removal if available
-      if(handleLineItemRemove){
+      if(handleLineItemsRemove){
         console.log('existingLineItems',existingLineItems)
         const id = existingLineItems?.find((item)=>item?.itemCode === articleCode)?.id
         console.log('id',id)
         if(id){
-          handleLineItemRemove(id, true);
+          handleLineItemsRemove([id]);
         }
       }
     };
@@ -158,10 +163,10 @@ export default function BulkItems(props:BulkItemsProps){
       setRowSelectionModel([]);
       
       // Handle line item removal for all items if available
-      if(handleLineItemRemove && existingLineItems){
+      if(handleLineItemsRemove && existingLineItems){
         existingLineItems.forEach((item) => {
           if(item?.id){
-            handleLineItemRemove(item.id, true);
+            handleLineItemsRemove([item.id]);
           }
         });
       }
@@ -173,26 +178,32 @@ export default function BulkItems(props:BulkItemsProps){
     };
 
     const selectedItemsColumns: GridColDef[] = [
-      {field:'ArticleName',headerName:'Name',flex:1},
+      {field:'ArticleName',headerName:'Name',flex: smallScreen ? 1 :1},
       {field:'uomDesc',headerName:'UOM',flex:0.5},
-      {field:'qty',headerName:'Qty',flex:0.5,type:'number',editable:true,},  
-      {field:'defaultPriceValue',headerName:'Price',flex:0.5,editable:true},
+      {field:'qty',headerName:'Qty',flex: smallScreen ? 1 :0.5,type:'number',editable:true,},  
+      {field:'defaultPriceValue',headerName:'Price',flex: smallScreen ? 1 :0.5,editable:true},
       {
         field: 'actions',
-        headerName: 'Actions',
-        width: 80,
-        sortable: false,
-        filterable: false,
-        disableColumnMenu: true,
-        renderCell: (params) => (
-          <IconButton
-            size="small"
-            color="error"
-            onClick={() => handleRemoveRow(params.row.ArticleCode)}
-          >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        ),
+        type: 'actions',
+        width:50,
+        getActions:({id,row})=>{
+          return [
+             <GridActionsCellItem
+                icon={<DeleteIcon color='error'/>}
+                label="Remove"
+                onClick={() => handleRemoveRow(row?.ArticleCode)}
+                />
+          ]
+        }
+        // renderCell: (params) => (
+        //   <IconButton
+        //     size="small"
+        //     color="error"
+        //     onClick={() => handleRemoveRow(params.row.ArticleCode)}
+        //   >
+        //     <DeleteIcon fontSize="small" />
+        //   </IconButton>
+        // ),
       },
     ];
      const {data:categories} = useQuery({
@@ -280,12 +291,12 @@ useEffect(()=>{
   // remove items from selected items
   if(selectedItems.length > rowSelectionModel.length){
     setSelectedItems(selectedItems.filter((selected:any)=>rowSelectionModel.includes(selected?.ArticleCode)))
-    const itemToRemove = selectedItems.filter((selected:any)=>!rowSelectionModel.includes(selected?.ArticleCode))
-    if(handleLineItemRemove && itemToRemove[0]){
-      const id = existingLineItems?.find((item)=>item?.itemCode === itemToRemove[0]?.ArticleCode)?.id
-      if(id){
-        handleLineItemRemove(id,true)
-      }
+    const itemsToRemove = selectedItems.filter((selected:any)=>!rowSelectionModel.includes(selected?.ArticleCode))
+    const itemCodes = itemsToRemove.map((item:any)=>item?.ArticleCode)
+    if(handleLineItemsRemove && existingLineItems){
+    const lineItemsToRemove = existingLineItems?.filter((lItem)=>itemCodes.includes(lItem?.itemCode))
+      const ids = lineItemsToRemove?.map((lItem:any)=>lItem?.id)
+      handleLineItemsRemove(ids)
     }
     return;
   }
@@ -295,7 +306,6 @@ useEffect(()=>{
   const newItemDetails = itemsForDB?.filter((item:any)=>newIds?.includes(item?.ArticleCode))?.map((item:any)=>({...item,qty:1,basePrice:item?.defaultPriceValue}))
   setSelectedItems([...selectedItems,...newItemDetails])
   if(addLineItemWithValues && newItemDetails?.length > 0){
-    console.log('this should be running')
    const values = newItemDetails?.map((itemDetail:any,index:number)=>{
     const calculatedUnitPrice =  valueType==='NotApplicable'? 0 :valueIsTaxInclusive? (Number(itemDetail?.defaultPriceValue)/(1+itemDetail?.taxTypeValue/100)) : Number(itemDetail?.defaultPriceValue)
     const taxAmount = valueType==='NotApplicable'?0:
@@ -330,6 +340,7 @@ useEffect(()=>{
     setRowSelectionModel([]);
     setCategory(null);
     setCategoryInputValue('')
+    setShowSelectedItemsOnSmScreen(false);
   }
 },[clearItems])
     return (
@@ -367,8 +378,210 @@ useEffect(()=>{
           )
         }
       
-            
-            <Grid container>
+        {
+          smallScreen ? (
+            <>
+            {
+              !showSelectedItemsOnSmScreen ? (
+              <Stack spacing={1}>
+                <Box
+                  sx={{
+                  p:1,
+                  }}
+                >
+                <Stack spacing={1}>
+                <Autocomplete
+                    options={
+                    categories?
+                    constructCategory(
+                        categories?.filter((obj:any, index:any, self:any) =>
+                            index === self.findIndex((t:any) => t.description === obj.description))
+                    )?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
+                    :
+                    []
+                    }
+                    groupBy={(option)=>option?.parentDesc}
+                    renderGroup={(params) => (
+                    <div key={params.key} style={{marginLeft:'8px'}}>
+                        <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                        <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
+                    </div>
+                    )}
+                    value={category}
+                    onChange={handleCategoryChange}
+                    inputValue={categoryInputValue}
+                    onInputChange={handleCategoryInputValueChange}
+                    renderInput={(params) => <TextField {...params}  label="Category"/>}
+                    getOptionLabel={(option:any)=>option?.description}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    renderOption={(props, option, { inputValue })=>{
+                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.description, descriptionMatches);
+                    return (
+                        
+                        <Box component='li' sx={{display:"flex"}} {...props} >
+                            <li style={{flexGrow:1}}>
+                        <div>
+                            {descriptionParts?.map((part:any, index:number) => (
+                            <span
+                                key={index}
+                                style={{
+                                fontWeight: part.highlight ? 700 : 400,
+                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                            >
+                                {part.text.toLowerCase()}
+                            </span>
+                            ))}
+                        </div>
+                        </li>
+                        </Box>
+                        
+                    );
+                    }}
+                    />
+                
+                 <Box
+                  sx={{
+                    height: 400
+                  }}
+                 >
+                 <StyledDataGrid
+                    density='compact'
+                    disableColumnFilter
+                    disableColumnSelector
+                    disableDensitySelector
+                    loading={isFetching}
+                    columns={columns}
+                    rows={itemsForDB?itemsForDB:[]}
+                    getRowId={(row)=>row.ArticleCode}
+                    rowSelectionModel={rowSelectionModel}
+                    onRowSelectionModelChange={(newRowSelectionModel) => {  
+                        setRowSelectionModel(newRowSelectionModel);    
+                    }}
+                    // onRowDoubleClick={(params)=>{
+                    //   console.log(params)
+                    // }}
+                    keepNonExistentRowsSelected
+                    rowSelection
+                    checkboxSelection
+                    // disableRowSelectionOnClick
+                    slotProps={{
+                        toolbar:{
+                            showQuickFilter:true,
+                            printOptions: { disableToolbarButton: true },
+                            csvOptions: { disableToolbarButton: true },
+                        }
+                    }}
+                 slots={{ toolbar: GridToolbar }}
+               />
+                 </Box>
+                  {
+                    selectedItems?.length>0 && (
+                  <Button
+                  size='small'
+                  variant='contained'
+                  onClick={()=>setShowSelectedItemsOnSmScreen(true)}
+                  sx={{
+                    alignSelf:'center'
+                  }}
+                  endIcon={<DoneAll/>}
+                 >
+                   Done
+                 </Button>
+                    )
+                  }
+                </Stack>
+                </Box>
+                 </Stack> 
+              )
+              :
+              (
+               <AnimatePresence>
+                <motion.div
+                 initial={{ opacity: 0, x: 300 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 300 }}
+                  transition={{ 
+                    type: "spring",
+                    stiffness: 300,
+                    damping: 30
+                  }}
+                  style={{ width: '100%' }}
+                >
+              <Stack
+              spacing={1}
+              sx={{p:1,}}
+              >
+              <Box
+               sx={{
+                backgroundColor:'#f1efef',
+                p:1,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+               }}
+              >
+              <Typography variant="body2">
+                Selected Items
+              </Typography>
+              {selectedItems.length > 0 && (
+               <Stack direction='row' spacing={1} alignItems='center'>
+                <IconButton size='small' onClick={()=>setShowSelectedItemsOnSmScreen(false)}>
+                  <ArrowBack fontSize='small' color='primary'/>
+                </IconButton>
+                 <Button
+                  size="small"
+                  variant="outlined"
+                  color="error"
+                  onClick={handleClearAll}
+                  startIcon={<DeleteIcon fontSize='small' />}
+                >
+                  Clear All
+                </Button>              
+               </Stack>
+              )}
+              </Box>
+              <Box
+               sx={{
+                backgroundColor:'#f8f9f9',
+                // height:400,
+               }}
+              >
+             
+                 <StyledDataGrid
+                    density='compact'
+                    autoHeight
+                    disableColumnFilter
+                    disableColumnSelector
+                    disableDensitySelector
+                    columns={selectedItemsColumns}
+                    rows={selectedItems ? selectedItems : []}
+                    getRowId={(row)=>row.ArticleCode}
+                    disableRowSelectionOnClick
+                    editMode="row"
+                    processRowUpdate={handleProcessRowUpdate}
+                    initialState={
+                      {
+                        columns:{
+                          columnVisibilityModel:{
+                            uomDesc:false,
+                          }
+                        }
+                      }
+                    }
+                />
+                
+              </Box>
+             </Stack>
+                </motion.div>
+               </AnimatePresence>
+              )
+            }
+            </>
+          ):
+          (
+             <Grid container spacing={1}>
                 {/* item list grid */}
             <Grid item xs={12} sm={4}>
                 <Box
@@ -433,7 +646,7 @@ useEffect(()=>{
                 
                  <Box
                   sx={{
-                    height:'calc(98vh - 160px)',
+                    height: 'calc(98vh - 160px)'
                   }}
                  >
                  <StyledDataGrid
@@ -525,12 +738,12 @@ useEffect(()=>{
              </Stack>
             </Grid>
             </Grid>
-            
-        
+          )
+        }
       
         </Box>
           {
-            viewMode === 'modal' && (
+            viewMode === 'modal'  && (
               <TrapFocus open disableAutoFocus disableEnforceFocus>
                 <Fade appear={false} in={true}>
                   <Paper

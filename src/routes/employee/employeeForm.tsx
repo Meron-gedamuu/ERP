@@ -32,6 +32,7 @@ import { DataGridProps, GridActionsCellItem, GridColDef,} from '@mui/x-data-grid
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import taxes from '../../Utils/taxes';
 import getConsigneesForDocumentBrowser from '../../api/consignees/getConsigneesForDocumentBrowser';
+import { i } from 'framer-motion/dist/types.d-BJcRxCew';
 export interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -226,7 +227,9 @@ const handleShowPassword = ()=>{
   setShowPassword(!showPassword)
 }
 const [identification,setIdentification] = React.useState<IIdentification[]>([])
+console.log(identification)
  const [updatedIdentificationRows, setUpdatedIdentificationRows] = React.useState<IIdentification[]>([]);
+ console.log(updatedIdentificationRows)
  const processRowUpdate = React.useCallback<
     NonNullable<DataGridProps['processRowUpdate']>  
   >((newRow, oldRow) => {
@@ -540,11 +543,14 @@ const handleEmployeeSave = ()=>{
    if(mutation.isPending){
     return
    }
+   if(branch.length === 0){
+    toast.error('Branch is required')
+    return
+   }
    mutation.mutate(userData)
   // console.log(userData)
 }
 const effectiveInitialValues = mode === 'EDIT' && location.state ? location.state : initialValues;
-console.log(effectiveInitialValues)
 React.useEffect(() => {
   if (mode === 'EDIT' && effectiveInitialValues) {
     setFirstName(effectiveInitialValues.firstName || '');
@@ -564,7 +570,13 @@ React.useEffect(() => {
     setDepartment(effectiveInitialValues.department ? { code: effectiveInitialValues.department, description: effectiveInitialValues.departmentDescription } : null);
     setTax(effectiveInitialValues.tax || []);
     setSelctedStates(effectiveInitialValues.objectStateDefinition ? effectiveInitialValues.objectStateDefinition.map((s:any) => s.code) : ["OSD000000041"]);
-    setIdentification(effectiveInitialValues.identification || []);
+    if(Array.isArray(effectiveInitialValues.identification) && effectiveInitialValues.identification?.length > 0){
+      setUpdatedIdentificationRows(effectiveInitialValues.identification.map((id:any)=>({
+        description:id?.typeDescription,
+        code:id?.type,
+        value:id?.idNumber
+      })))
+    }
     setBankAccntDetail(effectiveInitialValues.bank || []);
     setRelations(effectiveInitialValues.relation || []);
     // Add more fields as needed
@@ -582,7 +594,7 @@ React.useEffect(()=>{
   }
 },[identifications])
 React.useEffect(()=>{
-if(updatedIdentificationRows.length > 0){
+if(updatedIdentificationRows.length > 0 && Array.isArray(identifications) && identifications.length>0){
   setIdentification(prev=>{
     const copy = [...prev]
      updatedIdentificationRows.forEach((row:IIdentification)=>{
@@ -594,7 +606,7 @@ if(updatedIdentificationRows.length > 0){
   return copy
   })
 }
-},[updatedIdentificationRows])
+},[updatedIdentificationRows,identifications])
 React.useEffect(()=>{
   if(bankAccntDetailToUpdate){
     setBankAccountDescription(bankAccntDetailToUpdate.description || '');
@@ -615,6 +627,12 @@ React.useEffect(()=>{
     resetBankAccountFields();
   }
 },[bankAccntDetailToUpdate,banks,bankAccountTypes])
+React.useEffect(()=>{
+  const branch = branches?.find((branch:any)=>branch?.code === activeBranch)
+  if(branch){
+    setBranch([branch?.code])
+  }
+},[branches,activeBranch])
 return (
 <>
 {
@@ -922,6 +940,7 @@ required
       multiple
       onChange={handleBranchChange}
       input={<OutlinedInput label="State" />}
+      disabled={branches?.length<=1}
       renderValue={(selected) => (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
           {selected.map((value) => {

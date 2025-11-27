@@ -2,16 +2,19 @@ import { Autocomplete, Box, Button, Checkbox, Chip, Divider, FormControl, FormCo
 import useSmallScreen from "../../../../Utils/hooks/useSmallScreen";
 import CloseIcon from '@mui/icons-material/Close';
 import * as React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import getOrganizationDef from "../../../../api/User/getOrganizationDef";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { StyledDataGrid } from "../../../../components/common/styledDataGrid";
 import getUsersForDb from "../../../../api/User/getUsersForDB";
 import { BranchContext } from "../../../../components/context/branchContext";
-import { GridColDef, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
+import { GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar} from "@mui/x-data-grid";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs, { Dayjs } from "dayjs";
+import createManualOt from "../../../../api/hr/attendance/ot/createManualOt";
+import toast from "react-hot-toast";
+import getOtTypes from "../../../../api/hr/attendance/ot/getOtTypes";
 interface NewOtRequestProps{
     onClose:()=>void
 }
@@ -34,24 +37,36 @@ const employeeColumns:GridColDef[] = [
   {
     field:'department',
     headerName:'Dept',
-    flex:1,
+    flex:.5,
      valueGetter:((_,row)=>{
             return row?.department?.description
       })
   },
- 
 ]
-const otTypeOptions:string[] = ['Normal OT','Weekend OT','Holiday OT']
+const otTypeColumns:GridColDef[] = [
+      {
+        field:'description',
+        headerName:'OT Type',
+        flex:.5,
+      },
+      {
+        field:'workedHour',
+        headerName:'Worked Hour',
+        flex:.5,
+        editable:true,
+        type:'number'
+      },
+  ]
 export default function NewOtRequest({onClose}:NewOtRequestProps){
-    const {smallScreen} = useSmallScreen()
+    const {smallScreen,mediumScreen} = useSmallScreen()
     const {activeBranch} = React.useContext(BranchContext)
     const [department,setDepartment] = React.useState<any>(null)
     const [date,setDate] = React.useState<Dayjs|null>(dayjs())
-    const [otTypes,setOtTypes] = React.useState<string[]>([])
+    const [selectedOtTypes,setSelectedOtTypes] = React.useState<GridRowSelectionModel>([])
     const theme = useTheme();
     const [departmentInputValue,setDepartmentInputValue] = React.useState('')
     const [openDept,setOpenDept] = React.useState(false)
-    const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+    const [selectedEmployees, setSelectedEmployees] = React.useState<GridRowSelectionModel>([]);
     const {data:departments,isLoading:departmentsLoading} = useQuery({
           queryKey:['get_departemens'],
           queryFn:()=>getOrganizationDef('LKUP000000492'),
@@ -61,12 +76,59 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
           queryFn:()=>getUsersForDb(activeBranch),
           queryKey:['userForDb']
         })
+     const {data:otTypes,isFetching:otTypesLoading} = useQuery({
+       queryKey:['get_otTypes'],
+       queryFn:()=>getOtTypes(),
+     }) 
+  const [otTypeOptions,setOtTypeOptions] = React.useState<any[]>([])
+ const processRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+    const updatedRow = { ...oldRow, ...newRow };
+    setOtTypeOptions((prevRows) =>
+      prevRows.map((row) => (row.id === updatedRow.id ? updatedRow : row))
+    );
+    return updatedRow;
+  };
+  const selectdOtDetails = otTypeOptions.filter((otType)=>selectedOtTypes.includes(otType.id))
+  const {mutate:mutateManualOt,isPending:manualOtLoading} = useMutation({
+    mutationFn:createManualOt,
+    onSuccess:()=>{
+      toast.success('OT created successfully')
+      onClose()
+    },
+    onError:(error)=>{
+      toast.error(error.message)
+    }
+  })
+  const onSubmit = ()=>{
+    const payload:any[] = []
+    selectedEmployees.forEach((employee)=>{
+      selectdOtDetails.forEach((otType)=>{
+        payload.push({
+          employee:employee,
+          otType:otType.id,
+          workDate:date?.format('YYYY-MM-DD'),
+          workedHour:otType.workedHour
+        })
+      })
+    })
+    mutateManualOt(payload)
+    // console.log(payload)
+  }
+  React.useEffect(()=>{
+    if(Array.isArray(otTypes) && otTypes.length>0){
+      setOtTypeOptions(otTypes.map((otType:any)=>({
+        id:otType.id,
+        description:otType.ruleName,
+        workedHour:0,
+      })))
+    }
+  },[otTypes])
     return(
       <Stack
        spacing={1}
        sx={{
         p:1,
-        width:smallScreen ? "100%" : 850,
+        width:smallScreen||mediumScreen ? "100%" : 850,
         height:'calc(100vh - 70px)',
         overflowX:'hidden'
        }}
@@ -77,7 +139,7 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
         justifyContent={'space-between'}
        >
         <Typography>
-          New Overtime Request
+          New Overtime
         </Typography>
         <IconButton
           onClick={onClose}
@@ -133,7 +195,7 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
                             color: part.highlight ? theme.palette.primary.main : 'inherit',
                           }}
                         >
-                          {part.text.toUpperCase()}
+                          {part.text.toLowerCase()}
                         </span>
                       ))}
                     </div>
@@ -158,9 +220,9 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
           checkboxSelection
           loading={employeesLoading}
           getRowId={(row)=>row.personcode}
-          rowSelectionModel={rowSelectionModel}
+          rowSelectionModel={selectedEmployees}
           onRowSelectionModelChange={(newRowSelectionModel) => {  
-          setRowSelectionModel(newRowSelectionModel);    
+          setSelectedEmployees(newRowSelectionModel);    
         }}
         slots={{ toolbar: GridToolbar }}
         slotProps={{
@@ -197,25 +259,30 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
              />
              </Paper>
              
-              <Paper variant="outlined" sx={{p:1,flexGrow:1,}}>
-                 <Typography variant="subtitle2">OT Types</Typography>
-             <FormGroup>
-              {otTypeOptions.map((ot)=> (
-                <FormControlLabel
-                 key={ot}
-                 control={
-                  <Checkbox
-                   checked={otTypes.includes(ot)}
-                   onChange={(e)=>{
-                    const checked = e.target.checked;
-                    setOtTypes(prev => checked ? [...prev, ot] : prev.filter(x => x !== ot));
-                   }}
-                  />
-                 }
-                 label={ot}
+              <Paper variant="outlined" sx={{p:1,flexGrow:1,display:'flex',flexDirection:'column',gap:1,}}>
+                 <Typography variant="subtitle2" fontWeight={'bold'}>OT Types</Typography>
+                <Box 
+                 sx={{
+                  height:'calc(100vh - 350px)',
+                 }}
+                >
+                <StyledDataGrid
+                  columns={otTypeColumns}
+                  rows={otTypeOptions}
+                  disableDensitySelector
+                  disableColumnFilter
+                  disableColumnSelector
+                  checkboxSelection
+                  density="compact"
+                  hideFooter
+                  rowSelectionModel={selectedOtTypes}
+                  onRowSelectionModelChange={(newRowSelectionModel) => {  
+                  setSelectedOtTypes(newRowSelectionModel);    
+                  }}
+                  processRowUpdate={processRowUpdate}
+                  loading={otTypesLoading}
                 />
-              ))}
-             </FormGroup>
+                </Box>
               </Paper>
               <Paper
                variant="outlined"
@@ -238,8 +305,9 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
                 <Button
                  variant="contained"
                  color="primary"
-                 onClick={()=>onClose()}
+                 onClick={()=>onSubmit()}
                  size="small"
+                 disabled={manualOtLoading}
                 >
                   Submit
                 </Button>

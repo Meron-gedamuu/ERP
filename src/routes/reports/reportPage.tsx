@@ -1,4 +1,4 @@
-import { Box, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Popover, Stack, Typography, useTheme } from "@mui/material"
+import { Box, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Paper, Popover, Stack, Typography, useMediaQuery, useTheme } from "@mui/material"
 import { useNavigate, useParams } from "react-router-dom"
 import {groupedReport, reportTypes} from './reportTypeLists'
 import CloseIcon from '@mui/icons-material/Close'
@@ -20,6 +20,7 @@ export default function ReportPage(){
     }
     const [openReport,setOpenReport] = useState(false)
     const {open:navDrawerOpened} = useContext(drawerStateContext)
+    const smallScreen = useMediaQuery(theme.breakpoints.down('md'))
     return (
        <Box
        sx={{
@@ -64,10 +65,10 @@ export default function ReportPage(){
       <Box
       sx={{
         position:'fixed',
-        top:128,
-        width:`calc(100vw - ${navDrawerOpened ? drawerWidth : 49}px)`,
+        top: smallScreen ? 120 : 128,
+        width: smallScreen ? '100%' :  `calc(100vw - ${navDrawerOpened ? drawerWidth : 49}px)`,
         height:'calc(100vh - 138px)',
-        overflowY:'auto'
+        overflowY:'auto',
       }}
       >
       {
@@ -183,7 +184,7 @@ export default function ReportPage(){
        </List>
      </Stack>
        </Drawer>   
-            </>
-            </Box>
+        </>
+      </Box>
     )
 }

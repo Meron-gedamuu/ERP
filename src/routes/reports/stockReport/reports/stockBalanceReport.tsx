@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react"
 import Box from '@mui/material/Box'
-import { Autocomplete, Button, createFilterOptions, Divider,FormControl,FormControlLabel,Grid,InputLabel,MenuItem,Select,Stack, Switch, TextField, useTheme } from "@mui/material"
+import { Autocomplete, Button, createFilterOptions,FormControlLabel,Grid,IconButton,Paper,Stack, Switch, TextField, useTheme } from "@mui/material"
 import getStockBalanceReport from '../../../../api/report/stock report/getStockBalanceReport';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from "dayjs"
@@ -17,6 +17,9 @@ import utc from 'dayjs/plugin/utc'
 import GslTypeSelect from "../../../../components/report/gslTypeSelect";
 import gslTypes from "../../../../Utils/gslTypes";
 import useReactRouterQuery from "../../../../Utils/hooks/useQuery";
+import { FilterAlt, FilterAltOff } from "@mui/icons-material";
+import { AnimatePresence, motion } from "motion/react";
+
 dayjs.extend(utc)
 const date = dayjs.utc()
 export default function StockBalanceReport(){
@@ -25,7 +28,8 @@ export default function StockBalanceReport(){
     const withWorth = query.get('withWorth')
     const [filterDate,setFilterDate] = useState(date)
     const [includeWac,setIncludeWac] = useState(false)
-    const {activeBranch} = useContext(BranchContext)
+    const {activeBranch,userDetail} = useContext(BranchContext)
+    const userBranches = userDetail?.organizationunitdefinition?.map((orgn:any)=>orgn?.code)?.join()
     const handleIncludeWacChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       setIncludeWac(event.target.checked);
     };
@@ -41,8 +45,8 @@ export default function StockBalanceReport(){
     };
     const [type,setType] = useState<1|2>(1)
     const [store,setStore] = useState<any[]>([])
-      const [storeInputValue,setStoreInputValue] = useState('')
-      const handleStoreChange = (event: any, newValue: any) => {
+    const [storeInputValue,setStoreInputValue] = useState('')
+    const handleStoreChange = (event: any, newValue: any) => {
         console.log(newValue)
         if(newValue.length === 0){
           setStore([])
@@ -78,15 +82,15 @@ export default function StockBalanceReport(){
         category:category?.code,
         gslType:type,
     }
-    const {data:stockBalances,refetch,isFetching} = useQuery({
+    const {data:stockBalances,refetch,isFetching,isSuccess} = useQuery({
         queryKey:['stock_balance',includeWac,store],
         queryFn:()=>getStockBalanceReport({...queryData,includeValue:includeWac}),
         enabled:Boolean(activeBranch) && store.length>0
    })
 const theme = useTheme()
 const {data:stores} = useQuery({
-   queryKey:['store',activeBranch],
-    queryFn:()=>getStores(activeBranch),
+   queryKey:['store'],
+    queryFn:()=>getStores(userBranches),
     enabled:Boolean(activeBranch)
   })
   const {data:items} = useQuery({
@@ -102,6 +106,7 @@ const {data:stores} = useQuery({
 const articleFilterOptions = createFilterOptions({
   stringify: (option:any) => option.ArticleName + option.ArticleCode
 });
+const [hideFilter,setHideFilter] = useState(false)
    useEffect(()=>{
     if(store && includeWac && (item || category)){
       refetch();
@@ -121,13 +126,16 @@ useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
     const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
     const storeFromQueryDetail = stores?.find((s:any)=>s?.code === storeFromQuery);
-    // if(storeFromQueryDetail) {
-    //   setStore([storeFromQueryDetail])
-    //   return;
-    // }
+    if(storeFromQueryDetail) {
+      setStore([storeFromQueryDetail])
+      return;
+    }
     if(defaultStore){
       setStore([defaultStore])
     }
+    // if(Array.isArray(stores) && stores?.length > 0){
+    //   setStore(stores)
+    // }
   }
 },[stores])  
 useEffect(()=>{
@@ -140,6 +148,11 @@ useEffect(()=>{
     addSearchParam('store',store?.at(0)?.code)
   }
 },[store])
+useEffect(()=>{
+  if(isSuccess){
+    setHideFilter(true)
+  }
+},[isSuccess])
   return (
        <Stack
        spacing={1}
@@ -148,13 +161,38 @@ useEffect(()=>{
         height:'100%',
        }}
        >
-        <Box
+        <Paper
          sx={{
-          background:'white',
-          p:1,
+          p:hideFilter ? 2 : 1,
+          position:'relative'
          }}
+         variant="outlined"
         >
-          <Grid
+           <IconButton
+           sx={{
+            position:'absolute',
+            right:5,
+            bottom:hideFilter ? '' : 0.5,
+            top:!hideFilter ? '' : 0.5,
+           }}
+          onClick={()=>{
+            setHideFilter(!hideFilter)
+          }}
+          size="small"
+          >
+            {hideFilter ? <FilterAlt fontSize='small'/> : <FilterAltOff fontSize='small'/>}
+          </IconButton>
+         <AnimatePresence>
+           {
+            !hideFilter && (
+             <motion.div
+               key="box"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -30 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
+             >
+               <Grid
           container
           spacing={1}
           >
@@ -165,7 +203,8 @@ useEffect(()=>{
               md={3}
             >
             <Autocomplete
-          options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+          options={stores||[]}
+          // options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
           value={store}
           onChange={handleStoreChange}
           inputValue={storeInputValue}
@@ -189,7 +228,7 @@ useEffect(()=>{
                         color: part.highlight ? theme.palette.primary.main : 'inherit',
                       }}
                     >
-                      {part.text.toUpperCase()}
+                      {part.text}
                     </span>
                   ))}
                 </div>
@@ -356,7 +395,13 @@ useEffect(()=>{
 
           </Grid>
           </Grid>
-        </Box>
+             </motion.div> 
+            )
+           }
+          
+          </AnimatePresence>
+         
+        </Paper>
         <StockCostingGrid loading={isFetching} data = {stockBalances ? stockBalances : []} includeWac={includeWac}/>
        </Stack>
     )

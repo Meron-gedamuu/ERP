@@ -1,4 +1,4 @@
-import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell} from '@mui/material'
+import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide} from '@mui/material'
 import {Typography,Stack} from '@mui/material'
 import React, {useEffect, useState } from 'react'
 import {useTheme} from '@mui/material/styles'
@@ -48,6 +48,18 @@ import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import Fade from '@mui/material/Fade';
 import formatFileSize from '../../../Utils/formatFileSize';
 import NonLineItemDocumentForm from '../../../routes/v/nonLIneItemDocumentPrepareForm';
+import deleteAttachment from '../../../api/common/deleteAttachment';
+import ReadyMixBatchReport from '../../common/readyMixBatchReport';
+import { TransitionProps } from '@mui/material/transitions';
+
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement<unknown>;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
 const PrintContainer = styled.div`
   @media print {
     display: flex;
@@ -90,7 +102,7 @@ interface previewProps {
     } = props
     const theme = useTheme()
     const {title:documentTitle} = useParams()   
-    const {mediumScreen} = useSmallScreen();
+    const {mediumScreen,smallScreen} = useSmallScreen();
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams();
       const params = new URLSearchParams(searchParams.toString());
@@ -98,6 +110,10 @@ interface previewProps {
         params.delete(name);
         setSearchParams(params);
       };
+    const decentDomain = (typeof window !== 'undefined') && [
+    'app.decentgroups.com',
+    'localhost'
+    ].includes(window.location.hostname);
     const location = useLocation()
     const query = useReactRouterQuery()
     const [documentCode,setDocumentCode] = useState('')
@@ -120,6 +136,7 @@ interface previewProps {
         setInstantNotificationSnackbarOpen(false)
       }
       const [openQuickEditModal,setOpenQuickEditModal] = React.useState(false)
+      const [openReadyMixBatchReportModal,setOpenReadyMixBatchReportModal] = React.useState(false)
       const {data:documentAttachmentInfo,isFetching,isSuccess:documentAttachmentInfoSuccess} = useQuery({
       queryKey:['document_info',documentCode],
       queryFn:()=>getDocumentInfoByCode(documentCode),
@@ -174,6 +191,9 @@ interface previewProps {
       isLineitem:boolean,
       isFullAllowed:boolean,
     }[]>([])
+    const [openVoidReason,setOpenVoidReason] = React.useState(false)
+    const [voidReason,setVoidReason] = React.useState('');
+    const [voidActivityDefn,setVoidActivityDefn] = React.useState('');
     const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail,isSuccess,isError:lineitemsLoadError} = useQuery({
       queryKey:['lineitem_history',documentCode],
       queryFn:()=>getLineItemReferenceHistory(documentAttachmentInfo?.voucher_data?.code as string,`${documentDefTobeRefered}`),
@@ -225,6 +245,9 @@ interface previewProps {
      const stateUpdateMutation = useMutation({
         mutationFn:updateDocumentState,
         onSuccess:()=>{
+          setVoidActivityDefn('');
+          setVoidReason('');
+          setOpenVoidReason(false);
           setNotficationSeverity('success')
           queryClient.invalidateQueries({
             predicate:(query)=>(
@@ -261,7 +284,8 @@ interface previewProps {
         isissued:os.hasIssuingEffect,
         objectstate:os?.objectstateCode,
         user:localStorage.getItem('code') as string,
-        activitiyDefinition:os.activityDefinition,
+        activitiyDefinition: os?.objectstateCode==='OSD000000044' ? voidActivityDefn : os?.activityDefinition,
+        activityRemark: os?.objectstateCode==='OSD000000044' ? voidReason : '',
         orgUnitDef:activeBranch,
       }
       stateUpdateMutation.mutate(updateData)
@@ -301,6 +325,23 @@ interface previewProps {
     const handleAttachmentNotificationSnackbarClose = ()=>{
       setAttachmentNotificationSnackbarOpen(false)
     }
+  const deleteAttachmentMutation = useMutation({
+    mutationFn:deleteAttachment,
+    mutationKey:['delete_attachment'],
+    onSuccess:()=>{
+      toast.success('Attachment deleted successfully');
+      handleAttachmentClose();
+      queryClient.invalidateQueries({
+        predicate:(query)=>(
+          query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+        )
+      })
+    },
+    onError:(e)=>{
+        toast.error(e.message);
+    },
+   
+  })
   
   const attachmentMutation  = useMutation({
     mutationFn:uploadAttachment,
@@ -882,7 +923,7 @@ if(Array.isArray(activities?.activity)){
     setUserHasViewWorkflow(true)
   }
   const activitiesToFilter = [
-      'View','PREPARED','Substitute','Edit','quick edit'
+      'View','PREPARED','Substitute','Edit','quick edit','Delete Attachment','Expired',"Expire"
   ]
   const actionableActivities = activities?.activity?.filter((ra:any)=> !activitiesToFilter.includes(ra?.ADdescription))
   setFilteredActiviteis(actionableActivities)
@@ -1007,7 +1048,7 @@ return(
               pl:1,
             }}
             >
-            <Typography variant="h6">
+            <Typography variant={smallScreen ? 'body1': "h6"}>
               {documentCode}
             </Typography>
             <Stack
@@ -1126,10 +1167,15 @@ return(
                       </Typography> */}
                    </NavLink>
                      {
-                       attachmentHovered && (
-                         <IconButton
+                       attachmentHovered && (activities?.activity?.find((activity:any)=>activity?.objectstate==='Delete Attachment'))  && (
+                        (deleteAttachmentMutation.isPending && deleteAttachmentMutation.variables?.key === att?.key) ? (
+                          <CircularProgress size={20}/>
+                        ):
+                        (
+                           <IconButton
                          size='small'
                          color='error'
+                         onClick={()=>deleteAttachmentMutation.mutate({code:documentCode,key:att?.key})}
                        >
                         <DeleteOutlineOutlined 
                           fontSize='small'
@@ -1138,6 +1184,7 @@ return(
                            }}  
                           />
                        </IconButton>
+                        )
                        )
                      }
                     </Stack>
@@ -1233,6 +1280,11 @@ return(
                       }
                       if(handleActivityUpdate){
                         handleClose();
+                        if(os?.objectstateCode === 'OSD000000044'){
+                          setVoidActivityDefn(os?.activityDefinition)
+                          setOpenVoidReason(true)
+                          return
+                        }
                         handleActivityUpdate(os,documentCode)
                       }
                     }}
@@ -1516,6 +1568,22 @@ return(
                }}
                >
                 Quick Edit
+               </Button>
+              </Tooltip>
+              )
+             }
+             {
+              dId == '131'&& decentDomain && (
+                 <Tooltip title="Edit Document Detail Excluding Line Items">
+              <Button
+               variant='text'
+              //  size='small'
+               color='inherit'
+               onClick={()=>{
+                setOpenReadyMixBatchReportModal(true)
+               }}
+               >
+                Batch Info
                </Button>
               </Tooltip>
               )
@@ -1852,6 +1920,58 @@ return(
            
         </Box>
       </Modal>
+          <Dialog 
+                open={openVoidReason} 
+                onClose={()=>setOpenVoidReason(false)}
+                >
+              {/* <DialogTitle>Void</DialogTitle> */}
+              <DialogContent>
+                <DialogContentText>
+                 {
+                  `Please enter your reason to void selected document(s)`
+                 }
+                </DialogContentText>
+                <form onSubmit={(e)=>{
+                  e.preventDefault();
+                  handleActivityUpdate({
+                  activityDefinition:voidActivityDefn,
+                  hasIssuingEffect:false,
+                  objectstateCode:'OSD000000044',
+                  activitiyRemark:voidReason,
+                },
+                documentCode)
+                }} id="voidReason-form">
+                  <TextField
+                    autoFocus
+                    margin="dense"
+                    id="voidReason"
+                    name="voidReason"
+                    // label="Void Reason"
+                    fullWidth
+                    variant="standard"
+                    value={voidReason}
+                    onChange={(e)=>setVoidReason(e.target.value)}
+                  />
+                </form>
+              </DialogContent>
+              <DialogActions>
+                <Button size='small' onClick={()=>setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
+                <Button size='small' type="submit" form="voidReason-form" disabled = {stateUpdateMutation.isPending}>
+                  Submit
+                </Button>
+              </DialogActions>
+            </Dialog>
+            <Dialog
+            fullScreen
+              open={openReadyMixBatchReportModal}
+              onClose={()=>setOpenReadyMixBatchReportModal(false)}
+              TransitionComponent={Transition}
+            >
+              <ReadyMixBatchReport
+               documentCode={documentCode}
+               onClose={()=>setOpenReadyMixBatchReportModal(false)}
+              />
+            </Dialog>
       <Toaster/>
     </>
       )

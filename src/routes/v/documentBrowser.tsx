@@ -2,7 +2,7 @@ import * as React from 'react';
 import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
@@ -35,7 +35,6 @@ import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
-import NonLineitemPreview from '../../components/V/preview/nonLineItemPreview';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
 import { Refresh } from '@mui/icons-material';
@@ -56,7 +55,6 @@ import { GridToolbar } from "@mui/x-data-grid";
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import MainDocumentForm from './documentPrepareForm';
 import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -67,6 +65,9 @@ export default function DocumentBrowser() {
     onSuccess:()=>{
       setNotficationSeverity('success')
       setRowSelectionModel([])
+      setOpenVoidReason(false);
+      setVoidActivityDefn('');
+      setVoidReason('');
       queryClient.invalidateQueries({
         predicate:(query)=>(
           query.queryKey[0] === 'document_list'
@@ -153,15 +154,7 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
 }
   const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
-    const updateData = {
-      ids:[selectedRow],
-      isvoid:activityData.stateCode==='OSD000000044'?true:false,
-      isissued:activityData.hasEffect,
-      objectstate:activityData.stateCode,
-      user:localStorage.getItem('code') as string,
-      activitiyDefinition:activityData.activityDef,
-      orgUnitDef:activeBranch
-    }
+   
     if(stateUpdateMutation.isPending){
       return
     }
@@ -176,7 +169,13 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
       )
       return;
     }
-    stateUpdateMutation.mutate(updateData)
+    handleObjectstateClick({
+      activityDefinition:activityData?.activityDef,
+      hasIssuingEffect:activityData?.hasEffect,
+      objectstateCode:activityData?.stateCode
+    },
+    selectedRow
+  )
   }
   const [isIssued,setIsissued] = React.useState(true)
   const [isVoid,setIsVoid] = React.useState(false)
@@ -302,6 +301,9 @@ const [userInputValue,setUserInputValue] = React.useState('')
   const [referenceDocumentId,setReferenceDocumentId] = React.useState('')
   const [referenceDocumentType,setReferenceDocumentType] = React.useState('')
   const [referenceDocumentTitle,setReferenceDocumentTitle] = React.useState('');
+  const [openVoidReason,setOpenVoidReason] = React.useState(false)
+  const [voidReason,setVoidReason] = React.useState('');
+  const [voidActivityDefn,setVoidActivityDefn] = React.useState('');
   const handleCloseReferenceDocumentForm = (clearSelected?:boolean)=>{
     handleCloseReference();
     setOpenReferenceDocumentForm(false)
@@ -312,12 +314,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
     }
   }
   const handleObjectstateClick = (
-    os:any,
+    os:{
+      objectstateCode:string;
+      hasIssuingEffect:boolean;
+      activityDefinition:string;
+      activitiyRemark?:string;
+    },
     documentToUpdate?:string
     )=>{
-    if(rowSelectionModel?.length === 0 && !documentToUpdate){
+    if(rowSelectionModel?.length === 0 && !(documentToUpdate)){
       return 
     }
+  
     const updateData = documentToUpdate ? 
     {
       ids:[documentToUpdate],
@@ -327,6 +335,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       // user:os.userId,
       user:localStorage.getItem('code') as string,
       activitiyDefinition:os.activityDefinition,
+      activitiyRemark:os.activitiyRemark||'',
       orgUnitDef:activeBranch,
     }
     :
@@ -338,6 +347,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
       objectstate:os?.objectstateCode,
       user:localStorage.getItem('code'),
       activitiyDefinition:os.activityDefinition,
+      activitiyRemark:os.activitiyRemark||'',
       orgUnitDef:activeBranch,
     }
     stateUpdateMutation.mutate(updateData)
@@ -581,7 +591,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 </Button>
               )
             }
-            {
+            {/* {
               dId === '161' && (
                 <Button
                 sx={{
@@ -598,7 +608,7 @@ const [userInputValue,setUserInputValue] = React.useState('')
                   </Typography>
                 </Button>
               )
-            }
+            } */}
             </Stack>
               </Paper>
                <Box>
@@ -627,7 +637,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
                (
                  activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute' && ra?.ADdescription!=='quick edit')?.map((os:any)=>(
                   <MenuItem 
-                  key={os.activityDefinition}  onClick={()=>handleObjectstateClick(os)}
+                  key={os.activityDefinition}  onClick={()=>{
+                    if(os?.objectstateCode === 'OSD000000044'){
+                      setVoidActivityDefn(os?.activityDefinition)
+                      setOpenVoidReason(true)
+                      return
+                    }
+                    handleObjectstateClick({
+                    objectstateCode:os?.objectstateCode,
+                    activityDefinition:os?.activityDefinition,
+                    hasIssuingEffect:os?.hasIssuingEffect
+                  })
+                  }}
                   sx={{
                     textTransform:"capitalize",
                     '&:hover':{
@@ -781,11 +802,19 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 ):
                 (
                   activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&& ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute' && ra?.ADdescription !== 'quick edit')?.map((roleActivity:any)=>(
-                    <MenuItem key={roleActivity?.activityDefinition} onClick={()=>handleContextMenuClick({
+                    <MenuItem key={roleActivity?.activityDefinition} onClick={()=>{
+                      if(roleActivity?.objectstateCode === 'OSD000000044'){
+                        setVoidActivityDefn(roleActivity?.activityDefinition)
+                        setOpenVoidReason(true);
+                        return;
+                      }
+                      handleContextMenuClick({
                       stateCode:roleActivity?.objectstateCode,
                       activityDef:roleActivity?.activityDefinition,
                       hasEffect:roleActivity?.hasIssuingEffect,
-                    })}>
+                      
+                    })
+                    }}>
                     {
                       roleActivity?.ADdescription
                     }
@@ -1277,6 +1306,49 @@ const [userInputValue,setUserInputValue] = React.useState('')
            }
           </Box>
         </Modal>
+
+         <Dialog 
+          open={openVoidReason} 
+          onClose={()=>setOpenVoidReason(false)}
+          >
+        {/* <DialogTitle>Void</DialogTitle> */}
+        <DialogContent>
+          <DialogContentText>
+           {
+            `Please enter your reason to void selected document(s)`
+           }
+          </DialogContentText>
+          <form onSubmit={(e)=>{
+            e.preventDefault();
+            handleObjectstateClick({
+            activityDefinition:voidActivityDefn,
+            hasIssuingEffect:false,
+            objectstateCode:'OSD000000044',
+            activitiyRemark:voidReason,
+          },
+          selectedRow ? selectedRow : undefined
+        )
+          }} id="voidReason-form">
+            <TextField
+              autoFocus
+              margin="dense"
+              id="voidReason"
+              name="voidReason"
+              // label="Void Reason"
+              fullWidth
+              variant="standard"
+              value={voidReason}
+              onChange={(e)=>setVoidReason(e.target.value)}
+            />
+          </form>
+        </DialogContent>
+        <DialogActions>
+          <Button size='small' onClick={()=>setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
+          <Button size='small' type="submit" form="voidReason-form" disabled = {stateUpdateMutation.isPending}>
+            Submit
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
    
   );

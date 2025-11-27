@@ -17,7 +17,7 @@ import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import FactoryIcon from '@mui/icons-material/Factory';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale, Newspaper, Receipt, LocalShipping, Summarize, MoreTime } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale, Newspaper, Receipt, LocalShipping, Summarize, MoreTime, AlarmOn, WorkHistory, AddTask } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc:any)=>acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc:any)=>acc.description === 'Voucher Report')
@@ -221,7 +221,7 @@ const sideNavs = [
                 dataToPass:null,
             },
             {
-                description:"Attendance",
+                description:"Attendance Sheet",
                 icon:<Tooltip placement='right' title="attendacne sheet"><ListAlt fontSize='small' color='inherit'/></Tooltip>,
                 path:'*',
                 name:'attendanceSheet',
@@ -258,17 +258,44 @@ const sideNavs = [
                         // hidden:false,
                         dataToPass:null,
                     },
-                      {
+                     {
                         description:"Overtime",
-                        icon:<Tooltip placement='right' title="Summary"><MoreTime fontSize='small' color='inherit'/></Tooltip>,
-                        path:'/hr/attendance/ot',
+                        icon:<Tooltip placement='right' title="Overtime"><MoreTime fontSize='small' color='inherit'/></Tooltip>,
+                        path:'*',
                         name:'ot',
                         hidden:false,
-                        // hidden:false,
                         dataToPass:null,
-                    }
-                ]
+                        children:[
+                            {
+                                description:"Ot Managment",
+                               icon:<Tooltip placement='right' title="Ot Mgmt"><AlarmOn fontSize='small' color='inherit'/></Tooltip>,
+                                path:"/hr/attendance/ot/mgmt",
+                                name:"ot managment",
+                                hidden:false,
+                                dataToPass:null,
+                            },
+                             {
+                                description:"Ot Approval",
+                               icon:<Tooltip placement='right' title="Ot Report"><AddTask fontSize='small' color='inherit'/></Tooltip>,
+                                path:"/hr/attendance/ot/approval",
+                                name:"ot approval",
+                                hidden:false,
+                                dataToPass:null,
+                            },
+                              {
+                                description:"Ot Report",
+                               icon:<Tooltip placement='right' title="Ot Report"><WorkHistory fontSize='small' color='inherit'/></Tooltip>,
+                                path:"/hr/attendance/ot/report",
+                                name:"ot report",
+                                hidden:false,
+                                dataToPass:null,
+                            }
+                        ]
             }
+                    
+                ]
+            },
+             
         ]
     },
 
@@ -348,7 +375,7 @@ const sideNavs = [
         path:'/weightBridge',
         name:"Weigh Bridge",
         children:[],
-        hidden:false,
+        hidden:true,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },

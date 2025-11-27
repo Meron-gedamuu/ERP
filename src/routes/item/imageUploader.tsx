@@ -1,28 +1,26 @@
-import { Box, IconButton, Stack, Typography,useTheme } from "@mui/material";
+import { Box, CircularProgress, IconButton, Stack, Typography,useTheme } from "@mui/material";
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useDropzone } from "react-dropzone";
 import { useMutation } from "@tanstack/react-query";
 import uploadAttachment from "../../api/common/uploadAttachment";
 import toast,{Toaster} from 'react-hot-toast'
+import deleteAttachment from "../../api/common/deleteAttachment";
+import { ImageType } from "./itemDetail";
 interface ImageUploaderPops {
-selectedImages:any;
-activeImage:number;
-primaryImage:number;
-openImages:(acceptedImages:any)=>void;
-removeImage:(index:number)=>void;
-setPrimaryImage:(ativeImage:number)=>void;
-setActiveImage:(index:number)=>void;
+selectedImages:{file:File|null,preview:string,key?:string,id:string}[];
+activeImage:ImageType|null;
+openImages:(acceptedImages:File[])=>void;
+removeImage:(index:string)=>void;
+setActiveImage:(image:ImageType|null)=>void;
 itemCode?:string
 }
 export default function ImageUploader(props:ImageUploaderPops){
     const {
         selectedImages,
         activeImage,
-        primaryImage,
         openImages,
         removeImage,
-        setPrimaryImage,
         setActiveImage,
         itemCode
     } = props
@@ -31,7 +29,7 @@ export default function ImageUploader(props:ImageUploaderPops){
       mutationFn:uploadAttachment,
       mutationKey:['upload_item_image'],
       onSuccess:()=>{
-       toast.success('Imgage uploaded successfully')
+      //  toast.success('Imgage uploaded successfully')
       },
       onError:(error)=>{
           toast.error(`Image upload failed : ${error.message}`)
@@ -49,7 +47,7 @@ export default function ImageUploader(props:ImageUploaderPops){
     
  }
      //preview images on Drop
-     const onDrop = (acceptedFiles:any) => {
+     const onDrop = (acceptedFiles:File[]) => {
       openImages(acceptedFiles)
       if(itemCode){
         handleAttachmentUpload(acceptedFiles)
@@ -64,13 +62,27 @@ export default function ImageUploader(props:ImageUploaderPops){
       noClick:selectedImages?.length>0,
       noKeyboard:selectedImages?.length>0,
     })
+      const deleteAttachmentMutation = useMutation({
+        mutationFn:deleteAttachment,
+        mutationKey:['delete_attachment'],
+        onSuccess:()=>{
+          if(activeImage){
+            removeImage(activeImage.id)
+            setActiveImage(null)
+          }
+        },
+        onError:(e)=>{
+            toast.error(e.message);
+        },
+        
+      })
   return (
   <>
     <Stack
     spacing={1}
     >
    {
-     (selectedImages?.length > 0 && activeImage !== -1) ?
+     (selectedImages?.length > 0 && activeImage) ?
      (
        <div
        style={{
@@ -83,46 +95,25 @@ export default function ImageUploader(props:ImageUploaderPops){
        }}
        >
          <img
-         src={selectedImages[activeImage]?.preview}
+         src={activeImage?.preview}
          width={'100%'}
          height={100}
          style={{objectFit:'contain',marginTop:'32px'}}
          />
-        
-           
-         {
-           activeImage === primaryImage ? (
-             <Typography
-             variant='caption'
-             sx={{
-               position:'absolute',
-               left:.5,
-               bottom:.5,
-               p:1,
-               color:theme.palette.primary.main
-             }}
-             >
-             Primary
-             </Typography>
-           ):
-           (
-             <Typography
-            variant='caption'
-            sx={{
-             position:'absolute',
-             left:.5,
-             bottom:.5,
-             p:1,
-             color:'blue',
-             cursor:'pointer'
-           }}
-           onClick={()=>setPrimaryImage(activeImage)}
-             >
-               Mark as primary
-             </Typography>
-           )
-          }
-            <IconButton 
+       {
+        deleteAttachmentMutation.isPending ? (
+          <CircularProgress
+          size={20}
+           sx={{
+           position:'absolute',
+           right:.5,
+           bottom:.5,
+          //  p:1,
+         }}
+          />
+        ):
+        (
+          <IconButton 
          size='small'
          sx={{
            position:'absolute',
@@ -130,11 +121,21 @@ export default function ImageUploader(props:ImageUploaderPops){
            bottom:.5,
            p:1,
          }}
-         onClick={()=>removeImage(activeImage)}
+         onClick={()=>{
+          if(!activeImage?.file || activeImage?.key){
+            deleteAttachmentMutation.mutate({
+              code:itemCode!,
+              key:activeImage?.key||activeImage?.preview
+            });
+            return;
+          }
+          removeImage(activeImage.id)
+         }}
          >
            <DeleteIcon fontSize='small' sx={{fontSize:'1rem'}}/>
          </IconButton>
-         {/* </Stack>  */}
+        )
+       }
        
        </div>
      )
@@ -181,17 +182,17 @@ export default function ImageUploader(props:ImageUploaderPops){
    alignItems={'center'}
    >
    {
-     selectedImages?.map((selecteImage:any,index:number)=>(
+     selectedImages?.map((selecteImage,index)=>(
     <Box
      sx={{
      position:'relative',
-     border:index === activeImage ? `1px solid ${theme.palette.primary.main}` : '',
+     border:selecteImage.id === activeImage?.id ? `1px solid ${theme.palette.primary.main}` : '',
      borderRadius:1,
-     animation: imageUploadMutation.isPending ? "spin 1s linear infinite" : "none",
+     animation: imageUploadMutation.isPending && index === selectedImages?.length-1 ? "spin 1s linear infinite" : "none",
      p:.5,
      cursor:"pointer",
    }}
-   onClick={()=>setActiveImage(index)}
+   onClick={()=>setActiveImage(selecteImage)}
    >
      <img src={selecteImage.preview} width={40} height={20} style={{objectFit:'contain'}}/>
    </Box>
@@ -201,9 +202,7 @@ export default function ImageUploader(props:ImageUploaderPops){
    size='small'
    onClick={open}
    >
-     <AddIcon
-     // fontSize='small'
-     />
+     <AddIcon/>
    </IconButton>
    </Stack>
  )

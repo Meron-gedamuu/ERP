@@ -3,8 +3,8 @@ import {Typography,CircularProgress, Grid, TableContainer, Table, TableHead, Tab
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
 import { DefaultizedPieValueType } from '@mui/x-charts/models';
 import { PieChart, pieArcLabelClasses } from '@mui/x-charts/PieChart';
-import { StyledTableCell, StyledTableRow } from '../../routes/v/documentPrepareForm';
 import formatToBirr from '../../Utils/formatInBirr';
+import { StyledTableCell, StyledTableRow } from '../../routes/v/documentPrepareForm';
 interface IBranchSaleProps {
     isLoading:boolean,
     branchSalesData:any[],
