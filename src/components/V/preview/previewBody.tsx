@@ -11,7 +11,7 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import { styled as styled2 } from '@mui/material/styles';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -57,7 +57,8 @@ interface IPreviewBodyProps {
     categoryInputValue:string
     setCategoryInputValue:React.Dispatch<React.SetStateAction<string>>
     setCategory:React.Dispatch<React.SetStateAction<any[]>>
-    type:'L'|'NL' // lineitem or non lineitem
+    type:'L'|'NL' // lineitem or non lineitem,
+    hasReferenceColumn?:boolean,
 }
 const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const {
@@ -71,7 +72,8 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
       categoryInputValue,
       setCategoryInputValue,
       setCategory,
-      type
+      type,
+      hasReferenceColumn,
     } = props
     const categoryCodes = category?.map((c:any)=>c?.code)
     const theme = useTheme()
@@ -82,14 +84,19 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
     const query = useReactRouterQuery()
     const binCardItem = query?.get('binCardItem')
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
     const updateQueryParameter = (key:string, value:string,documentDef:number,isLineitem:boolean) => {
           const documentType = isLineitem ? 'L' : 'NL'
           const searchParams = new URLSearchParams(location.search);
           searchParams.set(key, value);
           searchParams.set('type',documentType)
-          console.log(documentDef)
           navigate(`/document/${sampleDocuments?.find((s:any)=>s.voucherDef === String(documentDef))?.name?.replace(/\s/g, '-')}/view?${searchParams.toString()}&type=${documentType}`);
       };
+    const addSearchParam = (name: string, value: string) => {
+      params.set(name, value);
+      setSearchParams(params);
+    };
     const previlagedDocumentCodes = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
     const {activeBranch} = useContext(BranchContext)
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
@@ -381,24 +388,6 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                   >
                     Additional Info
                   </Typography>
-                    {/* <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
-                   {
-                    
-                    (
-                      <>
-                      {
-                          
-                          documentAttachment?.voucher_extension_transaction_data?.map((ext:any)=>(
-                          <Typography variant="body2" key={ext?.name}>
-                          {`${ext?.name}: ${ext.number}`}
-                      </Typography>
-                        ))
-                      
-                      }
-                      </>
-                    )
-                  }
-                   </Box> */}
                       <Box sx={{display:'flex',padding:theme.spacing(.5),gap:.5}}>
                    {
                     
@@ -452,7 +441,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             }}
                             onClick={()=>{
                             if(previlagedDocumentCodes?.includes(String(ref?.referredVoucherDefn))){
-                              updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                              // updateQueryParameter('selectedDocument',`${ref?.code}`,documentAttachment?.referredVoucherDefn,ref?.isLineitem)
+                              addSearchParam('selectedDocument',ref?.code)
+                              addSearchParam('type',ref?.isLineitem?'L':'NL')
                             }
                             }}
                             
@@ -481,7 +472,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             }}
                             onClick={()=>{
                             if(previlagedDocumentCodes?.includes(String(ancestor?.ancestorVoucherDefinition))){
-                              updateQueryParameter('selectedDocument',`${ancestor?.ancestor}`,ancestor?.ancestorVoucherDefinition,true)
+                              // updateQueryParameter('selectedDocument',`${ancestor?.ancestor}`,ancestor?.ancestorVoucherDefinition,true)
+                                addSearchParam('selectedDocument',ancestor?.ancestor)
+                              addSearchParam('type','L')
                             }
                             }}
                             key={ancestor?.code as string}
@@ -537,7 +530,9 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                             }}
                             onClick={()=>{
                             if(previlagedDocumentCodes?.includes(String(ref?.voucherDefinition))){
-                            updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                            // updateQueryParameter('selectedDocument',`${ref?.code}`,ref?.voucherDefinition,ref?.isLineitem)
+                              addSearchParam('selectedDocument',ref?.code)
+                              addSearchParam('type',ref?.isLineitem?'L':'NL')
                             }
                             }}
                             key={ref?.code as string}
@@ -654,6 +649,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
         <StyledTableCell >Description</StyledTableCell>
         <StyledTableCell  align='center'>Qty</StyledTableCell>
         {
+          hasReferenceColumn && (
+            <StyledTableCell align='center'>Ref. Qty</StyledTableCell>
+          )
+        }
+        {
           !(printValues === 'None') && (
             <StyledTableCell align='center'>Unit Amount</StyledTableCell>
           )
@@ -728,6 +728,30 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
              }
            </Stack>
           </StyledTableCell>
+          {
+            hasReferenceColumn && (
+              <StyledTableCell>
+                {
+                  Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length>0 ? (
+                    <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                    {
+                      lt?.referenced_info?.map((referenced:any)=>(
+                        <Typography variant='caption'>
+                          {
+                            `${referenced?.voucherDefName} [Consumed - ${referenced?.consumedQty}, Remaining - ${lt?.quantity - referenced?.consumedQty}]`
+                          }
+                        </Typography>
+                      ))
+                    }
+                    </Stack>
+                  ):
+                  (
+                    <span>-</span>
+                  )
+                }
+              </StyledTableCell>
+            )
+          }
            {
             !(printValues === 'None') && (
               <StyledTableCell align='center'>{
@@ -816,6 +840,11 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
                  }
                </Stack>
               </StyledTableCell>
+              {
+                hasReferenceColumn && (
+                  <StyledTableCell/>
+                )
+              }
                {
                 !(printValues === 'None') && (
                   <StyledTableCell align='center'>{
@@ -846,6 +875,46 @@ const  PreviewBody = forwardRef((props:IPreviewBodyProps,ref)=>{
           </>
         )
          }
+          {/* {
+          // for reference
+        Array.isArray(lt?.referenced_info) && lt?.referenced_info.length>0 && (
+          <>
+          {
+            lt?.referenced_info?.map((referenced:any)=>(
+              <StyledTableRow
+              key={referenced?.code}
+              sx={{
+                backgroundColor:'#EBFCFF'
+              }}
+            >
+              <StyledTableCell component="th" scope="row" align='right'>
+                {'ref'}
+              </StyledTableCell>
+              <StyledTableCell align='right'>
+                <Stack spacing={.5}>
+                <Typography variant='caption'>
+                {referenced?.voucherDefName}
+                </Typography>
+                </Stack>
+              </StyledTableCell>
+              <StyledTableCell align='center'>
+               <Stack
+               spacing={.2}
+               >
+                <Typography
+                variant='caption'
+                >
+                {`${referenced?.consumedQty}`}
+                </Typography>
+               </Stack>
+              </StyledTableCell>
+            </StyledTableRow>
+            ))
+          }
+          </>
+        )
+         } */}
+        
        </React.Fragment>
         
       ))}

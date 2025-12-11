@@ -19,6 +19,7 @@ import { ArrowBack, DoneAll } from "@mui/icons-material";
 import { AnimatePresence, motion } from "framer-motion";
 interface BulkItemsProps {
     handleClose:()=>void,
+    articleType?:string,
     documentDef:string,
     viewMode:'inPage'|'modal',
     setRowItemDetail?: (rowId: string, ...rowDetails: {
@@ -72,7 +73,7 @@ const columns: GridColDef[] = [
     // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
   ];
 export default function BulkItems(props:BulkItemsProps){  
-    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemsRemove,setRowItemDetail,clearItems,unitAdjType,unitAdjValue,unitAdjSignal,unitAdjClearSignal} = props
+    const {handleClose,handleAddItemsInbulk,documentDef,viewMode,handleEmptyLineItemAdd,existingLineItems,addLineItemWithValues,valueIsTaxInclusive,valueType,handleLineItemsRemove,setRowItemDetail,clearItems,unitAdjType,unitAdjValue,unitAdjSignal,unitAdjClearSignal,articleType} = props
     const theme = useTheme()
     const {activeBranch} = useContext(BranchContext)
      const [category,setCategory] = useState<any>(null)
@@ -210,7 +211,7 @@ export default function BulkItems(props:BulkItemsProps){
               queryKey:['category',],
               queryFn:()=>getCategories({
                 component:'CoMP000000060',
-                reference:'1',
+                reference:articleType||'1',
               }),
             })
     const {data:itemsForDB,isFetching} = useQuery({
@@ -218,7 +219,7 @@ export default function BulkItems(props:BulkItemsProps){
         queryFn:()=>getItemsForDocumentBrowser(
           {
             category:category?.code,
-            gslType:1,
+            gslType:category?.reference||1,
             branch:activeBranch,
             user:localStorage.getItem('code') as string,
             voucherDefinition:documentDef,

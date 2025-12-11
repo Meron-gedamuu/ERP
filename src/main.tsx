@@ -7,12 +7,12 @@ import DocumentBrowser from './routes/v/documentBrowser'
 import {
   createBrowserRouter,
   RouterProvider
-} from 'react-router-dom' 
+} from 'react-router-dom'
 import '@fontsource/poppins';
 import { CssBaseline, Table } from '@mui/material';
 import './index.css'
 import GlobalProvider from './components/context/branchContext';
-import {QueryCache, QueryClient,QueryClientProvider} from '@tanstack/react-query'
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import AuthLayout from './components/layout/authLayout';
@@ -21,7 +21,7 @@ import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
 import { MyPrintableComponent } from './routes/test/printTest';
 import Signin from './routes/auth/signin';
-import  { Toaster } from 'react-hot-toast';
+import { Toaster } from 'react-hot-toast';
 import EmployeeForm from './routes/employee/employeeForm';
 import HrSession from './routes/hr/session';
 import HrShift from './routes/hr/shift';
@@ -30,7 +30,7 @@ import AttendanceLog from './routes/hr/attendanceSheet/attendanceLog';
 import DeviceManagement from './routes/device/DeviceManagement';
 import OrderStationRouting from './routes/device/orderStationRouting';
 import ManualConsumption from './components/V/manualConsumption';
-import Category from './routes/category';
+import Category from './routes/warehouse/category';
 import AttendanceAnalysis from './routes/hr/attendanceSheet/attendanceAnlaysis';
 import HrRules from './routes/hr/rules';
 import TableManagement from './routes/restaurant/TableManagement';
@@ -38,50 +38,51 @@ import WaiterManagement from './routes/restaurant/WaiterManagement';
 import UOM from './routes/uom';
 import WeightBridge from './routes/weightBridge';
 import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
-import {userAcceses} from './Utils/sideNavigations'
+import { userAcceses } from './Utils/sideNavigations'
 import Error from './components/common/error';
-import BatchReport from './components/common/readyMixBatchReport';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
-const ItemList =  React.lazy(()=>import('./routes/item'))
-const Store = React.lazy(()=>import('./routes/store'))
-const Employees = React.lazy(()=>import('./routes/employee'))
+const ItemList = React.lazy(() => import('./routes/item'))
+const SetList = React.lazy(() => import('./routes/warehouse/sets'))
+const Store = React.lazy(() => import('./routes/store'))
+const Employees = React.lazy(() => import('./routes/employee'))
 // const DocumentReports = React.lazy(()=>import('./routes/reports/documentReport'))
-const Consignees = React.lazy(()=>import('./routes/consignee'))
+const Consignees = React.lazy(() => import('./routes/consignee'))
 // import PeriodList from './routes/period';
-const InventoryCount = React.lazy(()=>import('./routes/inventoryCount'))
-const ItemForm = React.lazy(()=>import('./routes/item/itemForm'))
-const Orders = React.lazy(()=>import('./routes/orders')) 
-const OrderForm = React.lazy(()=>import('./routes/orders/orderForm'))
-const CategoryList =  React.lazy(()=>import('./routes/category/categoryLIst'))
-const ReportCenter = React.lazy(()=>import('./routes/reports'))
-const SummerizedSalesReport = React.lazy(()=>import('./routes/reports/planASalesReport/summerizedSalesReport'))
-const DetailedSalesReport = React.lazy(()=>import('./routes/reports/planASalesReport/detailedSalesReport'))
-const SalesReport = React.lazy(()=>import('./routes/reports/planASalesReport'))
-const ReportPage = React.lazy(()=>import('./routes/reports/reportPage'))
-const SettingIndex = React.lazy(()=>import('./routes/settings'))
-const SettingsRoot = React.lazy(()=>import('./routes/settings/settingsRoot'))
-const AccountSettings =  React.lazy(()=>import('./routes/accountSettings'))
-const MainSettingPage =  React.lazy(()=>import('./routes/settings/mainSettingPage'))
-const ItemSettings = React.lazy(()=>import('./routes/settings/item'))
-const MainDocumentForm =  React.lazy(()=>import('./routes/v/documentPrepareForm'))
-const  OrganaizationProfile =  React.lazy(()=>import('./routes/settings/orgnProfile'))
-const Test = React.lazy(()=>import('./routes/test/pdfTest'))
-const  ConsigneeForm  = React.lazy(()=>import('./routes/consignee/consigneeForm'))
-const AttendanceAnalysisSummary = React.lazy(()=>import('./routes/hr/attendanceSheet/attendanceAnlaysisSummary'))
-const OT = React.lazy(()=>import('./routes/hr/attendanceSheet/ot'))
-const OvertTimeReport = React.lazy(()=>import('./routes/hr/attendanceSheet/ot/otReport'))
-const OTApproval = React.lazy(()=>import('./routes/hr/attendanceSheet/ot/otApproval'))
+const InventoryCount = React.lazy(() => import('./routes/inventoryCount'))
+const ItemForm = React.lazy(() => import('./routes/item/itemForm'))
+const SetForm = React.lazy(() => import('./routes/warehouse/sets/setForm'))
+const Orders = React.lazy(() => import('./routes/orders'))
+const OrderForm = React.lazy(() => import('./routes/orders/orderForm'))
+const CategoryList = React.lazy(() => import('./routes/warehouse/category/categoryLIst'))
+const ReportCenter = React.lazy(() => import('./routes/reports'))
+const SummerizedSalesReport = React.lazy(() => import('./routes/reports/planASalesReport/summerizedSalesReport'))
+const DetailedSalesReport = React.lazy(() => import('./routes/reports/planASalesReport/detailedSalesReport'))
+const SalesReport = React.lazy(() => import('./routes/reports/planASalesReport'))
+const ReportPage = React.lazy(() => import('./routes/reports/reportPage'))
+const SettingIndex = React.lazy(() => import('./routes/settings'))
+const SettingsRoot = React.lazy(() => import('./routes/settings/settingsRoot'))
+const AccountSettings = React.lazy(() => import('./routes/accountSettings'))
+const MainSettingPage = React.lazy(() => import('./routes/settings/mainSettingPage'))
+const ItemSettings = React.lazy(() => import('./routes/settings/item'))
+const MainDocumentForm = React.lazy(() => import('./routes/v/documentPrepareForm'))
+const OrganaizationProfile = React.lazy(() => import('./routes/settings/orgnProfile'))
+const Test = React.lazy(() => import('./routes/test/pdfTest'))
+const ConsigneeForm = React.lazy(() => import('./routes/consignee/consigneeForm'))
+const AttendanceAnalysisSummary = React.lazy(() => import('./routes/hr/attendanceSheet/attendanceAnlaysisSummary'))
+const OT = React.lazy(() => import('./routes/hr/attendanceSheet/ot'))
+const OvertTimeReport = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otReport'))
+const OTApproval = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otApproval'))
 const queryClient = new QueryClient({
- queryCache: new QueryCache({
-  onError:(error)=>{
-    // if(query.state.data !== undefined){
+  queryCache: new QueryCache({
+    onError: (error) => {
+      // if(query.state.data !== undefined){
       // toast.error(`Something went Wrong : ${error.message}`,{position:'top-right'})
-    // }
-  }
- }),
+      // }
+    }
+  }),
 })
-queryClient.setQueryDefaults([],{
-  refetchOnWindowFocus:false,
+queryClient.setQueryDefaults([], {
+  refetchOnWindowFocus: false,
 })
 const {
   hasItemGeneralTab,
@@ -105,257 +106,269 @@ const {
 const router = createBrowserRouter(
   [
     {
-      path:'/',
-      element:<AuthLayout><Root/></AuthLayout>,
-      errorElement:<Error/>,
-      children:[
+      path: '/',
+      element: <AuthLayout><Root /></AuthLayout>,
+      errorElement: <Error />,
+      children: [
         {
-          index:true,
-          element:<Index/>,
+          index: true,
+          element: <Index />,
         },
-       
+
         {
-          path:'document/:title/view',
-          element:<AuthLayout><DocumentBrowser/></AuthLayout>
-        },
-        {
-          path:'pdfTest',
-          element:<AuthLayout><MyPrintableComponent/></AuthLayout>
+          path: 'document/:title/view',
+          element: <AuthLayout><DocumentBrowser /></AuthLayout>
         },
         {
-          path:'document/:docTitle/new',
-          element:<AuthLayout><MainDocumentForm mode='CREATE'/></AuthLayout>
+          path: 'pdfTest',
+          element: <AuthLayout><MyPrintableComponent /></AuthLayout>
         },
         {
-          path:'document/:docTitle/newNL',
-          element:<AuthLayout><NonLineItemDocumentForm mode='CREATE'/></AuthLayout>
+          path: 'document/:docTitle/new',
+          element: <AuthLayout><MainDocumentForm mode='CREATE' /></AuthLayout>
         },
         {
-          path:'document/:docTitle/:code?/edit',
-          element:<AuthLayout><MainDocumentForm mode='EDIT'/></AuthLayout>
+          path: 'document/:docTitle/newNL',
+          element: <AuthLayout><NonLineItemDocumentForm mode='CREATE' /></AuthLayout>
         },
         {
-          path:'document/:docTitle/:code?/reference',
-          element:<AuthLayout><MainDocumentForm mode='REFERENCE'/></AuthLayout>
+          path: 'document/:docTitle/:code?/edit',
+          element: <AuthLayout><MainDocumentForm mode='EDIT' /></AuthLayout>
         },
         {
-          path:'document/:docTitle/:code?/editNL',
-          element:<AuthLayout><NonLineItemDocumentForm mode='EDIT'/></AuthLayout>
+          path: 'document/:docTitle/:code?/reference',
+          element: <AuthLayout><MainDocumentForm mode='REFERENCE' /></AuthLayout>
         },
         {
-          path:'document/:docTitle/:code?/referenceNL',
-          element:<AuthLayout><NonLineItemDocumentForm mode='REFERENCE'/></AuthLayout>
+          path: 'document/:docTitle/:code?/editNL',
+          element: <AuthLayout><NonLineItemDocumentForm mode='EDIT' /></AuthLayout>
         },
         {
-          path:'salesReport',
-          element:<AuthLayout><SalesReport/></AuthLayout>,
-          children:[
+          path: 'document/:docTitle/:code?/referenceNL',
+          element: <AuthLayout><NonLineItemDocumentForm mode='REFERENCE' /></AuthLayout>
+        },
+        {
+          path: 'salesReport',
+          element: <AuthLayout><SalesReport /></AuthLayout>,
+          children: [
             {
-              index:true,
-              element:<AuthLayout><SummerizedSalesReport/></AuthLayout>
+              index: true,
+              element: <AuthLayout><SummerizedSalesReport /></AuthLayout>
             },
             {
-              path:'detailedSalesReport',
-              element:<AuthLayout><DetailedSalesReport/></AuthLayout>
+              path: 'detailedSalesReport',
+              element: <AuthLayout><DetailedSalesReport /></AuthLayout>
             },
           ]
         },
         {
-          path:'reports',
-          element:<AuthLayout routeGuard={Boolean(hasDocumentReportAccess) || Boolean(hasStockReportAccess)}><ReportCenter/></AuthLayout>
+          path: 'reports',
+          element: <AuthLayout routeGuard={Boolean(hasDocumentReportAccess) || Boolean(hasStockReportAccess)}><ReportCenter /></AuthLayout>
         },
         {
-          path:'reports/:reportType',
-          element:<AuthLayout><ReportPage/></AuthLayout>
+          path: 'reports/:reportType',
+          element: <AuthLayout><ReportPage /></AuthLayout>
         },
         {
-          path:'employees',
-          element:<AuthLayout><Employees/></AuthLayout>
-        },
-         {
-          path:'employees/new',
-          element:<AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='CREATE' makeUser/></AuthLayout>
-        },
-         {
-          path:'employees/edit/:code',
-          element:<AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='EDIT' makeUser/></AuthLayout>
+          path: 'employees',
+          element: <AuthLayout><Employees /></AuthLayout>
         },
         {
-          path:'items',
-          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemList reference={1}/></AuthLayout>
+          path: 'employees/new',
+          element: <AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='CREATE' makeUser /></AuthLayout>
         },
         {
-          path:'products',
-          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemList reference={2}/></AuthLayout>
+          path: 'employees/edit/:code',
+          element: <AuthLayout routeGuard={Boolean(hasEmployeeGeneralAccess)}><EmployeeForm mode='EDIT' makeUser /></AuthLayout>
         },
         {
-          path:'items/category',
-          element:<AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={1}/></AuthLayout>
+          path: 'items',
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemList reference={1} /></AuthLayout>
         },
         {
-          path:'products/category',
-          element:<AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2}/></AuthLayout>
+          path: 'products',
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemList reference={2} /></AuthLayout>
         },
         {
-          path:'items/newItem',
-          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1}/></AuthLayout>
+          path: 'sets',
+          element: <AuthLayout routeGuard={true}><SetList /></AuthLayout>
         },
         {
-          path:'items/editItem/:code',
-          element:<AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode='EDIT' reference={1}/></AuthLayout>
+          path: 'items/category',
+          element: <AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={1} /></AuthLayout>
         },
         {
-          path:'products/newProduct',
-          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode="CREATE" reference={2}/></AuthLayout>
+          path: 'products/category',
+          element: <AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2} /></AuthLayout>
         },
         {
-          path:'products/editProduct/:code',
-          element:<AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2}/></AuthLayout>
+          path: 'items/newItem',
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1} /></AuthLayout>
         },
         {
-          path:'hr/session',
-          element:<AuthLayout routeGuard={Boolean(hasHrSessionAccess)}><HrSession/></AuthLayout>
+          path: 'items/editItem/:code',
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode='EDIT' reference={1} /></AuthLayout>
         },
         {
-          path:'/restaurant/tables',
-          element:<AuthLayout routeGuard={Boolean(hasRestaurantTableMgmtAccess)}><TableManagement/></AuthLayout>
+          path: 'sets/newSet',
+          element: <AuthLayout routeGuard={true}><SetForm mode="CREATE" /></AuthLayout>
         },
         {
-          path:'/uom',
-          element:<AuthLayout><UOM/></AuthLayout>
+          path: 'sets/editSet/:code',
+          element: <AuthLayout routeGuard={true}><SetForm mode='EDIT' /></AuthLayout>
         },
         {
-          path:'/reswaiters',
-          element:<AuthLayout><WaiterManagement/></AuthLayout>
+          path: 'products/newProduct',
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode="CREATE" reference={2} /></AuthLayout>
         },
         {
-          path:'hr/shift',
-          element:<AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShift/></AuthLayout>
-        },
-         {
-          path:'hr/shift/new',
-          element:<AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShiftForm/></AuthLayout>
+          path: 'products/editProduct/:code',
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2} /></AuthLayout>
         },
         {
-          path:'hr/attendance/attendanceLog',
-          element:<AuthLayout routeGuard={Boolean(hasAttendanceLogAccess)}><AttendanceLog/></AuthLayout>
+          path: 'hr/session',
+          element: <AuthLayout routeGuard={Boolean(hasHrSessionAccess)}><HrSession /></AuthLayout>
         },
         {
-          path:'hr/attendance/attendanceAnalysis',
-          element:<AuthLayout routeGuard={Boolean(hasAttendanceAnalysisAccess)}><AttendanceAnalysis/></AuthLayout>
+          path: '/restaurant/tables',
+          element: <AuthLayout routeGuard={Boolean(hasRestaurantTableMgmtAccess)}><TableManagement /></AuthLayout>
         },
         {
-          path:'hr/attendance/attendanceAnalysisSummary',
-          element:<AuthLayout ><AttendanceAnalysisSummary/></AuthLayout>
-        },
-          {
-          path:'hr/attendance/ot/mgmt',
-          element:<AuthLayout ><OT/></AuthLayout>
+          path: '/uom',
+          element: <AuthLayout><UOM /></AuthLayout>
         },
         {
-          path:'hr/attendance/ot/approval',
-          element:<AuthLayout ><OTApproval/></AuthLayout>
+          path: '/reswaiters',
+          element: <AuthLayout><WaiterManagement /></AuthLayout>
         },
         {
-          path:'hr/attendance/ot/report',
-          element:<AuthLayout ><OvertTimeReport/></AuthLayout>
+          path: 'hr/shift',
+          element: <AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShift /></AuthLayout>
         },
         {
-          path:'/hr/hrRules',
-          element:<AuthLayout routeGuard={Boolean(hasHrRulesAccess)}><HrRules/></AuthLayout>
+          path: 'hr/shift/new',
+          element: <AuthLayout routeGuard={Boolean(hasHrShiftAccess)}><HrShiftForm /></AuthLayout>
         },
         {
-          path:'suppliers',
-          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><Consignees type={7}/></AuthLayout>
+          path: 'hr/attendance/attendanceLog',
+          element: <AuthLayout routeGuard={Boolean(hasAttendanceLogAccess)}><AttendanceLog /></AuthLayout>
         },
         {
-          path:'customers',
-          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><Consignees type={6}/></AuthLayout>
-        },
-         {
-          path:'customers/new',
-          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='CREATE' type={6}/></AuthLayout>
-        },
-         {
-          path:'suppliers/new',
-          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='CREATE' type={7}/></AuthLayout>
-        },
-         {
-          path:'customers/edit/:code',
-          element:<AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='EDIT' type={6}/></AuthLayout>
-        },
-         {
-          path:'suppliers/edit/:code',
-          element:<AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='EDIT' type={7}/></AuthLayout>
+          path: 'hr/attendance/attendanceAnalysis',
+          element: <AuthLayout routeGuard={Boolean(hasAttendanceAnalysisAccess)}><AttendanceAnalysis /></AuthLayout>
         },
         {
-          path:'stores',
-          element:<AuthLayout ><Store/></AuthLayout>
+          path: 'hr/attendance/attendanceAnalysisSummary',
+          element: <AuthLayout ><AttendanceAnalysisSummary /></AuthLayout>
         },
         {
-          path:'count',
-          element:<AuthLayout routeGuard={Boolean(hasCountPrevilage)}><InventoryCount/></AuthLayout>
-        },
-       
-        {
-          path:'orders',
-          element:<AuthLayout><Orders/></AuthLayout>
+          path: 'hr/attendance/ot/mgmt',
+          element: <AuthLayout ><OT /></AuthLayout>
         },
         {
-          path:'createOrder',
-          element:<AuthLayout><OrderForm mode='CREATE'/></AuthLayout>
+          path: 'hr/attendance/ot/approval',
+          element: <AuthLayout ><OTApproval /></AuthLayout>
         },
         {
-          path:'editOrder/:orderCode',
-          element:<AuthLayout><OrderForm mode='EDIT'/></AuthLayout>
+          path: 'hr/attendance/ot/report',
+          element: <AuthLayout ><OvertTimeReport /></AuthLayout>
         },
         {
-          path:'device/:deviceType',
-          element:<AuthLayout><DeviceManagement/></AuthLayout>
+          path: '/hr/hrRules',
+          element: <AuthLayout routeGuard={Boolean(hasHrRulesAccess)}><HrRules /></AuthLayout>
         },
-      
         {
-          path:'accountSettings',
-          element:<AuthLayout><AccountSettings/></AuthLayout>
+          path: 'suppliers',
+          element: <AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><Consignees type={7} /></AuthLayout>
         },
-          {
-          path:'weightBridge',
-          element:<AuthLayout><WeightBridge/></AuthLayout>
+        {
+          path: 'customers',
+          element: <AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><Consignees type={6} /></AuthLayout>
         },
-         {
-          path:'weightBridge/form',
-          element:<AuthLayout><WeightBridgeForm mode='IN'/></AuthLayout>
+        {
+          path: 'customers/new',
+          element: <AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='CREATE' type={6} /></AuthLayout>
+        },
+        {
+          path: 'suppliers/new',
+          element: <AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='CREATE' type={7} /></AuthLayout>
+        },
+        {
+          path: 'customers/edit/:code',
+          element: <AuthLayout routeGuard={Boolean(hasCustomerGeneralAccess)}><ConsigneeForm mode='EDIT' type={6} /></AuthLayout>
+        },
+        {
+          path: 'suppliers/edit/:code',
+          element: <AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='EDIT' type={7} /></AuthLayout>
+        },
+        {
+          path: 'stores',
+          element: <AuthLayout ><Store /></AuthLayout>
+        },
+        {
+          path: 'count',
+          element: <AuthLayout routeGuard={Boolean(hasCountPrevilage)}><InventoryCount /></AuthLayout>
+        },
+
+        {
+          path: 'orders',
+          element: <AuthLayout><Orders /></AuthLayout>
+        },
+        {
+          path: 'createOrder',
+          element: <AuthLayout><OrderForm mode='CREATE' /></AuthLayout>
+        },
+        {
+          path: 'editOrder/:orderCode',
+          element: <AuthLayout><OrderForm mode='EDIT' /></AuthLayout>
+        },
+        {
+          path: 'device/:deviceType',
+          element: <AuthLayout><DeviceManagement /></AuthLayout>
+        },
+
+        {
+          path: 'accountSettings',
+          element: <AuthLayout><AccountSettings /></AuthLayout>
+        },
+        {
+          path: 'weightBridge',
+          element: <AuthLayout><WeightBridge /></AuthLayout>
+        },
+        {
+          path: 'weightBridge/form',
+          element: <AuthLayout><WeightBridgeForm mode='IN' /></AuthLayout>
         },
         //    {
         //   path:'batchReport',
         //   element:<AuthLayout><BatchReport/></AuthLayout>
         // },
       ]
-  
+
     },
     {
-      path:'auth/signin',
-      element:<Signin/>
+      path: 'auth/signin',
+      element: <Signin />
     },
     {
-      path:'settings',
-      element:<AuthLayout><SettingsRoot/></AuthLayout>,
-      children:[
+      path: 'settings',
+      element: <AuthLayout><SettingsRoot /></AuthLayout>,
+      children: [
         {
-          index:true,
-          element:<SettingIndex/>
+          index: true,
+          element: <SettingIndex />
         },
         {
-          path:':preference',
-          element:<AuthLayout><MainSettingPage/></AuthLayout>,
-          children:[
+          path: ':preference',
+          element: <AuthLayout><MainSettingPage /></AuthLayout>,
+          children: [
             {
-              path:'item',
-              element:<AuthLayout><ItemSettings/></AuthLayout>
+              path: 'item',
+              element: <AuthLayout><ItemSettings /></AuthLayout>
             },
             {
-              path:'profile',
-              element:<AuthLayout><OrganaizationProfile/></AuthLayout>
+              path: 'profile',
+              element: <AuthLayout><OrganaizationProfile /></AuthLayout>
             }
           ]
         }
@@ -367,18 +380,18 @@ const router = createBrowserRouter(
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient} >
-   <LocalizationProvider dateAdapter={AdapterDayjs}>
-    <ThemeContextProvider>
-    <CssBaseline/>
-    <GlobalProvider>
-    <Suspense fallback={<Loading/>}>
-    <RouterProvider  router={router} />
-    </Suspense>
-    </GlobalProvider>
-    </ThemeContextProvider>
-   </LocalizationProvider>
-   <Toaster/>
-   </QueryClientProvider>
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <ThemeContextProvider>
+          <CssBaseline />
+          <GlobalProvider>
+            <Suspense fallback={<Loading />}>
+              <RouterProvider router={router} />
+            </Suspense>
+          </GlobalProvider>
+        </ThemeContextProvider>
+      </LocalizationProvider>
+      <Toaster />
+    </QueryClientProvider>
   </React.StrictMode>,
 )
 registerServiceWorker();

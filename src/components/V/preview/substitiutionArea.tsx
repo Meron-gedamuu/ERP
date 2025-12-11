@@ -1,4 +1,4 @@
-import { Close, KeyboardArrowDown, KeyboardArrowUp,} from "@mui/icons-material";
+import { Close, Code, KeyboardArrowDown, KeyboardArrowUp,} from "@mui/icons-material";
 import {Button,Fade, Collapse, Divider, IconButton, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead,Tooltip,Typography, Paper, CircularProgress, useTheme } from "@mui/material";
 import Stack from "@mui/material/Stack";
 import { groupByTaxId, PaymentRow, ROW, StyledTableCell, StyledTableRow, TableTextField, } from "../../../routes/v/documentPrepareForm";
@@ -55,6 +55,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
   const theme = useTheme();
   const {mediumScreen} = useSmallScreen();
   const [computedLineItems,setComputedLineItems] = React.useState<ComputedLineItem[]>(sourceLineItems) // this holds lineitems after substitution
+  console.log(computedLineItems)
   console.log('computedLineItems',computedLineItems)
   const addToComputedLineitems = (lineitems:ComputedLineItem[])=>{
     // console.log('lineitems',lineitems)
@@ -159,9 +160,19 @@ export default function SubstitutionArea(props:ISubstitutionArea){
         }
       })
   const handleItemSubstitiution = (lineitems:ComputedLineItem[])=>{
-     const vData = getDocumentDetails()
+    const subs = lineitems.map((litem)=>{
+      if(litem.replacement){
+        return litem.replacement
+      }
+    })
+    const filteredSubs = subs.filter((sub)=>Boolean(sub))
+    const checkIfItemIsinSubs = (code:string)=>{
+       return filteredSubs.find((fSub)=>fSub?.replacedLineitem === code)
+    }
+    const vData = getDocumentDetails()
      if(lineitems.length > 0 && Boolean(vData)) {
-      const validQtyItems = lineitems?.filter((lineitem)=> Number(lineitem.Qty) > 0 ) // filter items with qty 0
+      const validItems = lineitems.filter((lItem)=>lItem?.code ? (checkIfItemIsinSubs(lItem?.code) ? lItem.qtyToEdit! !== Number(lItem?.qtyToReplace) : true) : true )
+      const validQtyItems = validItems?.filter((lineitem)=> Number(lineitem.Qty) > 0 ) // filter items with qty 0
       const totalTaxAmount = validQtyItems?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
       const subTotal = validQtyItems?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
       vData.voucher_data.grandTotal = totalTaxAmount + subTotal
@@ -190,7 +201,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
           article:row.itemCode,
           code:row?.code||null,
           unitAmt:row?.unitPrice||0,
-          quantity:row.Qty,
+          quantity:row?.code ? (checkIfItemIsinSubs(row?.code) ? `${row.qtyToEdit! - Number(row?.qtyToReplace)}` : row?.Qty) : row.Qty,
           UOM:row.uomCode,
           totalAmount:(row?.totalAmount)||0,
           taxableAmount:row.totalAmount||0,
@@ -215,7 +226,7 @@ export default function SubstitutionArea(props:ISubstitutionArea){
             expiryDate:row?.serialData?.find((sd:any)=>sd?.description === 'LKUP000000718')?.expairyDate,
           }:null,
           remark:enableLineitemExtenssion ? row?.description : '',
-          replacement:row?.replacement ? [row?.replacement]:null,
+          replacement:row?.replacement ? [{...row?.replacement,quantity:lineitems.find((item)=>item?.code === row?.replacement?.replacedLineitem)?.qtyToReplace || row?.replacement.quantity}]: null,
         }
       ))
      if(enablePaymentOption){

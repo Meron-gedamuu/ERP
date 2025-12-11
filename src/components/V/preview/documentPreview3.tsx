@@ -1,7 +1,7 @@
-import {Box,Divider,Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide} from '@mui/material'
-import {Typography,Stack} from '@mui/material'
-import React, {useEffect, useState } from 'react'
-import {useTheme} from '@mui/material/styles'
+import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide } from '@mui/material'
+import { Typography, Stack } from '@mui/material'
+import React, { useEffect, useState } from 'react'
+import { useTheme } from '@mui/material/styles'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import PrintIcon from '@mui/icons-material/Print';
 import CloseIcon from '@mui/icons-material/Close';
@@ -14,7 +14,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
 import DocumentHistory from './documentHistory';
 import { DrawerHeader, drawerWidth } from '../../../routes/root';
-import {NavLink, useSearchParams} from 'react-router-dom';
+import { NavLink, useSearchParams } from 'react-router-dom';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { BranchContext } from '../../context/branchContext';
@@ -32,7 +32,7 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
-import SubstitutionArea, {SubsitutionRow } from './substitiutionArea';
+import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
 import { useReactToPrint } from 'react-to-print';
@@ -40,18 +40,13 @@ import styled from '@emotion/styled';
 import getDocumentPrivelages from '../../../api/document/getDocumentPrivielages';
 import updateDocumentState from '../../../api/document/upateDocumentState';
 import InitializeDocument from '../../../api/document/initializeDocument';
-import { DatePicker } from '@mui/x-date-pickers';
 import getLookups from '../../../api/common/getLookups';
-import { CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../../Utils/const/receiptUrls';
-import toast,{Toaster} from 'react-hot-toast'
-import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import Fade from '@mui/material/Fade';
-import formatFileSize from '../../../Utils/formatFileSize';
+import toast, { Toaster } from 'react-hot-toast'
 import NonLineItemDocumentForm from '../../../routes/v/nonLIneItemDocumentPrepareForm';
 import deleteAttachment from '../../../api/common/deleteAttachment';
 import ReadyMixBatchReport from '../../common/readyMixBatchReport';
 import { TransitionProps } from '@mui/material/transitions';
-
+import { motion, AnimatePresence } from 'framer-motion'
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -85,343 +80,349 @@ const PrintFooter = styled.footer`
   }
 `;
 interface previewProps {
-  handlePreviewClose:()=>void,
-  providedDocumentDef?:string,
-  providedDocumentCode?:string,
-  origin:'binCard'|'documentCreation'|'documentBrowser'|'sales_report'|'reference'|'arDetail',
-  activityUpdatePending?:boolean;
-  customEditHandler?:()=>void
-  type:'L'|'NL' // lineitem or non lineitem
+  handlePreviewClose: () => void,
+  providedDocumentDef?: string,
+  providedDocumentCode?: string,
+  origin: 'binCard' | 'documentCreation' | 'documentBrowser' | 'sales_report' | 'reference' | 'arDetail',
+  activityUpdatePending?: boolean;
+  customEditHandler?: () => void
+  type: 'L' | 'NL' // lineitem or non lineitem
 }
- const DocumentPreview3 = (props:previewProps)=>{
-    const {
-      handlePreviewClose,
-      providedDocumentDef,
-      providedDocumentCode,
-      customEditHandler,
-      type
-    } = props
-    const theme = useTheme()
-    const {title:documentTitle} = useParams()   
-    const {mediumScreen,smallScreen} = useSmallScreen();
-    const navigate = useNavigate()
-    const [searchParams, setSearchParams] = useSearchParams();
-      const params = new URLSearchParams(searchParams.toString());
-      const removePrams = (name: string,) => {
-        params.delete(name);
-        setSearchParams(params);
-      };
-    const decentDomain = (typeof window !== 'undefined') && [
+const DocumentPreview3 = (props: previewProps) => {
+  const {
+    handlePreviewClose,
+    providedDocumentDef,
+    providedDocumentCode,
+    customEditHandler,
+    type
+  } = props
+  const theme = useTheme()
+  const { title: documentTitle } = useParams()
+  const { mediumScreen, smallScreen } = useSmallScreen();
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const removePrams = (name: string,) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
+  const decentDomain = (typeof window !== 'undefined') && [
     'app.decentgroups.com',
     'localhost'
-    ].includes(window.location.hostname);
-    const location = useLocation()
-    const query = useReactRouterQuery()
-    const [documentCode,setDocumentCode] = useState('')
-    const [sourceStoreCode,setSourceStoreCode] = useState('')
-    const [lineItems,setLineitems] = React.useState<SubsitutionRow[]>([])
-    const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample:any)=>sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
-    const {activeBranch,companyDetail} = React.useContext(BranchContext) 
-    const [openDocumentHistory,setOpenDocumentHistory] = useState(false)
-    const [documentDefTobeRefered,setDocumentDefTobeRefered] = useState<number|undefined>();
-    const [referenceType,setReferenceType] = React.useState<'partial'|'full'|undefined>()
-    const [referenceDocumentType,setReferenceDocumentType] = React.useState<'L'|'NL'|undefined>()
-    const [documentTitleTobeRefered,setDocumentTitleTobeRefered] = useState<string|undefined>();
-    const [hideReferenceLineItems,setHideReferenceLineItems] = useState(true)
-    const [saveOnFullModalClicked,setSaveOnFullModalCicked] = useState(false)
-    const [userHasViewWorkFlow,setUserHasViewWorkflow] = React.useState(false)
-    const queryClient = useQueryClient();
-    const [instantNotificationSnackBarOpen,setInstantNotificationSnackbarOpen] = React.useState(false)
-    const [instantNotificationSeverity,setInstantNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-    const handleInstantNotificationSnackbarClose = ()=>{
-        setInstantNotificationSnackbarOpen(false)
-      }
-      const [openQuickEditModal,setOpenQuickEditModal] = React.useState(false)
-      const [openReadyMixBatchReportModal,setOpenReadyMixBatchReportModal] = React.useState(false)
-      const {data:documentAttachmentInfo,isFetching,isSuccess:documentAttachmentInfoSuccess} = useQuery({
-      queryKey:['document_info',documentCode],
-      queryFn:()=>getDocumentInfoByCode(documentCode),
-      enabled:Boolean(documentCode)
-    })
-    
-         const {data:activities} = useQuery({
-          queryKey:['documentPrevilages',documentAttachmentInfo],
-          queryFn:()=>getDocumentPrivelages({voucherDef:String(documentAttachmentInfo?.voucher_data?.voucherDefinition),loggedInUserCode:localStorage.getItem('code') as string}),
-          enabled:documentAttachmentInfoSuccess
-         })
-      
-      const {data:configuration,isFetching:configurationFetching} = useQuery({
-        queryKey:['configuration_settings',dId,documentAttachmentInfo],
-        queryFn:()=>getConfiguration({reference:String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}),
-        enabled:Boolean(activeBranch) && documentAttachmentInfoSuccess
-       })
-  const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = configuration?.find((conf:any)=>conf?.attribute === 'Print Values')?.currentValue
-  const  valueIsTaxInclusive = configuration?.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-  const valueType = configuration?.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-  const enableFlexibleTax = configuration?.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
-  const enableUomConversion = configuration?.find((conf:any)=>conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
-  const enableLineitemExtenssion = configuration?.find((conf:any)=>conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
-  const stockBalanceViewOption = configuration?.find((conf:any)=>conf?.attribute == 'Stock Balance View Option')?.currentValue
-  const valueRule = configuration?.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-  const paperSize :string = configuration?.find((conf:any)=>conf?.attribute === 'Paper Size')?.currentValue
-  const enablePaymentOption = configuration?.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-  const enableDirectReferencing = configuration?.find((conf:any)=>conf?.attribute == 'Print Journal')?.currentValue === 'True'
-  const hideVatColumn = configuration?.find((conf:any)=>conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const [category,setCategory] = React.useState<any[]>([])
-  const categoryCodes = category?.map((c:any)=>c?.code)
-  const [categoryInputValue,setCategoryInputValue] = React.useState('')
-  const handleNotificationSnackbarClose = ()=>{
-      setNotificationSnackbarOpen(false)
-    }
-     const [referenceError,setReferenceError] = React.useState({
-        error:false,
-        errorMessage:'',
-      })
+  ].includes(window.location.hostname);
+  const location = useLocation()
+  const query = useReactRouterQuery()
+  const [documentCode, setDocumentCode] = useState('')
+  const [sourceStoreCode, setSourceStoreCode] = useState('')
+  const [lineItems, setLineitems] = React.useState<SubsitutionRow[]>([])
+  const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample: any) => sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+  const { activeBranch, companyDetail } = React.useContext(BranchContext)
+  const [openDocumentHistory, setOpenDocumentHistory] = useState(false)
+  const [documentDefTobeRefered, setDocumentDefTobeRefered] = useState<number | undefined>();
+  const [referenceType, setReferenceType] = React.useState<'partial' | 'full' | undefined>()
+  const [referenceDocumentType, setReferenceDocumentType] = React.useState<'L' | 'NL' | undefined>()
+  const [documentTitleTobeRefered, setDocumentTitleTobeRefered] = useState<string | undefined>();
+  const [hideReferenceLineItems, setHideReferenceLineItems] = useState(true)
+  const [saveOnFullModalClicked, setSaveOnFullModalCicked] = useState(false)
+  const [userHasViewWorkFlow, setUserHasViewWorkflow] = React.useState(false)
+  const queryClient = useQueryClient();
+  const [instantNotificationSnackBarOpen, setInstantNotificationSnackbarOpen] = React.useState(false)
+  const [instantNotificationSeverity, setInstantNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleInstantNotificationSnackbarClose = () => {
+    setInstantNotificationSnackbarOpen(false)
+  }
+  const [openQuickEditModal, setOpenQuickEditModal] = React.useState(false)
+  const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+  const { data: documentAttachmentInfo, isFetching, isSuccess: documentAttachmentInfoSuccess } = useQuery({
+    queryKey: ['document_info', documentCode],
+    queryFn: () => getDocumentInfoByCode(documentCode),
+    enabled: Boolean(documentCode)
+  })
 
-  
-    const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
-      queryKey:['reference_info',documentCode],
-      queryFn:()=>getDocumentReferenceInfo(documentAttachmentInfo?.voucher_data?.code),
-      enabled:Boolean(documentCode) && enableDirectReferencing && documentAttachmentInfoSuccess
+  const { data: activities } = useQuery({
+    queryKey: ['documentPrevilages', documentAttachmentInfo],
+    queryFn: () => getDocumentPrivelages({ voucherDef: String(documentAttachmentInfo?.voucher_data?.voucherDefinition), loggedInUserCode: localStorage.getItem('code') as string }),
+    enabled: documentAttachmentInfoSuccess
+  })
+
+  const { data: configuration, isFetching: configurationFetching } = useQuery({
+    queryKey: ['configuration_settings', dId, documentAttachmentInfo],
+    queryFn: () => getConfiguration({ reference: String(documentAttachmentInfo?.voucher_data?.voucherDefinition) }),
+    enabled: Boolean(activeBranch) && documentAttachmentInfoSuccess
+  })
+  const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = configuration?.find((conf: any) => conf?.attribute === 'Print Values')?.currentValue
+  const valueIsTaxInclusive = configuration?.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  const valueType = configuration?.find((conf: any) => conf?.attribute == 'Value Type')?.currentValue
+  const enableFlexibleTax = configuration?.find((conf: any) => conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+  const enableUomConversion = configuration?.find((conf: any) => conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
+  const enableLineitemExtenssion = configuration?.find((conf: any) => conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
+  const stockBalanceViewOption = configuration?.find((conf: any) => conf?.attribute == 'Stock Balance View Option')?.currentValue
+  const valueRule = configuration?.find((conf: any) => conf?.attribute == 'Value Rule')?.currentValue
+  const paperSize: string = configuration?.find((conf: any) => conf?.attribute === 'Paper Size')?.currentValue
+  const enablePaymentOption = configuration?.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const enableDirectReferencing = configuration?.find((conf: any) => conf?.attribute == 'Print Journal')?.currentValue === 'True'
+  const hideVatColumn = configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const [category, setCategory] = React.useState<any[]>([])
+  const categoryCodes = category?.map((c: any) => c?.code)
+  const [categoryInputValue, setCategoryInputValue] = React.useState('')
+  const handleNotificationSnackbarClose = () => {
+    setNotificationSnackbarOpen(false)
+  }
+  const [referenceError, setReferenceError] = React.useState({
+    error: false,
+    errorMessage: '',
+  })
+
+
+  const { data: documentReferenceInfo, isFetching: documentReferenceInfoLoading } = useQuery({
+    queryKey: ['reference_info', documentCode],
+    queryFn: () => getDocumentReferenceInfo(documentAttachmentInfo?.voucher_data?.code),
+    enabled: Boolean(documentCode) && enableDirectReferencing && documentAttachmentInfoSuccess
+  })
+  const [directReferenceEligiableDocuments, setDirectReferenceEligiableDocuments] = React.useState<{
+    name: string,
+    documentDef: number,
+    isLineitem: boolean,
+    isFullAllowed: boolean,
+  }[]>([])
+  const [openVoidReason, setOpenVoidReason] = React.useState(false)
+  const [voidReason, setVoidReason] = React.useState('');
+  const [voidActivityDefn, setVoidActivityDefn] = React.useState('');
+  const { data: referenceLineItemDetails, isFetching: lineItemDetailLoading, refetch: getLineItemDetail, isSuccess, isError: lineitemsLoadError } = useQuery({
+    queryKey: ['lineitem_history', documentCode],
+    queryFn: () => getLineItemReferenceHistory(documentAttachmentInfo?.voucher_data?.code as string, `${documentDefTobeRefered}`),
+    enabled: false,
+    staleTime: 0,
+  })
+  const handleDocumentDetailInvalidation = () => {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
     })
-    const [directReferenceEligiableDocuments,setDirectReferenceEligiableDocuments] = React.useState<{
-      name:string,
-      documentDef:number,
-      isLineitem:boolean,
-      isFullAllowed:boolean,
-    }[]>([])
-    const [openVoidReason,setOpenVoidReason] = React.useState(false)
-    const [voidReason,setVoidReason] = React.useState('');
-    const [voidActivityDefn,setVoidActivityDefn] = React.useState('');
-    const {data:referenceLineItemDetails,isFetching:lineItemDetailLoading,refetch:getLineItemDetail,isSuccess,isError:lineitemsLoadError} = useQuery({
-      queryKey:['lineitem_history',documentCode],
-      queryFn:()=>getLineItemReferenceHistory(documentAttachmentInfo?.voucher_data?.code as string,`${documentDefTobeRefered}`),
-      enabled:false,
-      staleTime:0,
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
     })
-    const handleDocumentDetailInvalidation = ()=>{
-        queryClient.invalidateQueries({
-          predicate:(query)=>
-            query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
-        })
-        queryClient.invalidateQueries({
-          predicate:(query)=>
-            query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
-        })
-        handleDocumentFormClose();
-        setOpenQuickEditModal(false);
-    }
-    const addDocumentMutation = useMutation({
-      //networkMode:'always',
-      mutationFn:saveDocument ,
-      onSuccess:()=> {
-        setInstantNotficationSeverity('success')
-        setShowSubstitutionModal(false)
-        handleDocumentFormClose();
-        queryClient.invalidateQueries({
-          predicate:(query)=>
-            query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
-        })
-        queryClient.invalidateQueries({
-          predicate:(query)=>
-            query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
-        })
-        queryClient.invalidateQueries({
-          queryKey:['document_list']
-        })
-      }, 
-      onError:()=>{
-        setInstantNotficationSeverity('error')
-      },
-      onSettled:()=>{
-        setInstantNotificationSnackbarOpen(true)
-        setDocumentDefTobeRefered(undefined)
-        setReferenceType(undefined)
-        setReferenceDocumentType(undefined)
-        setSaveOnFullModalCicked(false);
-      }
-    })
-     const stateUpdateMutation = useMutation({
-        mutationFn:updateDocumentState,
-        onSuccess:()=>{
-          setVoidActivityDefn('');
-          setVoidReason('');
-          setOpenVoidReason(false);
-          setNotficationSeverity('success')
-          queryClient.invalidateQueries({
-            predicate:(query)=>(
-              query.queryKey[0] === 'document_list'
-            )
-          })
-          queryClient.invalidateQueries({
-            predicate:(query)=>(
-              query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
-            )
-          })
-          queryClient.invalidateQueries({
-            predicate:(query)=>
-              query.queryKey[0] === 'reference_info'
-          })
-        },
-        onError:()=>{
-          setNotficationSeverity('error')
-        },
-        onSettled:()=>{
-          setNotificationSnackbarOpen(true)
-        }
+    handleDocumentFormClose();
+    setOpenQuickEditModal(false);
+  }
+  const addDocumentMutation = useMutation({
+    //networkMode:'always',
+    mutationFn: saveDocument,
+    onSuccess: () => {
+      setInstantNotficationSeverity('success')
+      setShowSubstitutionModal(false)
+      handleDocumentFormClose();
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'reference_info' && query.queryKey[1] === documentCode
       })
-    const handleActivityUpdate = (
-      os:any,
-      documentToUpdate?:string
-      )=>{
-      if(!documentToUpdate){
-        return 
-      }
-      const updateData =  {
-        ids:[documentToUpdate],
-        isvoid:os?.objectstateCode==='OSD000000044' ? true : false,
-        isissued:os.hasIssuingEffect,
-        objectstate:os?.objectstateCode,
-        user:localStorage.getItem('code') as string,
-        activitiyDefinition: os?.objectstateCode==='OSD000000044' ? voidActivityDefn : os?.activityDefinition,
-        activityRemark: os?.objectstateCode==='OSD000000044' ? voidReason : '',
-        orgUnitDef:activeBranch,
-      }
-      stateUpdateMutation.mutate(updateData)
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['document_list']
+      })
+    },
+    onError: () => {
+      setInstantNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setInstantNotificationSnackbarOpen(true)
+      setDocumentDefTobeRefered(undefined)
+      setReferenceType(undefined)
+      setReferenceDocumentType(undefined)
+      setSaveOnFullModalCicked(false);
     }
-    const onEdit = (documentCode:string,isEditable:boolean,isPostApproval?:boolean)=>{
-      if(!isEditable){
-        setReferenceError({
-          error:true,
-          errorMessage:'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
-        })
-        return;
-      }
-        removePrams('detailOpen')
-        removePrams('selectedDocument')
-        const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
-        navigate(`/document/${documentToNavigateTo?.name}/${documentCode}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L`,isPostApproval } })
-      // navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
+  })
+  const stateUpdateMutation = useMutation({
+    mutationFn: updateDocumentState,
+    onSuccess: () => {
+      setVoidActivityDefn('');
+      setVoidReason('');
+      setOpenVoidReason(false);
+      setNotficationSeverity('success')
+      queryClient.invalidateQueries({
+        predicate: (query) => (
+          query.queryKey[0] === 'document_list'
+        )
+      })
+      queryClient.invalidateQueries({
+        predicate: (query) => (
+          query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+        )
+      })
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'reference_info'
+      })
+    },
+    onError: () => {
+      setNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setNotificationSnackbarOpen(true)
     }
-    
-    const componentRef = React.useRef<null|HTMLElement>(null)
-    const mainContentRef = React.useRef<null|HTMLElement>(null)
-    const footerRef = React.useRef<null|HTMLElement>(null)
-    const [showAmountInfo,setShowAmountInfo] = React.useState(true);
-    const [showSubstitutionModal,setShowSubstitutionModal] = React.useState(false);
-  const [filteredActivities,setFilteredActiviteis] = React.useState<any[]>([])
+  })
+  const handleActivityUpdate = (
+    os: any,
+    documentToUpdate?: string
+  ) => {
+    if (!documentToUpdate) {
+      return
+    }
+    const updateData = {
+      ids: [documentToUpdate],
+      isvoid: os?.objectstateCode === 'OSD000000044' ? true : false,
+      isissued: os.hasIssuingEffect,
+      objectstate: os?.objectstateCode,
+      user: localStorage.getItem('code') as string,
+      activitiyDefinition: os?.objectstateCode === 'OSD000000044' ? voidActivityDefn : os?.activityDefinition,
+      activityRemark: os?.objectstateCode === 'OSD000000044' ? voidReason : '',
+      orgUnitDef: activeBranch,
+    }
+    stateUpdateMutation.mutate(updateData)
+  }
+  const onEdit = (documentCode: string, isEditable: boolean, isPostApproval?: boolean) => {
+    if (!isEditable) {
+      // setReferenceError({
+      //   error: true,
+      //   errorMessage: 'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
+      // })
+      toast.error(
+        'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
+        {
+          position:'top-right'
+        }
+      )
+      return;
+    }
+    removePrams('detailOpen')
+    removePrams('selectedDocument')
+    const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
+    navigate(`/document/${documentToNavigateTo?.name}/${documentCode}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L`, isPostApproval } })
+    // navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
+  }
+
+  const componentRef = React.useRef<null | HTMLDivElement>(null)
+  const mainContentRef = React.useRef<null | HTMLElement>(null)
+  const footerRef = React.useRef<null | HTMLElement>(null)
+  const [showAmountInfo, setShowAmountInfo] = React.useState(true);
+  const [showSubstitutionModal, setShowSubstitutionModal] = React.useState(false);
+  const [filteredActivities, setFilteredActiviteis] = React.useState<any[]>([])
   const handlePrinting = useReactToPrint({
-    content:()=>componentRef.current,
-    copyStyles:true,
-    documentTitle:`${documentCode}`,
+    content: () => componentRef.current,
+    copyStyles: true,
+    documentTitle: `${documentCode}`,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
-  const [attachmentHovered,setAttachmentHovered] = useState(true)
+  const [attachmentHovered, setAttachmentHovered] = useState(true)
   // remove selected images
-    const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
-    const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-    const handleAttachmentNotificationSnackbarClose = ()=>{
-      setAttachmentNotificationSnackbarOpen(false)
-    }
+  const [attachmentNotificationSnackbarOpen, setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity, setAttachmentNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleAttachmentNotificationSnackbarClose = () => {
+    setAttachmentNotificationSnackbarOpen(false)
+  }
   const deleteAttachmentMutation = useMutation({
-    mutationFn:deleteAttachment,
-    mutationKey:['delete_attachment'],
-    onSuccess:()=>{
+    mutationFn: deleteAttachment,
+    mutationKey: ['delete_attachment'],
+    onSuccess: () => {
       toast.success('Attachment deleted successfully');
       handleAttachmentClose();
       queryClient.invalidateQueries({
-        predicate:(query)=>(
+        predicate: (query) => (
           query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
         )
       })
     },
-    onError:(e)=>{
-        toast.error(e.message);
+    onError: (e) => {
+      toast.error(e.message);
     },
-   
+
   })
-  
-  const attachmentMutation  = useMutation({
-    mutationFn:uploadAttachment,
-    mutationKey:['upload_attachment'],
-    onSuccess:()=>{
+
+  const attachmentMutation = useMutation({
+    mutationFn: uploadAttachment,
+    mutationKey: ['upload_attachment'],
+    onSuccess: () => {
       setAttachmentNotficationSeverity('success')
       queryClient.invalidateQueries({
-        predicate:(query)=>(
+        predicate: (query) => (
           query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
         )
       })
     },
-    onError:()=>{
-        setAttachmentNotficationSeverity('error');
+    onError: () => {
+      setAttachmentNotficationSeverity('error');
     },
-    onSettled:()=>{
+    onSettled: () => {
       setAttachmentNotificationSnackbarOpen(true)
     },
   })
-  const handleAttachmentUpload = (attachmentFiles:File[])=>{
-      handleAttachmentClose();
-      const formData = new FormData()
-      formData.append('code',documentCode)
-      attachmentFiles?.forEach((file)=>{
-        formData.append('image',file)
-      })
-      if(attachmentFiles?.length > 0 && documentCode){
-        attachmentMutation.mutateAsync(formData)
-      }
+  const handleAttachmentUpload = (attachmentFiles: File[]) => {
+    handleAttachmentClose();
+    const formData = new FormData()
+    formData.append('code', documentCode)
+    attachmentFiles?.forEach((file) => {
+      formData.append('image', file)
+    })
+    if (attachmentFiles?.length > 0 && documentCode) {
+      attachmentMutation.mutateAsync(formData)
+    }
   }
-   const onDrop = (acceptedFiles:any) => {
-       handleAttachmentUpload(acceptedFiles)
-     };
-      const { getRootProps, getInputProps} = useDropzone({
-       onDrop,
-       accept:{
-         "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
-       },
-     })
-     const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
-     const openAttachments = (acceptedImages:any) => {
-      const newFiles = acceptedImages.map((file:any,index:number) => file);
-      setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
-    };
-    // remove selected images
-    const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-    const open = Boolean(anchorEl);
-    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setAnchorEl(event.currentTarget);
-    };
-    const handleClose = () => {
-      setAnchorEl(null);
-    };
-    const [pdfAnchorEl, setPdfAnchorEl] = React.useState<null | HTMLElement>(null);
-    const openPdf = Boolean(pdfAnchorEl);
-    const pdfId = openPdf ? 'pdf-popover' : undefined;
-    const handlePdfClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setPdfAnchorEl(event.currentTarget);
-    };
-    const handlePdfClose = () => {
-      setPdfAnchorEl(null);
-    };
-    const [referenceAnchorEl, setReferenceAnchorEl] = React.useState<null | HTMLElement>(null);
-    const openReference = Boolean(referenceAnchorEl);
-    const referenceId = openReference ? 'reference-popover' : undefined
-    const handleReferenceClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setReferenceAnchorEl(event.currentTarget);
-    };
-    const handleReferenceClose = () => {
-      setReferenceAnchorEl(null);
-    };
-      const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-      const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-        setAttachmentAnchorEl(event.currentTarget);
-      };
-  
-      const handleAttachmentClose = () => {
-        setAttachmentAnchorEl(null);
-      };
-    
+  const onDrop = (acceptedFiles: any) => {
+    handleAttachmentUpload(acceptedFiles)
+  };
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop,
+    accept: {
+      "image/*": [".png", ".gif", ".jpeg", ".jpg", ".svg", '.pdf'],
+    },
+  })
+  const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
+  const openAttachments = (acceptedImages: any) => {
+    const newFiles = acceptedImages.map((file: any, index: number) => file);
+    setAttachmentFiles((prevFiles: any) => [...prevFiles, ...newFiles]);
+  };
+  // remove selected images
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+  const [pdfAnchorEl, setPdfAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openPdf = Boolean(pdfAnchorEl);
+  const pdfId = openPdf ? 'pdf-popover' : undefined;
+  const handlePdfClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setPdfAnchorEl(event.currentTarget);
+  };
+  const handlePdfClose = () => {
+    setPdfAnchorEl(null);
+  };
+  const [referenceAnchorEl, setReferenceAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openReference = Boolean(referenceAnchorEl);
+  const referenceId = openReference ? 'reference-popover' : undefined
+  const handleReferenceClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setReferenceAnchorEl(event.currentTarget);
+  };
+  const handleReferenceClose = () => {
+    setReferenceAnchorEl(null);
+  };
+  const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAttachmentAnchorEl(event.currentTarget);
+  };
+
+  const handleAttachmentClose = () => {
+    setAttachmentAnchorEl(null);
+  };
+
   const openAttachmentList = Boolean(attachmentAnchorEl);
   const attachmentId = openAttachmentList ? 'attachment-view-popover' : undefined;
   const [fullAttachmentAnchorEl, setFullAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
@@ -433,1549 +434,1559 @@ interface previewProps {
     setFullAttachmentAnchorEl(null);
   };
 
-const openFullAttachmentList = Boolean(fullAttachmentAnchorEl);
-const fullAttachmentId = openFullAttachmentList ? 'full-attachment-view-popover' : undefined;
-   const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
-   const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
-   const [isDocumentFormOpen, setIsDocumentFormOpen] = useState(false);
-   const handleDocumentFormClose = ()=>{
-     setIsDocumentFormOpen(false)
-     setHideReferenceLineItems(true)
-     setDocumentDefTobeRefered(undefined)
-     setReferenceType(undefined)
-     setDocumentTitleTobeRefered(undefined)
-     setReferenceDocumentType(undefined)
-     setPaymentRows([
-       {
-         id:randomId(),
-         method:'',
-         amount:'0',
-         referenceNumber:'',
-         remark:'',
-         description:'',
-       }
-      ])
-      setVoucherExtenssions((prev:any)=>{
-       const emptyExt:any = {}
-       for(const key in prev){
-         emptyExt[key] = ""
-       }
-       return emptyExt
-     })
-     setSelectedPaymentMethod(null)
-   }
-  const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
-     queryKey:['document_settings',dId,activeBranch],
-     queryFn:()=>InitializeDocument({voucherDef:String(documentDefTobeRefered),loggedInUserCode:localStorage.getItem('code') as string,branch:activeBranch}),
-     enabled:Boolean(activeBranch) && isDocumentFormOpen && Boolean(documentDefTobeRefered) 
+  const openFullAttachmentList = Boolean(fullAttachmentAnchorEl);
+  const fullAttachmentId = openFullAttachmentList ? 'full-attachment-view-popover' : undefined;
+  const isVoid = documentAttachmentInfo?.voucher_data?.isVoid
+  const isIssued = documentAttachmentInfo?.voucher_data?.isIssued
+  const [isDocumentFormOpen, setIsDocumentFormOpen] = useState(false);
+  const handleDocumentFormClose = () => {
+    setIsDocumentFormOpen(false)
+    setHideReferenceLineItems(true)
+    setDocumentDefTobeRefered(undefined)
+    setReferenceType(undefined)
+    setDocumentTitleTobeRefered(undefined)
+    setReferenceDocumentType(undefined)
+    setPaymentRows([
+      {
+        id: randomId(),
+        method: '',
+        amount: '0',
+        referenceNumber: '',
+        remark: '',
+        description: '',
+      }
+    ])
+    setVoucherExtenssions((prev: any) => {
+      const emptyExt: any = {}
+      for (const key in prev) {
+        emptyExt[key] = ""
+      }
+      return emptyExt
     })
-const paymentOptionForFull = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-const [paymentDate,setPaymentDate] = React.useState(dayjs())
-const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
- {
-   id:randomId(),
-   method:'',
-   amount:'0',
-   referenceNumber:'',
-   remark:'',
-   description:'',
-   value:'',
- }
-])
-const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
-const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
-const onlyOnePaymentRowLeft = paymentRows?.length === 1
-const handlePaymentRowRemove = (id:string)=>{
-if(onlyOnePaymentRowLeft){
- return;
-}
-setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
-}
-const handlePaymentRowAdd = ()=>{
- setSelectedPaymentMethod(null)
- setPaymentMethodInputValue('')
- setPaymentRows([...paymentRows,{
-   id:randomId(),
-   method:'',
-   amount:'0',
-   referenceNumber:'',
-   remark:'',
-   description:'',
-   value:'',
- }])
- // setValue(null)
-}
-const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
- const rowsCopy = [...paymentRows]
- const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
- const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
- let updatedRow:any = {}
- if(rowIndexToUpdate !== -1 && rowToUpdate){
-  updatedRow = {...rowToUpdate,[name]:value}
-  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-  setPaymentRows(rowsCopy)
- }
-}
-const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
- const rowsCopy = [...paymentRows]
- const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
- const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
- let updatedRow:any = rowToUpdate
- if(rowIndexToUpdate !== -1 && rowToUpdate){
-   for (const detail of rowDetails){
-     updatedRow = {...updatedRow,[detail.name]:detail.value}
-   }
-   }
- rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
- setPaymentRows(rowsCopy)
-}
-const resetPaymentRow = (rowId:string,)=>{
- setSelectedPaymentMethod(null);
- const rowsCopy = [...paymentRows]
- const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
- const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
- let updatedRow:any = {}
- if(rowIndexToUpdate !== -1 && rowToUpdate){
-    updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:'',description:''}
-  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-  setPaymentRows(rowsCopy)
- }
-}
-const {data:paymentMethods,} = useQuery({
- queryKey:['paymentMethods'],
- queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
- enabled:paymentOptionForFull && isDocumentFormOpen
-})
-const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
-const [receiptUrl, setReceiptUrl] = React.useState<string>('');
-const [iframeError, setIframeError] = React.useState(false);
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
-const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
- const value = e.target.value;
- const name = e.target.name;
- setVoucherExtenssions({
-   ...voucherExtenssions,
-   [name]:value
- })
-}
-   const {data:dateExtns,} = useQuery({
-     queryKey:['dateExtns'],
-     queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
-     enabled:paymentOptionForFull && isDocumentFormOpen,
-   })
- 
-   const getDocumentDetailsForSubstitution = ()=>{
-    const vData:any = {
-        branch:activeBranch,
-        voucher_data:{
-          code:documentCode,
-          referredVoucherDefn:null,
-          referencedDocumentCode:null,
-          voucherDefinition:documentAttachmentInfo?.voucher_data?.voucherDefinition,
-          consignee:documentAttachmentInfo?.voucher_data?.consignee,
-          IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
-          dueDate:null,
-          year:dayjs().get('year'),
-          month:dayjs().get('month')+1,
-          date:dayjs().get('date'),
-          IsVoid:'False',
-          period:null,
-          remark:'',
-          type:'LKUP000000853',
-          latestObj:activities?.activity?.find((ra:any)=>ra?.ADdescription ==='Substitute')?.objectstateCode||''
-        },
-        dateExtension:null,
-        activity_data: {
-          orgUnitDef:activeBranch,
-          device: null,
-          user:localStorage.getItem('code'),
-          activitiyDefinition:activities?.activity?.find((ra:any)=>ra?.ADdescription ==='Substitute')?.activityDefinition,
+    setSelectedPaymentMethod(null)
+  }
+  const { data: documentSettings, error, isFetching: documentSettingFetching, isError } = useQuery({
+    queryKey: ['document_settings', dId, activeBranch],
+    queryFn: () => InitializeDocument({ voucherDef: String(documentDefTobeRefered), loggedInUserCode: localStorage.getItem('code') as string, branch: activeBranch }),
+    enabled: Boolean(activeBranch) && isDocumentFormOpen && Boolean(documentDefTobeRefered)
+  })
+  const paymentOptionForFull = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const [paymentDate, setPaymentDate] = React.useState(dayjs())
+  const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
+    {
+      id: randomId(),
+      method: '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: '',
+      value: '',
+    }
+  ])
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = React.useState<any>(null)
+  const [paymentMethodInputValue, setPaymentMethodInputValue] = React.useState('')
+  const onlyOnePaymentRowLeft = paymentRows?.length === 1
+  const handlePaymentRowRemove = (id: string) => {
+    if (onlyOnePaymentRowLeft) {
+      return;
+    }
+    setPaymentRows(paymentRows.filter((row: any) => row.id !== id))
+  }
+  const handlePaymentRowAdd = () => {
+    setSelectedPaymentMethod(null)
+    setPaymentMethodInputValue('')
+    setPaymentRows([...paymentRows, {
+      id: randomId(),
+      method: '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: '',
+      value: '',
+    }])
+    // setValue(null)
+  }
+  const handlePaymentRowChange = (rowId: string, name: string, value: string) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, [name]: value }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
+    }
+  }
+  const setPaymentRowDetail = (rowId: string, ...rowDetails: { [key: string]: any }[]) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = rowsCopy?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = rowsCopy?.find((row) => row?.id === rowId)
+    let updatedRow: any = rowToUpdate
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      for (const detail of rowDetails) {
+        updatedRow = { ...updatedRow, [detail.name]: detail.value }
+      }
+    }
+    rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+    setPaymentRows(rowsCopy)
+  }
+  const resetPaymentRow = (rowId: string,) => {
+    setSelectedPaymentMethod(null);
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, method: '', amount: '0', referenceNumber: '', remark: '', description: '' }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
+    }
+  }
+  const { data: paymentMethods, } = useQuery({
+    queryKey: ['paymentMethods'],
+    queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
+    enabled: paymentOptionForFull && isDocumentFormOpen
+  })
+  const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
+  const [receiptUrl, setReceiptUrl] = React.useState<string>('');
+  const [iframeError, setIframeError] = React.useState(false);
+  const [voucherExtenssions, setVoucherExtenssions] = React.useState<{ [key: string]: any | null } | any>(null)
+  const handleVoucherExtenssionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const name = e.target.name;
+    setVoucherExtenssions({
+      ...voucherExtenssions,
+      [name]: value
+    })
+  }
+  const { data: dateExtns, } = useQuery({
+    queryKey: ['dateExtns'],
+    queryFn: () => getLookups('Document Date Extension', 'CoMP000000188'),
+    enabled: paymentOptionForFull && isDocumentFormOpen,
+  })
+
+  const getDocumentDetailsForSubstitution = () => {
+    const vData: any = {
+      branch: activeBranch,
+      voucher_data: {
+        code: documentCode,
+        referredVoucherDefn: null,
+        referencedDocumentCode: null,
+        voucherDefinition: documentAttachmentInfo?.voucher_data?.voucherDefinition,
+        consignee: documentAttachmentInfo?.voucher_data?.consignee,
+        IssuedDate: dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dueDate: null,
+        year: dayjs().get('year'),
+        month: dayjs().get('month') + 1,
+        date: dayjs().get('date'),
+        IsVoid: 'False',
+        period: null,
+        remark: '',
+        type: 'LKUP000000853',
+        latestObj: activities?.activity?.find((ra: any) => ra?.ADdescription === 'Substitute')?.objectstateCode || ''
+      },
+      dateExtension: null,
+      activity_data: {
+        orgUnitDef: activeBranch,
+        device: null,
+        user: localStorage.getItem('code'),
+        activitiyDefinition: activities?.activity?.find((ra: any) => ra?.ADdescription === 'Substitute')?.activityDefinition,
       },
       voucher_value_data: {
         discount: 0,
         additionalCharge: 0,
-    },
-    store_taransaction_data: {
-      source: documentAttachmentInfo?.store_taransaction_data?.source,
-      destination:documentAttachmentInfo?.store_taransaction_data?.destination,
-    },
-    voucher_extension_transaction_data:documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
-    documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
-      {
-        voucherExtension:ext?.voucherExtension,
-        number:ext?.number
-      }
-    )) : null,
-    voucher_term:documentAttachmentInfo?.voucher_term?.length > 0 ? 
-                 documentAttachmentInfo?.voucher_term?.map((term:any)=>(
-                  {
-                    term:term?.term,
-                    value:term?.value,
-                  }
-                 ))
-                 : null
-    }
-    const otherConsignee:any[] = []
-    if(documentAttachmentInfo?.first_consignee){
-      otherConsignee.push(
-        { 
-        requiredGSL:documentAttachmentInfo?.first_consignee?.requiredGslCode,
-        consignee:documentAttachmentInfo?.first_consignee?.code,
-      }  
-      )
-    }
-    if(documentAttachmentInfo?.second_consignee){
-      otherConsignee.push(
-        { 
-        requiredGSL:documentAttachmentInfo?.second_consignee?.requiredGslCode,
-        consignee:documentAttachmentInfo?.second_consignee?.code
-      }  
-      )
-    }
-    if(documentAttachmentInfo?.third_consignee){
-      otherConsignee.push(
-        { 
-        requiredGSL:documentAttachmentInfo?.third_consignee?.requiredGslCode,
-        consignee:documentAttachmentInfo?.third_consignee?.code
-      }  
-      )
-    }
-    if(otherConsignee?.length > 0){
-      vData.otherConsignee = otherConsignee
-     }
-     const providedPaymentMethodDetail = documentAttachmentInfo?.payment_info
- if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0){
-    vData.advancePayment = providedPaymentMethodDetail.map((paymentRow:any)=>(
-      {
-        paymentMethod:paymentRow.paymentMethod,
-        amount:Number(paymentRow.amount),
-        depositRef:paymentRow.depositRef||'',
-        remark:paymentRow.remark,
-      }
-    ))
-  }
-vData.iscinema = 'False'
-vData.objectType = "CoMP000000129"
-return vData
-}
-const createExtenssionObject = (extenssionDescriptonData:any)=>{
-  const extenssionValues = []
-  for(let i=0;i<extenssionDescriptonData?.length;i++){
-    const extD = extenssionDescriptonData[i]
-    if(!voucherExtenssions[extD]){
-      break;
-    }
-    extenssionValues.push({
-      voucherExtension:extD,
-      number:voucherExtenssions[extD],
-    })
-  }
-  return extenssionValues
-}
-const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [showExtenssionError,setShowExtenssionError] = React.useState(false)
-useEffect(()=>{
-    if(Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
-      const totalTaxAmount = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.taxAmount,0)
-      const subTotal = referenceLineItemDetails?.reduce((acc:number,cv:any)=>acc + cv?.totalAmount,0)
-      const discount = documentAttachmentInfo?.voucher_value_data?.discount
-      let taxTransactionData =  groupByTaxId(
-        referenceLineItemDetails?.map((lineitems:any)=>(
+      },
+      store_taransaction_data: {
+        source: documentAttachmentInfo?.store_taransaction_data?.source,
+        destination: documentAttachmentInfo?.store_taransaction_data?.destination,
+      },
+      voucher_extension_transaction_data: documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ?
+        documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext: any) => (
           {
-            taxId:lineitems?.tax,
-            taxAmount:lineitems?.taxAmount,
-            totalAmount:lineitems?.totalAmount,
+            voucherExtension: ext?.voucherExtension,
+            number: ext?.number
+          }
+        )) : null,
+      voucher_term: documentAttachmentInfo?.voucher_term?.length > 0 ?
+        documentAttachmentInfo?.voucher_term?.map((term: any) => (
+          {
+            term: term?.term,
+            value: term?.value,
+          }
+        ))
+        : null
+    }
+    const otherConsignee: any[] = []
+    if (documentAttachmentInfo?.first_consignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: documentAttachmentInfo?.first_consignee?.requiredGslCode,
+          consignee: documentAttachmentInfo?.first_consignee?.code,
+        }
+      )
+    }
+    if (documentAttachmentInfo?.second_consignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: documentAttachmentInfo?.second_consignee?.requiredGslCode,
+          consignee: documentAttachmentInfo?.second_consignee?.code
+        }
+      )
+    }
+    if (documentAttachmentInfo?.third_consignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: documentAttachmentInfo?.third_consignee?.requiredGslCode,
+          consignee: documentAttachmentInfo?.third_consignee?.code
+        }
+      )
+    }
+    if (otherConsignee?.length > 0) {
+      vData.otherConsignee = otherConsignee
+    }
+    const providedPaymentMethodDetail = documentAttachmentInfo?.payment_info
+    if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
+      vData.advancePayment = providedPaymentMethodDetail.map((paymentRow: any) => (
+        {
+          paymentMethod: paymentRow.paymentMethod,
+          amount: Number(paymentRow.amount),
+          depositRef: paymentRow.depositRef || '',
+          remark: paymentRow.remark,
+        }
+      ))
+    }
+    vData.iscinema = 'False'
+    vData.objectType = "CoMP000000129"
+    return vData
+  }
+  const createExtenssionObject = (extenssionDescriptonData: any) => {
+    const extenssionValues = []
+    for (let i = 0; i < extenssionDescriptonData?.length; i++) {
+      const extD = extenssionDescriptonData[i]
+      if (!voucherExtenssions[extD]) {
+        break;
+      }
+      extenssionValues.push({
+        voucherExtension: extD,
+        number: voucherExtenssions[extD],
+      })
+    }
+    return extenssionValues
+  }
+  const [extenssionValidationErros, setExtenssionValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [showExtenssionError, setShowExtenssionError] = React.useState(false)
+  useEffect(() => {
+    if (Array.isArray(referenceLineItemDetails) && referenceLineItemDetails?.length > 0 && documentDefTobeRefered) {
+      const totalTaxAmount = referenceLineItemDetails?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0)
+      const subTotal = referenceLineItemDetails?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0)
+      const discount = documentAttachmentInfo?.voucher_value_data?.discount
+      let taxTransactionData = groupByTaxId(
+        referenceLineItemDetails?.map((lineitems: any) => (
+          {
+            taxId: lineitems?.tax,
+            taxAmount: lineitems?.taxAmount,
+            totalAmount: lineitems?.totalAmount,
           }
         ))
       )
-      const withHoldingTaxInfo = documentAttachmentInfo?.tax_transaction_data?.find((txtd:any)=>txtd?.taxType === 6)
-      if(withHoldingTaxInfo){
-        taxTransactionData = [...taxTransactionData,{
-          taxType:withHoldingTaxInfo.taxType,
-          taxAmount:withHoldingTaxInfo.taxAmount,
-          taxableAmount:withHoldingTaxInfo.taxableAmount,
+      const withHoldingTaxInfo = documentAttachmentInfo?.tax_transaction_data?.find((txtd: any) => txtd?.taxType === 6)
+      if (withHoldingTaxInfo) {
+        taxTransactionData = [...taxTransactionData, {
+          taxType: withHoldingTaxInfo.taxType,
+          taxAmount: withHoldingTaxInfo.taxAmount,
+          taxableAmount: withHoldingTaxInfo.taxableAmount,
         }]
       }
-      const dateExtension:{
-        type:string,
-        date:string,
+      const dateExtension: {
+        type: string,
+        date: string,
       }[] = []
-      if(paymentOptionForFull && paymentDate){
+      if (paymentOptionForFull && paymentDate) {
         dateExtension.push({
-          type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
-          date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+          type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
+          date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
         })
       }
-      const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
+      const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
 
-      const vData:any = {
-          branch:activeBranch,
-          voucher_data:{
-            code:null,
-            referredVoucherDefn:documentAttachmentInfo?.voucher_data?.voucherDefinition,
-            referencedDocumentCode:[documentCode],
-            voucherDefinition:documentDefTobeRefered,
-            consignee:documentAttachmentInfo?.voucher_data?.consignee,
-            IssuedDate:dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
-            dueDate:null,
-            year:dayjs().get('year'),
-            month:dayjs().get('month')+1,
-            date:dayjs().get('date'),
-            IsVoid:'False',
-            grandTotal:subTotal + totalTaxAmount - discount,
-            period:null,
-            remark:'',
-            type:'LKUP000000853',
-            latestObj:"OSD000000043" 
-          },
-          dateExtension:dateExtension?.length>0 ? dateExtension : null,
-          line_item_data:referenceLineItemDetails.map((row:any)=>(
-            {
-              article:row.article,
-              unitAmt:row?.unitAmt||0,
-              quantity:row.qtyDue,
-              UOM:row.uomCode,
-              totalAmount:(row?.totalAmount)||0,
-              taxableAmount:row.totalAmount||0,
-              taxAmount:row?.taxAmount||0,
-              calculatedCost:0,
-              tax:row.tax,
-              referringLineitemCode:null,
-              serial_data:row?.serialData ?
-              row.serial_definition?.map((s:any)=>(
+      const vData: any = {
+        branch: activeBranch,
+        voucher_data: {
+          code: null,
+          referredVoucherDefn: documentAttachmentInfo?.voucher_data?.voucherDefinition,
+          referencedDocumentCode: [documentCode],
+          voucherDefinition: documentDefTobeRefered,
+          consignee: documentAttachmentInfo?.voucher_data?.consignee,
+          IssuedDate: dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+          dueDate: null,
+          year: dayjs().get('year'),
+          month: dayjs().get('month') + 1,
+          date: dayjs().get('date'),
+          IsVoid: 'False',
+          grandTotal: subTotal + totalTaxAmount - discount,
+          period: null,
+          remark: '',
+          type: 'LKUP000000853',
+          latestObj: "OSD000000043"
+        },
+        dateExtension: dateExtension?.length > 0 ? dateExtension : null,
+        line_item_data: referenceLineItemDetails.map((row: any) => (
+          {
+            article: row.article,
+            unitAmt: row?.unitAmt || 0,
+            quantity: row.qtyDue,
+            UOM: row.uomCode,
+            totalAmount: (row?.totalAmount) || 0,
+            taxableAmount: row.totalAmount || 0,
+            taxAmount: row?.taxAmount || 0,
+            calculatedCost: 0,
+            tax: row.tax,
+            referringLineitemCode: null,
+            serial_data: row?.serialData ?
+              row.serial_definition?.map((s: any) => (
                 {
-                  serialDefinition:s.serialDefinition,
-                  number:s.number,
-                  remark:s.remark
+                  serialDefinition: s.serialDefinition,
+                  number: s.number,
+                  remark: s.remark
                 }
               ))
               :
               null,
-              referencedLineitemCode : row?.code,
-              referencedDocumentCode : documentCode,
-              life_span:null,
-              remark:'',
-            }
-          )),
-          activity_data: {
-            orgUnitDef:activeBranch,
-            device: null,
-            user:localStorage.getItem('code'),
+            referencedLineitemCode: row?.code,
+            referencedDocumentCode: documentCode,
+            life_span: null,
+            remark: '',
+          }
+        )),
+        activity_data: {
+          orgUnitDef: activeBranch,
+          device: null,
+          user: localStorage.getItem('code'),
         },
         voucher_value_data: {
           discount,
           subTotal,
           additionalCharge: 0,
-      },
-      tax_transaction_data :taxTransactionData,
-      store_taransaction_data: {
-        source: documentAttachmentInfo?.store_taransaction_data?.source,
-        destination:documentAttachmentInfo?.store_taransaction_data?.destination,
-      },
-      voucher_extension_transaction_data:(documentDefTobeRefered === 106 || documentDefTobeRefered === 108) ? extenssionDescription?createExtenssionObject(extenssionDescription):null : documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ? 
-      documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext:any)=>(
-        {
-          voucherExtension:ext?.voucherExtension,
-          number:ext?.number
-        }
-      )) : null,
-      voucher_term:documentAttachmentInfo?.voucher_term?.length > 0 ? 
-                   documentAttachmentInfo?.voucher_term?.map((term:any)=>(
-                    {
-                      term:term?.term,
-                      value:term?.value,
-                    }
-                   ))
-                   : null
-      }
-      if(paymentOptionForFull && (documentDefTobeRefered === 108 || documentDefTobeRefered === 106) ){
-        vData.advancePayment = paymentRows.map((paymentRow)=>(
-          {
-            paymentMethod:paymentRow.method,
-            amount:Number(paymentRow.amount),
-            depositRef:paymentRow.referenceNumber,
-            remark:paymentRow.remark,
-          }
-        ))
-       }
-      const otherConsignee:any[] = []
-      if(documentAttachmentInfo?.first_consignee){
-        otherConsignee.push(
-          { 
-          requiredGSL:documentAttachmentInfo?.first_consignee?.requiredGslCode,
-          consignee:documentAttachmentInfo?.first_consignee?.code,
-        }  
-        )
-      }
-      if(documentAttachmentInfo?.second_consignee){
-        otherConsignee.push(
-          { 
-          requiredGSL:documentAttachmentInfo?.second_consignee?.requiredGslCode,
-          consignee:documentAttachmentInfo?.second_consignee?.code
-        }  
-        )
-      }
-      if(documentAttachmentInfo?.third_consignee){
-        otherConsignee.push(
-          { 
-          requiredGSL:documentAttachmentInfo?.third_consignee?.requiredGslCode,
-          consignee:documentAttachmentInfo?.third_consignee?.code
-        }  
-        )
-      }
-      if(otherConsignee?.length > 0){
-        vData.otherConsignee = otherConsignee
-       }
-  vData.iscinema = 'False'
-  vData.objectType = "CoMP000000129"
-  handleReferenceClose();
-  addDocumentMutation.mutate(vData);
-  }
-},[referenceLineItemDetails,documentDefTobeRefered])
-React.useEffect(()=>{
-  if(documentDefTobeRefered && documentDefTobeRefered !== 108 && documentDefTobeRefered !== 106 && documentDefTobeRefered !== 131 && referenceType && referenceType==='full'){
-    getLineItemDetail();
-  }
-},[documentDefTobeRefered,referenceType])
-React.useEffect(()=>{
-  if(saveOnFullModalClicked){
-    getLineItemDetail();
-  }
-},[saveOnFullModalClicked])
-useEffect(()=>{
-  if(providedDocumentCode){
-    setDocumentCode(providedDocumentCode)
-  }
-  else if(query.get('selectedDocument')){
-    setDocumentCode(query.get('selectedDocument')!)
-  }
-},[providedDocumentCode,query])
-
-React.useEffect(()=>{
-  if(isSuccess || lineitemsLoadError){
-    setSaveOnFullModalCicked(false)
-  }
-},[isSuccess,lineitemsLoadError])
-React.useEffect(()=>{
-  if(documentAttachmentInfo){
-    const providedLineitems = documentAttachmentInfo?.line_item_data
-    const sourceStore = documentAttachmentInfo?.store_taransaction_data?.source||''
-    // const branch = 
-    setSourceStoreCode(sourceStore)
-    if(Array.isArray(providedLineitems) && providedLineitems?.length > 0){
-      const structuredLineitems = providedLineitems?.map((ltData:any)=>{
-         const defaultUomCode =  ltData?.conversion ? ltData?.conversion.defaultUom:ltData?.UOM
-         const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd:any)=>cd?.fromUOM):[]
-         const conversionUomCodes = conversionUomCodes1?.length>0 ? [...conversionUomCodes1,defaultUomCode] : []
-         return (
-           {
-             id:randomId(),
-             code:ltData?.lineItemCode,
-             description:ltData?.remark ? ltData?.remark : ltData?.articleName,
-             Qty:`${ltData?.quantity}`,
-             qtyToEdit:ltData?.quantity,
-             qtyToReplace:`${ltData?.quantity}`,
-             unitAmnt:valueIsTaxInclusive ? Number(((ltData?.unitAmt)*(1+TaxEnums[ltData?.tax as 1||2||3||4]/100))).toFixed(2) : ltData?.unitAmt,
-             unitPrice:ltData?.unitAmt,
-             placeHolder:'click to select an item',
-             itemCategory:ltData?.category,
-             itemCode:ltData?.articleCode,
-             uomCode:ltData?.UOM,
-             uomDesc:ltData?.unit,
-             taxableAmount:ltData?.taxableAmount,
-             taxAmount:ltData?.taxAmount,
-             totalAmount:ltData?.totalAmount,
-             taxValue:TaxEnums[ltData?.tax as 1|2|3|4],
-             taxId:`${ltData?.tax}`,
-             taxDescription:ltData?.taxType,
-             balanceOnSourceStore:0,
-             maxQty:undefined,
-             imageUrl:Array.isArray(ltData?.images)&&ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
-             serialData:(ltData?.serial_definition && ltData?.serial_definition?.length>0)  ? ltData?.serial_definition?.map((s:any)=>(
-                 {
-                   id:randomId(),
-                   serialDefCode:s?.serialDefinition,
-                   isMandatory: s?.isMandantory,
-                   description: s?.description,
-                   serialNumber: s?.number,
-                   remark:s?.remark||'',
-                   productionDate:s?.prodDate,
-                   expairyDate:s?.expiryDate,
-                 }
-               ))
-               :null,
-             referencedDocumentCode:ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
-             referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
-             referringLineitemCode:ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
-             defaultUomCode,
-             conversionUomCodes,
-             }
-         )
-       }) 
-       setLineitems(structuredLineitems)
-    }
-  }
-},[documentAttachmentInfo])
-useEffect(()=>{
-if(Array.isArray(activities?.activity)){
-  const viewWorkflow = activities?.activity.find((ra:any)=> ra?.ADdescription === 'View')
-  if(viewWorkflow){
-    setUserHasViewWorkflow(true)
-  }
-  const activitiesToFilter = [
-      'View','PREPARED','Substitute','Edit','quick edit','Delete Attachment','Expired',"Expire"
-  ]
-  const actionableActivities = activities?.activity?.filter((ra:any)=> !activitiesToFilter.includes(ra?.ADdescription))
-  setFilteredActiviteis(actionableActivities)
-}
-},[activities])
-React.useEffect(()=>{
-  const userDocumentDefs = sampleDocuments?.map((sample:any)=>sample?.voucherDef)
-  if(Array.isArray(documentReferenceInfo)) {
-    const allowedReferences = documentReferenceInfo?.filter((refInfo:any)=>userDocumentDefs?.includes(refInfo?.voucherDefinition))
-    const directReferenceEligiable = allowedReferences?.filter((info:any) =>info?.isFullyConsumed === 'false')
-    const uniqueDirectReferenceEligiable = Array.from(
-    new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
-    .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
-    if(directReferenceEligiable?.length > 0){
-      setDirectReferenceEligiableDocuments(
-        uniqueDirectReferenceEligiable?.map((directReference:any)=>(
-          {
-            name:directReference?.name,
-            documentDef:Number(directReference?.voucherDefinition),
-            isLineitem:directReference?.isLineitem,
-            isFullAllowed:directReference?.isFullAllowed,
-          }
-        ))
-      )
-    }
-    else {
-    setDirectReferenceEligiableDocuments([])
-  }
-  }
- 
- },[documentReferenceInfo,documentAttachmentInfo])
-    // const [isReferenceOpen, setIsReferenceOpen] = useState(false);
-   
-React.useEffect(()=>{
-  if(Array.isArray(paymentMethods) && paymentMethods.length > 0 && isDocumentFormOpen){
-    const total = documentAttachmentInfo?.voucher_data?.grandTotal
-    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
-    if(defaultPaymentMethod){
-      setSelectedPaymentMethod(defaultPaymentMethod)
-      setPaymentRows(
-        [
-          {
-            id:randomId(),
-            method:defaultPaymentMethod.code,
-            amount:total.toFixed(3),
-            referenceNumber:'',
-            remark:'',
-            description:defaultPaymentMethod?.description,
-            value:defaultPaymentMethod?.value,
-          }
-        ]
-      )
-    }
-  }
-},[paymentMethods,isDocumentFormOpen])
- React.useEffect(()=>{
-  const extenssionError:any = []
-  if(voucherExtenssions && isDocumentFormOpen && Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0){
-   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-       const extenssion = documentSettings?.vouher_extension_by_defn[i]
-       if(extenssion?.IsMandatory){
-         if(!voucherExtenssions[`${extenssion?.code}`]){
-          extenssionError.push(
+        },
+        tax_transaction_data: taxTransactionData,
+        store_taransaction_data: {
+          source: documentAttachmentInfo?.store_taransaction_data?.source,
+          destination: documentAttachmentInfo?.store_taransaction_data?.destination,
+        },
+        voucher_extension_transaction_data: (documentDefTobeRefered === 106 || documentDefTobeRefered === 108) ? extenssionDescription ? createExtenssionObject(extenssionDescription) : null : documentAttachmentInfo?.voucher_extension_transaction_data?.length > 0 ?
+          documentAttachmentInfo?.voucher_extension_transaction_data?.map((ext: any) => (
             {
-              name:extenssion?.code as string,
-              errorDescription:`${extenssion?.description} is Mandantory`
-          }
-          )
-         }
-           const errorCopy = [...extenssionValidationErros]
-           const extErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
-           if(extErrorIndex !== -1){
-            errorCopy.splice(extErrorIndex,1)
-            setExtenssionValidationErrors(errorCopy)
-           }
-       }
+              voucherExtension: ext?.voucherExtension,
+              number: ext?.number
+            }
+          )) : null,
+        voucher_term: documentAttachmentInfo?.voucher_term?.length > 0 ?
+          documentAttachmentInfo?.voucher_term?.map((term: any) => (
+            {
+              term: term?.term,
+              value: term?.value,
+            }
+          ))
+          : null
       }
-  }
- setExtenssionValidationErrors(extenssionError)
- },[voucherExtenssions,documentSettings,isDocumentFormOpen])
- useEffect(()=>{
- if(Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0 && isDocumentFormOpen){
-  setVoucherExtenssions(
-    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c:any)=>c?.value === activeBranch)?.description||"" : ""
-    }),{})
-  )
- }
- },[documentSettings,isDocumentFormOpen])
-return(
+      if (paymentOptionForFull && (documentDefTobeRefered === 108 || documentDefTobeRefered === 106)) {
+        vData.advancePayment = paymentRows.map((paymentRow) => (
+          {
+            paymentMethod: paymentRow.method,
+            amount: Number(paymentRow.amount),
+            depositRef: paymentRow.referenceNumber,
+            remark: paymentRow.remark,
+          }
+        ))
+      }
+      const otherConsignee: any[] = []
+      if (documentAttachmentInfo?.first_consignee) {
+        otherConsignee.push(
+          {
+            requiredGSL: documentAttachmentInfo?.first_consignee?.requiredGslCode,
+            consignee: documentAttachmentInfo?.first_consignee?.code,
+          }
+        )
+      }
+      if (documentAttachmentInfo?.second_consignee) {
+        otherConsignee.push(
+          {
+            requiredGSL: documentAttachmentInfo?.second_consignee?.requiredGslCode,
+            consignee: documentAttachmentInfo?.second_consignee?.code
+          }
+        )
+      }
+      if (documentAttachmentInfo?.third_consignee) {
+        otherConsignee.push(
+          {
+            requiredGSL: documentAttachmentInfo?.third_consignee?.requiredGslCode,
+            consignee: documentAttachmentInfo?.third_consignee?.code
+          }
+        )
+      }
+      if (otherConsignee?.length > 0) {
+        vData.otherConsignee = otherConsignee
+      }
+      vData.iscinema = 'False'
+      vData.objectType = "CoMP000000129"
+      handleReferenceClose();
+      addDocumentMutation.mutate(vData);
+    }
+  }, [referenceLineItemDetails, documentDefTobeRefered])
+  React.useEffect(() => {
+    if (documentDefTobeRefered && documentDefTobeRefered !== 108 && documentDefTobeRefered !== 106 && documentDefTobeRefered !== 131 && referenceType && referenceType === 'full') {
+      getLineItemDetail();
+    }
+  }, [documentDefTobeRefered, referenceType])
+  React.useEffect(() => {
+    if (saveOnFullModalClicked) {
+      getLineItemDetail();
+    }
+  }, [saveOnFullModalClicked])
+  useEffect(() => {
+    if (providedDocumentCode) {
+      setDocumentCode(providedDocumentCode)
+    }
+    else if (query.get('selectedDocument')) {
+      setDocumentCode(query.get('selectedDocument')!)
+    }
+  }, [providedDocumentCode, query])
+
+  React.useEffect(() => {
+    if (isSuccess || lineitemsLoadError) {
+      setSaveOnFullModalCicked(false)
+    }
+  }, [isSuccess, lineitemsLoadError])
+  React.useEffect(() => {
+    if (documentAttachmentInfo) {
+      const providedLineitems = documentAttachmentInfo?.line_item_data
+      const sourceStore = documentAttachmentInfo?.store_taransaction_data?.source || ''
+      // const branch = 
+      setSourceStoreCode(sourceStore)
+      if (Array.isArray(providedLineitems) && providedLineitems?.length > 0) {
+        const structuredLineitems = providedLineitems?.map((ltData: any) => {
+          const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
+          const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
+          const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
+          return (
+            {
+              id: randomId(),
+              code: ltData?.lineItemCode,
+              description: ltData?.remark ? ltData?.remark : ltData?.articleName,
+              Qty: `${ltData?.quantity}`,
+              qtyToEdit: ltData?.quantity,
+              qtyToReplace: `${ltData?.quantity}`,
+              unitAmnt: valueIsTaxInclusive ? Number(((ltData?.unitAmt) * (1 + TaxEnums[ltData?.tax as 1 || 2 || 3 || 4] / 100))).toFixed(2) : ltData?.unitAmt,
+              unitPrice: ltData?.unitAmt,
+              placeHolder: 'click to select an item',
+              itemCategory: ltData?.category,
+              itemCode: ltData?.articleCode,
+              uomCode: ltData?.UOM,
+              uomDesc: ltData?.unit,
+              taxableAmount: ltData?.taxableAmount,
+              taxAmount: ltData?.taxAmount,
+              totalAmount: ltData?.totalAmount,
+              taxValue: TaxEnums[ltData?.tax as 1 | 2 | 3 | 4],
+              taxId: `${ltData?.tax}`,
+              taxDescription: ltData?.taxType,
+              balanceOnSourceStore: 0,
+              maxQty: undefined,
+              imageUrl: Array.isArray(ltData?.images) && ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
+              serialData: (ltData?.serial_definition && ltData?.serial_definition?.length > 0) ? ltData?.serial_definition?.map((s: any) => (
+                {
+                  id: randomId(),
+                  serialDefCode: s?.serialDefinition,
+                  isMandatory: s?.isMandantory,
+                  description: s?.description,
+                  serialNumber: s?.number,
+                  remark: s?.remark || '',
+                  productionDate: s?.prodDate,
+                  expairyDate: s?.expiryDate,
+                }
+              ))
+                : null,
+              referencedDocumentCode: ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
+              referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
+              referringLineitemCode: ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
+              defaultUomCode,
+              conversionUomCodes,
+            }
+          )
+        })
+        setLineitems(structuredLineitems)
+      }
+    }
+  }, [documentAttachmentInfo])
+  useEffect(() => {
+    if (Array.isArray(activities?.activity)) {
+      const viewWorkflow = activities?.activity.find((ra: any) => ra?.ADdescription === 'View')
+      if (viewWorkflow) {
+        setUserHasViewWorkflow(true)
+      }
+      const activitiesToFilter = [
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire","Print",
+      ]
+      const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+      setFilteredActiviteis(actionableActivities)
+    }
+  }, [activities])
+  React.useEffect(() => {
+    const userDocumentDefs = sampleDocuments?.map((sample: any) => sample?.voucherDef)
+    if (Array.isArray(documentReferenceInfo)) {
+      const allowedReferences = documentReferenceInfo?.filter((refInfo: any) => userDocumentDefs?.includes(refInfo?.voucherDefinition))
+      const directReferenceEligiable = allowedReferences?.filter((info: any) => info?.isFullyConsumed === 'false')
+      const uniqueDirectReferenceEligiable = Array.from(
+        new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
+        .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
+      if (directReferenceEligiable?.length > 0) {
+        setDirectReferenceEligiableDocuments(
+          uniqueDirectReferenceEligiable?.map((directReference: any) => (
+            {
+              name: directReference?.name,
+              documentDef: Number(directReference?.voucherDefinition),
+              isLineitem: directReference?.isLineitem,
+              isFullAllowed: directReference?.isFullAllowed,
+            }
+          ))
+        )
+      }
+      else {
+        setDirectReferenceEligiableDocuments([])
+      }
+    }
+
+  }, [documentReferenceInfo, documentAttachmentInfo])
+  // const [isReferenceOpen, setIsReferenceOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (Array.isArray(paymentMethods) && paymentMethods.length > 0 && isDocumentFormOpen) {
+      const total = documentAttachmentInfo?.voucher_data?.grandTotal
+      const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
+      if (defaultPaymentMethod) {
+        setSelectedPaymentMethod(defaultPaymentMethod)
+        setPaymentRows(
+          [
+            {
+              id: randomId(),
+              method: defaultPaymentMethod.code,
+              amount: total.toFixed(3),
+              referenceNumber: '',
+              remark: '',
+              description: defaultPaymentMethod?.description,
+              value: defaultPaymentMethod?.value,
+            }
+          ]
+        )
+      }
+    }
+  }, [paymentMethods, isDocumentFormOpen])
+  React.useEffect(() => {
+    const extenssionError: any = []
+    if (voucherExtenssions && isDocumentFormOpen && Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0) {
+      for (let i = 0; i < documentSettings?.vouher_extension_by_defn?.length; i++) {
+        const extenssion = documentSettings?.vouher_extension_by_defn[i]
+        if (extenssion?.IsMandatory) {
+          if (!voucherExtenssions[`${extenssion?.code}`]) {
+            extenssionError.push(
+              {
+                name: extenssion?.code as string,
+                errorDescription: `${extenssion?.description} is Mandantory`
+              }
+            )
+          }
+          const errorCopy = [...extenssionValidationErros]
+          const extErrorIndex = errorCopy.findIndex((error: any) => error.name === `${extenssion?.code}`)
+          if (extErrorIndex !== -1) {
+            errorCopy.splice(extErrorIndex, 1)
+            setExtenssionValidationErrors(errorCopy)
+          }
+        }
+      }
+    }
+    setExtenssionValidationErrors(extenssionError)
+  }, [voucherExtenssions, documentSettings, isDocumentFormOpen])
+  useEffect(() => {
+    if (Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0 && isDocumentFormOpen) {
+      setVoucherExtenssions(
+        documentSettings?.vouher_extension_by_defn?.reduce((acc: any, cv: any) => ({
+          ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c: any) => c?.value === activeBranch)?.description || "" : ""
+        }), {})
+      )
+    }
+  }, [documentSettings, isDocumentFormOpen])
+  return (
     <>
       <Box
-      sx={{
-        width:mediumScreen ? '100vw' : 800,
-        minHeight:'calc(100vh-56px)',
-        display:'flex',
-        flexDirection:'column',
-      }}
+        sx={{
+          width: mediumScreen ? '100vw' : 800,
+          minHeight: 'calc(100vh-56px)',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
       >
         {
-           (isFetching || configurationFetching) 
-          ?
-          (
-           <Box sx={{alignSelf:'center'}}>
-             <FadingBalls
-             color='black'
-             />
-           </Box>
+          (isFetching || configurationFetching)
+            ?
+            (
+              <Box sx={{ alignSelf: 'center' }}>
+                <FadingBalls
+                  color='black'
+                />
+              </Box>
 
-          ):
-          (
-            <Stack
-            sx={{
-             p:1,
-            }}
-            spacing={1}>
-             <Box
-            sx={{
-              display:'flex',
-              alignItems:'center',
-              justifyContent:'space-between',
-              pl:1,
-            }}
-            >
-            <Typography variant={smallScreen ? 'body1': "h6"}>
-              {documentCode}
-            </Typography>
-            <Stack
-            direction={'row'}
-            alignItems={'center'}
-            spacing={.5}
-            >
-            {
-              (
-                <Stack
-                spacing={.5}
-                direction={'row'}
-                alignItems={'center'}
+            ) :
+            (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key="document-content"
+                  initial={{ y: 30, opacity: 0, scale: 0.98 }}
+                  animate={{ y: 0, opacity: 1, scale: 1 }}
+                  exit={{ y: -10, opacity: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 260,
+                    damping: 25,
+                    duration: 0.4
+                  }}
+                  style={{ width: '100%' }}
                 >
-                  <>
-                 {
-                  attachmentMutation.isPending ? (
-                    <CircularProgress/>
-                  ):
-                  (
-                    <Button
-                    variant='text'
-                    size="small"
-                    startIcon={<AttachFile/>}
-                    onClick={handleAttachmentClick}
-                  >
-                    {
-                      documentAttachmentInfo?.attachment?.length > 0 && (
-                        <span>
-                        {
-                          `${documentAttachmentInfo?.attachment?.length} File`
-                        }
-                      </span>
-                      )
-                    }
-                  </Button>
-                  )
-                 }
-                <Popover
-                id={attachmentId}
-                open={openAttachmentList}
-                anchorEl={attachmentAnchorEl}
-                onClose={handleAttachmentClose}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'left',
-                }}
-         >
                   <Stack
                     sx={{
-                      width:380,
+                      p: 1,
                     }}
-                    spacing={1}
-                  >
-                  <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    justifyContent={'space-between'}
-                    sx={{
-                      p:1,
-                      background:'#f1f1f3',
-                      borderBottom:'1px solid #aeaeb1'
-                    }}
-                  >
-                  <Typography variant='body2' fontWeight={'bold'}>
-                  Attachments
-                  </Typography>
-                  <IconButton 
-                    size='small' 
-                    color='error'
-                    onClick={handleAttachmentClose}
-                    >
-                    <CloseIcon fontSize='small'/>
-                  </IconButton>
-                  </Stack>
-                  <Stack
-                    spacing={1}
-                    sx={{
-                      px:1,
-                    }}
-                   >
-                  {
-                    documentAttachmentInfo?.attachment?.map((att:any)=>(
-                      <Stack
-                      alignItems={'center'}
-                      justifyContent={'space-between'}
-                      direction={'row'}
+                    spacing={1}>
+                    <Box
                       sx={{
-                     background:attachmentHovered ? '#f1f1f3' : '',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        pl: 1,
                       }}
-                     onMouseEnter = {()=>{
-                       setAttachmentHovered(true)
-                     }}
-                     onMouseLeave = {()=>{
-                       setAttachmentHovered(false)
-                     }}
-                     key={att?.code}
                     >
-                    <NavLink
-                       to={att?.url}
-                       target='_blank'
-                       style={{
-                        color:'blue',
-                        textDecoration:'none',
-                        padding:'8px'
-                       }}
+                      <Typography variant={smallScreen ? 'body1' : "h6"}>
+                        {documentCode}
+                      </Typography>
+                      <Stack
+                        direction={'row'}
+                        alignItems={'center'}
+                        spacing={.5}
                       >
-                     
-                       <Typography variant='body2'>
-                         {
-                          `${att?.type} file`  // name should be here
-                         }
-                       </Typography>
-                        {/* <Typography variant='caption'>
+                        {
+                          (
+                            <Stack
+                              spacing={.5}
+                              direction={'row'}
+                              alignItems={'center'}
+                            >
+                              <>
+                                {
+                                  attachmentMutation.isPending ? (
+                                    <CircularProgress />
+                                  ) :
+                                    (
+                                      <Button
+                                        variant='text'
+                                        size="small"
+                                        startIcon={<AttachFile />}
+                                        onClick={handleAttachmentClick}
+                                      >
+                                        {
+                                          documentAttachmentInfo?.attachment?.length > 0 && (
+                                            <span>
+                                              {
+                                                `${documentAttachmentInfo?.attachment?.length} File`
+                                              }
+                                            </span>
+                                          )
+                                        }
+                                      </Button>
+                                    )
+                                }
+                                <Popover
+                                  id={attachmentId}
+                                  open={openAttachmentList}
+                                  anchorEl={attachmentAnchorEl}
+                                  onClose={handleAttachmentClose}
+                                  anchorOrigin={{
+                                    vertical: 'bottom',
+                                    horizontal: 'left',
+                                  }}
+                                >
+                                  <Stack
+                                    sx={{
+                                      width: 380,
+                                    }}
+                                    spacing={1}
+                                  >
+                                    <Stack
+                                      direction={'row'}
+                                      alignItems={'center'}
+                                      justifyContent={'space-between'}
+                                      sx={{
+                                        p: 1,
+                                        background: '#f1f1f3',
+                                        borderBottom: '1px solid #aeaeb1'
+                                      }}
+                                    >
+                                      <Typography variant='body2' fontWeight={'bold'}>
+                                        Attachments
+                                      </Typography>
+                                      <IconButton
+                                        size='small'
+                                        color='error'
+                                        onClick={handleAttachmentClose}
+                                      >
+                                        <CloseIcon fontSize='small' />
+                                      </IconButton>
+                                    </Stack>
+                                    <Stack
+                                      spacing={1}
+                                      sx={{
+                                        px: 1,
+                                      }}
+                                    >
+                                      {
+                                        documentAttachmentInfo?.attachment?.map((att: any) => (
+                                          <Stack
+                                            alignItems={'center'}
+                                            justifyContent={'space-between'}
+                                            direction={'row'}
+                                            sx={{
+                                              background: attachmentHovered ? '#f1f1f3' : '',
+                                            }}
+                                            onMouseEnter={() => {
+                                              setAttachmentHovered(true)
+                                            }}
+                                            onMouseLeave={() => {
+                                              setAttachmentHovered(false)
+                                            }}
+                                            key={att?.code}
+                                          >
+                                            <NavLink
+                                              to={att?.url}
+                                              target='_blank'
+                                              style={{
+                                                color: 'blue',
+                                                textDecoration: 'none',
+                                                padding: '8px'
+                                              }}
+                                            >
+
+                                              <Typography variant='body2'>
+                                                {
+                                                  `${att?.type} file`  // name should be here
+                                                }
+                                              </Typography>
+                                              {/* <Typography variant='caption'>
                         File Size: 10.8 KB 
                       </Typography> */}
-                   </NavLink>
-                     {
-                       attachmentHovered && (activities?.activity?.find((activity:any)=>activity?.objectstate==='Delete Attachment'))  && (
-                        (deleteAttachmentMutation.isPending && deleteAttachmentMutation.variables?.key === att?.key) ? (
-                          <CircularProgress size={20}/>
-                        ):
-                        (
-                           <IconButton
-                         size='small'
-                         color='error'
-                         onClick={()=>deleteAttachmentMutation.mutate({code:documentCode,key:att?.key})}
-                       >
-                        <DeleteOutlineOutlined 
-                          fontSize='small'
-                          sx={{
-                            fontSize:'1rem'
-                           }}  
-                          />
-                       </IconButton>
+                                            </NavLink>
+                                            {
+                                              attachmentHovered && (activities?.activity?.find((activity: any) => activity?.objectstate === 'Delete Attachment')) && (
+                                                (deleteAttachmentMutation.isPending && deleteAttachmentMutation.variables?.key === att?.key) ? (
+                                                  <CircularProgress size={20} />
+                                                ) :
+                                                  (
+                                                    <IconButton
+                                                      size='small'
+                                                      color='error'
+                                                      onClick={() => deleteAttachmentMutation.mutate({ code: documentCode, key: att?.key })}
+                                                    >
+                                                      <DeleteOutlineOutlined
+                                                        fontSize='small'
+                                                        sx={{
+                                                          fontSize: '1rem'
+                                                        }}
+                                                      />
+                                                    </IconButton>
+                                                  )
+                                              )
+                                            }
+                                          </Stack>
+                                        ))
+                                      }
+                                      {
+                                        documentAttachmentInfo?.attachment?.length > 0 && (
+                                          <Divider />
+                                        )
+                                      }
+                                      <Box
+                                        sx={{
+                                          alignSelf: 'center'
+                                        }}
+                                      >
+                                        <div {...getRootProps({ className: 'dropzone' })}>
+                                          <input {...getInputProps()} />
+                                          <Button
+                                            variant='text'
+                                            startIcon={<Upload />}
+                                            sx={{
+                                              alignSelf: 'flex-start',
+                                            }}
+                                          >
+                                            Upload Files
+                                          </Button>
+                                        </div>
+                                      </Box>
+                                    </Stack>
+                                  </Stack>
+                                </Popover>
+                              </>
+                              {
+                                !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
+                                  <>
+                                    {
+                                      stateUpdateMutation.isPending ? (
+                                        <CircularProgress />
+                                      ) :
+                                        (
+                                          <Tooltip
+                                            title="More activities"
+                                          >
+                                            <IconButton
+                                              id="activity-button"
+                                              aria-controls={open ? 'activity-menu' : undefined}
+                                              aria-haspopup="true"
+                                              aria-expanded={open ? 'true' : undefined}
+                                              onClick={handleClick}
+                                            >
+                                              <MoreVertIcon />
+                                            </IconButton>
+                                          </Tooltip>
+                                        )
+                                    }
+                                  </>
+                                )
+                              }
+
+                              <Menu
+                                id="activity-menu"
+                                anchorEl={anchorEl}
+                                open={open}
+                                onClose={handleClose}
+                                MenuListProps={{
+                                  'aria-labelledby': 'activity-button',
+                                }}
+
+                                slotProps={{
+                                  paper: {
+                                    sx: {
+                                      mt: 1,
+                                    }
+                                  }
+                                }}
+                              >
+                                {
+                                  filteredActivities?.map((os: any) => (
+                                    <MenuItem
+                                      key={os.activityDefinition}
+                                      onClick={() => {
+                                        if (os?.objectstateCode === 'OSD000000100') {
+                                          if (customEditHandler) {
+                                            customEditHandler()
+                                            return;
+                                          }
+                                          onEdit(
+                                            documentCode,
+                                            documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid),
+                                            true
+                                          );
+                                          return;
+                                        }
+                                        if (handleActivityUpdate) {
+                                          handleClose();
+                                          if (os?.objectstateCode === 'OSD000000044') {
+                                            setVoidActivityDefn(os?.activityDefinition)
+                                            setOpenVoidReason(true)
+                                            return
+                                          }
+                                          handleActivityUpdate(os, documentCode)
+                                        }
+                                      }}
+                                      sx={{
+                                        textTransform: "capitalize",
+                                        '&:hover': {
+                                          background: theme.palette.primary.main,
+                                          color: 'white'
+                                        }
+                                      }}
+                                    >
+                                      <span>
+                                        {os.objectstate?.toLowerCase()}
+                                      </span>
+                                    </MenuItem>
+                                  ))
+                                }
+                              </Menu>
+                              <Divider orientation='vertical' flexItem />
+                              <Button
+                                variant='text'
+                                sx={{
+                                  color: '#3c3c3c',
+                                  '&:hover': {
+                                    color: theme.palette.primary.main
+                                  }
+                                }}
+                                onClick={() => setOpenDocumentHistory(true)}
+                              >
+                                History
+                              </Button>
+                              <Divider orientation='vertical' flexItem />
+                            </Stack>
+                          )
+                        }
+                        <IconButton
+                          onClick={handlePreviewClose}
+                        >
+                          <CloseIcon />
+                        </IconButton>
+                      </Stack>
+                    </Box>
+                    <Divider />
+                     <Paper variant='outlined' sx={{display:'flex',flexDirection:'column'}}>
+                     <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: {xs:'flex-start',sm:'center'},
+                        gap: 1,
+                        flexWrap:{xs:'wrap',sm:'nowrap'},
+                        rowGap:{xs:1,sm:0},
+                        alignSelf:'center',
+                        // ADDED THIS BLOCK:
+                        '& .MuiButton-root, & .MuiIconButton-root': {
+                            transition: 'transform 0.2s ease-in-out',
+                            '&:hover': {
+                                transform: 'scale(1.1)',
+                            }
+                        }
+                    }}
+                    >
+                      {
+                        (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000051')) && (
+                          <Button
+                            size="small"
+                            variant="text"
+                            disabled={
+                              documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
+                            }
+                            onClick={() => {
+                              if (documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045') {
+                                return;
+                              }
+                              if (customEditHandler) {
+                                customEditHandler()
+                                return;
+                              }
+                              if (onEdit) {
+                                onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
+                                return;
+                              }
+                              navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
+                            }}
+                            sx={{
+                              display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
+                              '&:hover': {
+                                color: theme.palette.primary.main
+                              }
+                            }}
+                          >
+                            <ModeEditOutlineOutlinedIcon sx={{ fontSize: '1rem' }} fontSize="small" />
+                            <Typography variant="body1">
+                              Edit
+                            </Typography>
+                          </Button>
                         )
-                       )
-                     }
-                    </Stack>
-                    ))
-                  }
-                  {
-                    documentAttachmentInfo?.attachment?.length > 0 && (
-                      <Divider/>
-                    )
-                  }
-                  <Box
-                   sx={{
-                    alignSelf:'center'
-                   }}
-                  >
-            <div {...getRootProps({className: 'dropzone'})}>
-            <input {...getInputProps()} />
-             <Button
-               variant='text'
-               startIcon={<Upload/>}  
-               sx={{
-                alignSelf:'flex-start',
-               }}
-              >
-                Upload Files
-              </Button>
-             </div>
-                  </Box>
-                  </Stack>
-                  </Stack>
-              </Popover>
-                  </>
-              {
-                !documentAttachmentInfo?.voucher_data?.isVoid && filteredActivities?.length > 0 && (
-                <>
-                {
-                  stateUpdateMutation.isPending ? (
-                    <CircularProgress/>
-                  ):
-                  (
-                    <Tooltip
-                    title="More activities"
-                    >
-                    <IconButton
-                        id="activity-button"
-                        aria-controls={open ? 'activity-menu' : undefined}
-                        aria-haspopup="true"
-                        aria-expanded={open ? 'true' : undefined}
-                        onClick={handleClick}
+                      }
+                       {
+                        activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') && (
+                          <>
+                      <Divider orientation="vertical" variant="middle" flexItem />
+                      <ButtonGroup>
+                        <Button
+                          onClick={handlePrinting}
+                          size="small"
+                          variant="text"
+                          sx={{
+                            display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
+                            '&:hover': {
+                              color: theme.palette.primary.main
+                            }
+                          }}
+                        >
+                          <PrintIcon sx={{ fontSize: '1rem' }} fontSize="small" />
+                          <Typography variant="body2">
+                            Print
+                          </Typography>
+                        </Button>
+                      </ButtonGroup>
+                      <Popover
+                        id={pdfId}
+                        open={openPdf}
+                        anchorEl={pdfAnchorEl}
+                        onClose={handlePdfClose}
+                        anchorOrigin={{
+                          vertical: 'bottom',
+                          horizontal: 'left',
+                        }}
+                        slotProps={{
+                          paper: {
+                            sx: {
+                              width: 110,
+                              p: 1,
+                            }
+                          }
+                        }}
                       >
-                        <MoreVertIcon/>
-                      </IconButton>
-                    </Tooltip>
-                  )
-                }
-                </>
-                )
-              }
-           
-              <Menu
-                id="activity-menu"
-                anchorEl={anchorEl}
-                open={open}
-                onClose={handleClose}
-                MenuListProps={{
-                  'aria-labelledby': 'activity-button',
-                }}
-            
-                slotProps={{
-                  paper:{
-                    sx:{
-                      mt:1,
-                    }
-                  }
-                }}
-                >
-                {
-                  filteredActivities?.map((os:any)=>(
-                    <MenuItem 
-                    key={os.activityDefinition} 
-                    onClick={()=>{
-                      if(os?.objectstateCode === 'OSD000000100'){
-                        if(customEditHandler){
-                          customEditHandler()
-                          return;
-                        }
-                       onEdit(
-                        documentCode,
-                        documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid),
-                        true
-                      );
-                       return;
+                      </Popover>
+                          </>
+                        )
+                       }
+                      {
+                        !userHasViewWorkFlow && (
+                          <>
+                            <Divider orientation="vertical" variant="middle" flexItem />
+                            <Tooltip title="Hide Amount Information">
+                              <IconButton
+                                onClick={() => setShowAmountInfo(!showAmountInfo)}
+                              >
+                                <HideSourceIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </>
+                        )
                       }
-                      if(handleActivityUpdate){
-                        handleClose();
-                        if(os?.objectstateCode === 'OSD000000044'){
-                          setVoidActivityDefn(os?.activityDefinition)
-                          setOpenVoidReason(true)
-                          return
-                        }
-                        handleActivityUpdate(os,documentCode)
+                      <Divider orientation="vertical" variant="middle" flexItem />
+                      {
+                        activities?.activity.find((ra: any) => ra?.ADdescription === 'Substitute')
+                        && (
+                          <>
+                            <Tooltip title="Substitute items">
+                              <IconButton
+                                onClick={() => setShowSubstitutionModal(true)}
+                              >
+                                <SwapHoriz />
+                              </IconButton>
+                            </Tooltip>
+                            <Divider orientation="vertical" variant="middle" flexItem />
+                          </>
+                        )
                       }
-                    }}
-                    sx={{
-                      textTransform:"capitalize",
-                      '&:hover':{
-                      background:theme.palette.primary.main,
-                      color:'white'
+                      {
+                        (directReferenceEligiableDocuments?.length > 0) && enableDirectReferencing && (
+                          <>
+                            {
+                              (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
+                                <CircularProgress />
+                              )
+                                :
+                                (
+                                  <Button
+                                    size="small"
+                                    variant="text"
+                                    sx={{
+                                      display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
+                                      '&:hover': {
+                                        color: theme.palette.primary.main
+                                      }
+                                    }}
+                                    endIcon={<ArrowDropDownIcon />}
+                                    onClick={handleReferenceClick}
+                                  >
+                                    Reference
+                                  </Button>
+                                )
+                            }
+                            <Popover
+                              id={referenceId}
+                              open={openReference}
+                              anchorEl={referenceAnchorEl}
+                              onClose={handleReferenceClose}
+                              anchorOrigin={{
+                                vertical: 'bottom',
+                                horizontal: 'left',
+                              }}
+                              slotProps={{
+                                paper: {
+                                  sx: {
+                                    p: 1,
+                                  }
+                                }
+                              }}
+                            >
+                              {
+                                directReferenceEligiableDocuments?.map((directRef) => (
+                                  <Stack
+                                    spacing={.5}
+                                    key={directRef?.documentDef}
+                                  >
+                                    <Typography
+                                      variant='body2'
+                                    >
+                                      {
+                                        directRef?.name
+                                      }
+                                    </Typography>
+                                    <Stack
+                                      direction={'row'}
+                                      alignItems={'center'}
+                                      spacing={1}
+                                    >
+                                      <Button
+                                        variant='text'
+                                        size='small'
+                                        onClick={() => {
+                                          if (directRef?.documentDef === 108 || directRef?.documentDef === 106 || directRef?.documentDef === 131) {
+                                            setDocumentDefTobeRefered(directRef?.documentDef);
+                                            setDocumentTitleTobeRefered(directRef?.name);
+                                            setHideReferenceLineItems(true)
+                                            handleReferenceClose();
+                                            setIsDocumentFormOpen(true);
+                                            setReferenceType('full')
+                                            setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')
+                                          } else {
+                                            setDocumentDefTobeRefered(directRef?.documentDef);
+                                            setReferenceType('full')
+                                            setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')
+                                          }
+
+                                        }}
+                                        disabled={lineItemDetailLoading || !directRef?.isFullAllowed}
+                                      >
+                                        Full
+                                      </Button>
+                                      <Button
+                                        variant='text'
+                                        size='small'
+                                        onClick={() => {
+                                          setDocumentDefTobeRefered(directRef?.documentDef);
+                                          setDocumentTitleTobeRefered(directRef?.name);
+                                          handleReferenceClose();
+                                          setIsDocumentFormOpen(true);
+                                          setHideReferenceLineItems(false)
+                                          setReferenceType('partial')
+                                          setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')
+                                          // navigate(`/document/${title}/${documentCode}/${directRef?.isLineitem ? 'reference' : 'referenceNL'}`)
+                                          // handleReferenceClose();
+                                          // handlePreviewClose();
+                                        }}
+                                      >
+                                        Partial
+                                      </Button>
+                                    </Stack>
+                                    <Divider />
+                                  </Stack>
+                                ))
+                              }
+                            </Popover>
+                          </>
+                        )
                       }
-                    }}
+                      {
+                        type === 'L' && (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000112')) &&
+                        (
+                         <>
+                          <Divider orientation="vertical" variant="middle" flexItem />
+                          <Tooltip title="Edit Document Detail Excluding Line Items">
+                            <Button
+                              variant='text'
+                              //  size='small'
+                              color='inherit'
+                              onClick={() => {
+                                setOpenQuickEditModal(true)
+                              }}
+                            >
+                              Quick Edit
+                            </Button>
+                          </Tooltip>
+                         </>
+                        )
+                      }
+                      {
+                        dId == '131' && decentDomain && (
+                         <>
+                          <Divider orientation="vertical" variant="middle" flexItem />
+                            <Tooltip title="Edit Document Detail Excluding Line Items">
+                            <Button
+                              variant='text'
+                              //  size='small'
+                              color='inherit'
+                              onClick={() => {
+                                setOpenReadyMixBatchReportModal(true)
+                              }}
+                            >
+                              Batch Info
+                            </Button>
+                          </Tooltip>
+                         </>
+                        )
+                      }
+                    </Box>
+                     </Paper>
+                    {/* <Divider/> */}
+                    <PrintContainer
+                      ref={componentRef}
                     >
-                      <span>
-                        {os.objectstate?.toLowerCase()}
-                      </span>
-                      </MenuItem>
-                  ))
-                } 
-                      </Menu>
-              <Divider orientation='vertical' flexItem/>
-              <Button
-              variant='text'
-              sx={{
-                color:'#3c3c3c',
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-              }}
-              onClick={()=>setOpenDocumentHistory(true)}
-              >
-                History
-              </Button>
-              <Divider orientation='vertical' flexItem/>
-                </Stack>
-              )
-            }
-                <IconButton
-                onClick={handlePreviewClose}
-              >
-              <CloseIcon/>
-            </IconButton>
-            </Stack>
-            </Box>
-            <Divider/> 
-            <Box 
-            sx={{display:'flex',alignItems:'center',gap:1,}}
-            >
-           {
-            (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000051')) && (
-              <Button
-              size="small"
-              variant="text"
-              disabled={
-                documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
-              }
-              onClick={()=>{
-                if(documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045'){
-                  return;
-                }
-                if(customEditHandler){
-                  customEditHandler()
-                  return;
-                }
-                if(onEdit){
-                  onEdit(documentCode,documentAttachmentInfo?.referedBy?.every((ref:any)=>ref?.IsVoid));
-                  return;
-                }
-                navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
-              }}
-              sx={{
-                display:'flex',alignItems:'center',gap:.4,color:'#535252',
-                '&:hover':{
-                  color:theme.palette.primary.main
-                }
-              }}
-              >
-                <ModeEditOutlineOutlinedIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-                <Typography variant="body1">
-                  Edit
-                </Typography>
-              </Button>
-            )
-           }
-            <Divider orientation="vertical" variant="middle" flexItem />
-         
-            <Divider orientation="vertical" variant="middle" flexItem />
-            <ButtonGroup>
-              <Button
-            // onClick={()=>generatePDF(true)}
-            onClick={handlePrinting}
-            size="small"
-            variant="text"
-            sx={{
-              display:'flex',alignItems:'center',gap:.4,color:'#535252',
-              '&:hover':{
-                color:theme.palette.primary.main
-              }
-            }}
-            >
-              <PrintIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-              <Typography variant="body2">
-                Print
-              </Typography>
-            </Button>
-            {/* <IconButton
-            onClick={handlePdfClick}
-            color='primary'
-            >
-            <ArrowDropDownIcon sx={{fontSize:'1rem'}} fontSize="small"/>
-            </IconButton> */}
-            </ButtonGroup>
-            <Popover
-               id={pdfId}
-               open={openPdf}
-               anchorEl={pdfAnchorEl}
-               onClose={handlePdfClose}
-               anchorOrigin={{
-                 vertical: 'bottom',
-                 horizontal: 'left',
-               }}
-               slotProps={{
-                paper:{
-                  sx:{
-                    width:110,
-                    p:1,
-                  }
-                }
-               }}
-            >
-           
-            
-            </Popover>
-              {
-               !userHasViewWorkFlow  && (
-                  <>
-                   <Divider orientation="vertical" variant="middle" flexItem />
-                  <Tooltip title="Hide Amount Information">
-                  <IconButton
-                    onClick={()=>setShowAmountInfo(!showAmountInfo)}
-                  >
-                    <HideSourceIcon/>
-                  </IconButton>
-                  </Tooltip>
-                  </>
-                )
-              }
-            <Divider orientation="vertical" variant="middle" flexItem />
-             {
-                  activities?.activity.find((ra:any)=> ra?.ADdescription ==='Substitute')
-                  && (
-                    <>
-                  <Tooltip title="Substitute items">
-                <IconButton
-                  onClick={()=>setShowSubstitutionModal(true)}
-                >
-                   <SwapHoriz/>
-                </IconButton>
-                </Tooltip>
-                <Divider orientation="vertical" variant="middle" flexItem />
-                    </>
-                  )
-            }
-             {
-              (directReferenceEligiableDocuments?.length > 0 ) && enableDirectReferencing && (
-                <>
-             {
-              (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
-                <CircularProgress/>
-                )
-              :
-              (
-                <Button
-                size="small"
-                variant="text"
-                sx={{
-                  display:'flex',alignItems:'center',gap:.4,color:'#535252',
-                  '&:hover':{
-                    color:theme.palette.primary.main
-                  }
-                }}
-                endIcon={<ArrowDropDownIcon/>}
-                onClick={handleReferenceClick}
-                >
-                  Reference
-                </Button>
-              )
-             }
-            <Popover
-               id={referenceId}
-               open={openReference}
-               anchorEl={referenceAnchorEl}
-               onClose={handleReferenceClose}
-               anchorOrigin={{
-                 vertical: 'bottom',
-                 horizontal: 'left',
-               }}
-               slotProps={{
-                paper:{
-                  sx:{
-                    p:1,
-                  }
-                }
-               }}
-            >
-              {
-                directReferenceEligiableDocuments?.map((directRef)=>(
-                <Stack
-                 spacing={.5}
-                 key={directRef?.documentDef}
-                >
-                  <Typography
-                    variant='body2'
-                  >
-                     {
-                      directRef?.name
-                     }
-                  </Typography>
-                  <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    spacing={1}
-                  >
-                    <Button
-                      variant='text'
-                      size='small'
-                      onClick={()=>{
-                        if (directRef?.documentDef === 108 || directRef?.documentDef === 106 || directRef?.documentDef === 131) {
-                          setDocumentDefTobeRefered(directRef?.documentDef);
-                          setDocumentTitleTobeRefered(directRef?.name);
-                          setHideReferenceLineItems(true)
-                          handleReferenceClose();
-                          setIsDocumentFormOpen(true);
-                          setReferenceType('full')
-                          setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')
-                        } else {
-                          setDocumentDefTobeRefered(directRef?.documentDef);
-                          setReferenceType('full')
-                          setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')  
+                      <Content>
+                        {
+                          (isVoid || !isIssued) && (
+                            <Box
+                              sx={{
+                                position: 'absolute',
+                                left: 0,
+                                top: 0,
+                                p: .4,
+                                minWidth: 100,
+                                background: isVoid ? 'red' : (!isIssued) ? '#FC9534' : 'gray',
+                                color: "white"
+                              }}
+                            >
+                              <Typography
+                                textTransform={'uppercase'}
+                                textAlign={'center'}
+                                sx={{
+                                  textDecoration: isVoid ? 'line-through' : ''
+                                }}
+                              >
+                                {
+                                  isVoid ? 'Void' : !isIssued ? 'Invalid' : ''
+                                }
+                              </Typography>
+                            </Box>
+                          )
                         }
-                        
-                      }}
-                      disabled={lineItemDetailLoading || !directRef?.isFullAllowed}
-                    >
-                      Full
-                    </Button>
-                    <Button
-                    variant='text'
-                    size='small'
-                    onClick={()=>{
-                     setDocumentDefTobeRefered(directRef?.documentDef);
-                     setDocumentTitleTobeRefered(directRef?.name);
-                     handleReferenceClose();
-                     setIsDocumentFormOpen(true);
-                     setHideReferenceLineItems(false)
-                     setReferenceType('partial')
-                     setReferenceDocumentType(directRef?.isLineitem ? 'L' : 'NL')
-                    // navigate(`/document/${title}/${documentCode}/${directRef?.isLineitem ? 'reference' : 'referenceNL'}`)
-                    // handleReferenceClose();
-                    // handlePreviewClose();
-                  }}
-                  >
-                      Partial
-                    </Button>
+                        <PreviewBody
+                          companyInfo={companyDetail}
+                          documentAttachment={documentAttachmentInfo}
+                          isFromPreparation={false}
+                          printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
+                          ref={mainContentRef}
+                          showGrandTotalInfo={!showAmountInfo && printValues !== 'None'}
+                          hideVatColumn={hideVatColumn}
+                          dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                          category={category}
+                          categoryInputValue={categoryInputValue}
+                          setCategoryInputValue={setCategoryInputValue}
+                          setCategory={setCategory}
+                          type={type}
+                          hasReferenceColumn={Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length>0}
+                        />
+                      </Content>
+                      <PrintFooter>
+                        <PreviewFooterComponent
+                          activity_data={documentAttachmentInfo?.activity_data}
+                          documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                          ref={footerRef}
+                          totalItems={documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0)}
+                        />
+                      </PrintFooter>
+                    </PrintContainer>
                   </Stack>
-                  <Divider/>
-                </Stack>
-                ))
-              }
-            </Popover>
-                </>
-              )
-             }
-             {
-              type === 'L' && (activities?.activity?.find((activity:any)=>activity?.objectstateCode==='OSD000000112')) &&
-             (
-              <Tooltip title="Edit Document Detail Excluding Line Items">
-              <Button
-               variant='text'
-              //  size='small'
-               color='inherit'
-               onClick={()=>{
-                setOpenQuickEditModal(true)
-               }}
-               >
-                Quick Edit
-               </Button>
-              </Tooltip>
-              )
-             }
-             {
-              dId == '131'&& decentDomain && (
-                 <Tooltip title="Edit Document Detail Excluding Line Items">
-              <Button
-               variant='text'
-              //  size='small'
-               color='inherit'
-               onClick={()=>{
-                setOpenReadyMixBatchReportModal(true)
-               }}
-               >
-                Batch Info
-               </Button>
-              </Tooltip>
-              )
-             }
-            </Box>
-            {/* <Divider/> */}
-            <PrintContainer
-            ref={componentRef}
-            >
-              <Content>
-              {
-                (isVoid || !isIssued) && (
-                  <Box
-                  sx={{
-                    position:'absolute',
-                    left:0,
-                    top:0,
-                    p:.4,
-                    minWidth:100,
-                    background: isVoid ? 'red' : (!isIssued) ? '#FC9534' : 'gray',
-                    color:"white"
-                  }}
-                  >
-                    <Typography
-                    textTransform={'uppercase'}
-                    textAlign={'center'}
-                    sx={{
-                      textDecoration: isVoid ? 'line-through' : ''
-                    }}
-                    >
-                     {
-                      isVoid ? 'Void' : !isIssued ? 'Invalid' : ''
-                     }
-                    </Typography>
-                  </Box>
-                )
-              }
-              <PreviewBody
-               companyInfo={companyDetail} 
-               documentAttachment={documentAttachmentInfo}
-               isFromPreparation={false}
-               printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
-               ref={mainContentRef}
-               showGrandTotalInfo={!showAmountInfo && printValues !=='None'}
-               hideVatColumn={hideVatColumn}
-               dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-               category={category}
-               categoryInputValue={categoryInputValue}
-               setCategoryInputValue={setCategoryInputValue}
-               setCategory={setCategory}
-               type={type}
-               />
-              </Content>
-              <PrintFooter>
-              <PreviewFooterComponent
-                 activity_data={documentAttachmentInfo?.activity_data}
-                 documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-                 ref={footerRef}
-                 totalItems={documentAttachmentInfo?.line_item_data?.filter((lt:any)=> category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc:number,cv:any)=>acc+cv?.quantity,0)}
-               />
-              </PrintFooter>
-            </PrintContainer>
-            </Stack>
-          )
+                </motion.div>
+              </AnimatePresence>
+            )
         }
         <Drawer
-        hideBackdrop
-        anchor='right'
-        open={openDocumentHistory}
+          hideBackdrop
+          anchor='right'
+          open={openDocumentHistory}
         >
-        <DrawerHeader/>
-       <DocumentHistory
-       data={documentAttachmentInfo?.activity_data}
-       close={()=>setOpenDocumentHistory(false)}
-       />
+          <DrawerHeader />
+          <DocumentHistory
+            data={documentAttachmentInfo?.activity_data}
+            close={() => setOpenDocumentHistory(false)}
+          />
         </Drawer>
-         { 
-               instantNotificationSnackBarOpen &&(
-                <CustomAlert
-                open={instantNotificationSnackBarOpen}
-                handleSnackBarClose = {handleInstantNotificationSnackbarClose}
-                severity={instantNotificationSeverity}
-                errorMessage={addDocumentMutation.error?.message as string}
-                successMessage={`Document Created Successfully`}
-                position={{
-                  veritcal:'bottom',
-                  horizontal:'right'
-                }}
-                />
-               ) 
-            }
-             { 
-                attachmentNotificationSnackbarOpen &&(
-                 <CustomAlert
-                 open={attachmentNotificationSnackbarOpen}
-                 handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
-                 severity={attachmentNotificationSeverity}
-                 errorMessage={attachmentMutation.error?.message as string}
-                 successMessage={`Attachment Added Successfully`}
-                 position={{
-                  veritcal:'bottom',
-                  horizontal:'right'
-                }}
-                 />
-                ) 
-             }
-             {
-              notificationSnackbarOpen&&(
-                <CustomAlert
-                successMessage='Document successfully updated'
-                open={notificationSnackbarOpen}
-                handleSnackBarClose = {handleNotificationSnackbarClose}
-                severity={notificationSeverity}
-                errorMessage={stateUpdateMutation.error?.message as string}
-                position={{
-                  veritcal:'bottom',
-                  horizontal:'right'
-                }}
+        {
+          instantNotificationSnackBarOpen && (
+            <CustomAlert
+              open={instantNotificationSnackBarOpen}
+              handleSnackBarClose={handleInstantNotificationSnackbarClose}
+              severity={instantNotificationSeverity}
+              errorMessage={addDocumentMutation.error?.message as string}
+              successMessage={`Document Created Successfully`}
+              position={{
+                veritcal: 'bottom',
+                horizontal: 'right'
+              }}
+            />
+          )
+        }
+        {
+          attachmentNotificationSnackbarOpen && (
+            <CustomAlert
+              open={attachmentNotificationSnackbarOpen}
+              handleSnackBarClose={handleAttachmentNotificationSnackbarClose}
+              severity={attachmentNotificationSeverity}
+              errorMessage={attachmentMutation.error?.message as string}
+              successMessage={`Attachment Added Successfully`}
+              position={{
+                veritcal: 'bottom',
+                horizontal: 'right'
+              }}
+            />
+          )
+        }
+        {
+          notificationSnackbarOpen && (
+            <CustomAlert
+              successMessage='Document successfully updated'
+              open={notificationSnackbarOpen}
+              handleSnackBarClose={handleNotificationSnackbarClose}
+              severity={notificationSeverity}
+              errorMessage={stateUpdateMutation.error?.message as string}
+              position={{
+                veritcal: 'bottom',
+                horizontal: 'right'
+              }}
+            />
+          )
+        }
+        {
+          referenceError?.error && (
+            <CustomAlert
+              open={referenceError.error}
+              handleSnackBarClose={() => setReferenceError({ error: false, errorMessage: '' })}
+              severity={'error'}
+              errorMessage={referenceError.errorMessage}
+              hideDuration={6000}
+              position={{
+                veritcal: 'top',
+                horizontal: 'right'
+              }}
+            />
+          )
+        }
+        <Modal
+          open={showSubstitutionModal}
+        >
+          <Box
+            sx={{
+              position: 'absolute',
+              left: mediumScreen ? 2 : 150,
+              // width: mediumScreen ? '100%' : '60%',
+              bgcolor: 'background.paper',
+              p: 2,
+              pl: 3,
+              pr: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+              width: mediumScreen ? '100%' : `calc(100vw - ${drawerWidth}px)`
+            }}
+          >
+            <SubstitutionArea
+              onClose={() => setShowSubstitutionModal(false)}
+              lineItems={lineItems}
+              valueIsTaxInclusive={valueIsTaxInclusive}
+              valueType={valueType}
+              enableFlexibleTax={enableFlexibleTax}
+              enableUomConversion={enableUomConversion}
+              enableLineitemExtenssion={enableLineitemExtenssion}
+              valueRule={valueRule}
+              stockBalanceViewOption={stockBalanceViewOption}
+              dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+              sourceStore={sourceStoreCode}
+              documentCode={documentCode}
+              getDocumentDetails={getDocumentDetailsForSubstitution}
+              enablePaymentOption={enablePaymentOption}
+            />
+          </Box>
+        </Modal>
+      </Box>
+      <Dialog 
+      open={isDocumentFormOpen}
+      onClose={handleDocumentFormClose}
+      fullScreen
+      TransitionComponent={Transition}
+      PaperProps={{
+        sx:{background:'#ebedef'}
+      }}
+      >
+          {
+            referenceDocumentType === 'L' ? (
+              <MainDocumentForm
+                mode='REFERENCE'
+                providedDocumentCode={documentCode}
+                providedDocumentId={String(documentDefTobeRefered)}
+                providedDocumentTitle={documentTitleTobeRefered}
+                hideLineitems={hideReferenceLineItems}
+                onClose={handleDocumentFormClose}
+                customSuccessCallback={handleDocumentDetailInvalidation}
+                dialogDisplay
+              />
+            ) :
+              (
+                <NonLineItemDocumentForm
+                  mode='REFERENCE'
+                  providedDocumentCode={documentCode}
+                  providedDocumentId={String(documentDefTobeRefered)}
+                  providedDocumentTitle={documentTitleTobeRefered}
+                  onClose={handleDocumentFormClose}
+                  customSuccessCallback={handleDocumentDetailInvalidation}
+                  dialogDisplay
                 />
               )
-              }
-               {
-                               referenceError?.error&&(
-                                <CustomAlert
-                                open={referenceError.error}
-                                handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
-                                severity={'error'}
-                                errorMessage={referenceError.errorMessage}
-                                hideDuration={6000}
-                                position={{
-                                  veritcal:'top',
-                                  horizontal:'right'
-                                }}
-                                />
-                               )
-                              }
+          }
+      </Dialog>
       <Modal
-        open={showSubstitutionModal}
+        open={receiptModalOpen}
+        onClose={() => {
+          setReceiptModalOpen(false);
+          if (receiptUrl && receiptUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(receiptUrl);
+          }
+          setReceiptUrl('');
+          setIframeError(false);
+        }}
       >
         <Box
           sx={{
             position: 'absolute',
-            left: mediumScreen ? 2 : 150,
-            // width: mediumScreen ? '100%' : '60%',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '90vw',
+            height: '90vh',
             bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
             p: 2,
-            pl:3,
-            pr:8,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-            width:mediumScreen ? '100%' : `calc(100vw - ${drawerWidth}px)`
-            }}
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          <SubstitutionArea
-           onClose={()=>setShowSubstitutionModal(false)}
-           lineItems={lineItems}
-           valueIsTaxInclusive={valueIsTaxInclusive}
-           valueType={valueType}
-           enableFlexibleTax={enableFlexibleTax}
-           enableUomConversion={enableUomConversion}
-           enableLineitemExtenssion = {enableLineitemExtenssion}
-           valueRule={valueRule}
-           stockBalanceViewOption={stockBalanceViewOption}
-           dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-           sourceStore={sourceStoreCode}
-           documentCode = {documentCode}
-           getDocumentDetails={getDocumentDetailsForSubstitution}
-           enablePaymentOption={enablePaymentOption}
-          />
-        </Box>    
-      </Modal>
-      </Box>  
-      <Modal
-        open= {isDocumentFormOpen}
-        onClose={handleDocumentFormClose}
-      >
-        <Box
-             sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '90vw',
-                  height: '90vh',
-                  bgcolor: 'background.paper',
-                  border: '2px solid #000',
-                  boxShadow: 24,
-                  p: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-        >
-           {
-            referenceDocumentType === 'L' ? (
-          <MainDocumentForm
-           mode='REFERENCE'
-           providedDocumentCode= {documentCode}
-           providedDocumentId={String(documentDefTobeRefered)}
-           providedDocumentTitle={documentTitleTobeRefered}
-           hideLineitems = {hideReferenceLineItems}
-           onClose={handleDocumentFormClose}
-           customSuccessCallback={handleDocumentDetailInvalidation}
-         />
-            ) : 
-            (
-          <NonLineItemDocumentForm
-           mode='REFERENCE'
-           providedDocumentCode= {documentCode}
-           providedDocumentId={String(documentDefTobeRefered)}
-           providedDocumentTitle={documentTitleTobeRefered}
-           onClose={handleDocumentFormClose}
-           customSuccessCallback={handleDocumentDetailInvalidation}
-         />
-            )
-           }
-        </Box>
-      </Modal>
-        <Modal
-              open={receiptModalOpen}
-              onClose={() => {
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+            <Typography variant="h6">Payment Receipt</Typography>
+            <IconButton
+              onClick={() => {
                 setReceiptModalOpen(false);
-                if (receiptUrl && receiptUrl.startsWith('blob:')) {
-                  URL.revokeObjectURL(receiptUrl);
-                }
                 setReceiptUrl('');
-                setIframeError(false);
               }}
             >
-              <Box
-                sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '90vw',
-                  height: '90vh',
-                  bgcolor: 'background.paper',
-                  border: '2px solid #000',
-                  boxShadow: 24,
-                  p: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          {receiptUrl && (
+            <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
+              <iframe
+                src={receiptUrl}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none'
                 }}
-              >
-                <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
-                  <Typography variant="h6">Payment Receipt</Typography>
-                  <IconButton
-                    onClick={() => {
-                      setReceiptModalOpen(false);
-                      setReceiptUrl('');
-                    }}
-                  >
-                    <CloseIcon />
-                  </IconButton>
-                </Stack>
-                {receiptUrl && (
-                  <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
-                    <iframe
-                      src={receiptUrl}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        border: 'none'
-                      }}
-                      title="Payment Receipt"
-                      onError={() => {
-                        console.error('Failed to load receipt in iframe');
-                        setIframeError(true);
-                      }}
-                      onLoad={() => {
-                        console.log('Receipt loaded successfully');
-                      }}
-                    />
-                    <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                        If the receipt doesn't load, you can:
-                      </Typography>
-                      <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={() => window.open(receiptUrl, '_blank')}
-                        sx={{ mr: 1 }}
-                      >
-                        Open in New Tab
-                      </Button>
-                      <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={() => {
-                          setReceiptModalOpen(false);
-                          setReceiptUrl('');
-                        }}
-                      >
-                        Close
-                      </Button>
-                    </Box>
-                  </Box>
-                )}
+                title="Payment Receipt"
+                onError={() => {
+                  console.error('Failed to load receipt in iframe');
+                  setIframeError(true);
+                }}
+                onLoad={() => {
+                  console.log('Receipt loaded successfully');
+                }}
+              />
+              <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  If the receipt doesn't load, you can:
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => window.open(receiptUrl, '_blank')}
+                  sx={{ mr: 1 }}
+                >
+                  Open in New Tab
+                </Button>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    setReceiptModalOpen(false);
+                    setReceiptUrl('');
+                  }}
+                >
+                  Close
+                </Button>
               </Box>
-         </Modal>
-    <Modal
-        open= {openQuickEditModal}
-        onClose={()=>setOpenQuickEditModal(false)}
-      >
-        <Box
-             sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '90vw',
-                  height: '90vh',
-                  bgcolor: 'background.paper',
-                  border: '2px solid #000',
-                  boxShadow: 24,
-                  p: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-        >
-          
-          <MainDocumentForm
-           mode='EDIT'
-           providedDocumentCode= {documentCode}
-           providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
-           providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
-           hideLineitems
-           onClose={()=>setOpenQuickEditModal(false)}
-           customSuccessCallback={handleDocumentDetailInvalidation}
-           isQuickEdit
-         />
-          
-           
+            </Box>
+          )}
         </Box>
       </Modal>
-          <Dialog 
-                open={openVoidReason} 
-                onClose={()=>setOpenVoidReason(false)}
-                >
-              {/* <DialogTitle>Void</DialogTitle> */}
-              <DialogContent>
-                <DialogContentText>
-                 {
-                  `Please enter your reason to void selected document(s)`
-                 }
-                </DialogContentText>
-                <form onSubmit={(e)=>{
-                  e.preventDefault();
-                  handleActivityUpdate({
-                  activityDefinition:voidActivityDefn,
-                  hasIssuingEffect:false,
-                  objectstateCode:'OSD000000044',
-                  activitiyRemark:voidReason,
-                },
-                documentCode)
-                }} id="voidReason-form">
-                  <TextField
-                    autoFocus
-                    margin="dense"
-                    id="voidReason"
-                    name="voidReason"
-                    // label="Void Reason"
-                    fullWidth
-                    variant="standard"
-                    value={voidReason}
-                    onChange={(e)=>setVoidReason(e.target.value)}
-                  />
-                </form>
-              </DialogContent>
-              <DialogActions>
-                <Button size='small' onClick={()=>setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
-                <Button size='small' type="submit" form="voidReason-form" disabled = {stateUpdateMutation.isPending}>
-                  Submit
-                </Button>
-              </DialogActions>
-            </Dialog>
-            <Dialog
-            fullScreen
-              open={openReadyMixBatchReportModal}
-              onClose={()=>setOpenReadyMixBatchReportModal(false)}
-              TransitionComponent={Transition}
-            >
-              <ReadyMixBatchReport
-               documentCode={documentCode}
-               onClose={()=>setOpenReadyMixBatchReportModal(false)}
-              />
-            </Dialog>
-      <Toaster/>
+      <Dialog
+         open={openQuickEditModal}
+         onClose={() => setOpenQuickEditModal(false)}
+         fullScreen
+         TransitionComponent={Transition}
+         PaperProps={{
+          sx:{background:'#ebedef'}
+         }}
+      >
+      <MainDocumentForm
+            mode='EDIT'
+            providedDocumentCode={documentCode}
+            providedDocumentId={String(documentAttachmentInfo?.voucher_data?.voucherDefinition)}
+            providedDocumentTitle={documentAttachmentInfo?.voucher_data?.voucherDefinitionName}
+            hideLineitems
+            onClose={() => setOpenQuickEditModal(false)}
+            customSuccessCallback={handleDocumentDetailInvalidation}
+            isQuickEdit
+            dialogDisplay
+          />
+      </Dialog>
+      <Dialog
+        open={openVoidReason}
+        onClose={() => setOpenVoidReason(false)}
+      >
+        {/* <DialogTitle>Void</DialogTitle> */}
+        <DialogContent>
+          <DialogContentText>
+            {
+              `Please enter your reason to void selected document(s)`
+            }
+          </DialogContentText>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            handleActivityUpdate({
+              activityDefinition: voidActivityDefn,
+              hasIssuingEffect: false,
+              objectstateCode: 'OSD000000044',
+              activitiyRemark: voidReason,
+            },
+              documentCode)
+          }} id="voidReason-form">
+            <TextField
+              autoFocus
+              margin="dense"
+              id="voidReason"
+              name="voidReason"
+              // label="Void Reason"
+              fullWidth
+              variant="standard"
+              value={voidReason}
+              onChange={(e) => setVoidReason(e.target.value)}
+            />
+          </form>
+        </DialogContent>
+        <DialogActions>
+          <Button size='small' onClick={() => setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
+          <Button size='small' type="submit" form="voidReason-form" disabled={stateUpdateMutation.isPending}>
+            Submit
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        fullScreen
+        open={openReadyMixBatchReportModal}
+        onClose={() => setOpenReadyMixBatchReportModal(false)}
+        TransitionComponent={Transition}
+      >
+        <ReadyMixBatchReport
+          documentCode={documentCode}
+          onClose={() => setOpenReadyMixBatchReportModal(false)}
+        />
+      </Dialog>
+      <Toaster />
     </>
-      )
+  )
 }
 
 export default DocumentPreview3

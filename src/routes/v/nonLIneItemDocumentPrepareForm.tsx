@@ -1,10 +1,10 @@
-import {useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import Paper from '@mui/material/Paper';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade,Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar, FormControl} from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar, FormControl } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -18,15 +18,15 @@ import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import TextField from '@mui/material/TextField';
 // import { useReactToPrint } from 'react-to-print'
 import InitializeDocument from '../../api/document/initializeDocument'
-import { useQuery,useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { useParams,useNavigate, useBlocker, useSearchParams} from 'react-router-dom';
+import { useParams, useNavigate, useBlocker, useSearchParams } from 'react-router-dom';
 import saveV from '../../api/document/saveDocument'
 import Draggable from 'react-draggable';
 import dayjs, { Dayjs } from 'dayjs';
-import {PaperProps} from '@mui/material/Paper'
+import { PaperProps } from '@mui/material/Paper'
 import CustomAlert from '../../components/common/alert';
 import Alert, { AlertProps } from '@mui/material/Alert'
 import { sampleDocuments } from '../../Utils/sampleDocuments';
@@ -36,9 +36,9 @@ import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import {
   randomId,
- } from '@mui/x-data-grid-generator';
+} from '@mui/x-data-grid-generator';
 import getDocumentReference from '../../api/document/getDocumentReference';
-import {DrawerHeader, drawerStateContext, drawerWidth } from '../root';
+import { DrawerHeader, drawerStateContext, drawerWidth } from '../root';
 import { BranchContext } from '../../components/context/branchContext';
 import { styled } from '@mui/material/styles';
 import { FadingBalls } from 'react-cssfx-loading';
@@ -49,7 +49,7 @@ import ConsigneeForm from '../consignee/consigneeForm';
 import EmployeeForm from '../employee/employeeForm';
 import utc from 'dayjs/plugin/utc'
 import PreviewFooterComponent from '../../components/V/preview/footerComponent';
-import PreviewBody  from '../../components/V/preview/previewBody';
+import PreviewBody from '../../components/V/preview/previewBody';
 import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
 import PrintIcon from '@mui/icons-material/Print'
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
@@ -67,12 +67,12 @@ import { rowsMetaStateInitializer } from '@mui/x-data-grid/internals';
 import NonLineitemPreview, { PdfModal } from '../../components/V/preview/nonLineItemPreview';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 dayjs.extend(utc)
-export const TableTextField = styled(TextField)(({theme})=>({
+export const TableTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInput-underline:after': {
     borderBottomColor: '#B2BAC2',
   },
-  '& .MuiInputBase-input':{
-    fontSize:14
+  '& .MuiInputBase-input': {
+    fontSize: 14
   },
   '& .MuiOutlinedInput-root': {
     '& fieldset': {
@@ -83,89 +83,89 @@ export const TableTextField = styled(TextField)(({theme})=>({
     },
     '&.Mui-focused fieldset': {
       borderColor: theme.palette.primary.main,
-      borderWidth:'thin',
+      borderWidth: 'thin',
     },
   },
 }));
 
-const initialColumnState:GridColDef[] = [
-    {
-        field:'code',
-        headerName:'Code',
-        width:150
-    },
-    {
-        field:'IssuedDate',
-        headerName:'Date',
-        width:150
+const initialColumnState: GridColDef[] = [
+  {
+    field: 'code',
+    headerName: 'Code',
+    width: 150
+  },
+  {
+    field: 'IssuedDate',
+    headerName: 'Date',
+    width: 150
 
+  },
+  {
+    field: 'Name',
+    headerName: 'Consignee',
+    width: 150,
+  },
+  {
+    field: 'userName',
+    headerName: 'User',
+    width: 150
+  },
+  {
+    field: 'taxAmount',
+    headerName: 'Tax Amount'
+  },
+  {
+    field: 'grandTotal',
+    headerName: 'Total Amount',
+    type: 'number',
+    valueFormatter: (value) => {
+      return new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(value)
+    }
+  },
+  // {
+  //   field:'otherTaxAmt',
+  //   headerName:'WH/Income Tax'
+  // },
+  // {
+  //   field:'netAmnt',
+  //   headerName:'Net Amnt'
+  // },
+  {
+    field: 'amountDue',
+    headerName: 'Amount Due',
+    type: 'number',
+    valueFormatter: (value) => {
+      return new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(value)
     },
-    {
-        field:'Name',
-        headerName:'Consignee',
-        width:150,
+    flex: .5,
+  },
+  {
+    field: 'payment',
+    headerName: 'Payment',
+    flex: 1,
+    type: 'number',
+    valueFormatter: (value) => {
+      return value ? new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(value) : value
     },
-    {
-        field:'userName',
-        headerName:'User',
-        width:150
-    },
-    {
-        field:'taxAmount',
-        headerName:'Tax Amount'
-    },
-    {
-        field:'grandTotal',
-        headerName:'Total Amount',
-        type:'number',
-        valueFormatter:(value)=>{
-          return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
-        }
-    },
-    // {
-    //   field:'otherTaxAmt',
-    //   headerName:'WH/Income Tax'
-    // },
-    // {
-    //   field:'netAmnt',
-    //   headerName:'Net Amnt'
-    // },
-    { 
-        field:'amountDue',
-        headerName:'Amount Due',
-        type:'number',
-        valueFormatter:(value)=>{
-          return new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value)
-        },
-        flex:.5,
-    },
-    {
-        field:'payment',
-        headerName:'Payment',
-        flex:1,
-        type:'number',
-        valueFormatter:(value)=>{
-          return value ? new Intl.NumberFormat('en-Us',{maximumFractionDigits:3}).format(value) : value
-        },
-        editable:true,
-    },
+    editable: true,
+  },
 ]
 const StyledDatePicker = styled(DatePicker)(({ theme }) => ({
-    ".MuiInputBase-root": {
-      fontSize: "0.8rem", // Smaller font size for input
-      height: 35, // Adjust height of the input
-    },
-    ".MuiInputBase-input": {
-      padding: "4px 8px", // Adjust padding inside the input
-    },
-    ".MuiFormLabel-root": {
-      fontSize: "0.75rem", // Smaller label font size
-    },
-    ".MuiSvgIcon-root": {
-        width: 16, // Smaller calendar icon width
-        height: 16, // Smaller calendar icon height
-      },
-  }));
+  ".MuiInputBase-root": {
+    fontSize: "0.8rem", // Smaller font size for input
+    height: 35, // Adjust height of the input
+  },
+  ".MuiInputBase-input": {
+    padding: "4px 8px", // Adjust padding inside the input
+  },
+  ".MuiFormLabel-root": {
+    fontSize: "0.75rem", // Smaller label font size
+  },
+  ".MuiSvgIcon-root": {
+    width: 16, // Smaller calendar icon width
+    height: 16, // Smaller calendar icon height
+  },
+}));
 export function PaperComponent(props: PaperProps) {
   return (
     <Draggable
@@ -178,55 +178,56 @@ export function PaperComponent(props: PaperProps) {
 }
 
 interface serialData {
-  code:string,
-  serialDef?:string
-  serialNumber:string;
-  remark?:string;
-  isMandantory?:boolean;
+  code: string,
+  serialDef?: string
+  serialNumber: string;
+  remark?: string;
+  isMandantory?: boolean;
 }
 export type LINEITEM = {
-  id:string,
-  lnCode?:string,
-  dCode?:string,
-  code:string
-  name:string
-  unitPrice:number
-  Qty:number
-  total:number
-  taxAmount:number,
-  uom:string,
-  taxType:number
-  serial?:serialData[]
+  id: string,
+  lnCode?: string,
+  dCode?: string,
+  code: string
+  name: string
+  unitPrice: number
+  Qty: number
+  total: number
+  taxAmount: number,
+  uom: string,
+  taxType: number
+  serial?: serialData[]
 }
-interface NonLineItemDocumentFormProps{
-  mode:'EDIT'|'CREATE'|'REFERENCE',
-  providedDocumentId?:string,
-  providedDocumentCode?:string,
-  providedDocumentTitle?:string,
-  onClose?:(clearSelected?:boolean)=>void,
-  customSuccessCallback?:()=>void
+interface NonLineItemDocumentFormProps {
+  mode: 'EDIT' | 'CREATE' | 'REFERENCE',
+  providedDocumentId?: string,
+  providedDocumentCode?: string,
+  providedDocumentTitle?: string,
+  onClose?: (clearSelected?: boolean) => void,
+  customSuccessCallback?: () => void,
+  dialogDisplay?:boolean
 }
-export default function NonLineItemDocumentForm(props:NonLineItemDocumentFormProps){
-  const {mode,providedDocumentId,providedDocumentCode,providedDocumentTitle,onClose,customSuccessCallback} = props
+export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormProps) {
+  const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback,dialogDisplay } = props
   const loggedinUserCode = localStorage.getItem('code')
-  const {docTitle,code} = useParams()
+  const { docTitle, code } = useParams()
   const title = providedDocumentTitle ? providedDocumentTitle : docTitle
   const documentCode = providedDocumentCode ? providedDocumentCode : code
-  const [period,setPeriod] = React.useState('')
+  const [period, setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId: any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const {data:documentInfo,isLoading:documentInfoLoading} = useQuery({
-    queryKey:['document_info'],
+  const { data: documentInfo, isLoading: documentInfoLoading } = useQuery({
+    queryKey: ['document_info'],
     queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
-    enabled:!!documentCode
-    },
+    enabled: !!documentCode
+  },
   )
-  const [columns,setColumns] = React.useState<GridColDef[]>(initialColumnState)
+  const [columns, setColumns] = React.useState<GridColDef[]>(initialColumnState)
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-  const [selectedDocumentDetail,setSelectedDocumentDetail] = React.useState<{
-    code:string,
-    amount:number,
-    dataSource:'rowSelected'|'cellUpdated'
+  const [selectedDocumentDetail, setSelectedDocumentDetail] = React.useState<{
+    code: string,
+    amount: number,
+    dataSource: 'rowSelected' | 'cellUpdated'
   }[]>([])
   console.log(selectedDocumentDetail)
   const apiRef = useGridApiRef();
@@ -239,78 +240,78 @@ export default function NonLineItemDocumentForm(props:NonLineItemDocumentFormPro
   //   unsavedRows: {},
   //   rowsBeforeChange: {},
   // });
- 
+
   const processRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
-        if(Number(newRow?.payment) > newRow?.amountDue){
-          throw {
-            response:{
-                data:{
-                    message:'Payment amount can not exceed remaining amount'
-                }
-            }
+    if (Number(newRow?.payment) > newRow?.amountDue) {
+      throw {
+        response: {
+          data: {
+            message: 'Payment amount can not exceed remaining amount'
+          }
         }
-        }
-      // Update the rows state with the new data
-      const rowId = newRow.code;
-      const detailAlreadyExists = selectedDocumentDetail?.find((docDetail)=>docDetail?.code === rowId)
-      if(detailAlreadyExists){
-        const index = selectedDocumentDetail?.findIndex((docDetail)=>docDetail?.code === rowId)
-        const copy = [...selectedDocumentDetail]
-        copy.splice(index,1,{...detailAlreadyExists,amount:Number(newRow?.payment)})
-        setSelectedDocumentDetail(copy);
-        return newRow;
       }
-      setSelectedDocumentDetail([...selectedDocumentDetail,{
-        code:rowId as string,
-        amount:Number(newRow?.payment),
-        dataSource:'cellUpdated'
-      }])
-      return newRow;
-    };
-    const [snackbar, setSnackbar] = React.useState<Pick<
-      AlertProps,
-      'children' | 'severity'
-    > | null>(null);
-    const handleCloseSnackbar = () => setSnackbar(null);
-    const handleProcessRowUpdateError = (error:any)=>{
-    setSnackbar({ children: error.response.data.message, severity: 'error' });
     }
+    // Update the rows state with the new data
+    const rowId = newRow.code;
+    const detailAlreadyExists = selectedDocumentDetail?.find((docDetail) => docDetail?.code === rowId)
+    if (detailAlreadyExists) {
+      const index = selectedDocumentDetail?.findIndex((docDetail) => docDetail?.code === rowId)
+      const copy = [...selectedDocumentDetail]
+      copy.splice(index, 1, { ...detailAlreadyExists, amount: Number(newRow?.payment) })
+      setSelectedDocumentDetail(copy);
+      return newRow;
+    }
+    setSelectedDocumentDetail([...selectedDocumentDetail, {
+      code: rowId as string,
+      amount: Number(newRow?.payment),
+      dataSource: 'cellUpdated'
+    }])
+    return newRow;
+  };
+  const [snackbar, setSnackbar] = React.useState<Pick<
+    AlertProps,
+    'children' | 'severity'
+  > | null>(null);
+  const handleCloseSnackbar = () => setSnackbar(null);
+  const handleProcessRowUpdateError = (error: any) => {
+    setSnackbar({ children: error.response.data.message, severity: 'error' });
+  }
   const discardChanges = React.useCallback(() => {
     setSelectedDocumentDetail([])
     setRowSelectionModel([])
   }, []);
 
-  const {activeBranch,companyDetail,userDetail} = React.useContext(BranchContext)
-  const {open:navDrawerOpened} = React.useContext(drawerStateContext)
+  const { activeBranch, companyDetail, userDetail } = React.useContext(BranchContext)
+  const { open: navDrawerOpened } = React.useContext(drawerStateContext)
   const theme = useTheme();
-  const {mediumScreen} = useSmallScreen();
+  const { mediumScreen } = useSmallScreen();
   const date = dayjs()
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleNotificationSnackbarClose = ()=>{
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
-  
+
   // to filter by tin number for suppliers and by code for articles
   const consigneeFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.name + option.idNumber
+    stringify: (option: any) => option.name + option.idNumber
   });
-  const {data:documentSettings,error,isFetching:documentSettingFetching,isError} = useQuery({
-    queryKey:['document_settings',dId,activeBranch],
-    queryFn:()=>InitializeDocument({voucherDef:String(dId),loggedInUserCode:loggedinUserCode as string,branch:activeBranch}),
-    enabled:Boolean(activeBranch)
-   })
- const {data:documentReferences} = useQuery({
-  queryKey:['document_references',dId],
-  queryFn:()=>getDocumentReference(String(dId)),
- })
-const [referedDocumentDefn,setReferedDocumentDefn] = React.useState('')
-const handleReferedDocumentChange = (event: SelectChangeEvent) => {
+  const { data: documentSettings, error, isFetching: documentSettingFetching, isError } = useQuery({
+    queryKey: ['document_settings', dId, activeBranch],
+    queryFn: () => InitializeDocument({ voucherDef: String(dId), loggedInUserCode: loggedinUserCode as string, branch: activeBranch }),
+    enabled: Boolean(activeBranch)
+  })
+  const { data: documentReferences } = useQuery({
+    queryKey: ['document_references', dId],
+    queryFn: () => getDocumentReference(String(dId)),
+  })
+  const [referedDocumentDefn, setReferedDocumentDefn] = React.useState('')
+  const handleReferedDocumentChange = (event: SelectChangeEvent) => {
     setReferedDocumentDefn(event.target.value as string);
   };
-const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
-const [referenceDocBranch,setReferenceDocBranch] = React.useState<any|null>([])
-const [referenceDocBranchInputValue,setReferenceDocBranchInputValue] = React.useState('')
+  const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
+  const [referenceDocBranch, setReferenceDocBranch] = React.useState<any | null>([])
+  const [referenceDocBranchInputValue, setReferenceDocBranchInputValue] = React.useState('')
   const [referenceDocAnchorEl, setReferenceDocAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const handleReferenceDocFilterClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setReferenceDocAnchorEl(event.currentTarget);
@@ -323,274 +324,274 @@ const [referenceDocBranchInputValue,setReferenceDocBranchInputValue] = React.use
   const openReferenceDocFilter = Boolean(referenceDocAnchorEl);
   const referenceDocFilterId = openReferenceDocFilter ? 'referenceDoc-filter' : undefined;
   // document settings   
-const enableSourceStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
-const enableDestinationStore = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
-const useFlexibleDate = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
-// const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
-// const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
-const valueIsTaxInclusive =  documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-// const valueIsTaxInclusive =  true
-const enableNewConsignee = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
-// const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
-const valueType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Type')?.currentValue
-const valueRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Value Rule')?.currentValue
-const enablePaymentOption = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
-const referredPriceRule = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Referred Price Rule')
-const printValues:'None'|'UnitAmountOnly'|'SubtotalOnly' = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Print Values')?.currentValue
-const enableFlexibleTax = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
-const enableAttachment = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
-const paperSize = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Paper Size').currentValue as string
-const enableCreditAccount = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Credit Account').currentValue === 'True'
-const enableDocumentDateExpiry = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
-const componentRef = React.useRef<null|HTMLElement>(null)
- const handlePrinting = useReactToPrint({
-    content:()=>componentRef.current,
+  const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
+  const enableDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
+  const useFlexibleDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Date')?.currentValue === 'True'
+  // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
+  // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
+  const valueIsTaxInclusive = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  // const valueIsTaxInclusive =  true
+  const enableNewConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
+  // const allowLineItemDuplication = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Allow LineItem Duplication')?.currentValue === 'True'
+  const valueType = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value Type')?.currentValue
+  const valueRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value Rule')?.currentValue
+  const enablePaymentOption = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const referredPriceRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Price Rule')
+  const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Values')?.currentValue
+  const enableFlexibleTax = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
+  const enableAttachment = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Attachment')?.currentValue === 'True'
+  const paperSize = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Paper Size').currentValue as string
+  const enableCreditAccount = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Credit Account').currentValue === 'True'
+  const enableDocumentDateExpiry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Barcode Scanning').currentValue === 'True'
+  const componentRef = React.useRef<null | HTMLElement>(null)
+  const handlePrinting = useReactToPrint({
+    content: () => componentRef.current,
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
-// payment method initial data and field states 
-const {data:paymentMethods,} = useQuery({
-  queryKey:['paymentMethods'],
-  queryFn:()=>getLookups('Payment Methods','CoMP000000188'),
-  enabled:enablePaymentOption
-})
-const {data:dateExtns,} = useQuery({
-  queryKey:['dateExtns'],
-  queryFn:()=>getLookups('Document Date Extension','CoMP000000188'),
-  enabled:enableDocumentDateExpiry||enablePaymentOption,
-})
-const [paymentDate,setPaymentDate] = React.useState(dayjs())
-const [selectedPaymentMethod,setSelectedPaymentMethod] = React.useState<any>(null)
-const [paymentMethodInputValue,setPaymentMethodInputValue] = React.useState('')
-const [paymentRows,setPaymentRows] = React.useState<PaymentRow[]>([
-  {
-    id:randomId(),
-    method:'',
-    amount:'0',
-    referenceNumber:'',
-    remark:'',
-    description:''
-  }
-])
-const onlyOnePaymentRowLeft = paymentRows?.length === 1
-const handlePaymentRowRemove = (id:string)=>{
-if(onlyOnePaymentRowLeft){
-  return;
-}
-setPaymentRows(paymentRows.filter((row:any)=>row.id !== id))
-}
-const handlePaymentRowAdd = ()=>{
-  setSelectedPaymentMethod(null)
-  setPaymentMethodInputValue('')
-  setPaymentRows([...paymentRows,{
-    id:randomId(),
-    method:'',
-    amount:'0',
-    referenceNumber:'',
-    remark:'',
-    description:'',
-  }])
-  // setValue(null)
-}
-const handlePaymentRowChange = (rowId:string,name:string,value:string)=>{
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
-  let updatedRow:any = {}
-  
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-   updatedRow = {...rowToUpdate,[name]:value}
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setPaymentRows(rowsCopy)
-  }
- }
-  const setPaymentRowDetail = (rowId:string,...rowDetails:{[key:string]:any}[])=>{
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = rowsCopy?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = rowsCopy?.find((row)=>row?.id === rowId)
-  let updatedRow:any = rowToUpdate
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-    for (const detail of rowDetails){
-      updatedRow = {...updatedRow,[detail.name]:detail.value}
+  // payment method initial data and field states 
+  const { data: paymentMethods, } = useQuery({
+    queryKey: ['paymentMethods'],
+    queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
+    enabled: enablePaymentOption
+  })
+  const { data: dateExtns, } = useQuery({
+    queryKey: ['dateExtns'],
+    queryFn: () => getLookups('Document Date Extension', 'CoMP000000188'),
+    enabled: enableDocumentDateExpiry || enablePaymentOption,
+  })
+  const [paymentDate, setPaymentDate] = React.useState(dayjs())
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = React.useState<any>(null)
+  const [paymentMethodInputValue, setPaymentMethodInputValue] = React.useState('')
+  const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
+    {
+      id: randomId(),
+      method: '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: ''
     }
+  ])
+  const onlyOnePaymentRowLeft = paymentRows?.length === 1
+  const handlePaymentRowRemove = (id: string) => {
+    if (onlyOnePaymentRowLeft) {
+      return;
     }
-  rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-  setPaymentRows(rowsCopy)
-}
- const resetPaymentRow = (rowId:string,)=>{
-  setSelectedPaymentMethod(null)
-  const rowsCopy = [...paymentRows]
-  const rowIndexToUpdate = paymentRows?.findIndex((row)=>row?.id === rowId)
-  const rowToUpdate = paymentRows?.find((row)=>row?.id === rowId)
-  let updatedRow:any = {}
-  if(rowIndexToUpdate !== -1 && rowToUpdate){
-     updatedRow = {...rowToUpdate,method:'',amount:'0',referenceNumber:'',remark:''}
-   rowsCopy.splice(rowIndexToUpdate,1,updatedRow)
-   setPaymentRows(rowsCopy)
+    setPaymentRows(paymentRows.filter((row: any) => row.id !== id))
   }
- }
+  const handlePaymentRowAdd = () => {
+    setSelectedPaymentMethod(null)
+    setPaymentMethodInputValue('')
+    setPaymentRows([...paymentRows, {
+      id: randomId(),
+      method: '',
+      amount: '0',
+      referenceNumber: '',
+      remark: '',
+      description: '',
+    }])
+    // setValue(null)
+  }
+  const handlePaymentRowChange = (rowId: string, name: string, value: string) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, [name]: value }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
+    }
+  }
+  const setPaymentRowDetail = (rowId: string, ...rowDetails: { [key: string]: any }[]) => {
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = rowsCopy?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = rowsCopy?.find((row) => row?.id === rowId)
+    let updatedRow: any = rowToUpdate
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      for (const detail of rowDetails) {
+        updatedRow = { ...updatedRow, [detail.name]: detail.value }
+      }
+    }
+    rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+    setPaymentRows(rowsCopy)
+  }
+  const resetPaymentRow = (rowId: string,) => {
+    setSelectedPaymentMethod(null)
+    const rowsCopy = [...paymentRows]
+    const rowIndexToUpdate = paymentRows?.findIndex((row) => row?.id === rowId)
+    const rowToUpdate = paymentRows?.find((row) => row?.id === rowId)
+    let updatedRow: any = {}
+    if (rowIndexToUpdate !== -1 && rowToUpdate) {
+      updatedRow = { ...rowToUpdate, method: '', amount: '0', referenceNumber: '', remark: '' }
+      rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
+      setPaymentRows(rowsCopy)
+    }
+  }
   const [searchParams, setSearchParams] = useSearchParams();
-   const params = new URLSearchParams(searchParams.toString());
-   const addSearchParam = (name: string, value: string) => {
-     params.set(name, value);
-     setSearchParams(params);
-   };
-   const removePrams = (name: string,) => {
-     params.delete(name);
-     setSearchParams(params);
-   };
-const [showPreview,setShowPreview] = React.useState(false)
-const [fromDate,setFromDate] = React.useState(dayjs())
-const [toDate,setToDate] = React.useState(dayjs())
-const [documentStates,setDocumentStates] = React.useState<any[]>([])
- const handleGoBack = ()=>{
-  // const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
-  if(onClose){
-    onClose(false)
-    return
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name: string, value: string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name: string,) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
+  const [showPreview, setShowPreview] = React.useState(false)
+  const [fromDate, setFromDate] = React.useState(dayjs())
+  const [toDate, setToDate] = React.useState(dayjs())
+  const [documentStates, setDocumentStates] = React.useState<any[]>([])
+  const handleGoBack = () => {
+    // const path = mode === 'CREATE' ? `/document/${title}/view?type=NL&dateCriteria=daily` : `/document/${title}/view?type=NL&dateCriteria=daily&detailOpen=${true}&selectedDocument=${documentCode}`
+    if (onClose) {
+      onClose(false)
+      return
+    }
+    const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
+    navigate(path)
   }
-  const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
-  navigate(path)
- }
- const [consignee,setConsignee] = React.useState<any>(null)
- const [secondConsignee,setSecondConsignee] = React.useState<any>(null)
- const [consigneeInputValue,setConsigneeInptValue] = React.useState('')
- const [secondConsigneeInputValue,setSecondConsigneeInptValue] = React.useState('')
- const [thirdConsignee,setThirdConsignee] = React.useState<any>(null)
- const [fourthConsignee,setFourthConsignee] = React.useState<any>(null)
- const [thirdConsigneeInputValue,setThirdConsigneeInputValue] = React.useState<any>(null)
- const [fourthConsigneeInputVlaue,setFourthConsigneeInputValue] = React.useState<any>(null)
- const handleConsigneeChange = (e:any,newValue:any)=>{
+  const [consignee, setConsignee] = React.useState<any>(null)
+  const [secondConsignee, setSecondConsignee] = React.useState<any>(null)
+  const [consigneeInputValue, setConsigneeInptValue] = React.useState('')
+  const [secondConsigneeInputValue, setSecondConsigneeInptValue] = React.useState('')
+  const [thirdConsignee, setThirdConsignee] = React.useState<any>(null)
+  const [fourthConsignee, setFourthConsignee] = React.useState<any>(null)
+  const [thirdConsigneeInputValue, setThirdConsigneeInputValue] = React.useState<any>(null)
+  const [fourthConsigneeInputVlaue, setFourthConsigneeInputValue] = React.useState<any>(null)
+  const handleConsigneeChange = (e: any, newValue: any) => {
     setConsignee(newValue)
- }
-const [terms,setTerms] = React.useState<{[key:string]:any}|any>()
- const handleTermsChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
+  }
+  const [terms, setTerms] = React.useState<{ [key: string]: any } | any>()
+  const handleTermsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const name = e.target.name;
     setTerms({
-        ...terms,
-        [name]:value
+      ...terms,
+      [name]: value
     })
-    }
-    const {data:documentsToRefer,refetch:refetchDocumentsToRefer,isFetching:documentsToReferLoading} = useQuery({
-      queryKey:['reference_document_list',referedDocumentDefn,mode,documentCode],
-      queryFn:() => getNonlineitemReferences({
-        voucherDefinition:referedDocumentDefn,
-        relationalStates:documentStates?.map((s:any)=>s?.state)?.join(','),
-        startDate:(fromDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE')  ? fromDate?.format('YYYY-MM-DD'):undefined,
-        endDate:(toDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE') ? toDate?.format('YYYY-MM-DD'):undefined,
-        // consignee:consignee?.code,
-        branch:referenceDocBranch?.map((b:any)=>b?.code)?.join(',') ,
-        referringVoucherDefn:Number(dId),
-        code:mode === 'REFERENCE' ? documentCode : undefined
-      }),
-      enabled:Boolean(referedDocumentDefn) && Boolean(referenceDocBranch),
-      refetchOnWindowFocus:false,
-    })
-const [documentNote,setDocumentNote] = React.useState('')
-const [attachmentFiles,setAttachmentFiles] = React.useState<File[]>([]) 
-const openAttachments = (acceptedImages:any) => {
-  const newFiles = acceptedImages.map((file:any,index:number) => file);
-  setAttachmentFiles((prevFiles:any) => [...prevFiles, ...newFiles]);
-};
-// remove selected images
-const removeAttachmentFile = (index:number) => {
-  const remainingAttachments = attachmentFiles?.filter((file,i)=>index !== i)
-  setAttachmentFiles(remainingAttachments);
-  if(remainingAttachments.length === 0){
-    handleAttachmentClose();
   }
-
-}
-  const onDrop = (acceptedFiles:any) => {
-      openAttachments(acceptedFiles);
-    };
-     //image dropzone initialization
-     const { getRootProps, getInputProps} = useDropzone({
-      onDrop,
-      accept:{
-        "image/*":[".png", ".gif", ".jpeg", ".jpg",".svg",'.pdf'],
-      },
-    })
-    const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-    const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      setAttachmentAnchorEl(event.currentTarget);
-    };
-
-    const handleAttachmentClose = () => {
-      setAttachmentAnchorEl(null);
-    };
-  
-const openAttachmentList = Boolean(attachmentAnchorEl);
-const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
-const [sourceStore,setSourceStore] = React.useState<any>(null)
-const [destinationStore,setDestinationStore] = React.useState<any>(null)
-const [voucherExtenssions,setVoucherExtenssions] = React.useState<{[key:string]:any|null}|any>(null)
-const handleVoucherExtenssionChange = (e:React.ChangeEvent<HTMLInputElement>)=>{
-  const value = e.target.value;
-  const name = e.target.name;
-  setVoucherExtenssions({
-    ...voucherExtenssions,
-    [name]:value
+  const { data: documentsToRefer, refetch: refetchDocumentsToRefer, isFetching: documentsToReferLoading } = useQuery({
+    queryKey: ['reference_document_list', referedDocumentDefn, mode, documentCode],
+    queryFn: () => getNonlineitemReferences({
+      voucherDefinition: referedDocumentDefn,
+      relationalStates: documentStates?.map((s: any) => s?.state)?.join(','),
+      startDate: (fromDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE') ? fromDate?.format('YYYY-MM-DD') : undefined,
+      endDate: (toDate?.format('YYYY-MM-DD') !== 'Invalid Date' && mode !== 'REFERENCE') ? toDate?.format('YYYY-MM-DD') : undefined,
+      // consignee:consignee?.code,
+      branch: referenceDocBranch?.map((b: any) => b?.code)?.join(','),
+      referringVoucherDefn: Number(dId),
+      code: mode === 'REFERENCE' ? documentCode : undefined
+    }),
+    enabled: Boolean(referedDocumentDefn) && Boolean(referenceDocBranch),
+    refetchOnWindowFocus: false,
   })
-}
-const [openNewConsigneeModal,setOPenNewConsigneeModal] = React.useState<{
-  status:boolean,
-  consigneeType:number|null
-}>({
-  status:false,
-  consigneeType:null
-})
-const [issueDate,setIssueDate] = React.useState<Dayjs|null>(date)
-const [dueDate,setDueDate] = React.useState<Dayjs|null>(date.add(30,'day'))
-const [documentExpirationTimeValue,setDocumentExpirationTimeValue] = React.useState('1')
-const [documentExpirationTimeFactor,setDocumentExpirationTimeFactor] = React.useState<'day'|'week'|'month'|'year'>('week')
-const [amount,setAmount] = React.useState('0')
-const [providedNonLineitemReference,setProvidedNonLineitemReference] = React.useState<{code:string,amount:number}[]>([])
-const [maxReferedAmount,setMaxReferedAmount] = React.useState(-1)
-const documentName = title?.replace(/-/g, ' ')
-const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName} | For Loop Inventory` : `Edit | ${documentCode} | For Loop Inventory`
-  React.useEffect(()=>{
+  const [documentNote, setDocumentNote] = React.useState('')
+  const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
+  const openAttachments = (acceptedImages: any) => {
+    const newFiles = acceptedImages.map((file: any, index: number) => file);
+    setAttachmentFiles((prevFiles: any) => [...prevFiles, ...newFiles]);
+  };
+  // remove selected images
+  const removeAttachmentFile = (index: number) => {
+    const remainingAttachments = attachmentFiles?.filter((file, i) => index !== i)
+    setAttachmentFiles(remainingAttachments);
+    if (remainingAttachments.length === 0) {
+      handleAttachmentClose();
+    }
+
+  }
+  const onDrop = (acceptedFiles: any) => {
+    openAttachments(acceptedFiles);
+  };
+  //image dropzone initialization
+  const { getRootProps, getInputProps } = useDropzone({
+    onDrop,
+    accept: {
+      "image/*": [".png", ".gif", ".jpeg", ".jpg", ".svg", '.pdf'],
+    },
+  })
+  const [attachmentAnchorEl, setAttachmentAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const handleAttachmentClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAttachmentAnchorEl(event.currentTarget);
+  };
+
+  const handleAttachmentClose = () => {
+    setAttachmentAnchorEl(null);
+  };
+
+  const openAttachmentList = Boolean(attachmentAnchorEl);
+  const attachmentId = openAttachmentList ? 'attachment-popover' : undefined;
+  const [sourceStore, setSourceStore] = React.useState<any>(null)
+  const [destinationStore, setDestinationStore] = React.useState<any>(null)
+  const [voucherExtenssions, setVoucherExtenssions] = React.useState<{ [key: string]: any | null } | any>(null)
+  const handleVoucherExtenssionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const name = e.target.name;
+    setVoucherExtenssions({
+      ...voucherExtenssions,
+      [name]: value
+    })
+  }
+  const [openNewConsigneeModal, setOPenNewConsigneeModal] = React.useState<{
+    status: boolean,
+    consigneeType: number | null
+  }>({
+    status: false,
+    consigneeType: null
+  })
+  const [issueDate, setIssueDate] = React.useState<Dayjs | null>(date)
+  const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
+  const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
+  const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
+  const [amount, setAmount] = React.useState('0')
+  const [providedNonLineitemReference, setProvidedNonLineitemReference] = React.useState<{ code: string, amount: number }[]>([])
+  const [maxReferedAmount, setMaxReferedAmount] = React.useState(-1)
+  const documentName = title?.replace(/-/g, ' ')
+  const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName}` : `Edit | ${documentCode}`
+  React.useEffect(() => {
     document.title = doucmentTitle
-  },[doucmentTitle])
-const navigate = useNavigate();
-// get details for mulitiple items
-// load detail of the document that's saved if automatic document preveiew is on 
-const [documentToPreview,setDocumentToPreview] = React.useState('')
-const [mandatoryConsigneeError,setMandatoryConsigneeError] = React.useState('')
-const [zeroAmountError,setZeroAmountError] = React.useState('')
-const [paymentvalidationErros,setPaymentValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [extenssionValidationErros,setExtenssionValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [termValidationErros,setTermValidationErrors] = React.useState<{name:string,errorDescription:string}[]>([])
-const [showValidationErrors,setShowValidationErrors] = React.useState(false)
-const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
-const clearDocumentFields = ()=>{
-     setPaymentRows([
+  }, [doucmentTitle])
+  const navigate = useNavigate();
+  // get details for mulitiple items
+  // load detail of the document that's saved if automatic document preveiew is on 
+  const [documentToPreview, setDocumentToPreview] = React.useState('')
+  const [mandatoryConsigneeError, setMandatoryConsigneeError] = React.useState('')
+  const [zeroAmountError, setZeroAmountError] = React.useState('')
+  const [paymentvalidationErros, setPaymentValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [extenssionValidationErros, setExtenssionValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [termValidationErros, setTermValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [showValidationErrors, setShowValidationErrors] = React.useState(false)
+  const errorBoxRef = React.useRef<HTMLDivElement | null>(null)
+  const clearDocumentFields = () => {
+    setPaymentRows([
       {
-        id:randomId(),
-        method:'',
-        amount:'0',
-        referenceNumber:'',
-        remark:'',
-        description:'',
+        id: randomId(),
+        method: '',
+        amount: '0',
+        referenceNumber: '',
+        remark: '',
+        description: '',
       }
-     ])
-     setMandatoryConsigneeError('')
-     setZeroAmountError('');
-     setDocumentNote('')
-     setAmount('0')
-     setSelectedDocumentDetail([])
-     setRowSelectionModel([])
-     setVoucherExtenssions((prev:any)=>{
-       const emptyExt:any = {}
-       for(const key in prev){
-         emptyExt[key] = ""
-       }
-       return emptyExt
-     })
-     setTerms(
-      documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-        ...acc, [cv?.code]:cv?.defaultValue
-      }),{})
+    ])
+    setMandatoryConsigneeError('')
+    setZeroAmountError('');
+    setDocumentNote('')
+    setAmount('0')
+    setSelectedDocumentDetail([])
+    setRowSelectionModel([])
+    setVoucherExtenssions((prev: any) => {
+      const emptyExt: any = {}
+      for (const key in prev) {
+        emptyExt[key] = ""
+      }
+      return emptyExt
+    })
+    setTerms(
+      documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.code]: cv?.defaultValue
+      }), {})
     )
     // unsavedChangesRef.current = {
     //   unsavedRows: {},
@@ -601,697 +602,697 @@ const clearDocumentFields = ()=>{
     setThirdConsignee(null)
     setFourthConsignee(null)
     setShowValidationErrors(false)
-}
-  const [attachmentNotificationSnackbarOpen,setAttachmentNotificationSnackbarOpen] = React.useState(false)
-  const [attachmentNotificationSeverity,setAttachmentNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleAttachmentNotificationSnackbarClose = ()=>{
+  }
+  const [attachmentNotificationSnackbarOpen, setAttachmentNotificationSnackbarOpen] = React.useState(false)
+  const [attachmentNotificationSeverity, setAttachmentNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleAttachmentNotificationSnackbarClose = () => {
     setAttachmentNotificationSnackbarOpen(false)
   }
-const attachmentMutation  = useMutation({
-  mutationFn:uploadAttachment,
-  mutationKey:['upload_attachment'],
-  onSuccess:()=>{
-    setAttachmentNotficationSeverity('success')
-  },
-  onError:()=>{
+  const attachmentMutation = useMutation({
+    mutationFn: uploadAttachment,
+    mutationKey: ['upload_attachment'],
+    onSuccess: () => {
+      setAttachmentNotficationSeverity('success')
+    },
+    onError: () => {
       setAttachmentNotficationSeverity('error');
       setAttachmentFiles([])
-  },
-  onSettled:()=>{
-    setAttachmentNotificationSnackbarOpen(true)
-  },
-})
-const handleAttachmentUpload = (documentCode:string)=>{
+    },
+    onSettled: () => {
+      setAttachmentNotificationSnackbarOpen(true)
+    },
+  })
+  const handleAttachmentUpload = (documentCode: string) => {
     const formData = new FormData()
-    formData.append('code',documentCode)
-    attachmentFiles?.forEach((file)=>{
-      formData.append('image',file)
+    formData.append('code', documentCode)
+    attachmentFiles?.forEach((file) => {
+      formData.append('image', file)
     })
-    if(attachmentFiles?.length > 0 && documentCode){
+    if (attachmentFiles?.length > 0 && documentCode) {
       attachmentMutation.mutateAsync(formData)
     }
-}
-const mutation = useMutation({
-  //networkMode:'always',
-  mutationFn:mode === 'EDIT' ? updateDocument : saveV,
-  onSuccess:(data)=> {
-    const documentCode = data?.data?.data?.voucher_data?.code
-    handleAttachmentUpload(documentCode)
-    clearDocumentFields()
-    setNotficationSeverity('success')
-    queryClient.invalidateQueries({
-      predicate:(query)=>
-        query.queryKey[0] === 'reference_document_list'
-    })
-    if(mode === 'EDIT' && !enableAttachment) {
-      navigate(-1)
-    }
-   if(enableAttachment) {
+  }
+  const mutation = useMutation({
+    //networkMode:'always',
+    mutationFn: mode === 'EDIT' ? updateDocument : saveV,
+    onSuccess: (data) => {
+      const documentCode = data?.data?.data?.voucher_data?.code
+      handleAttachmentUpload(documentCode)
+      clearDocumentFields()
+      setNotficationSeverity('success')
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'reference_document_list'
+      })
+      if (mode === 'EDIT' && !enableAttachment) {
+        navigate(-1)
+      }
+      if (enableAttachment) {
         setDocumentToPreview(documentCode)
         addSearchParam('detailOpen', `${true}`)
-         if(providedDocumentId){
-        addSearchParam('selectedDocument', documentCode)  
+        if (providedDocumentId) {
+          addSearchParam('selectedDocument', documentCode)
         }
       }
-        if(customSuccessCallback){
+      if (customSuccessCallback) {
         customSuccessCallback()
         return;
       }
-     if(mode !== 'CREATE' && !enableAttachment) {
-          const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
-          const documentDetail = sampleDocuments?.find((sample:any)=>sample?.voucherDef == documentDef)
-          const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate||date).format('YYYY-MM-DD')
-          navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-        }
-      if(onClose){
+      if (mode !== 'CREATE' && !enableAttachment) {
+        const documentDef = data?.data?.data?.voucher_data?.voucherDefinition
+        const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == documentDef)
+        const issueDate = dayjs(data?.data?.data?.voucher_data?.IssuedDate || date).format('YYYY-MM-DD')
+        navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
+      }
+      if (onClose) {
         onClose(true)
       }
-  },
-  onError:()=>{
-    setNotficationSeverity('error')
-  },
-  onSettled:()=>{
-    setNotificationSnackbarOpen(true)
-  }
-})
-const [pdfUrl, setPdfUrl] = React.useState<string|null>(null); // for automatic print preview
-const mainContentRef = React.useRef<null|HTMLElement>(null)
-const footerRef = React.useRef<null|HTMLElement>(null)
-const [generatingPdf,setGeneratingPdf] = React.useState(false)
-const closeModal = () => {
-  setPdfUrl(null);
-  URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
-  // window.location.reload();
-};
-const [openBulkItem,setOpenBulkItem] = React.useState(false)
-const [openReference,setOpenReference] = React.useState(false)
-const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
-const [changesWereMade,setChangesWereMade] = React.useState(false)
-const shouldBlock = React.useCallback<BlockerFunction>(
-  ({ currentLocation, nextLocation }) =>
-    changesWereMade && currentLocation.pathname !== nextLocation.pathname,
-  [changesWereMade]
-);
-const blocker = useBlocker(shouldBlock);
-const openAddRowMenu = Boolean(addRowAnchorEl);
-const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-  setAddRowAnchorEl(event.currentTarget);
-};
-const handleAddRowMenuClose = () => {
-  setAddRowAnchorEl(null);
-};
-
-const createExtenssionObject = (extenssionDescriptonData:any)=>{
-  const extenssionValues = []
-  for(let i=0;i<extenssionDescriptonData?.length;i++){
-    const extD = extenssionDescriptonData[i]
-    if(!voucherExtenssions[extD]){
-      break;
+    },
+    onError: () => {
+      setNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setNotificationSnackbarOpen(true)
     }
-    extenssionValues.push({
-      voucherExtension:extD,
-      number:voucherExtenssions[extD],
-    })
-  }
-  return extenssionValues
-}
+  })
+  const [pdfUrl, setPdfUrl] = React.useState<string | null>(null); // for automatic print preview
+  const mainContentRef = React.useRef<null | HTMLElement>(null)
+  const footerRef = React.useRef<null | HTMLElement>(null)
+  const [generatingPdf, setGeneratingPdf] = React.useState(false)
+  const closeModal = () => {
+    setPdfUrl(null);
+    URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
+    // window.location.reload();
+  };
+  const [openBulkItem, setOpenBulkItem] = React.useState(false)
+  const [openReference, setOpenReference] = React.useState(false)
+  const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [changesWereMade, setChangesWereMade] = React.useState(false)
+  const shouldBlock = React.useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation }) =>
+      changesWereMade && currentLocation.pathname !== nextLocation.pathname,
+    [changesWereMade]
+  );
+  const blocker = useBlocker(shouldBlock);
+  const openAddRowMenu = Boolean(addRowAnchorEl);
+  const handleAddRowMenuClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAddRowAnchorEl(event.currentTarget);
+  };
+  const handleAddRowMenuClose = () => {
+    setAddRowAnchorEl(null);
+  };
 
-// construct term data
-const createTermsObject = (termsDescriptionData:any)=>{
-  const termValues = []
-  for(let i=0;i<termsDescriptionData?.length;i++){
-    const termData = termsDescriptionData[i]
-    if(!terms[termData]){
-      break;
+  const createExtenssionObject = (extenssionDescriptonData: any) => {
+    const extenssionValues = []
+    for (let i = 0; i < extenssionDescriptonData?.length; i++) {
+      const extD = extenssionDescriptonData[i]
+      if (!voucherExtenssions[extD]) {
+        break;
+      }
+      extenssionValues.push({
+        voucherExtension: extD,
+        number: voucherExtenssions[extD],
+      })
     }
-    termValues.push({
-      term:termData,
-      value:terms[termData],
-      voucher:mode==='CREATE'?documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-    })
+    return extenssionValues
   }
-  return termValues
-}
 
-const handleVSave = async ()=>{
-  const otherConsignee:any[] = []
-  if(secondConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:secondConsignee?.requiredGsl,
-      consignee:secondConsignee?.code
-    }  
-    )
+  // construct term data
+  const createTermsObject = (termsDescriptionData: any) => {
+    const termValues = []
+    for (let i = 0; i < termsDescriptionData?.length; i++) {
+      const termData = termsDescriptionData[i]
+      if (!terms[termData]) {
+        break;
+      }
+      termValues.push({
+        term: termData,
+        value: terms[termData],
+        voucher: mode === 'CREATE' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
+      })
+    }
+    return termValues
   }
-  if(thirdConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:thirdConsignee?.requiredGsl,
-      consignee:thirdConsignee?.code
-    }  
-    )
-  }
-  if(fourthConsignee){
-    otherConsignee.push(
-      { 
-      requiredGSL:thirdConsignee?.requiredGsl,
-      consignee:thirdConsignee?.code
-    }  
-    )
-  }
-   const dateExtension:{
-      type:string,
-      date:string,
+
+  const handleVSave = async () => {
+    const otherConsignee: any[] = []
+    if (secondConsignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: secondConsignee?.requiredGsl,
+          consignee: secondConsignee?.code
+        }
+      )
+    }
+    if (thirdConsignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: thirdConsignee?.requiredGsl,
+          consignee: thirdConsignee?.code
+        }
+      )
+    }
+    if (fourthConsignee) {
+      otherConsignee.push(
+        {
+          requiredGSL: thirdConsignee?.requiredGsl,
+          consignee: thirdConsignee?.code
+        }
+      )
+    }
+    const dateExtension: {
+      type: string,
+      date: string,
     }[] = []
-    if(documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry){
-      const dateValue = dayjs().add(Number(documentExpirationTimeValue),documentExpirationTimeFactor)
+    if (documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry) {
+      const dateValue = dayjs().add(Number(documentExpirationTimeValue), documentExpirationTimeFactor)
       dateExtension.push({
-        type:dateExtns?.find((extn:any)=>extn?.description === 'Valid Untill')?.code,
-        date:dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
+        type: dateExtns?.find((extn: any) => extn?.description === 'Valid Untill')?.code,
+        date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
       })
     }
-    if(enablePaymentOption && paymentDate){
+    if (enablePaymentOption && paymentDate) {
       dateExtension.push({
-        type:dateExtns?.find((extn:any)=>extn?.description === 'Payment Date')?.code,
-        date:paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+        type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
+        date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
       })
     }
-  const termsDescription = terms? Object?.keys(terms!):null
-  const extenssionDescription =voucherExtenssions? Object?.keys(voucherExtenssions!):null
-  let nonLineItemReference:{code:string,amount:number}[] = []
- if(mode !== 'REFERENCE'){
-   if(selectedDocumentDetail.length > 0){
-    nonLineItemReference = selectedDocumentDetail
+    const termsDescription = terms ? Object?.keys(terms!) : null
+    const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
+    let nonLineItemReference: { code: string, amount: number }[] = []
+    if (mode !== 'REFERENCE') {
+      if (selectedDocumentDetail.length > 0) {
+        nonLineItemReference = selectedDocumentDetail
+      }
+    }
+    if (mode === 'REFERENCE') {
+      if (providedDocumentCode && providedDocumentCode?.split(',').length > 0) {
+        nonLineItemReference = providedNonLineitemReference
+      }
+      else {
+        nonLineItemReference.push({
+          code: documentCode as string,
+          amount: Number(amount),
+        })
+      }
+    }
+    const vData: any = {
+      branch: activeBranch,
+      voucher_data: {
+        code: mode === 'CREATE' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
+        referredVoucherDefn: referedDocumentDefn ? referedDocumentDefn : null,
+        referencedDocumentCode: nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref) => ref?.code) : null,
+        voucherDefinition: Number(dId),
+        consignee: consignee?.code,
+        IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dueDate: enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null,
+        year: dayjs(issueDate).get('year'),
+        month: dayjs(issueDate).get('month') + 1,
+        date: dayjs(issueDate).get('date'),
+        IsIssued: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.hasIssuingEffect ? 'True' : "False",
+        IsVoid: 'False',
+        // grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,
+        grandTotal: amount,
+        period: null,
+        remark: '',
+        type: 'LKUP000000853',
+        latestObj: mode === 'EDIT' ? "OSD000000051" : "OSD000000043",
+      },
+      line_item_data: [],
+      activity_data: {
+        orgUnitDef: activeBranch,
+        device: null,
+        user: localStorage.getItem('code'),
+        activitiyDefinition: mode === 'EDIT' ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition :
+          documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition,
+      },
+      voucher_value_data: {
+        discount: 0,
+        subTotal: 0,
+        additionalCharge: 0,
+      },
+      tax_transaction_data: [],
+      // advancePayment:
+      voucher_extension_transaction_data: extenssionDescription ? createExtenssionObject(extenssionDescription) : null,
+      voucher_term: termsDescription ? createTermsObject(termsDescription) : null
+    }
+
+    vData.nonLineItemReference = nonLineItemReference
+    if (documentNote) (
+      vData.voucher_note_data = { note: documentNote }
+    )
+    if (enablePaymentOption) {
+      vData.advancePayment = paymentRows.map((paymentRow) => (
+        {
+          paymentMethod: paymentRow.method,
+          amount: Number(paymentRow.amount),
+          depositRef: paymentRow.referenceNumber,
+          remark: paymentRow.remark,
+        }
+      ))
+    }
+    if (period) {
+      vData.period = period
+    }
+    if (otherConsignee?.length > 0) {
+      vData.otherConsignee = otherConsignee
+    }
+    if (mode === 'CREATE') {
+      vData.iscinema = 'False'
+      vData.objectType = "CoMP000000129"
+    }
+    if (
+      mandatoryConsigneeError || zeroAmountError
+      // paymentvalidationErros?.length > 0 || 
+      // extenssionValidationErros?.length > 0 || 
+      // termValidationErros?.length>0 
+    ) {
+      setShowValidationErrors(true)
+      errorBoxRef.current?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    if (mutation.isPending) {
+      return
+    }
+    if (mode === 'EDIT') {
+      setChangesWereMade(false)
+    }
+    mutation.mutate(vData)
   }
- }
-  if(mode==='REFERENCE'){
-    if(providedDocumentCode && providedDocumentCode?.split(',').length>0){
-      nonLineItemReference = providedNonLineitemReference
+
+  React.useEffect(() => {
+    if (Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length > 0) {
+      setReferenceDocBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === activeBranch))
+      if (userDetail?.organizationunitdefinition?.length > 1) {
+        setBranchSelectionOff(false)
+      }
+    }
+  }, [userDetail, activeBranch])
+
+  React.useEffect(() => {
+    const changes = consignee || documentNote
+    if (changes) {
+      setChangesWereMade(true)
+      return;
+    }
+    setChangesWereMade(false)
+
+  }, [consignee, documentNote])
+  React.useEffect(() => {
+    if (consignee) {
+      setMandatoryConsigneeError('');
     }
     else {
-      nonLineItemReference.push({
-     code:documentCode as string,
-     amount:Number(amount),
-   })
+      setMandatoryConsigneeError('Consignee is Mandatory')
     }
-  }
-  const vData:any = {
-    branch:activeBranch,
-    voucher_data:{
-      code:mode === 'CREATE' ? documentSettings?.voucher_code:documentInfo?.voucher_data?.code,
-      referredVoucherDefn:referedDocumentDefn ? referedDocumentDefn : null,
-      referencedDocumentCode:nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref)=>ref?.code) : null,
-      voucherDefinition:Number(dId),
-      consignee:consignee?.code,
-      IssuedDate:dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
-      dueDate:enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null ,
-      year:dayjs(issueDate).get('year'),
-      month:dayjs(issueDate).get('month')+1,
-      date:dayjs(issueDate).get('date'),
-      IsIssued:documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.hasIssuingEffect?'True':"False",
-      IsVoid:'False',
-      // grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,
-      grandTotal:amount,
-      period:null,
-      remark:'',
-      type:'LKUP000000853',
-      latestObj:mode === 'EDIT' ? "OSD000000051" : "OSD000000043" ,
-    },
-    line_item_data:[],
-    activity_data: {
-      orgUnitDef:activeBranch,
-      device: null,
-      user:localStorage.getItem('code'),
-      activitiyDefinition:mode === 'EDIT' ? documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'EDITED')?.activityDefinition :
-          documentSettings?.role_activity_privillage?.find((activity:any)=>activity?.objectstate === 'PREPARED')?.activityDefinition,
-  },
-  voucher_value_data: {
-    discount: 0,
-    subTotal:0,
-    additionalCharge: 0,
-},
-tax_transaction_data : [],
-// advancePayment:
-voucher_extension_transaction_data:extenssionDescription?createExtenssionObject(extenssionDescription):null,
-voucher_term:termsDescription?createTermsObject(termsDescription):null
-  }
-
- vData.nonLineItemReference = nonLineItemReference
- if(documentNote)(
-  vData.voucher_note_data = {note:documentNote}
- )
- if(enablePaymentOption){
-  vData.advancePayment = paymentRows.map((paymentRow)=>(
-    {
-      paymentMethod:paymentRow.method,
-      amount:Number(paymentRow.amount),
-      depositRef:paymentRow.referenceNumber,
-      remark:paymentRow.remark,
+  }, [consignee])
+  React.useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (changesWereMade) {
+        const confirmationMessage = 'Are you sure you want to leave this page?';
+        e.returnValue = confirmationMessage // for older browsers
+        return confirmationMessage // for modern browsers
+        // e.preventDefault()
+      }
+      else {
+        localStorage.removeItem('referedItems')
+      }
     }
-  ))
- }
- if(period){
-  vData.period = period
- }
- if(otherConsignee?.length > 0){
-  vData.otherConsignee = otherConsignee
- }
- if(mode==='CREATE'){
-  vData.iscinema = 'False'
-  vData.objectType = "CoMP000000129"
- }
- if(
-    mandatoryConsigneeError || zeroAmountError
-    // paymentvalidationErros?.length > 0 || 
-    // extenssionValidationErros?.length > 0 || 
-    // termValidationErros?.length>0 
-  ){
-  setShowValidationErrors(true)
-  errorBoxRef.current?.scrollIntoView({behavior:'smooth'})
-  return
- }
- if(mutation.isPending){
-  return
- }
- if(mode === 'EDIT') {
-  setChangesWereMade(false)
- }
- mutation.mutate(vData)
-}
+    // if(changesWereMade){
 
- React.useEffect(()=>{
-        if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
-          setReferenceDocBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
-          if(userDetail?.organizationunitdefinition?.length>1){
-            setBranchSelectionOff(false)
-          }
-        }
-      },[userDetail,activeBranch])
-
-React.useEffect(()=>{
-  const changes = consignee  || documentNote
-  if(changes) {
-    setChangesWereMade(true)
-    return;
-  }
-  setChangesWereMade(false)
-  
-},[consignee,documentNote])
-React.useEffect(()=>{
-  if(consignee){
-    setMandatoryConsigneeError('');
-  }
-  else {
-    setMandatoryConsigneeError('Consignee is Mandatory')
-  }
-},[consignee])
-React.useEffect(()=>{
-  const handleBeforeUnload =(e:BeforeUnloadEvent)=>{
-   if(changesWereMade){
-    const confirmationMessage = 'Are you sure you want to leave this page?';
-    e.returnValue=confirmationMessage // for older browsers
-    return confirmationMessage // for modern browsers
-    // e.preventDefault()
-   }
-   else {
-    localStorage.removeItem('referedItems')
-   }
-  }
-  // if(changesWereMade){
-    
-    window.addEventListener('beforeunload',handleBeforeUnload);
-    return ()=>{
-      window.removeEventListener('beforeunload',handleBeforeUnload);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
     }
-  // }
- 
-},[changesWereMade])
-React.useEffect(()=>{
-  const termError:any = []
-  if(terms){
-    for (let i=0;i<documentSettings?.voucher_term?.length;i++){
+    // }
+
+  }, [changesWereMade])
+  React.useEffect(() => {
+    const termError: any = []
+    if (terms) {
+      for (let i = 0; i < documentSettings?.voucher_term?.length; i++) {
         const term = documentSettings?.voucher_term[i]
-        if(term?.isMandatory){
-          if(!terms[`${term?.code}`]){
-           termError.push(
-             {
-               name:term?.code as string,
-               errorDescription:`${term?.description} is Mandantory`
-           }
-           )
+        if (term?.isMandatory) {
+          if (!terms[`${term?.code}`]) {
+            termError.push(
+              {
+                name: term?.code as string,
+                errorDescription: `${term?.description} is Mandantory`
+              }
+            )
           }
-           const errorCopy = [...termValidationErros]
-            const termErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${term?.code}`)
-            if(termErrorIndex !== -1){
-             errorCopy.splice(termErrorIndex,1)
-             setTermValidationErrors(errorCopy)
-            }
+          const errorCopy = [...termValidationErros]
+          const termErrorIndex = errorCopy.findIndex((error: any) => error.name === `${term?.code}`)
+          if (termErrorIndex !== -1) {
+            errorCopy.splice(termErrorIndex, 1)
+            setTermValidationErrors(errorCopy)
+          }
         }
-       }
-   }
- setTermValidationErrors(termError)
- },[terms,documentSettings])
- React.useEffect(()=>{
-  const extenssionError:any = []
-  if(voucherExtenssions){
-   for (let i=0;i<documentSettings?.vouher_extension_by_defn?.length;i++){
-       const extenssion = documentSettings?.vouher_extension_by_defn[i]
-       if(extenssion?.IsMandatory){
-         if(!voucherExtenssions[`${extenssion?.code}`]){
-          extenssionError.push(
-            {
-              name:extenssion?.code as string,
-              errorDescription:`${extenssion?.description} is Mandantory`
-          }
-          )
-         }
-           const errorCopy = [...extenssionValidationErros]
-           const extErrorIndex = errorCopy.findIndex((error:any)=>error.name === `${extenssion?.code}`)
-           if(extErrorIndex !== -1){
-            errorCopy.splice(extErrorIndex,1)
-            setExtenssionValidationErrors(errorCopy)
-           }
-       }
-      }
-  }
- setExtenssionValidationErrors(extenssionError)
- },[voucherExtenssions,documentSettings])
- React.useEffect(()=>{
-  if(documentCode && mode !== 'CREATE'){
-  const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.consignee)
-  const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
-  const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee:any)=>consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
-  const proVIdedSourceStore = documentSettings?.source_store.find((ss:any)=>ss?.store === documentInfo?.store_taransaction_data?.source)
-  const provIdedDestinationStore = documentSettings?.destination_store.find((ds:any)=>ds?.store === documentInfo?.store_taransaction_data?.destination)
-  const prodIdedNote = documentInfo?.voucher_note_data?.note
-  const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
-  const providedGrandTotal = documentInfo?.voucher_data?.grandTotal
-  const providedPaymentMethodDetail = documentInfo?.payment_info
-  const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
-  if(providedReferedDocumentCode){
-    setReferedDocumentDefn(providedReferedDocumentCode)
-  }
-  const providedPeriod = documentInfo?.period
-  if(providedPeriod){
-    setPeriod(providedPeriod)
-  }
-  const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc:any,cv:any)=>({
-    ...acc, [cv?.voucherExtension]:cv?.number
-  }),{})
-  if(Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length>0 && mode === 'EDIT'){
-    setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail:any)=>({
-      id:randomId(),
-      method:paymentDetail?.paymentMethod,
-      amount:paymentDetail?.amount,
-      referenceNumber:paymentDetail?.depositRef?paymentDetail?.depositRef:'',
-      remark:'',
-      description:'',
-    })))
-  }
-  setIssueDate(prodIdedIssueDate)
-  if(providedGrandTotal && mode !== 'REFERENCE'){
-    setAmount(providedGrandTotal)
-  }
-  setVoucherExtenssions(providedExtenssions)
-  if(Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length>0){
-    setTerms(
-        documentInfo?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.value
-        }),{})
-      )
-}
-  if(prodIdedNote){
-    setDocumentNote(prodIdedNote)
-  }
-  if(prodIdedConsignee){
-    setConsignee(prodIdedConsignee)
-  }
-  if(enableSourceStore && proVIdedSourceStore){
-    setSourceStore(proVIdedSourceStore)
-  }
-  if(enableDestinationStore && provIdedDestinationStore){
-    setDestinationStore(provIdedDestinationStore)
-  }
-  if(provIdedSecondConsignee){
-    setSecondConsignee({...provIdedSecondConsignee,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})
-  }
-  if(provIdedThirdConsignee){
-    setThirdConsignee({...provIdedThirdConsignee,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
-  }
-  return;
-  }
-  setVoucherExtenssions(
-    documentSettings?.vouher_extension_by_defn?.reduce((acc:any,cv:any)=>({
-      ...acc, [cv?.code]:""
-    }),{})
-  )
-  if(Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length>0){
-    setTerms(
-        documentSettings?.voucher_term?.reduce((acc:any,cv:any)=>({
-          ...acc, [cv?.code]:cv?.defaultValue
-        }),{})
-      )
-}
-const defaultSourceStore = documentSettings?.source_store?.find((ss:any)=>ss?.isDefault)
-const defaultDestinationStore = documentSettings?.destination_store?.find((ds:any)=>ds?.isDefault) 
-if(defaultSourceStore && enableSourceStore && dId!==121){
-  setSourceStore(defaultSourceStore)
-}
-if(defaultDestinationStore && enableDestinationStore && dId!==121){
-setDestinationStore(defaultDestinationStore)
-}
-
-},[documentCode,documentInfo,documentSettings,mode])
-React.useEffect(()=>{
-  if(mode === 'CREATE'){
-    clearDocumentFields();
-  }
-},[dId])
-React.useEffect(()=>{
-  if(Array.isArray(documentReferences) && documentReferences?.length > 0){
-    setReferedDocumentDefn(documentReferences?.at(0)?.referenceObject)
-  }
-},[documentReferences])
-React.useEffect(()=>{
-  if(Array.isArray(documentReferences) && documentReferences?.length > 0){
-    if(referedDocumentDefn){
-      const referedDocumentDetail = documentReferences?.find((ref:any)=>ref?.referenceObject === referedDocumentDefn)
-      if(referedDocumentDetail){
-        setDocumentStates(referedDocumentDetail?.states)
       }
     }
-  }
-},[documentReferences,referedDocumentDefn])
-React.useEffect(()=>{
-  if(documentsToReferLoading){
-    discardChanges();
-  }
-},[documentsToReferLoading])
-React.useEffect(()=>{
-  if(enablePaymentOption){
-  const stateCopy = [...paymentRows]
-  const firstEl = stateCopy[0]
-  const updatedRow = {...firstEl,amount:String(amount)}
-  stateCopy.splice(0,1,updatedRow)
-  setPaymentRows(stateCopy)
-  }
-  if(Number(amount)>0){
-    setZeroAmountError('')
-  }
-  else {
-    setZeroAmountError('Amount Can not be zero')
-  }
-},[amount])
-React.useEffect(()=>{
-  if(rowSelectionModel.length === 0){
-  setSelectedDocumentDetail(selectedDocumentDetail.filter((docDetail)=>!(docDetail.dataSource === 'rowSelected')))  // remove selected doc detials 
-  const existingSelectedDocs = selectedDocumentDetail.filter((docDetail)=> docDetail.dataSource === 'rowSelected')
-  const existingSelectedDocCodes = existingSelectedDocs?.map((selected)=>selected.code)
-  if(existingSelectedDocs?.length > 0){
-    existingSelectedDocCodes.forEach((id)=>{
-      const removedDocument = documentsToRefer?.find((doc:any)=>doc?.code === id)
-      apiRef.current.updateRows([{...removedDocument,payment:null}])   
-    })
-  }
-  return;
-  }
-  rowSelectionModel.forEach((id)=>{
-    const docDetail = documentsToRefer?.find((doc:any)=>doc?.code === id)
-    apiRef.current.updateRows([{...docDetail,payment:docDetail?.amountDue}])
-  })
-  // if(rowSelectionModel.length > 0 && (rowSelectedDocumentDetails?.length > rowSelectionModel.length)){
-  //   // this means row(s) are unselected and should be removed from selectedDocumentDetail array
-  //   const unSelectedDocumentsDetail = rowSelectedDocumentDetails.filter((selected:any)=>rowSelectionModel.includes(selected?.code))
-  //   if(unSelectedDocumentsDetail?.length > 0) {
-  //     setSelectedDocumentDetail(unSelectedDocumentsDetail?.map((doc)=>({code:doc?.code,amount:doc?.amount})));
-  //     return;
-  //   }
-  // }
-  const rowSelectedDocumentDetails = selectedDocumentDetail.filter((selectedDoc)=>selectedDoc?.dataSource === 'rowSelected')
-  const rowSelecteDocumentCodes = rowSelectedDocumentDetails.map((selected)=>selected?.code)
-  const cellUpdatedDocumentCodes = selectedDocumentDetail.filter((selectedDoc)=>selectedDoc?.dataSource === 'cellUpdated')?.map((selected)=>selected?.code)
-  const newIds = rowSelectionModel.filter((id:any)=>!rowSelecteDocumentCodes.includes(id)) // fiter items that are not selected already
-  const newDocDetails = documentsToRefer?.filter((doc:any)=>newIds?.includes(doc?.code))?.map((doc:any)=>({code:doc?.code,amount:doc?.amountDue,dataSource:'rowSelected'}))
-  const alreadyUpdatedIds = rowSelectionModel.filter((id:any)=>cellUpdatedDocumentCodes.includes(id)) //filter ids that are selected and also their pyament value is updated already
-  const removedIds = rowSelecteDocumentCodes?.filter((code)=>!rowSelectionModel.includes(code))// filter documents that are removed from selection
-  const filteredDocumentDetail = rowSelectedDocumentDetails?.filter((docDetail)=>!removedIds.includes(docDetail?.code))  //construct new document detail removing unselected rows
-  const findalData = [...filteredDocumentDetail,...newDocDetails]
-  if(alreadyUpdatedIds.length > 0){
-    alreadyUpdatedIds.forEach((id)=>{
-      const docDetail = documentsToRefer?.find((doc:any)=>doc?.code === id)
-      const index = findalData.findIndex((fData)=>fData?.code === id)
-      console.log(docDetail,index)
-      console.log(findalData)
-      findalData.splice(index,1,{code:id,amount:Number(docDetail?.amountDue),dataSource:'rowSelected'})
-    })
-  }
-  setSelectedDocumentDetail(findalData)
-  if(removedIds.length>0){
-    const removedDocuments = documentsToRefer?.filter((doc:any)=>removedIds.includes(doc?.code))
-    apiRef.current.updateRows(removedDocuments.map((removedDoc:any)=>({...removedDoc,payment:null})))
-  }
-},[rowSelectionModel,documentsToRefer])
+    setTermValidationErrors(termError)
+  }, [terms, documentSettings])
+  React.useEffect(() => {
+    const extenssionError: any = []
+    if (voucherExtenssions) {
+      for (let i = 0; i < documentSettings?.vouher_extension_by_defn?.length; i++) {
+        const extenssion = documentSettings?.vouher_extension_by_defn[i]
+        if (extenssion?.IsMandatory) {
+          if (!voucherExtenssions[`${extenssion?.code}`]) {
+            extenssionError.push(
+              {
+                name: extenssion?.code as string,
+                errorDescription: `${extenssion?.description} is Mandantory`
+              }
+            )
+          }
+          const errorCopy = [...extenssionValidationErros]
+          const extErrorIndex = errorCopy.findIndex((error: any) => error.name === `${extenssion?.code}`)
+          if (extErrorIndex !== -1) {
+            errorCopy.splice(extErrorIndex, 1)
+            setExtenssionValidationErrors(errorCopy)
+          }
+        }
+      }
+    }
+    setExtenssionValidationErrors(extenssionError)
+  }, [voucherExtenssions, documentSettings])
+  React.useEffect(() => {
+    if (documentCode && mode !== 'CREATE') {
+      const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
+      const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
+      const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
+      const proVIdedSourceStore = documentSettings?.source_store.find((ss: any) => ss?.store === documentInfo?.store_taransaction_data?.source)
+      const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
+      const prodIdedNote = documentInfo?.voucher_note_data?.note
+      const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
+      const providedGrandTotal = documentInfo?.voucher_data?.grandTotal
+      const providedPaymentMethodDetail = documentInfo?.payment_info
+      const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
+      if (providedReferedDocumentCode) {
+        setReferedDocumentDefn(providedReferedDocumentCode)
+      }
+      const providedPeriod = documentInfo?.period
+      if (providedPeriod) {
+        setPeriod(providedPeriod)
+      }
+      const providedExtenssions = documentInfo?.voucher_extension_transaction_data?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.voucherExtension]: cv?.number
+      }), {})
+      if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0 && mode === 'EDIT') {
+        setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail: any) => ({
+          id: randomId(),
+          method: paymentDetail?.paymentMethod,
+          amount: paymentDetail?.amount,
+          referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
+          remark: '',
+          description: '',
+        })))
+      }
+      setIssueDate(prodIdedIssueDate)
+      if (providedGrandTotal && mode !== 'REFERENCE') {
+        setAmount(providedGrandTotal)
+      }
+      setVoucherExtenssions(providedExtenssions)
+      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0) {
+        setTerms(
+          documentInfo?.voucher_term?.reduce((acc: any, cv: any) => ({
+            ...acc, [cv?.code]: cv?.value
+          }), {})
+        )
+      }
+      if (prodIdedNote) {
+        setDocumentNote(prodIdedNote)
+      }
+      if (prodIdedConsignee) {
+        setConsignee(prodIdedConsignee)
+      }
+      if (enableSourceStore && proVIdedSourceStore) {
+        setSourceStore(proVIdedSourceStore)
+      }
+      if (enableDestinationStore && provIdedDestinationStore) {
+        setDestinationStore(provIdedDestinationStore)
+      }
+      if (provIdedSecondConsignee) {
+        setSecondConsignee({ ...provIdedSecondConsignee, requiredGsl: documentSettings?.second_consignee?.requiredGslCode })
+      }
+      if (provIdedThirdConsignee) {
+        setThirdConsignee({ ...provIdedThirdConsignee, requiredGsl: documentSettings?.third_consignee?.requiredGslCode })
+      }
+      return;
+    }
+    setVoucherExtenssions(
+      documentSettings?.vouher_extension_by_defn?.reduce((acc: any, cv: any) => ({
+        ...acc, [cv?.code]: ""
+      }), {})
+    )
+    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
+      setTerms(
+        documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
+          ...acc, [cv?.code]: cv?.defaultValue
+        }), {})
+      )
+    }
+    const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
+    const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
+    if (defaultSourceStore && enableSourceStore && dId !== 121) {
+      setSourceStore(defaultSourceStore)
+    }
+    if (defaultDestinationStore && enableDestinationStore && dId !== 121) {
+      setDestinationStore(defaultDestinationStore)
+    }
 
-React.useEffect(()=>{
- if(mode !== 'REFERENCE'){
-  const remainingAmountSum = selectedDocumentDetail?.reduce((acc:number,cv)=>acc + cv.amount,0);
-  console.log('remaining amount',remainingAmountSum)
-  setAmount(remainingAmountSum?.toFixed(3));
- }
-},[selectedDocumentDetail,mode])
-React.useEffect(()=>{
- if(mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0){
-     const amntSum = documentsToRefer?.reduce((acc:number,cv:any)=>acc + cv.amountDue,0)
+  }, [documentCode, documentInfo, documentSettings, mode])
+  React.useEffect(() => {
+    if (mode === 'CREATE') {
+      clearDocumentFields();
+    }
+  }, [dId])
+  React.useEffect(() => {
+    if (Array.isArray(documentReferences) && documentReferences?.length > 0) {
+      setReferedDocumentDefn(documentReferences?.at(0)?.referenceObject)
+    }
+  }, [documentReferences])
+  React.useEffect(() => {
+    if (Array.isArray(documentReferences) && documentReferences?.length > 0) {
+      if (referedDocumentDefn) {
+        const referedDocumentDetail = documentReferences?.find((ref: any) => ref?.referenceObject === referedDocumentDefn)
+        if (referedDocumentDetail) {
+          setDocumentStates(referedDocumentDetail?.states)
+        }
+      }
+    }
+  }, [documentReferences, referedDocumentDefn])
+  React.useEffect(() => {
+    if (documentsToReferLoading) {
+      discardChanges();
+    }
+  }, [documentsToReferLoading])
+  React.useEffect(() => {
+    if (enablePaymentOption) {
+      const stateCopy = [...paymentRows]
+      const firstEl = stateCopy[0]
+      const updatedRow = { ...firstEl, amount: String(amount) }
+      stateCopy.splice(0, 1, updatedRow)
+      setPaymentRows(stateCopy)
+    }
+    if (Number(amount) > 0) {
+      setZeroAmountError('')
+    }
+    else {
+      setZeroAmountError('Amount Can not be zero')
+    }
+  }, [amount])
+  React.useEffect(() => {
+    if (rowSelectionModel.length === 0) {
+      setSelectedDocumentDetail(selectedDocumentDetail.filter((docDetail) => !(docDetail.dataSource === 'rowSelected')))  // remove selected doc detials 
+      const existingSelectedDocs = selectedDocumentDetail.filter((docDetail) => docDetail.dataSource === 'rowSelected')
+      const existingSelectedDocCodes = existingSelectedDocs?.map((selected) => selected.code)
+      if (existingSelectedDocs?.length > 0) {
+        existingSelectedDocCodes.forEach((id) => {
+          const removedDocument = documentsToRefer?.find((doc: any) => doc?.code === id)
+          apiRef.current.updateRows([{ ...removedDocument, payment: null }])
+        })
+      }
+      return;
+    }
+    rowSelectionModel.forEach((id) => {
+      const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
+      apiRef.current.updateRows([{ ...docDetail, payment: docDetail?.amountDue }])
+    })
+    // if(rowSelectionModel.length > 0 && (rowSelectedDocumentDetails?.length > rowSelectionModel.length)){
+    //   // this means row(s) are unselected and should be removed from selectedDocumentDetail array
+    //   const unSelectedDocumentsDetail = rowSelectedDocumentDetails.filter((selected:any)=>rowSelectionModel.includes(selected?.code))
+    //   if(unSelectedDocumentsDetail?.length > 0) {
+    //     setSelectedDocumentDetail(unSelectedDocumentsDetail?.map((doc)=>({code:doc?.code,amount:doc?.amount})));
+    //     return;
+    //   }
+    // }
+    const rowSelectedDocumentDetails = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'rowSelected')
+    const rowSelecteDocumentCodes = rowSelectedDocumentDetails.map((selected) => selected?.code)
+    const cellUpdatedDocumentCodes = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'cellUpdated')?.map((selected) => selected?.code)
+    const newIds = rowSelectionModel.filter((id: any) => !rowSelecteDocumentCodes.includes(id)) // fiter items that are not selected already
+    const newDocDetails = documentsToRefer?.filter((doc: any) => newIds?.includes(doc?.code))?.map((doc: any) => ({ code: doc?.code, amount: doc?.amountDue, dataSource: 'rowSelected' }))
+    const alreadyUpdatedIds = rowSelectionModel.filter((id: any) => cellUpdatedDocumentCodes.includes(id)) //filter ids that are selected and also their pyament value is updated already
+    const removedIds = rowSelecteDocumentCodes?.filter((code) => !rowSelectionModel.includes(code))// filter documents that are removed from selection
+    const filteredDocumentDetail = rowSelectedDocumentDetails?.filter((docDetail) => !removedIds.includes(docDetail?.code))  //construct new document detail removing unselected rows
+    const findalData = [...filteredDocumentDetail, ...newDocDetails]
+    if (alreadyUpdatedIds.length > 0) {
+      alreadyUpdatedIds.forEach((id) => {
+        const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
+        const index = findalData.findIndex((fData) => fData?.code === id)
+        console.log(docDetail, index)
+        console.log(findalData)
+        findalData.splice(index, 1, { code: id, amount: Number(docDetail?.amountDue), dataSource: 'rowSelected' })
+      })
+    }
+    setSelectedDocumentDetail(findalData)
+    if (removedIds.length > 0) {
+      const removedDocuments = documentsToRefer?.filter((doc: any) => removedIds.includes(doc?.code))
+      apiRef.current.updateRows(removedDocuments.map((removedDoc: any) => ({ ...removedDoc, payment: null })))
+    }
+  }, [rowSelectionModel, documentsToRefer])
+
+  React.useEffect(() => {
+    if (mode !== 'REFERENCE') {
+      const remainingAmountSum = selectedDocumentDetail?.reduce((acc: number, cv) => acc + cv.amount, 0);
+      console.log('remaining amount', remainingAmountSum)
+      setAmount(remainingAmountSum?.toFixed(3));
+    }
+  }, [selectedDocumentDetail, mode])
+  React.useEffect(() => {
+    if (mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {
+      const amntSum = documentsToRefer?.reduce((acc: number, cv: any) => acc + cv.amountDue, 0)
       setAmount(amntSum?.toFixed(3))
       setMaxReferedAmount(amntSum?.toFixed(3))
-      if(providedDocumentCode && providedDocumentCode?.split(',').length>0){
+      if (providedDocumentCode && providedDocumentCode?.split(',').length > 0) {
         setProvidedNonLineitemReference(
-          documentsToRefer.map((doc:any)=>(
+          documentsToRefer.map((doc: any) => (
             {
-              code:doc?.code,
-              amount:doc?.amountDue,
+              code: doc?.code,
+              amount: doc?.amountDue,
             }
           ))
         )
       }
- }
-},[documentsToRefer,mode])
-React.useEffect(()=>{
-  if(Array.isArray(paymentMethods) && paymentMethods.length > 0){
-    const defaultPaymentMethod =paymentMethods?.find((method:any)=>method?.isDefault)
-    if(defaultPaymentMethod){
-      setSelectedPaymentMethod(defaultPaymentMethod)
-      setPaymentRows(
-        [
-          {
-            id:randomId(),
-            method:defaultPaymentMethod.code,
-            amount:'0',
-            referenceNumber:'',
-            remark:'',
-            description:defaultPaymentMethod?.description,
-          }
-        ]
-      )
     }
-  }
-},[paymentMethods])
-return(
-      <Box
+  }, [documentsToRefer, mode])
+  React.useEffect(() => {
+    if (Array.isArray(paymentMethods) && paymentMethods.length > 0) {
+      const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
+      if (defaultPaymentMethod) {
+        setSelectedPaymentMethod(defaultPaymentMethod)
+        setPaymentRows(
+          [
+            {
+              id: randomId(),
+              method: defaultPaymentMethod.code,
+              amount: '0',
+              referenceNumber: '',
+              remark: '',
+              description: defaultPaymentMethod?.description,
+            }
+          ]
+        )
+      }
+    }
+  }, [paymentMethods])
+  return (
+    <Box
       sx={{
-        display:'flex',
-        flexDirection:'column',
-        mx:1,
+        display: 'flex',
+        flexDirection: 'column',
+        mx: 1,
       }}
-      >
-       {
+    >
+      {
         (documentSettingFetching || documentInfoLoading || documentsToReferLoading) ? (
           <Box
-          sx={{
-            alignSelf:'center',
-            mt:1,
-          }}
+            sx={{
+              alignSelf: 'center',
+              mt: 1,
+            }}
           >
-          <FadingBalls color='black' />
+            <FadingBalls color='black' />
           </Box>
-        ):
-        (
-          <>
-          <Box
-        sx={{
-          display:'flex',
-          flexDirection:'column',
-          height:`calc(100vh - 140px)`,
-          overflowY:'auto',
-          gap:1,
-          
-        }}
-        >
-         <Box sx={{
-          display:'flex',alignItems:'center',
-          justifyContent:'space-between',
-          px:1,
-          }}>
-        <Typography>
-         {
-          mode === 'EDIT' ? `Edit ${documentName}` :
-          `New ${documentName}`
-         }
-        </Typography>
-         <Stack
-         direction={'row'}
-         alignItems={'center'}
-         spacing={1}
-         >
-           <IconButton
-            onClick={handleGoBack}
-            >
-          <CloseIcon color='error'/>
-        </IconButton>
-         </Stack>
-        </Box>
-          {
-            error?(
-           <>
-           <Divider/>
-             <Box
-             sx={{alignSelf:'center',mt:1}}
-             >
-               <Alert severity="error">
-              {error?.toString()}
-             </Alert>
-             </Box>
-           </>
-            ):
-            (
-              <>
-            <div
-            ref={errorBoxRef}
-            >
-             {
-              (
-                mandatoryConsigneeError || zeroAmountError
-                // paymentvalidationErros?.length>0 || 
-                // extenssionValidationErros?.length>0 || 
-                // termValidationErros?.length>0 ||
-              ) 
-                && showValidationErrors && (
-                <>
-             <Divider/>
-          <Box
-          sx={{
-            p:1,
-            pl:2,
-            background:'#feedee',
-            borderRadius:'8px',
-            m:1,
-            display:'flex',
-            alignItems:'flex-start',
-            justifyContent:'space-between'
-          }}
-          >
-         <Stack spacing={.5}>
-           {/* <>
+        ) :
+          (
+            <>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: `calc(100vh - ${dialogDisplay ? '80px':'140px'})`,
+                  overflowY: 'auto',
+                  gap: 1,
+
+                }}
+              >
+                <Box sx={{
+                  display: 'flex', alignItems: 'center',
+                  justifyContent: 'space-between',
+                  px: 1,
+                }}>
+                  <Typography>
+                    {
+                      mode === 'EDIT' ? `Edit ${documentName}` :
+                        `New ${documentName}`
+                    }
+                  </Typography>
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={1}
+                  >
+                    <IconButton
+                      onClick={handleGoBack}
+                    >
+                      <CloseIcon color='error' />
+                    </IconButton>
+                  </Stack>
+                </Box>
+                {
+                  error ? (
+                    <>
+                      <Divider />
+                      <Box
+                        sx={{ alignSelf: 'center', mt: 1 }}
+                      >
+                        <Alert severity="error">
+                          {error?.toString()}
+                        </Alert>
+                      </Box>
+                    </>
+                  ) :
+                    (
+                      <>
+                        <div
+                          ref={errorBoxRef}
+                        >
+                          {
+                            (
+                              mandatoryConsigneeError || zeroAmountError
+                              // paymentvalidationErros?.length>0 || 
+                              // extenssionValidationErros?.length>0 || 
+                              // termValidationErros?.length>0 ||
+                            )
+                            && showValidationErrors && (
+                              <>
+                                <Divider />
+                                <Box
+                                  sx={{
+                                    p: 1,
+                                    pl: 2,
+                                    background: '#feedee',
+                                    borderRadius: '8px',
+                                    m: 1,
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    justifyContent: 'space-between'
+                                  }}
+                                >
+                                  <Stack spacing={.5}>
+                                    {/* <>
              {
               extenssionValidationErros?.map((validationError)=>(
                 <Typography key={validationError.name} variant='body2'>
@@ -1300,1604 +1301,1604 @@ return(
               ))
             }
            </> */}
-            {
-              zeroAmountError && (
-                <Typography variant='body2'>
-                <strong>&bull;</strong>  {zeroAmountError}
-              </Typography>
-              )
-            }
-             {
-              mandatoryConsigneeError && (
-                <Typography variant='body2'>
-                <strong>&bull;</strong>  {mandatoryConsigneeError}
-              </Typography>
-              )
-            }
-         </Stack>
-         <IconButton
-         onClick={()=>{
-          setShowValidationErrors(false)
-         }}
-         >
-          <CloseIcon fontSize='small' color='error'/>
-         </IconButton>
-          </Box>
-             </>
-              )
-             }
-            </div>
-      <Grid 
-        container 
-        spacing={1}
-        sx={{
-          p:2,
-          backgroundColor:'#f9f9fb',
-        }}
-        >
-          <Grid item xs={12} sm={7}>
-          <Box
-          sx={{
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-          }}
-          >
-           {
-            documentSettings?.first_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.first_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-                sx={{
-                display:'flex',
-                alignItems:'flex-start',
-                gap:1
-                }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={consignee}
-                    filterOptions = {consigneeFilterOptions}
-                    onChange={handleConsigneeChange}
-                    inputValue={consigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setConsigneeInptValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    consignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{consignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    consignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{consignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.first_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            {
-            documentSettings?.second_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.second_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name))?.map((secondCon:any)=>({...secondCon,requiredGsl:documentSettings?.second_consignee?.requiredGslCode})):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={secondConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setSecondConsignee(newValue)
-                    }}
-                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
-                    inputValue={secondConsigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setSecondConsigneeInptValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    secondConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{secondConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    secondConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{secondConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.second_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-             {
-            documentSettings?.third_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.third_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.third_consignee ? documentSettings?.third_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={thirdConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setThirdConsignee({...newValue,requiredGsl:documentSettings?.third_consignee?.requiredGslCode})
-                    }}
-                    isOptionEqualToValue={(option,value)=>option?.code === value?.code}
-                    inputValue={thirdConsigneeInputValue}
-                    onInputChange={(e:any,newValue:any)=>setThirdConsigneeInputValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    thirdConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    thirdConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{thirdConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.third_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            {
-            documentSettings?.fourth_consignee && (
-              <Stack spacing={.5}>
-              <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                  {
-                    documentSettings?.fourth_consignee?.gslName
-                    // con.label
-                  }
-                </Typography>
-                <Box
-             sx={{
-              display:'flex',alignItems:'flex-start',gap:1
-             }}
-             >
-            
-                   <Stack
-                   sx={{width:'100%'}}
-                   spacing={1}
-                   >
-                     <Autocomplete
-                    fullWidth
-                    options={
-                      documentSettings?.fourth_consignee ? documentSettings?.fourth_consignee?.consignee?.filter((obj:any, index:any, self:any) =>
-                      index === self.findIndex((t:any) => t.name === obj.name)):[]
-                    }
-                    renderInput={(params) => <TextField {...params}/>
-                    }
-                    value={fourthConsignee}
-                    // filterOptions = {consigneeFilterOptions}
-                    onChange={(e,newValue)=>{
-                      setFourthConsignee({...newValue,requiredGsl:documentSettings?.fourth_consignee?.requiredGslCode})
-                    }}
-                    inputValue={fourthConsigneeInputVlaue}
-                    onInputChange={(e:any,newValue:any)=>setFourthConsigneeInputValue(newValue)}
-                    getOptionLabel={(option:any)=> `${option?.name}`}
-                    renderOption={(props, option, { inputValue })=>{
-                    const nameMatches = match(option.name, inputValue, { insideWords: true });
-                    const nameParts = parse(option.name, nameMatches);
-                    const idNumberMatches = match(option.idNumber?option.idNumber:'', inputValue, { insideWords: true });
-                    const idNumberParts = parse(option.idNumber, idNumberMatches);
-                      return (
-                       
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                           <li style={{flexGrow:1}}>
-                          <div>
-                            {nameParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text.toLowerCase()}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-      
-                           <li>
-                          <div>
-                            {idNumberParts.map((part:any, index:number) => (
-                              <span
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                              >
-                                {part.text}
-                              </span>
-                            ))}
-                          </div>
-                        </li>
-                          
-                        </Box>
-                       
-                      );
-                    }}
-                  />
-                  <Box sx={{p:1}}>
-                   {
-                    fourthConsignee?.idNumber&&(
-                      <Typography variant='body2'>
-                      TIN: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.idNumber}</span>
-                    </Typography>
-                    )
-                   }  
-                    {
-                    fourthConsignee?.Address&&(
-                      <Typography variant='body2'>
-                      Phone Number: <span style={{color:'#1C8BEC'}}>{fourthConsignee?.Address}</span>
-                    </Typography>
-                    )
-                   }  
-                </Box>   
-    
-                   </Stack>
-                 {
-                  enableNewConsignee&&(
-                    <IconButton
-                    onClick={()=>setOPenNewConsigneeModal({
-                      status:true,
-                      consigneeType:documentSettings?.fourth_consignee?.gslType
-                    })}
-                    >
-                    <AddIcon color="primary"/>
-                  </IconButton>
-                  )
-                 }
-             </Box>
-              </Stack>
-            )
-           }
-            <Stack
-            spacing={.5}
-            >
-            <Typography variant="body2">
-              Document Code 
-            </Typography>
-            <TextField
-           fullWidth
-           defaultValue={mode!=='EDIT'?documentSettings?.voucher_code:documentCode}
-           InputProps={{
-             readOnly: true,
-           }}
-             />
-            </Stack>
-            <Stack
-            spacing={.5}
-            >
-                <Typography variant="body2">
-              Date
-            </Typography>
-            <DatePicker
-           sx={{width:'100%'}}
-           value={issueDate}
-           onChange={(newValue)=>setIssueDate(newValue)} 
-           disabled={!useFlexibleDate}
-           />
-            </Stack>
-           {
-            enableCreditAccount && (
-              <Stack
-              spacing={.5}
-              >
-              <Typography variant="body2">
-                Payment Due Date
-              </Typography>
-              <DatePicker
-             sx={{width:'100%'}}
-             value={dueDate}
-             onChange={(newValue)=>setDueDate(newValue)} 
-             />
-              </Stack>
-            )
-           }
-            {
-                         enableDocumentDateExpiry && (
-                          <Grid
-                           container
-                           spacing={1}
-                          >
-                           <Grid
-                            item
-                            xs={12}
-                            sm={6}
-                           >
-                              <Stack
-                           spacing={.5}
-                           >
-                           <Typography variant="body2">
-                             Document Expires After
-                           </Typography>
-                            <TextField
-                              value={documentExpirationTimeValue}
-                              onChange={(e)=>{
-                              const {value} = e.target
-                              const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                               setDocumentExpirationTimeValue(sanitizedValue)
-                              }}
-                            />
-                           </Stack>
-                           </Grid>
-                           <Grid
-                            item
-                            xs={12}
-                            sm={6}
-                           >
-                              <Stack
-                           spacing={.5}
-                           >
-                           <Typography variant="body2">
-                             Time Factor
-                           </Typography>
-                           <FormControl fullWidth>
-                             <Select
-                             value={documentExpirationTimeFactor}
-                             onChange={(e:SelectChangeEvent)=>setDocumentExpirationTimeFactor(e.target.value as 'day'|'week'|'month'|'year')}
-                             >
-                               {
-                                 documentExpirationValueFactorList?.map((factor)=>(
-                                   <MenuItem key={factor.value} value={factor?.value}>
-                                     {
-                                       factor.description
-                                     }
-                                   </MenuItem>
-                                 ))
-                               }
-                             </Select>
-                           </FormControl>
-                           </Stack>
-                           </Grid>
-                          </Grid>
-                         )
-                        }
-        <Stack
-                  spacing={.5}
-                  >
-                <Typography variant="body2">
-                   Amount <span style={{color:'red'}}>*</span>
-                 </Typography>
-               <TextField
-                 value={amount}
-                 onChange={(e)=>{
-                  const value = e.target.value;
-                  const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                  if(mode === 'REFERENCE' && maxReferedAmount !== -1 && Number(sanitizedValue) > maxReferedAmount){
-                    return;
-                  }
-                  setAmount(sanitizedValue)
-                 }}
-               />
-        </Stack>
-          </Box>
-          </Grid>
-        <Grid item xs={12} sm={7}>
-
-        </Grid>
-        </Grid>
-         {
-            Array.isArray(documentReferences) && documentReferences?.length > 0 && mode !=='REFERENCE' && (
-                <Box>       
-                <Paper
-                sx={{
-                  p:1,
-                  px:2,
-                  borderRadius:0,
-                  borderBottom:'1px solid #e5e5e4',
-                  borderTopRightRadius:'8px',
-                  borderTopLeftRadius:'8px',
-                  display:'flex',
-                  alignItems:'center',
-                  justifyContent:'space-between'
-                }}
-                >
-                 <Stack
-                   direction={'row'}
-                   alignItems={'center'}
-                   spacing={2}
-                 >
-                  <Typography 
-                    variant='subtitle1'
-                    fontWeight={'bold'}
-                    >
-                    References
-                  </Typography>
-                   <Stack
-                     direction={'row'}
-                     alignItems={'center'}
-                     spacing={1}
-                   >
-                   <Select
-                    sx={{
-                        width:250,
-                        height:40,
-                        fontSize: "0.8rem", 
-                        ".MuiSelect-select": {
-                          padding: "4px 8px", 
-                        },
-                    }}
-                    value={referedDocumentDefn}
-                    onChange={handleReferedDocumentChange}
-                    placeholder='Select Reference Document'
-                  >
-                    {
-                        documentReferences?.map((ref:any)=>(
-                            <MenuItem key={ref?.code} value={ref?.referenceObject}>
-                                <Typography variant='body2'>
-                                {
-                                    ref?.name
-                                }
-                                </Typography>
-                            </MenuItem>
-                        ))
-                    }
-                  </Select>
-                  <Button
-                    size='small'
-                    variant='text'
-                    startIcon={<FilterListIcon fontSize='small'/>}
-                    onClick={handleReferenceDocFilterClick}
-                  >
-                    Filter
-                  </Button>
-                <Popover
-                id={referenceDocFilterId}
-                open={openReferenceDocFilter}
-                anchorEl={referenceDocAnchorEl}
-                onClose={handleReferenceDocFilterClose}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'left',
-                }}
-              >
-                <Stack
-                  spacing={1}
-                  sx={{
-                    p:2
-                  }}
-                >
-                    <Stack
-                     spacing={.5}
-                    >
-                    <Typography variant='caption'>
-                        Date Range
-                    </Typography>
-                    <Stack
-                     direction={'row'}
-                     alignItems={'center'}
-                     spacing={1}
-                    >
-                    <StyledDatePicker
-                     value={fromDate}
-                     onChange={(newValue)=>setFromDate(newValue as Dayjs)}
-                    />
-                     <Typography>
-                        -
-                     </Typography>
-                     <StyledDatePicker
-                       value={toDate}
-                       onChange={(newValue)=>setToDate(newValue as Dayjs)}
-                     />
-                    </Stack>  
-                    </Stack>
-                <Stack
-                  spacing={.5}
-                >
-                    <Typography variant='caption'>
-                        Branch
-                    </Typography>
-                    <Autocomplete
-                    multiple
-                    disabled = {branchSelectionOff}
-                    value={referenceDocBranch}
-                    onChange={(event: any, newValue: any) => {
-                    setReferenceDocBranch(newValue);
-                    }}
-                    inputValue={referenceDocBranchInputValue}
-                    onInputChange={(event, newInputValue) => {
-                        setReferenceDocBranchInputValue(newInputValue);
-                   }}
-                  options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
-                  getOptionLabel={(option:any)=>option?.branchdesc}
-                  renderInput={(params) => <TextField {...params} size='small' />}
-                  renderOption={(props, option, { inputValue })=>{
-                      const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                      const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                      return (
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                            <li style={{flexGrow:1}}>
-                          <div>
-                            {descriptionParts?.map((part:any, index:number) => (
-                              <Typography
-                                key={index}
-                                style={{
-                                  fontWeight: part.highlight ? 700 : 400,
-                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                }}
-                                variant='body2'
-                              >
-                                {part.text.toLowerCase()}
-                              </Typography>
-                            ))}
-                          </div>
-                        </li>
-                        </Box>
-                        
-                      );
-                                 }}
-                              />
-                </Stack>
-                <Divider/>
-                <Stack
-                  direction={'row'}
-                  alignItems={'center'}
-                  spacing={1}
-                >
-                <Button
-                 size='small'
-                 onClick={()=>{
-                  refetchDocumentsToRefer()
-                  handleReferenceDocFilterClose()
-                 }}
-                >
-                    Apply Filter
-                </Button>
-                <Button
-                 size='small'
-                 variant='text'
-                 onClick={handleReferenceDocFilterClose}
-                >
-                    Cancel
-                </Button>
-                </Stack>
-                </Stack>
-              </Popover>
-                   </Stack>
-                 </Stack>
-                 <Button
-                   size='small'
-                   variant='text'
-                   onClick={discardChanges}
-                 >
-                   Clear Applied Amount
-                 </Button>
-                </Paper>
-                <Box sx={{backgroundColor:'white',p:1,height:250,}}>
-                  <StyledDataGrid
-                    density='compact'
-                    rows={documentsToRefer||[]}
-                    columns={columns}
-                    getRowId={(row)=>row?.code}
-                    loading = {documentsToReferLoading}
-                    hideFooter
-                    disableRowSelectionOnClick
-                    processRowUpdate={processRowUpdate}
-                    onProcessRowUpdateError={handleProcessRowUpdateError}
-                    isCellEditable={(params)=>{
-                      return !rowSelectionModel.includes(params.id)
-                    }}
-                    rowSelectionModel={rowSelectionModel}
-                    onRowSelectionModelChange={(newRowSelectionModel) => {  
-                      setRowSelectionModel(newRowSelectionModel);    
-                    }}
-                    rowSelection
-                    checkboxSelection
-                    keepNonExistentRowsSelected
-                    apiRef={apiRef}
-                  />
-                </Box>
-                </Box>
-            )
-         }
-          <Box>
-          {/* payment methods */}
-        
-             {
-                 enablePaymentOption && (
-                   <Box>
-                     <Stack>
-                     <Box
-                      sx={{
-                        p:1,
-                        backgroundColor:'white',
-                        borderTopRightRadius:'8px',
-                        borderTopLeftRadius:'8px',
-                        borderBottom:'1px solid #e5e5e4',
-                      }}
-                      >
-                        <Typography fontWeight={'bold'} variant="subtitle1">
-                          Payment Method
-                        </Typography>
-                              </Box>
-                            <Stack
-                              spacing={1}
+                                    {
+                                      zeroAmountError && (
+                                        <Typography variant='body2'>
+                                          <strong>&bull;</strong>  {zeroAmountError}
+                                        </Typography>
+                                      )
+                                    }
+                                    {
+                                      mandatoryConsigneeError && (
+                                        <Typography variant='body2'>
+                                          <strong>&bull;</strong>  {mandatoryConsigneeError}
+                                        </Typography>
+                                      )
+                                    }
+                                  </Stack>
+                                  <IconButton
+                                    onClick={() => {
+                                      setShowValidationErrors(false)
+                                    }}
+                                  >
+                                    <CloseIcon fontSize='small' color='error' />
+                                  </IconButton>
+                                </Box>
+                              </>
+                            )
+                          }
+                        </div>
+                        <Grid
+                          container
+                          spacing={1}
+                          sx={{
+                            p: 2,
+                            backgroundColor: '#f9f9fb',
+                          }}
+                        >
+                          <Grid item xs={12} sm={7}>
+                            <Box
                               sx={{
-                               backgroundColor:'white',
-                               p:1,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 1,
                               }}
                             >
-                            <DatePicker
-                             label="Payment Date"
-                             sx={{
-                               width:300,
-                             }}
-                             value={paymentDate}
-                             onChange={(newValue)=>setPaymentDate(newValue as Dayjs)}
-                            />
-                            <TableContainer
-                                sx={{
-                                 background:'white'
-                                }}
-                               >
-                                <Table>
-                                <TableHead>
-                            <StyledTableRow>
-                              <StyledTableCell
-                              sx={{width:'35%'}}
+                              {
+                                documentSettings?.first_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.first_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.first_consignee ? documentSettings?.first_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={consignee}
+                                          filterOptions={consigneeFilterOptions}
+                                          onChange={handleConsigneeChange}
+                                          inputValue={consigneeInputValue}
+                                          onInputChange={(e: any, newValue: any) => setConsigneeInptValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            consignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{consignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            consignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{consignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.first_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              {
+                                documentSettings?.second_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.second_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.second_consignee ? documentSettings?.second_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name))?.map((secondCon: any) => ({ ...secondCon, requiredGsl: documentSettings?.second_consignee?.requiredGslCode })) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={secondConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setSecondConsignee(newValue)
+                                          }}
+                                          isOptionEqualToValue={(option, value) => option?.code === value?.code}
+                                          inputValue={secondConsigneeInputValue}
+                                          onInputChange={(e: any, newValue: any) => setSecondConsigneeInptValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            secondConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{secondConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            secondConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{secondConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.second_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              {
+                                documentSettings?.third_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.third_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.third_consignee ? documentSettings?.third_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={thirdConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setThirdConsignee({ ...newValue, requiredGsl: documentSettings?.third_consignee?.requiredGslCode })
+                                          }}
+                                          isOptionEqualToValue={(option, value) => option?.code === value?.code}
+                                          inputValue={thirdConsigneeInputValue}
+                                          onInputChange={(e: any, newValue: any) => setThirdConsigneeInputValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            thirdConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{thirdConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            thirdConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{thirdConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.third_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              {
+                                documentSettings?.fourth_consignee && (
+                                  <Stack spacing={.5}>
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      {
+                                        documentSettings?.fourth_consignee?.gslName
+                                        // con.label
+                                      }
+                                    </Typography>
+                                    <Box
+                                      sx={{
+                                        display: 'flex', alignItems: 'flex-start', gap: 1
+                                      }}
+                                    >
+
+                                      <Stack
+                                        sx={{ width: '100%' }}
+                                        spacing={1}
+                                      >
+                                        <Autocomplete
+                                          fullWidth
+                                          options={
+                                            documentSettings?.fourth_consignee ? documentSettings?.fourth_consignee?.consignee?.filter((obj: any, index: any, self: any) =>
+                                              index === self.findIndex((t: any) => t.name === obj.name)) : []
+                                          }
+                                          renderInput={(params) => <TextField {...params} />
+                                          }
+                                          value={fourthConsignee}
+                                          // filterOptions = {consigneeFilterOptions}
+                                          onChange={(e, newValue) => {
+                                            setFourthConsignee({ ...newValue, requiredGsl: documentSettings?.fourth_consignee?.requiredGslCode })
+                                          }}
+                                          inputValue={fourthConsigneeInputVlaue}
+                                          onInputChange={(e: any, newValue: any) => setFourthConsigneeInputValue(newValue)}
+                                          getOptionLabel={(option: any) => `${option?.name}`}
+                                          renderOption={(props, option, { inputValue }) => {
+                                            const nameMatches = match(option.name, inputValue, { insideWords: true });
+                                            const nameParts = parse(option.name, nameMatches);
+                                            const idNumberMatches = match(option.idNumber ? option.idNumber : '', inputValue, { insideWords: true });
+                                            const idNumberParts = parse(option.idNumber, idNumberMatches);
+                                            return (
+
+                                              <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                  <div>
+                                                    {nameParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text.toLowerCase()}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                                <li>
+                                                  <div>
+                                                    {idNumberParts.map((part: any, index: number) => (
+                                                      <span
+                                                        key={index}
+                                                        style={{
+                                                          fontWeight: part.highlight ? 700 : 400,
+                                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                      >
+                                                        {part.text}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                </li>
+
+                                              </Box>
+
+                                            );
+                                          }}
+                                        />
+                                        <Box sx={{ p: 1 }}>
+                                          {
+                                            fourthConsignee?.idNumber && (
+                                              <Typography variant='body2'>
+                                                TIN: <span style={{ color: '#1C8BEC' }}>{fourthConsignee?.idNumber}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            fourthConsignee?.Address && (
+                                              <Typography variant='body2'>
+                                                Phone Number: <span style={{ color: '#1C8BEC' }}>{fourthConsignee?.Address}</span>
+                                              </Typography>
+                                            )
+                                          }
+                                        </Box>
+
+                                      </Stack>
+                                      {
+                                        enableNewConsignee && (
+                                          <IconButton
+                                            onClick={() => setOPenNewConsigneeModal({
+                                              status: true,
+                                              consigneeType: documentSettings?.fourth_consignee?.gslType
+                                            })}
+                                          >
+                                            <AddIcon color="primary" />
+                                          </IconButton>
+                                        )
+                                      }
+                                    </Box>
+                                  </Stack>
+                                )
+                              }
+                              <Stack
+                                spacing={.5}
                               >
-                                Payment Method
-                              </StyledTableCell>
-                              <StyledTableCell
-                              sx={{width:'20%'}}
-                              >
-                                Amount
-                              </StyledTableCell>
-                              <StyledTableCell 
-                              sx={{width:'30%'}}
-                              >
-                                Reference 
-                              </StyledTableCell>
-                              <StyledTableCell
-                              //  align="right"
-                               sx={{width:'15%'}}
-                               >
-                                Remark
-                              </StyledTableCell>
-                            </StyledTableRow>
-                          </TableHead>
-                          <TableBody>
-                            {
-                              paymentRows?.map((paymentRow)=>(
-                                <StyledTableRow key={paymentRow.id}>
-                                <StyledTableCell>
-                                {
-                                 paymentRow?.method ? (
-                                   <Button 
-                                   variant='text'
-                                   onClick={()=>handlePaymentRowChange(paymentRow.id,'method','')}
-                                   >
-                                     {
-                                       paymentRow?.description
-                                     }
-                                   </Button>
-                                 ):
-                                 (
-                                   <Autocomplete
-                                   value={selectedPaymentMethod}
-                                   inputValue={paymentMethodInputValue}
-                                   onInputChange={(e:any,newValue:any)=>setPaymentMethodInputValue(newValue)}
-                                   onChange={(event:any,value:any)=>{
-                                     setSelectedPaymentMethod(value)
-                                     setPaymentRowDetail(paymentRow.id,
-                                       {
-                                         name:'method',
-                                         value:value?.code,
-                                       },
-                                       {
-                                         name:'description',
-                                         value:value?.description
-                                       }
-                                     )
-                                   }}
-                                   options={ paymentMethods||[] }
-                                   getOptionLabel={(option:any)=>option?.description}
-                                   // isOptionEqualToValue={(option, value) => option.code === value.code}
-                                   renderInput={(params) => <TextField {...params}  size='small'/>}
-                                   sx={{
-                                     width:'100%'
-                                   }}
-                               />   
-                                 )
-                                }
-                                </StyledTableCell>
-                                <StyledTableCell>
-                                 <TableTextField 
-                                  fullWidth 
-                                  value={paymentRow.amount}
-                                  onChange={(e)=>{
-                                   const value = e.target.value
-                                   const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                   handlePaymentRowChange(paymentRow.id,'amount',sanitizedValue)
-                                 }}
-                                  name="amount"
-                                  placeholder='Amount'
-                                  />
-                                </StyledTableCell>
-                                <StyledTableCell>
-                                 <TableTextField
-                                  value={paymentRow.referenceNumber} 
-                                  onChange={(e)=>handlePaymentRowChange(paymentRow.id,'referenceNumber',e.target.value)}
-                                  disabled={paymentRow.method === 'LKUP000000508'}
+                                <Typography variant="body2">
+                                  Document Code
+                                </Typography>
+                                <TextField
                                   fullWidth
-                                  placeholder="Reference Number"
-                                  name="referenceNumber"
-                                  />
-                                </StyledTableCell>
-                                <StyledTableCell>
-                                 <TableTextField 
-                                 value={paymentRow.remark} 
-                                 onChange={(e)=>handlePaymentRowChange(paymentRow.id,'remark',e.target.value)}
-                                 placeholder="Remark"
-                                 name="remark"
-                                 />
-                                </StyledTableCell>
-                                <TableCell>
-                                <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                                <Tooltip
-                               title={onlyOnePaymentRowLeft?"":"Remove"}
-                               arrow={false}
-                               placement="right-end"
-                               >
-                               <IconButton
-                               onClick={()=>{
-                                handlePaymentRowRemove(paymentRow?.id)
-                               }}
-                               >
-                                  <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                                </IconButton>
-                               </Tooltip>
-                               <Tooltip
-                               title={"Clear"}
-                               arrow={false}
-                               placement="right-end"
-                               >
-                               <IconButton
-                               onClick={()=>{
-                                resetPaymentRow(paymentRow?.id)
-                               }}
-                               >
-                                  <HighlightOffOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                                </IconButton>
-                               </Tooltip>
-                                </Stack>
-                              </TableCell>
-                               </StyledTableRow>
-                              ))
-                            }
-                          </TableBody>
-                                </Table>
-                               </TableContainer>
-                            
-                            <Button
-                              size="small"
-                              disableRipple
-                              onClick={handlePaymentRowAdd}
-                              sx={{
-                                backgroundColor:'#f9f9fb',
-                                color:'#212529',
-                                display:'flex',
-                                alignItems:'center',
-                                gap:.5,
-                                alignSelf:'flex-start',
-                                '&:hover':{
-                                  backgroundColor:'#f9f9fb',
-                                  color:'#212529',
-                                }
-                              }}
-                      >
-                            <AddIcon color="primary" fontSize="small"/>
-                            <Typography variant="body2">
-                              Add
-                            </Typography>
-                            </Button>
-                            </Stack>
-                            <Divider/>
-              
+                                  defaultValue={mode !== 'EDIT' ? documentSettings?.voucher_code : documentCode}
+                                  InputProps={{
+                                    readOnly: true,
+                                  }}
+                                />
+                              </Stack>
+                              <Stack
+                                spacing={.5}
+                              >
+                                <Typography variant="body2">
+                                  Date
+                                </Typography>
+                                <DatePicker
+                                  sx={{ width: '100%' }}
+                                  value={issueDate}
+                                  onChange={(newValue) => setIssueDate(newValue)}
+                                  disabled={!useFlexibleDate}
+                                />
+                              </Stack>
+                              {
+                                enableCreditAccount && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Payment Due Date
+                                    </Typography>
+                                    <DatePicker
+                                      sx={{ width: '100%' }}
+                                      value={dueDate}
+                                      onChange={(newValue) => setDueDate(newValue)}
+                                    />
+                                  </Stack>
+                                )
+                              }
+                              {
+                                enableDocumentDateExpiry && (
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={6}
+                                    >
+                                      <Stack
+                                        spacing={.5}
+                                      >
+                                        <Typography variant="body2">
+                                          Document Expires After
+                                        </Typography>
+                                        <TextField
+                                          value={documentExpirationTimeValue}
+                                          onChange={(e) => {
+                                            const { value } = e.target
+                                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                            setDocumentExpirationTimeValue(sanitizedValue)
+                                          }}
+                                        />
+                                      </Stack>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={6}
+                                    >
+                                      <Stack
+                                        spacing={.5}
+                                      >
+                                        <Typography variant="body2">
+                                          Time Factor
+                                        </Typography>
+                                        <FormControl fullWidth>
+                                          <Select
+                                            value={documentExpirationTimeFactor}
+                                            onChange={(e: SelectChangeEvent) => setDocumentExpirationTimeFactor(e.target.value as 'day' | 'week' | 'month' | 'year')}
+                                          >
+                                            {
+                                              documentExpirationValueFactorList?.map((factor) => (
+                                                <MenuItem key={factor.value} value={factor?.value}>
+                                                  {
+                                                    factor.description
+                                                  }
+                                                </MenuItem>
+                                              ))
+                                            }
+                                          </Select>
+                                        </FormControl>
+                                      </Stack>
+                                    </Grid>
+                                  </Grid>
+                                )
+                              }
+                              <Stack
+                                spacing={.5}
+                              >
+                                <Typography variant="body2">
+                                  Amount <span style={{ color: 'red' }}>*</span>
+                                </Typography>
+                                <TextField
+                                  value={amount}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                    if (mode === 'REFERENCE' && maxReferedAmount !== -1 && Number(sanitizedValue) > maxReferedAmount) {
+                                      return;
+                                    }
+                                    setAmount(sanitizedValue)
+                                  }}
+                                />
                               </Stack>
                             </Box>
-                       )
-                      }
-        </Box>
-        {
-          Array.isArray(documentSettings?.voucher_term)&&documentSettings?.voucher_term?.length>0 
-          && (
-        <Box>
-      <Box
-        sx={{
-          p:1,
-          backgroundColor:'white',
-          borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px',
-          borderBottom:'1px solid #e5e5e4',    
-        }}
-        >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Terms and Conditions
-          </Typography>
-        </Box>
-          <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-            background:'white',
-          }}
-          >
-          <Grid container>
-          <Grid item xs={12} sm={7}>
-             <Box
-             sx={{
-              display:'flex',
-              flexDirection:'column',
-              gap:2.5,
-             }}
-             >
-                <>
-                {
-                    documentSettings?.voucher_term?.map((term:any)=>(
-                        <Grid item sm = {12} key={term?.code}>
-                    <Stack spacing={.5}>
-                    <Stack
-                    direction={'row'}
-                    alignItems={'center'}
-                    spacing={1}
-                    >
-                        <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                    {
-                        term?.description
-                    }
-                  </Typography>
-                  {
-                                  term?.isMandatory && (
-                                    <Typography variant="body2" color={'red'}>
-                                    *
-                                </Typography>
-                                  )
-                                 }
-                    </Stack>
-                  <TextField
-                  multiline
-                  rows={2}
-                  value={terms?terms[term?.code]:''}
-                  onChange={handleTermsChange}
-                  name={term?.code}
-                  />
-                    </Stack>
-                </Grid>
-                    ))
-                }
-                </>
-             </Box>
-          </Grid>
-          <Grid item xs={12} sm={5}>
-          </Grid>
-          </Grid>
-          </Box>
-          </Box> 
-              )
-            }  
-        <Box>
-        <Paper
-        sx={{
-          p:1,
-          borderRadius:0,
-          borderBottom:'1px solid #e5e5e4',    
-          borderTopRightRadius:'8px',
-          borderTopLeftRadius:'8px'
-        }}
-        >
-          <Typography fontWeight={'bold'} variant="subtitle1">
-            Additional Information
-          </Typography>
-        </Paper>
-          <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-            background:'white'
-          }}
-          >
-          <Grid container>
-          <Grid item xs={12} sm={7}>
-             <Box
-             sx={{
-              display:'flex',
-              flexDirection:'column',
-              gap:2.5,
-             }}
-             >
-                {
-          documentSettings?.vouher_extension_by_defn?.map((ve:any)=>{
-                     
-                      return  (
-                        <React.Fragment
-                        key={ve?.code}
-                        >
-                          <Stack  spacing={.5}>
-                             <Stack
-                             direction={'row'}
-                             alignItems={'center'}
-                             spacing={1}
-                             >
-                                 <Typography variant="body2">
-                                  {ve.description}
-                                </Typography>
-                                 {
-                                  ve?.IsMandatory && (
-                                    <Typography variant="body2" color={'red'}>
-                                    *
-                                </Typography>
-                                  )
-                                 }
-                             </Stack>
-                               
-                              <Box>
-                                {
-                                   ve.ExDataType === 'Date Time' && (
-                                    <input
-                                   key={ve.description}
-                                   id={ve.description}
-                                   style={{
-                                     borderRadius: 4,
-                                     position: 'relative',
-                                     backgroundColor: '#F3F6F9',
-                                     border: '1px solid',
-                                     borderColor: '#E0E3E7',
-                                     fontSize: 16,
-                                     padding: '10px 12px',
-                                     width:'100%'
-                                   }}
-                                   type='date' 
-                                   name={ve.code}
-                                  //  onFocus={(e)=>e.target.type="date"}
-                                  //  onBlur={(e)=>e.target.type="text"}
-                                   onChange={handleVoucherExtenssionChange} 
-                                   value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:null}
-                                    />
-                                   )
-                                  }
-                                   {
-                                    ve.ExDataType === 'String' && (
-                                      <TextField 
-                                    fullWidth
-                                    id={ve.description}
-                                    onChange={handleVoucherExtenssionChange} 
-                                    value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}
-                                    key={ve.description} 
-                                    name={ve.code}  
-                                    inputProps={{required:ve.IsMandatory}}
-                                    />
-                                    )
-                                   }
-                                  {
-                                    ve.ExDataType === 'Combo' && (
-                                      <TextField
-                                      name={ve?.code}
-                                      fullWidth
-                                      select
-                                      id={ve.description}
-                                      onChange={handleVoucherExtenssionChange} 
-                                      value={voucherExtenssions?voucherExtenssions[`${ve.code}`]:''}   
-                                      >
-                                       {
-                                        ve?.combo?.map((comboValues:any)=>(
-                                        <MenuItem 
-                                        value={comboValues?.description}
-                                        key={comboValues?.code}
-                                        >
-                                          {
-                                            comboValues?.description
-                                          }
-                                        </MenuItem>
-                                        ))
-                                       }
-                                      </TextField>
-                                    )
-                                  }
-                                
-                              </Box>
-                              </Stack>            
-                        </React.Fragment>
-                               )
-                    }
-                    )
-                   } 
-         <Paper
-          sx={{
-            p:1,
-            mb:1,
-          }}
-        >
-          <Grid
-           container
-           spacing={1}
-           columnSpacing={4}
-           alignItems={'flex-start'}
-          >
-            <Grid item xs={12} sm={7}>
-            <Stack spacing={.5}>
-         <Typography variant="body2">
-              Document Note
-            </Typography>
-           <TextField 
-                multiline
-                rows={2}
-                fullWidth
-                value={documentNote}
-                onChange={(e)=>setDocumentNote(e.target.value)}
-                placeholder='Enter any note to be displayed in the document'/>
-          </Stack>        
-            </Grid>
-            <Grid item xs={12} sm={5}>
-            <Stack spacing={.5}>
-         <Typography variant="body2">
-              Attachment
-            </Typography>
-             <Stack
-              direction={'row'}
-              alignItems={'center'}
-              spacing={1}
-             >
-              <div {...getRootProps({className: 'dropzone'})}>
-            <input {...getInputProps()} />
-             <Button
-               variant='text'
-               startIcon={<Upload/>}  
-               sx={{
-                alignSelf:'flex-start',
-               }}
-              >
-                Upload File 
-              </Button>
-             </div>
-               {
-                attachmentFiles.length > 0 && (
-                  <>
-             <Divider flexItem orientation='vertical'/>
-             <Button
-            onClick={handleAttachmentClick}
-            startIcon={<AttachFile fontSize='small' color='inherit'/>}
-            size='small'
-             >
-              <Typography color={'white'}>
-                {
-                  attachmentFiles?.length
-                }
-              </Typography>
-             </Button>
-             <Popover
-                id={attachmentId}
-                open={openAttachmentList}
-                anchorEl={attachmentAnchorEl}
-                onClose={handleAttachmentClose}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'left',
-                }}
-         >
-        <Box
-          sx={{
-            p:1,
-            display:'flex',
-            flexDirection:"column",
-            gap:1,
-            width:400
-          }}
-        >
-          {
-            attachmentFiles?.map((file,index)=>(
-               <Stack>
-                 <Stack
-              direction={'row'}
-              alignItems={'center'}
-              justifyContent={'space-between'}
-            >
-             <Stack>
-             <Typography variant='body2'>
-                {
-                  file?.name
-                }
-              </Typography>
-              <Typography variant='body2'>
-                {
-                  formatFileSize(file?.size)
-                }
-              </Typography>
-             </Stack>
-              <IconButton 
-              size='small'
-              onClick={()=>{
-                removeAttachmentFile(index)
-              }}
-              >
-                <Delete fontSize='small'/>
-              </IconButton>
-            </Stack>
-            <Divider/>
-               </Stack>
-            ))
-          }
-        </Box>
-              </Popover>
-                  </>
-                )
-               }
-             </Stack>
-          </Stack>        
-            </Grid>
-          </Grid>
-        </Paper>
-             </Box>
-          </Grid>
-          <Grid item xs={12} sm={5}>
+                          </Grid>
+                          <Grid item xs={12} sm={7}>
 
-          </Grid>
-          </Grid>
-          </Box>
-          </Box> 
-        {/* </Stack> */}
-        </>
-            )
-          }
-        </Box>
-        <TrapFocus open disableAutoFocus disableEnforceFocus>
-        <Fade appear={false} in={true}>
-          <Paper
-            role="dialog"
-            aria-modal="false"
-            aria-label="Cookie banner"
-            square
-            variant="outlined"
-            tabIndex={-1}
+                          </Grid>
+                        </Grid>
+                        {
+                          Array.isArray(documentReferences) && documentReferences?.length > 0 && mode !== 'REFERENCE' && (
+                            <Box>
+                              <Paper
+                                sx={{
+                                  p: 1,
+                                  px: 2,
+                                  borderRadius: 0,
+                                  borderBottom: '1px solid #e5e5e4',
+                                  borderTopRightRadius: '8px',
+                                  borderTopLeftRadius: '8px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between'
+                                }}
+                              >
+                                <Stack
+                                  direction={'row'}
+                                  alignItems={'center'}
+                                  spacing={2}
+                                >
+                                  <Typography
+                                    variant='subtitle1'
+                                    fontWeight={'bold'}
+                                  >
+                                    References
+                                  </Typography>
+                                  <Stack
+                                    direction={'row'}
+                                    alignItems={'center'}
+                                    spacing={1}
+                                  >
+                                    <Select
+                                      sx={{
+                                        width: 250,
+                                        height: 40,
+                                        fontSize: "0.8rem",
+                                        ".MuiSelect-select": {
+                                          padding: "4px 8px",
+                                        },
+                                      }}
+                                      value={referedDocumentDefn}
+                                      onChange={handleReferedDocumentChange}
+                                      placeholder='Select Reference Document'
+                                    >
+                                      {
+                                        documentReferences?.map((ref: any) => (
+                                          <MenuItem key={ref?.code} value={ref?.referenceObject}>
+                                            <Typography variant='body2'>
+                                              {
+                                                ref?.name
+                                              }
+                                            </Typography>
+                                          </MenuItem>
+                                        ))
+                                      }
+                                    </Select>
+                                    <Button
+                                      size='small'
+                                      variant='text'
+                                      startIcon={<FilterListIcon fontSize='small' />}
+                                      onClick={handleReferenceDocFilterClick}
+                                    >
+                                      Filter
+                                    </Button>
+                                    <Popover
+                                      id={referenceDocFilterId}
+                                      open={openReferenceDocFilter}
+                                      anchorEl={referenceDocAnchorEl}
+                                      onClose={handleReferenceDocFilterClose}
+                                      anchorOrigin={{
+                                        vertical: 'bottom',
+                                        horizontal: 'left',
+                                      }}
+                                    >
+                                      <Stack
+                                        spacing={1}
+                                        sx={{
+                                          p: 2
+                                        }}
+                                      >
+                                        <Stack
+                                          spacing={.5}
+                                        >
+                                          <Typography variant='caption'>
+                                            Date Range
+                                          </Typography>
+                                          <Stack
+                                            direction={'row'}
+                                            alignItems={'center'}
+                                            spacing={1}
+                                          >
+                                            <StyledDatePicker
+                                              value={fromDate}
+                                              onChange={(newValue) => setFromDate(newValue as Dayjs)}
+                                            />
+                                            <Typography>
+                                              -
+                                            </Typography>
+                                            <StyledDatePicker
+                                              value={toDate}
+                                              onChange={(newValue) => setToDate(newValue as Dayjs)}
+                                            />
+                                          </Stack>
+                                        </Stack>
+                                        <Stack
+                                          spacing={.5}
+                                        >
+                                          <Typography variant='caption'>
+                                            Branch
+                                          </Typography>
+                                          <Autocomplete
+                                            multiple
+                                            disabled={branchSelectionOff}
+                                            value={referenceDocBranch}
+                                            onChange={(event: any, newValue: any) => {
+                                              setReferenceDocBranch(newValue);
+                                            }}
+                                            inputValue={referenceDocBranchInputValue}
+                                            onInputChange={(event, newInputValue) => {
+                                              setReferenceDocBranchInputValue(newInputValue);
+                                            }}
+                                            options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                                            getOptionLabel={(option: any) => option?.branchdesc}
+                                            renderInput={(params) => <TextField {...params} size='small' />}
+                                            renderOption={(props, option, { inputValue }) => {
+                                              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                                              const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                                              return (
+                                                <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                  <li style={{ flexGrow: 1 }}>
+                                                    <div>
+                                                      {descriptionParts?.map((part: any, index: number) => (
+                                                        <Typography
+                                                          key={index}
+                                                          style={{
+                                                            fontWeight: part.highlight ? 700 : 400,
+                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                          }}
+                                                          variant='body2'
+                                                        >
+                                                          {part.text.toLowerCase()}
+                                                        </Typography>
+                                                      ))}
+                                                    </div>
+                                                  </li>
+                                                </Box>
+
+                                              );
+                                            }}
+                                          />
+                                        </Stack>
+                                        <Divider />
+                                        <Stack
+                                          direction={'row'}
+                                          alignItems={'center'}
+                                          spacing={1}
+                                        >
+                                          <Button
+                                            size='small'
+                                            onClick={() => {
+                                              refetchDocumentsToRefer()
+                                              handleReferenceDocFilterClose()
+                                            }}
+                                          >
+                                            Apply Filter
+                                          </Button>
+                                          <Button
+                                            size='small'
+                                            variant='text'
+                                            onClick={handleReferenceDocFilterClose}
+                                          >
+                                            Cancel
+                                          </Button>
+                                        </Stack>
+                                      </Stack>
+                                    </Popover>
+                                  </Stack>
+                                </Stack>
+                                <Button
+                                  size='small'
+                                  variant='text'
+                                  onClick={discardChanges}
+                                >
+                                  Clear Applied Amount
+                                </Button>
+                              </Paper>
+                              <Box sx={{ backgroundColor: 'white', p: 1, height: 250, }}>
+                                <StyledDataGrid
+                                  density='compact'
+                                  rows={documentsToRefer || []}
+                                  columns={columns}
+                                  getRowId={(row) => row?.code}
+                                  loading={documentsToReferLoading}
+                                  hideFooter
+                                  disableRowSelectionOnClick
+                                  processRowUpdate={processRowUpdate}
+                                  onProcessRowUpdateError={handleProcessRowUpdateError}
+                                  isCellEditable={(params) => {
+                                    return !rowSelectionModel.includes(params.id)
+                                  }}
+                                  rowSelectionModel={rowSelectionModel}
+                                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                                    setRowSelectionModel(newRowSelectionModel);
+                                  }}
+                                  rowSelection
+                                  checkboxSelection
+                                  keepNonExistentRowsSelected
+                                  apiRef={apiRef}
+                                />
+                              </Box>
+                            </Box>
+                          )
+                        }
+                        <Box>
+                          {/* payment methods */}
+
+                          {
+                            enablePaymentOption && (
+                              <Box>
+                                <Stack>
+                                  <Box
+                                    sx={{
+                                      p: 1,
+                                      backgroundColor: 'white',
+                                      borderTopRightRadius: '8px',
+                                      borderTopLeftRadius: '8px',
+                                      borderBottom: '1px solid #e5e5e4',
+                                    }}
+                                  >
+                                    <Typography fontWeight={'bold'} variant="subtitle1">
+                                      Payment Method
+                                    </Typography>
+                                  </Box>
+                                  <Stack
+                                    spacing={1}
+                                    sx={{
+                                      backgroundColor: 'white',
+                                      p: 1,
+                                    }}
+                                  >
+                                    <DatePicker
+                                      label="Payment Date"
+                                      sx={{
+                                        width: 300,
+                                      }}
+                                      value={paymentDate}
+                                      onChange={(newValue) => setPaymentDate(newValue as Dayjs)}
+                                    />
+                                    <TableContainer
+                                      sx={{
+                                        background: 'white'
+                                      }}
+                                    >
+                                      <Table>
+                                        <TableHead>
+                                          <StyledTableRow>
+                                            <StyledTableCell
+                                              sx={{ width: '35%' }}
+                                            >
+                                              Payment Method
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              sx={{ width: '20%' }}
+                                            >
+                                              Amount
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              sx={{ width: '30%' }}
+                                            >
+                                              Reference
+                                            </StyledTableCell>
+                                            <StyledTableCell
+                                              //  align="right"
+                                              sx={{ width: '15%' }}
+                                            >
+                                              Remark
+                                            </StyledTableCell>
+                                          </StyledTableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                          {
+                                            paymentRows?.map((paymentRow) => (
+                                              <StyledTableRow key={paymentRow.id}>
+                                                <StyledTableCell>
+                                                  {
+                                                    paymentRow?.method ? (
+                                                      <Button
+                                                        variant='text'
+                                                        onClick={() => handlePaymentRowChange(paymentRow.id, 'method', '')}
+                                                      >
+                                                        {
+                                                          paymentRow?.description
+                                                        }
+                                                      </Button>
+                                                    ) :
+                                                      (
+                                                        <Autocomplete
+                                                          value={selectedPaymentMethod}
+                                                          inputValue={paymentMethodInputValue}
+                                                          onInputChange={(e: any, newValue: any) => setPaymentMethodInputValue(newValue)}
+                                                          onChange={(event: any, value: any) => {
+                                                            setSelectedPaymentMethod(value)
+                                                            setPaymentRowDetail(paymentRow.id,
+                                                              {
+                                                                name: 'method',
+                                                                value: value?.code,
+                                                              },
+                                                              {
+                                                                name: 'description',
+                                                                value: value?.description
+                                                              }
+                                                            )
+                                                          }}
+                                                          options={paymentMethods || []}
+                                                          getOptionLabel={(option: any) => option?.description}
+                                                          // isOptionEqualToValue={(option, value) => option.code === value.code}
+                                                          renderInput={(params) => <TextField {...params} size='small' />}
+                                                          sx={{
+                                                            width: '100%'
+                                                          }}
+                                                        />
+                                                      )
+                                                  }
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    fullWidth
+                                                    value={paymentRow.amount}
+                                                    onChange={(e) => {
+                                                      const value = e.target.value
+                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                      handlePaymentRowChange(paymentRow.id, 'amount', sanitizedValue)
+                                                    }}
+                                                    name="amount"
+                                                    placeholder='Amount'
+                                                  />
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    value={paymentRow.referenceNumber}
+                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'referenceNumber', e.target.value)}
+                                                    disabled={paymentRow.method === 'LKUP000000508'}
+                                                    fullWidth
+                                                    placeholder="Reference Number"
+                                                    name="referenceNumber"
+                                                  />
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                  <TableTextField
+                                                    value={paymentRow.remark}
+                                                    onChange={(e) => handlePaymentRowChange(paymentRow.id, 'remark', e.target.value)}
+                                                    placeholder="Remark"
+                                                    name="remark"
+                                                  />
+                                                </StyledTableCell>
+                                                <TableCell>
+                                                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                                    <Tooltip
+                                                      title={onlyOnePaymentRowLeft ? "" : "Remove"}
+                                                      arrow={false}
+                                                      placement="right-end"
+                                                    >
+                                                      <IconButton
+                                                        onClick={() => {
+                                                          handlePaymentRowRemove(paymentRow?.id)
+                                                        }}
+                                                      >
+                                                        <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                      </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip
+                                                      title={"Clear"}
+                                                      arrow={false}
+                                                      placement="right-end"
+                                                    >
+                                                      <IconButton
+                                                        onClick={() => {
+                                                          resetPaymentRow(paymentRow?.id)
+                                                        }}
+                                                      >
+                                                        <HighlightOffOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                                                      </IconButton>
+                                                    </Tooltip>
+                                                  </Stack>
+                                                </TableCell>
+                                              </StyledTableRow>
+                                            ))
+                                          }
+                                        </TableBody>
+                                      </Table>
+                                    </TableContainer>
+
+                                    <Button
+                                      size="small"
+                                      disableRipple
+                                      onClick={handlePaymentRowAdd}
+                                      sx={{
+                                        backgroundColor: '#f9f9fb',
+                                        color: '#212529',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: .5,
+                                        alignSelf: 'flex-start',
+                                        '&:hover': {
+                                          backgroundColor: '#f9f9fb',
+                                          color: '#212529',
+                                        }
+                                      }}
+                                    >
+                                      <AddIcon color="primary" fontSize="small" />
+                                      <Typography variant="body2">
+                                        Add
+                                      </Typography>
+                                    </Button>
+                                  </Stack>
+                                  <Divider />
+
+                                </Stack>
+                              </Box>
+                            )
+                          }
+                        </Box>
+                        {
+                          Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0
+                          && (
+                            <Box>
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  backgroundColor: 'white',
+                                  borderTopRightRadius: '8px',
+                                  borderTopLeftRadius: '8px',
+                                  borderBottom: '1px solid #e5e5e4',
+                                }}
+                              >
+                                <Typography fontWeight={'bold'} variant="subtitle1">
+                                  Terms and Conditions
+                                </Typography>
+                              </Box>
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 1,
+                                  background: 'white',
+                                }}
+                              >
+                                <Grid container>
+                                  <Grid item xs={12} sm={7}>
+                                    <Box
+                                      sx={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: 2.5,
+                                      }}
+                                    >
+                                      <>
+                                        {
+                                          documentSettings?.voucher_term?.map((term: any) => (
+                                            <Grid item sm={12} key={term?.code}>
+                                              <Stack spacing={.5}>
+                                                <Stack
+                                                  direction={'row'}
+                                                  alignItems={'center'}
+                                                  spacing={1}
+                                                >
+                                                  <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                                    {
+                                                      term?.description
+                                                    }
+                                                  </Typography>
+                                                  {
+                                                    term?.isMandatory && (
+                                                      <Typography variant="body2" color={'red'}>
+                                                        *
+                                                      </Typography>
+                                                    )
+                                                  }
+                                                </Stack>
+                                                <TextField
+                                                  multiline
+                                                  rows={2}
+                                                  value={terms ? terms[term?.code] : ''}
+                                                  onChange={handleTermsChange}
+                                                  name={term?.code}
+                                                />
+                                              </Stack>
+                                            </Grid>
+                                          ))
+                                        }
+                                      </>
+                                    </Box>
+                                  </Grid>
+                                  <Grid item xs={12} sm={5}>
+                                  </Grid>
+                                </Grid>
+                              </Box>
+                            </Box>
+                          )
+                        }
+                        <Box>
+                          <Paper
+                            sx={{
+                              p: 1,
+                              borderRadius: 0,
+                              borderBottom: '1px solid #e5e5e4',
+                              borderTopRightRadius: '8px',
+                              borderTopLeftRadius: '8px'
+                            }}
+                          >
+                            <Typography fontWeight={'bold'} variant="subtitle1">
+                              Additional Information
+                            </Typography>
+                          </Paper>
+                          <Box
+                            sx={{
+                              p: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 1,
+                              background: 'white'
+                            }}
+                          >
+                            <Grid container>
+                              <Grid item xs={12} sm={7}>
+                                <Box
+                                  sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 2.5,
+                                  }}
+                                >
+                                  {
+                                    documentSettings?.vouher_extension_by_defn?.map((ve: any) => {
+
+                                      return (
+                                        <React.Fragment
+                                          key={ve?.code}
+                                        >
+                                          <Stack spacing={.5}>
+                                            <Stack
+                                              direction={'row'}
+                                              alignItems={'center'}
+                                              spacing={1}
+                                            >
+                                              <Typography variant="body2">
+                                                {ve.description}
+                                              </Typography>
+                                              {
+                                                ve?.IsMandatory && (
+                                                  <Typography variant="body2" color={'red'}>
+                                                    *
+                                                  </Typography>
+                                                )
+                                              }
+                                            </Stack>
+
+                                            <Box>
+                                              {
+                                                ve.ExDataType === 'Date Time' && (
+                                                  <input
+                                                    key={ve.description}
+                                                    id={ve.description}
+                                                    style={{
+                                                      borderRadius: 4,
+                                                      position: 'relative',
+                                                      backgroundColor: '#F3F6F9',
+                                                      border: '1px solid',
+                                                      borderColor: '#E0E3E7',
+                                                      fontSize: 16,
+                                                      padding: '10px 12px',
+                                                      width: '100%'
+                                                    }}
+                                                    type='date'
+                                                    name={ve.code}
+                                                    //  onFocus={(e)=>e.target.type="date"}
+                                                    //  onBlur={(e)=>e.target.type="text"}
+                                                    onChange={handleVoucherExtenssionChange}
+                                                    value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : null}
+                                                  />
+                                                )
+                                              }
+                                              {
+                                                ve.ExDataType === 'String' && (
+                                                  <TextField
+                                                    fullWidth
+                                                    id={ve.description}
+                                                    onChange={handleVoucherExtenssionChange}
+                                                    value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : ''}
+                                                    key={ve.description}
+                                                    name={ve.code}
+                                                    inputProps={{ required: ve.IsMandatory }}
+                                                  />
+                                                )
+                                              }
+                                              {
+                                                ve.ExDataType === 'Combo' && (
+                                                  <TextField
+                                                    name={ve?.code}
+                                                    fullWidth
+                                                    select
+                                                    id={ve.description}
+                                                    onChange={handleVoucherExtenssionChange}
+                                                    value={voucherExtenssions ? voucherExtenssions[`${ve.code}`] : ''}
+                                                  >
+                                                    {
+                                                      ve?.combo?.map((comboValues: any) => (
+                                                        <MenuItem
+                                                          value={comboValues?.description}
+                                                          key={comboValues?.code}
+                                                        >
+                                                          {
+                                                            comboValues?.description
+                                                          }
+                                                        </MenuItem>
+                                                      ))
+                                                    }
+                                                  </TextField>
+                                                )
+                                              }
+
+                                            </Box>
+                                          </Stack>
+                                        </React.Fragment>
+                                      )
+                                    }
+                                    )
+                                  }
+                                  <Paper
+                                    sx={{
+                                      p: 1,
+                                      mb: 1,
+                                    }}
+                                  >
+                                    <Grid
+                                      container
+                                      spacing={1}
+                                      columnSpacing={4}
+                                      alignItems={'flex-start'}
+                                    >
+                                      <Grid item xs={12} sm={7}>
+                                        <Stack spacing={.5}>
+                                          <Typography variant="body2">
+                                            Document Note
+                                          </Typography>
+                                          <TextField
+                                            multiline
+                                            rows={2}
+                                            fullWidth
+                                            value={documentNote}
+                                            onChange={(e) => setDocumentNote(e.target.value)}
+                                            placeholder='Enter any note to be displayed in the document' />
+                                        </Stack>
+                                      </Grid>
+                                      <Grid item xs={12} sm={5}>
+                                        <Stack spacing={.5}>
+                                          <Typography variant="body2">
+                                            Attachment
+                                          </Typography>
+                                          <Stack
+                                            direction={'row'}
+                                            alignItems={'center'}
+                                            spacing={1}
+                                          >
+                                            <div {...getRootProps({ className: 'dropzone' })}>
+                                              <input {...getInputProps()} />
+                                              <Button
+                                                variant='text'
+                                                startIcon={<Upload />}
+                                                sx={{
+                                                  alignSelf: 'flex-start',
+                                                }}
+                                              >
+                                                Upload File
+                                              </Button>
+                                            </div>
+                                            {
+                                              attachmentFiles.length > 0 && (
+                                                <>
+                                                  <Divider flexItem orientation='vertical' />
+                                                  <Button
+                                                    onClick={handleAttachmentClick}
+                                                    startIcon={<AttachFile fontSize='small' color='inherit' />}
+                                                    size='small'
+                                                  >
+                                                    <Typography color={'white'}>
+                                                      {
+                                                        attachmentFiles?.length
+                                                      }
+                                                    </Typography>
+                                                  </Button>
+                                                  <Popover
+                                                    id={attachmentId}
+                                                    open={openAttachmentList}
+                                                    anchorEl={attachmentAnchorEl}
+                                                    onClose={handleAttachmentClose}
+                                                    anchorOrigin={{
+                                                      vertical: 'bottom',
+                                                      horizontal: 'left',
+                                                    }}
+                                                  >
+                                                    <Box
+                                                      sx={{
+                                                        p: 1,
+                                                        display: 'flex',
+                                                        flexDirection: "column",
+                                                        gap: 1,
+                                                        width: 400
+                                                      }}
+                                                    >
+                                                      {
+                                                        attachmentFiles?.map((file, index) => (
+                                                          <Stack>
+                                                            <Stack
+                                                              direction={'row'}
+                                                              alignItems={'center'}
+                                                              justifyContent={'space-between'}
+                                                            >
+                                                              <Stack>
+                                                                <Typography variant='body2'>
+                                                                  {
+                                                                    file?.name
+                                                                  }
+                                                                </Typography>
+                                                                <Typography variant='body2'>
+                                                                  {
+                                                                    formatFileSize(file?.size)
+                                                                  }
+                                                                </Typography>
+                                                              </Stack>
+                                                              <IconButton
+                                                                size='small'
+                                                                onClick={() => {
+                                                                  removeAttachmentFile(index)
+                                                                }}
+                                                              >
+                                                                <Delete fontSize='small' />
+                                                              </IconButton>
+                                                            </Stack>
+                                                            <Divider />
+                                                          </Stack>
+                                                        ))
+                                                      }
+                                                    </Box>
+                                                  </Popover>
+                                                </>
+                                              )
+                                            }
+                                          </Stack>
+                                        </Stack>
+                                      </Grid>
+                                    </Grid>
+                                  </Paper>
+                                </Box>
+                              </Grid>
+                              <Grid item xs={12} sm={5}>
+
+                              </Grid>
+                            </Grid>
+                          </Box>
+                        </Box>
+                        {/* </Stack> */}
+                      </>
+                    )
+                }
+              </Box>
+              <TrapFocus open disableAutoFocus disableEnforceFocus>
+                <Fade appear={false} in={true}>
+                  <Paper
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Cookie banner"
+                    square
+                    variant="outlined"
+                    tabIndex={-1}
+                    sx={{
+                      position: 'fixed',
+                      bottom: 0,
+                      left: dialogDisplay ? 2 : navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
+                      right: 0,
+                      m: 0,
+                      p: 2,
+                      borderWidth: 0,
+                      borderTopWidth: 1,
+                      height: 80,
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: 'column', sm: 'row' }}
+                      justifyContent="space-between"
+                      gap={2}
+                    >
+
+                      <Stack
+                        gap={2}
+                        direction={{
+                          xs: 'row-reverse',
+                          sm: 'row',
+                        }}
+                        sx={{
+                          flexShrink: 0,
+                          alignSelf: { xs: 'flex-end', sm: 'center' },
+                        }}
+                      >
+                        <Button
+                          size="small" variant="contained"
+                          onClick={handleVSave}
+                          sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                          disabled={isError}
+                        >
+                          <Typography variant='body2'>
+                            {
+                              (mutation.isPending || attachmentMutation.isPending) ? 'Saving' : 'Save'
+                            }
+                          </Typography>
+                          {
+                            (mutation.isPending || mutation.isPending || attachmentMutation.isPending) && (<CircularProgress size={'1rem'} color='inherit' />)
+                          }
+                        </Button>
+                        <Button
+                          size="small" variant="contained"
+                          onClick={() => setShowPreview(true)}
+                          sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                          disabled={isError}
+                        >
+                          <Typography variant='body2'>
+                            Preview
+                          </Typography>
+
+                        </Button>
+                        <Button
+                          sx={{
+                            color: 'black'
+                          }}
+                          variant="text" size="small"
+                          onClick={handleGoBack}
+                        >
+                          Cancel
+                        </Button>
+                      </Stack>
+
+                    </Stack>
+                  </Paper>
+                </Fade>
+              </TrapFocus>
+              {
+                notificationSnackbarOpen && (
+                  <CustomAlert
+                    open={notificationSnackbarOpen}
+                    handleSnackBarClose={handleNotificationSnackbarClose}
+                    severity={notificationSeverity}
+                    errorMessage={mutation.error?.message as string}
+                  />
+                )
+              }
+              {
+                attachmentNotificationSnackbarOpen && (
+                  <CustomAlert
+                    open={attachmentNotificationSnackbarOpen}
+                    handleSnackBarClose={handleAttachmentNotificationSnackbarClose}
+                    severity={attachmentNotificationSeverity}
+                    errorMessage={attachmentMutation.error?.message as string}
+                    successMessage={`Attachment Added Successfully`}
+                  />
+                )
+              }
+            </>
+          )
+      }
+
+      {
+        <Modal
+          open={blocker.state === 'blocked'}
+        >
+          <Box
             sx={{
-              position: 'fixed',
-              bottom: 0,
-              left: navDrawerOpened?drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
-              right: 0,
-              m: 0,
+              position: 'absolute',
+              left: mediumScreen ? 12 : 400,
+              bgcolor: 'background.paper',
               p: 2,
-              borderWidth: 0,
-              borderTopWidth: 1,
-              height:80,
+              pl: 3,
+              pr: 8,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
             }}
           >
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              gap={2}
-            >
-              
-              <Stack
-                gap={2}
-                direction={{
-                  xs: 'row-reverse',
-                  sm: 'row',
-                }}
-                sx={{
-                  flexShrink: 0,
-                  alignSelf: { xs: 'flex-end', sm: 'center' },
-                }}
-              >
-                <Button 
-                size="small"  variant="contained"
-                onClick={handleVSave}
-                sx={{display:'flex',alignItems:'center',gap:.5}}
-                disabled = {isError}
-                >
-                  <Typography variant='body2'>
-                    {
-                      (mutation.isPending || attachmentMutation.isPending) ?'Saving':'Save'
-                    }
-                  </Typography>
-                  {
-                    (mutation.isPending || mutation.isPending || attachmentMutation.isPending) &&(<CircularProgress  size={'1rem'} color='inherit'/>)
-                  }
-                </Button>
-                <Button 
-                size="small"  variant="contained"
-                onClick={()=>setShowPreview(true)}
-                sx={{display:'flex',alignItems:'center',gap:.5}}
-                disabled = {isError}
-                >
-                  <Typography variant='body2'>
-                    Preview
-                  </Typography>
-                
-                </Button>
-                <Button
-                sx={{
-                  color:'black'
-                }}
-                variant="text" size="small" 
-                onClick={handleGoBack}
-                >
-                  Cancel
-                </Button>
-              </Stack>
-             
-            </Stack>
-          </Paper>
-        </Fade>
-      </TrapFocus>
-      { 
-         notificationSnackbarOpen&&(
-          <CustomAlert
-          open={notificationSnackbarOpen}
-          handleSnackBarClose = {handleNotificationSnackbarClose}
-          severity={notificationSeverity}
-          errorMessage={mutation.error?.message as string}
-          />
-         ) 
-      }
-       { 
-               attachmentNotificationSnackbarOpen &&(
-                <CustomAlert
-                open={attachmentNotificationSnackbarOpen}
-                handleSnackBarClose = {handleAttachmentNotificationSnackbarClose}
-                severity={attachmentNotificationSeverity}
-                errorMessage={attachmentMutation.error?.message as string}
-                successMessage={`Attachment Added Successfully`}
-                />
-               ) 
-            }
-     </> 
-        )
-       }
-      
-       {
-        <Modal
-        open={blocker.state === 'blocked'}
-        >
-          <Box
-          sx={{
-            position: 'absolute',
-            left: mediumScreen ? 12 : 400,
-            bgcolor: 'background.paper',
-            p: 2,
-            pl:3,
-            pr:8,
-            display:'flex',
-            flexDirection:'column',
-            gap:1,
-          }}
-          >
             <Typography>
-              Leave this Page ? 
+              Leave this Page ?
             </Typography>
 
             <Typography variant='body2'>
               If you leave your unsaved changes will be discarded
             </Typography>
-            <Divider/>
+            <Divider />
             <Stack direction={'row'} spacing={1}>
               <Button
-              size='small'
-              onClick={()=>{
-                if(blocker.state === 'blocked'){
-                  blocker.reset();
-                }
-              }}
+                size='small'
+                onClick={() => {
+                  if (blocker.state === 'blocked') {
+                    blocker.reset();
+                  }
+                }}
               >
-                Stay Here 
+                Stay Here
               </Button>
               <Button
-              size='small'
-              sx={{
-                color:'#5E5D5D',
-                background:'#f5f5f5',
-                '&: hover':{
-                  color:'#5E5D5D',
-                  background:'#f5f5f5'
-                }
-              }}
-              onClick={()=>{
-                if(blocker.state === 'blocked'){
-                  localStorage.removeItem('referedItems')
-                  blocker.proceed();
-                }
-              }}
+                size='small'
+                sx={{
+                  color: '#5E5D5D',
+                  background: '#f5f5f5',
+                  '&: hover': {
+                    color: '#5E5D5D',
+                    background: '#f5f5f5'
+                  }
+                }}
+                onClick={() => {
+                  if (blocker.state === 'blocked') {
+                    localStorage.removeItem('referedItems')
+                    blocker.proceed();
+                  }
+                }}
               >
-                Leave and Discard Changes 
+                Leave and Discard Changes
               </Button>
             </Stack>
           </Box>
         </Modal>
-       }
-  <Drawer
-     open={openNewConsigneeModal.status}
-     anchor="right"
-     onClose={()=>setOPenNewConsigneeModal({
-      status:false,
-      consigneeType:null
-    })}
-     >
-       {
-        (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
-          <ConsigneeForm 
-          closeForm={()=>{
-          setOPenNewConsigneeModal({
-            status:false,
-            consigneeType:null
-          })
-        }} 
-        documentId={dId}
-        branch={activeBranch}
-        type = {openNewConsigneeModal?.consigneeType as 6 | 7}
-        />
-        )
       }
-       {
-        openNewConsigneeModal?.consigneeType === 14 && (
-          <EmployeeForm 
-          closeForm={()=>{
-          setOPenNewConsigneeModal({
-            status:false,
-            consigneeType:null
-          })
-        }} 
-        documentId={dId}
-        doucumentSourceBranch = {activeBranch}
-        makeUser={false}
-        mode={'CREATE'}
-        />
-        )
-      }
-     </Drawer>
-     {/* {
+      <Drawer
+        open={openNewConsigneeModal.status}
+        anchor="right"
+        onClose={() => setOPenNewConsigneeModal({
+          status: false,
+          consigneeType: null
+        })}
+      >
+        {
+          (openNewConsigneeModal?.consigneeType === 6 || openNewConsigneeModal?.consigneeType === 7) && (
+            <ConsigneeForm
+              closeForm={() => {
+                setOPenNewConsigneeModal({
+                  status: false,
+                  consigneeType: null
+                })
+              }}
+              documentId={dId}
+              branch={activeBranch}
+              type={openNewConsigneeModal?.consigneeType as 6 | 7}
+            />
+          )
+        }
+        {
+          openNewConsigneeModal?.consigneeType === 14 && (
+            <EmployeeForm
+              closeForm={() => {
+                setOPenNewConsigneeModal({
+                  status: false,
+                  consigneeType: null
+                })
+              }}
+              documentId={dId}
+              doucumentSourceBranch={activeBranch}
+              makeUser={false}
+              mode={'CREATE'}
+            />
+          )
+        }
+      </Drawer>
+      {/* {
       showAttachment && (
         <Drawer
           open={showAttachment}
@@ -2971,65 +2972,65 @@ return(
         </Drawer>
       )
      } */}
-       {
-             documentToPreview && (
-               <Drawer
-                 open={Boolean(documentToPreview)}
-                 anchor='right'
-                 onClose={() => {
-                   setDocumentToPreview('')
-                   if (mode !== 'CREATE') {
-                     navigate(-1)
-                   }
-                 }}
-               >
-                 <DrawerHeader />
-                 <Stack
-                   sx={{
-                     width: mediumScreen ? '100vw' : 800,
-                     minHeight: 'calc(100vh-56px)',
-     
-                   }}
-                 >
-                   <DocumentPreview3
-                     handlePreviewClose={() => {
-                       setDocumentToPreview('');
-                       removePrams('detailOpen');
-                       if(mode !== 'CREATE'){
-                         handleGoBack();
-                       }
-                     }}
-                     origin='documentCreation'
-                     providedDocumentCode={documentToPreview}
-                     providedDocumentDef={dId}
-                     customEditHandler={() => {
-                       setDocumentToPreview('')
-                       removePrams('detailOpen')
-                       if (mode === 'EDIT') {
-                         window.location.reload();
-                       }
-                       else {
-                         const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
-                         navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
-                       }
-                     }
-                     }
-                     type='NL'
-                   />
-                 </Stack>
-               </Drawer>
-             )
-           }
-      {!!snackbar && (
-            <Snackbar
-              open
-              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-              onClose={handleCloseSnackbar}
-              autoHideDuration={6000}
+      {
+        documentToPreview && (
+          <Drawer
+            open={Boolean(documentToPreview)}
+            anchor='right'
+            onClose={() => {
+              setDocumentToPreview('')
+              if (mode !== 'CREATE') {
+                navigate(-1)
+              }
+            }}
+          >
+            <DrawerHeader />
+            <Stack
+              sx={{
+                width: mediumScreen ? '100vw' : 800,
+                minHeight: 'calc(100vh-56px)',
+
+              }}
             >
-              <Alert {...snackbar} onClose={handleCloseSnackbar} />
-            </Snackbar>
-          )}
-      </Box>
-    )
+              <DocumentPreview3
+                handlePreviewClose={() => {
+                  setDocumentToPreview('');
+                  removePrams('detailOpen');
+                  if (mode !== 'CREATE') {
+                    handleGoBack();
+                  }
+                }}
+                origin='documentCreation'
+                providedDocumentCode={documentToPreview}
+                providedDocumentDef={dId}
+                customEditHandler={() => {
+                  setDocumentToPreview('')
+                  removePrams('detailOpen')
+                  if (mode === 'EDIT') {
+                    window.location.reload();
+                  }
+                  else {
+                    const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
+                    navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
+                  }
+                }
+                }
+                type='NL'
+              />
+            </Stack>
+          </Drawer>
+        )
+      }
+      {!!snackbar && (
+        <Snackbar
+          open
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+          onClose={handleCloseSnackbar}
+          autoHideDuration={6000}
+        >
+          <Alert {...snackbar} onClose={handleCloseSnackbar} />
+        </Snackbar>
+      )}
+    </Box>
+  )
 }

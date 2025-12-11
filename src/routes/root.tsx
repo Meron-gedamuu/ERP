@@ -14,7 +14,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import Collapse from '@mui/material/Collapse';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import getConsigneesForDocumentBrowser from '../api/consignees/getConsigneesForDocumentBrowser';
-import { Autocomplete, Avatar, Button, CircularProgress, Divider, List, ListItemButton, ListItemText, Modal, Paper, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
+import { Autocomplete, Avatar, Divider, List, ListItemButton, ListItemText, Modal, Paper, Popover, Skeleton, Stack, TextField, Tooltip } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import parse from 'autosuggest-highlight/parse';
@@ -24,7 +24,7 @@ import capitalizeFirstLetter from '../Utils/capitalizeFirstLetter';
 import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
-import { groupedDocuments, sampleDocuments } from '../Utils/sampleDocuments';
+import { sampleDocuments } from '../Utils/sampleDocuments';
 import { SettingsOutlined, LightMode, DarkMode, Password } from '@mui/icons-material';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { useMediaQuery } from '@mui/material';
@@ -36,7 +36,6 @@ import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlin
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import Badge, { badgeClasses } from '@mui/material/Badge';
 import { socket } from '../api/socket'
-import dayjs from 'dayjs';
 import getNotifications from '../api/notification/getNotifications';
 import NotificationContent from '../components/common/notificationContent';
 import PasswordChangeForm from '../components/changePasswordForm';
@@ -77,17 +76,17 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
 }) => {
   const theme = useTheme();
   const [isHovered, setIsHovered] = React.useState(false);
-  
+
   if (item.hidden) return null;
 
   const hasChildren = item.children && item.children.length > 0;
   const isExpanded = expanded[item.name];
-  
-  // Calculate indentation based on depth
-  const paddingLeft = depth === 0 ? 2 : 2 + (depth * 2); 
 
-  const isSelected = location?.pathname === '/' 
-    ? false 
+  // Calculate indentation based on depth
+  const paddingLeft = depth === 0 ? 2 : 2 + (depth * 2);
+
+  const isSelected = location?.pathname === '/'
+    ? false
     : item?.path?.includes(location?.pathname) || item?.addNewPath?.includes(location?.pathname);
 
   const handleItemClick = (e: React.MouseEvent) => {
@@ -101,8 +100,8 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     }
 
     navigate(item.path);
-    if(window.innerWidth < 900) { 
-        setOpenDrawer(false);
+    if (window.innerWidth < 900) {
+      setOpenDrawer(false);
     }
     if (closeExpanded) closeExpanded();
   };
@@ -112,8 +111,8 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     navigate(item.addNewPath);
   };
 
-  const showAddButton = (item.hasNewPrevilage && isHovered) || 
-                        (item?.path?.includes(location?.pathname) || item?.addNewPath?.includes(location?.pathname));
+  const showAddButton = (item.hasNewPrevilage && isHovered) ||
+    (item?.path?.includes(location?.pathname) || item?.addNewPath?.includes(location?.pathname));
 
   // Pre-calculate siblings for children (Level + 1)
   const childSiblings = hasChildren ? item.children.map((child: any) => child.name) : [];
@@ -146,7 +145,7 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
         <ListItemIcon sx={{ minWidth: 40 }}>
           {item.icon}
         </ListItemIcon>
-        
+
         <ListItemText
           primary={item.description}
           primaryTypographyProps={{
@@ -291,8 +290,8 @@ export default function Root() {
   const { setActiveBranch, setCompanyDetail, setUserDetail, userDetail: userDetailContext, companyDetail, activeBranch } = useContext(BranchContext)
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const {smallScreen} = useSmallScreen()
-  
+  const { smallScreen } = useSmallScreen()
+
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'localhost'
@@ -303,7 +302,7 @@ export default function Root() {
     activeBranch === 'OUD100007984' ||
     activeBranch === 'OUD100007985'
   ) && isEmbaskuDomain
-  
+
   const { data: companyInfo, isLoading } = useQuery({
     queryKey: ['companyInfo'],
     queryFn: () => getConsigneesForDocumentBrowser({ gslType: 0 }),
@@ -321,18 +320,18 @@ export default function Root() {
     }),
     enabled: Boolean(localStorage.getItem('code'))
   })
-  
+
   const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
   const [open, setOpen] = React.useState(false);
-  
+
   const [expandedItems, setExpandedItems] = React.useState<{ [key: string]: boolean }>({});
 
   // --- CHANGED: Logic to auto-close siblings ---
   const handleToggleExpand = (name: string, siblings: string[]) => {
     setExpandedItems((prev) => {
       const newState = { ...prev };
-      
+
       // 1. Close all siblings at the same level
       siblings.forEach(siblingName => {
         if (siblingName !== name) {
@@ -342,7 +341,7 @@ export default function Root() {
 
       // 2. Toggle the specific item clicked
       newState[name] = !prev[name];
-      
+
       return newState;
     });
   };
@@ -360,7 +359,7 @@ export default function Root() {
   const handleAccountMenuClose = () => {
     setAnchorEl(null);
   };
-  
+
   const [branch, setBranch] = React.useState<any>(null)
   const [branchInputValue, setBranchInputValue] = React.useState('')
   const handleDrawerOpen = () => {
@@ -371,7 +370,7 @@ export default function Root() {
     mutationFn: logout
   })
   const navigate = useNavigate()
-  
+
   const [openSearch, setOpenSearch] = React.useState(false);
   const [searchButtonEl, setSearchButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
@@ -388,13 +387,13 @@ export default function Root() {
     }
     return { top, left, transform: 'none' };
   }, [searchButtonEl, openSearch]);
-  
+
   const [searchText, setSearchText] = React.useState('');
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = React.useState(0);
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
 
   type Candidate = { label: string; path: string };
-  
+
   const getAddCandidates = React.useCallback((): Candidate[] => {
     const map = new Map<string, Candidate>();
     const pushIf = (desc?: string, path?: string, hidden?: boolean) => {
@@ -428,10 +427,10 @@ export default function Root() {
     recurse(sideNavs);
     return Array.from(map.values());
   }, []);
-  
+
   const allAddCandidates = React.useMemo(() => getAddCandidates(), [getAddCandidates]);
   const allOpenCandidates = React.useMemo(() => getOpenCandidates(), [getOpenCandidates]);
-  
+
   const fuzzyScore = (query: string, target: string): number => {
     let score = 0;
     let ti = 0;
@@ -455,7 +454,7 @@ export default function Root() {
     }
     return score;
   };
-  
+
   const filteredSuggestions = React.useMemo(() => {
     if (!searchText) return [] as Candidate[];
     const q = searchText.toLowerCase().trim();
@@ -541,7 +540,7 @@ export default function Root() {
     setSearchButtonEl(null);
     navigate(path);
   };
-  
+
   const [notificationAnchorEl, setNotificationAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const handleNotificationClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setNotificationAnchorEl(event.currentTarget);
@@ -551,8 +550,8 @@ export default function Root() {
   };
   const openNotification = Boolean(notificationAnchorEl);
   const notificationId = openNotification ? 'notification-popover' : undefined;
-  const [openChangePasswordForm,setOpenChangePasswordForm] = React.useState(false)
-  const handleCloseChangePasswordForm = ()=>{
+  const [openChangePasswordForm, setOpenChangePasswordForm] = React.useState(false)
+  const handleCloseChangePasswordForm = () => {
     setOpenChangePasswordForm(false)
   }
 
@@ -574,7 +573,7 @@ export default function Root() {
       setActiveBranch(userDetailContext?.organizationunitdefinition?.at(0)?.code)
     }
   }, [userDetailContext])
-  
+
   React.useEffect(() => {
     if (Array.isArray(userDetail) && userDetail?.length > 0) {
       if (setUserDetail) {
@@ -583,7 +582,7 @@ export default function Root() {
       socket.emit('register', userDetail?.at(0)?.usercode)
     }
   }, [userDetail, setUserDetail])
-  
+
   React.useEffect(() => {
     if (branch?.code) {
       if (setActiveBranch) {
@@ -591,7 +590,7 @@ export default function Root() {
       }
     }
   }, [branch])
-  
+
   React.useEffect(() => {
     if (Array.isArray(companyInfo) && companyInfo?.length > 0) {
       if (setCompanyDetail) {
@@ -612,6 +611,32 @@ export default function Root() {
     }
     socket.on('notification', (message) => {
       console.log('message recieved', message)
+
+      // Play notification sound
+      const playNotificationSound = () => {
+        try {
+          const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+
+          oscillator.frequency.value = 800;
+          oscillator.type = 'sine';
+
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.5);
+        } catch (error) {
+          console.error('Error playing notification sound:', error);
+        }
+      };
+
+      playNotificationSound();
+
       const documentDetail = sampleDocuments?.find((sample: any) => sample?.voucherDef == message?.reference)
       const date = message?.createdAt
       if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
@@ -631,76 +656,82 @@ export default function Root() {
     }
   }, [])
 
+  React.useEffect(() => {
+    if (!open) {
+      setExpandedItems({});
+    }
+  }, [open]);
+
   // --- DRAWER CONTENT ---
-  
+
   // Calculate top-level siblings (names of all root nav items)
   const rootSiblings = sideNavs?.map(s => s.name) || [];
 
   const drawerContent = (
     <Box sx={{ height: '100vh', }}>
       <DrawerHeader sx={{ padding: '8px 16px', minHeight: '64px' }}>
-         {!isMobile && open && <img src='/4loopLogo.svg' width={90} height={80} />}
-         {isMobile && <img src='/4loopLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
-         {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
+        {!isMobile && open && <img src='/4loopLogo.svg' width={90} height={80} />}
+        {isMobile && <img src='/4loopLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
+        {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
       </DrawerHeader>
 
       {isMobile && (
         <Box sx={{ px: 2, pb: 1 }}>
-           <Autocomplete
-                disabled={branchSelectionOff}
-                value={branch}
-                onChange={(event: any, newValue: any) => {
-                  setBranch(newValue);
+          <Autocomplete
+            disabled={branchSelectionOff}
+            value={branch}
+            onChange={(event: any, newValue: any) => {
+              setBranch(newValue);
+            }}
+            inputValue={branchInputValue}
+            disableClearable
+            onInputChange={(event, newInputValue) => {
+              setBranchInputValue(newInputValue);
+            }}
+            options={userDetail?.at(0)?.organizationunitdefinition ? userDetail?.at(0)?.organizationunitdefinition : []}
+            getOptionLabel={(option: any) => option?.branchdesc}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Branch"
+                size='small'
+                fullWidth
+                sx={{
+                  '& label': { color: 'black' },
+                  '& label.Mui-focused': { color: 'black', },
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 0,
+                    '& fieldset': { borderColor: 'white', },
+                    '&:hover fieldset': { borderColor: 'white', },
+                    '&.Mui-focused fieldset': { borderColor: 'white', },
+                  },
                 }}
-                inputValue={branchInputValue}
-                disableClearable
-                onInputChange={(event, newInputValue) => {
-                  setBranchInputValue(newInputValue);
-                }}
-                options={userDetail?.at(0)?.organizationunitdefinition ? userDetail?.at(0)?.organizationunitdefinition : []}
-                getOptionLabel={(option: any) => option?.branchdesc}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Branch"
-                    size='small'
-                    fullWidth
-                    sx={{
-                      '& label': { color: 'black' },
-                      '& label.Mui-focused': { color: 'black', },
-                      '& .MuiOutlinedInput-root': {
-                        borderRadius: 0,
-                        '& fieldset': { borderColor: 'white', },
-                        '&:hover fieldset': { borderColor: 'white', },
-                        '&.Mui-focused fieldset': { borderColor: 'white', },
-                      },
-                    }}
-                  />
-                )}
-                renderOption={(props, option, { inputValue }) => {
-                  const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                  const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                  return (
-                    <Box component='li' sx={{ display: 'flex' }} {...props} >
-                      <li style={{ flexGrow: 1 }}>
-                        <div>
-                          {descriptionParts?.map((part: any, index: number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                    </Box>
-                  );
-                }}
-            />
+              />
+            )}
+            renderOption={(props, option, { inputValue }) => {
+              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+              const descriptionParts = parse(option.branchdesc, descriptionMatches);
+              return (
+                <Box component='li' sx={{ display: 'flex' }} {...props} >
+                  <li style={{ flexGrow: 1 }}>
+                    <div>
+                      {descriptionParts?.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text.toLowerCase()}
+                        </span>
+                      ))}
+                    </div>
+                  </li>
+                </Box>
+              );
+            }}
+          />
         </Box>
       )}
 
@@ -713,19 +744,19 @@ export default function Root() {
         }}
       >
         {sideNavs?.filter((s) => !s?.hidden)?.map((nav) => (
-           <SidebarNavItem 
-              key={nav.name}
-              item={nav}
-              depth={0}
-              expanded={expandedItems}
-              onToggle={handleToggleExpand}
-              siblings={rootSiblings} // Pass top-level siblings here
-              openDrawer={open}
-              setOpenDrawer={setOpen}
-              navigate={navigate}
-              location={location}
-              closeExpanded={closeExpanded}
-           />
+          <SidebarNavItem
+            key={nav.name}
+            item={nav}
+            depth={0}
+            expanded={expandedItems}
+            onToggle={handleToggleExpand}
+            siblings={rootSiblings} // Pass top-level siblings here
+            openDrawer={open}
+            setOpenDrawer={setOpen}
+            navigate={navigate}
+            location={location}
+            closeExpanded={closeExpanded}
+          />
         ))}
       </List>
     </Box>
@@ -750,17 +781,17 @@ export default function Root() {
                 <MenuIcon fontSize='small' color='inherit' />
               </IconButton>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <Typography 
-                variant="subtitle1" 
-                sx={{ 
-                  color: 'white',
-                  fontWeight: 'bold',
-                  ml: isMobile ? 1 : 2,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  width: isMobile ? '80px' : '220px', 
-                 }} 
+                <Typography
+                  variant="subtitle1"
+                  sx={{
+                    color: 'white',
+                    fontWeight: 'bold',
+                    ml: isMobile ? 1 : 2,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    width: isMobile ? '80px' : '220px',
+                  }}
                 >
                   {
                     isLoading ?
@@ -827,185 +858,185 @@ export default function Root() {
                 )
               }
             </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Tooltip title="Quick create/search">
-                  <IconButton
-                    sx={{ color: 'white' }}
-                    onClick={handleOpenSearch}
-                    size={isMobile ? 'small' : 'medium'}
-                  >
-                    <SearchIcon color='inherit' />
-                  </IconButton>
-                </Tooltip>
-                <Modal
-                  open={openSearch}
-                  onClose={handleCloseSearch}
-                  sx={{
-                    position: 'fixed',
-                    zIndex: 1300,
-                  }}
-                >
-                  <Box sx={{ outline: 'none', position: 'absolute', ...modalPosition, }}>
-                    <Paper sx={{ borderRadius: '8px', width: 400, maxWidth: '90vw', p: 2, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: 3, }}>
-                      <TextField
-                        autoFocus
-                        size='small'
-                        placeholder="Try: new customer, add sales"
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        inputRef={searchInputRef}
-                        onKeyDown={(e) => {
-                            const q = searchText.toLowerCase().trim();
-                            const verbMatch = q.match(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b\s*(.*)/);
-                            const verb = verbMatch?.[1] || '';
-                            const term = (verbMatch ? verbMatch[2] : q.replace(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b/g, ''))?.trim();
-                            const corpus = /^(open|view|go|go\s*to|see)$/.test(verb) ? allOpenCandidates : allAddCandidates;
-                            const bestFallback = term
-                              ? corpus
-                                .map(c => ({ c, s: fuzzyScore(term, c.label.toLowerCase()) }))
-                                .filter(({ s }) => s > 0)
-                                .sort((a, b) => b.s - a.s)[0]?.c
-                              : undefined;
-                          if (filteredSuggestions.length === 0) {
-                            if (e.key === 'Enter' && bestFallback) {
-                              e.preventDefault();
-                              handleSuggestionClick(bestFallback.path);
-                              return;
-                            }
-                            if (e.key === 'Escape') handleCloseSearch();
-                            return;
-                          }
-                          if (e.key === 'ArrowDown') {
-                            e.preventDefault();
-                            setSelectedSuggestionIndex((prev) => Math.min(prev + 1, filteredSuggestions.length - 1));
-                          } else if (e.key === 'ArrowUp') {
-                            e.preventDefault();
-                            setSelectedSuggestionIndex((prev) => Math.max(prev - 1, 0));
-                          } else if (e.key === 'Enter') {
-                            e.preventDefault();
-                            const chosen = filteredSuggestions[selectedSuggestionIndex] || filteredSuggestions[0];
-                            if (chosen) handleSuggestionClick(chosen.path);
-                          } else if (e.key === 'Escape') {
-                            handleCloseSearch();
-                          }
-                        }}
-                      />
-                      <List dense>
-                        {filteredSuggestions.slice(0, 8).map((s, idx) => (
-                           <ListItemButton 
-                             key={s.path} 
-                             selected={idx === selectedSuggestionIndex}
-                             onMouseEnter={() => setSelectedSuggestionIndex(idx)}
-                             onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleSuggestionClick(s.path)
-                             }}
-                           >
-                              <ListItemText primary={s.label} />
-                           </ListItemButton>
-                        ))}
-                      </List>
-                    </Paper>
-                  </Box>
-                </Modal>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Tooltip title="Quick create/search">
                 <IconButton
                   sx={{ color: 'white' }}
-                  onClick={handleNotificationClick}
+                  onClick={handleOpenSearch}
                   size={isMobile ? 'small' : 'medium'}
                 >
-                  <NotificationsNoneIcon color='inherit' />
-                  <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+                  <SearchIcon color='inherit' />
                 </IconButton>
-                <Popover
-                  id={notificationId}
-                  open={openNotification}
-                  anchorEl={notificationAnchorEl}
-                  onClose={handleNotificationClose}
-                  anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
-                  slotProps={{
-                    paper: {
-                      sx: {
-                        borderRadius: '8px',
-                        height: 'calc(100vh - 100px)',
-                        width: 340,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        p: 1,
-                        gap: 1,
-                        position: 'relative'
-                      }
-                    }
-                  }}
-                >
-                  <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
-                    <Typography variant='h6'>Notifications</Typography>
-                  </Stack>
-                  <Divider />
-                  <NotificationContent
-                    notifications={notifications}
-                    isLoading={notificationsLoading}
-                    onClose={handleNotificationClose}
-                  />
-                </Popover>
-                <Tooltip title="Settings" placement='bottom'>
-                  <IconButton
-                    onClick={() => navigate('/settings')}
-                    sx={{ color: 'white' }}
-                    size={isMobile ? 'small' : 'medium'}
-                  >
-                    <SettingsOutlined color='inherit' />
-                  </IconButton>
-                </Tooltip>
-                <IconButton
-                  onClick={handleAccountMenuClick}
-                  size='small'
-                  sx={{ color: 'white' }}
-                  aria-describedby={accountMenuId}
-                >
-                  <Avatar
-                    sx={{
-                      bgcolor: theme.palette.primary.main,
-                      color: 'white',
-                      border: '1px solid white'
-                    }}>
-                    {userDetail?.at(0)?.firstName?.at(0)?.toUpperCase()}
-                  </Avatar>
-                </IconButton>
-                <Popover
-                  id={accountMenuId}
-                  anchorEl={anchorEl}
-                  open={openAccontMenu}
-                  onClose={handleAccountMenuClose}
-                  anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
-                >
-                  <Stack spacing={1} sx={{ width: 340, borderRadius: '8px', p: 1 }}>
-                    <Box>
-                      {
-                        userDetailLoading ? <Skeleton /> :
-                          (
-                            <Stack direction={'row'} alignItems={'center'} spacing={.5}>
-                              <Typography fontWeight={'bold'}>{`${getGreeting()},`}</Typography>
-                              <Typography>{(`${userDetail?.at(0)?.firstName ? capitalizeFirstLetter(userDetail?.at(0)?.firstName) : ''} ${userDetail?.at(0)?.lastName ? capitalizeFirstLetter(userDetail?.at(0)?.lastName) : ''}`)}</Typography>
-                            </Stack>
-                          )
-                      }
-                      <Typography>{userDetailLoading ? <Skeleton /> : (`${userDetail?.at(0)?.roledesc ? capitalizeFirstLetter(userDetail?.at(0)?.roledesc) : ''}`)}</Typography>
-                    </Box>
-                    <Divider />
-                    <List sx={{ '& .MuiListItemIcon-root': { minWidth: 0, marginRight: 2 } }}>
-                      <ListItemButton onClick={(e) => { e.stopPropagation(); handleAccountMenuClose(); localStorage.clear(); logoutMutation.mutate(); navigate('/auth/signin') }}>
-                        <ListItemIcon><Logout fontSize='small' /></ListItemIcon>
-                        <ListItemText primary='Logout' />
-                      </ListItemButton>
-                      <ListItemButton onClick={(e) => { e.stopPropagation(); handleAccountMenuClose(); setOpenChangePasswordForm(true) }}>
-                        <ListItemIcon><Password fontSize='small' /></ListItemIcon>
-                        <ListItemText primary='Change Password' />
-                      </ListItemButton>
+              </Tooltip>
+              <Modal
+                open={openSearch}
+                onClose={handleCloseSearch}
+                sx={{
+                  position: 'fixed',
+                  zIndex: 1300,
+                }}
+              >
+                <Box sx={{ outline: 'none', position: 'absolute', ...modalPosition, }}>
+                  <Paper sx={{ borderRadius: '8px', width: 400, maxWidth: '90vw', p: 2, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: 3, }}>
+                    <TextField
+                      autoFocus
+                      size='small'
+                      placeholder="Try: new customer, add sales"
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                      inputRef={searchInputRef}
+                      onKeyDown={(e) => {
+                        const q = searchText.toLowerCase().trim();
+                        const verbMatch = q.match(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b\s*(.*)/);
+                        const verb = verbMatch?.[1] || '';
+                        const term = (verbMatch ? verbMatch[2] : q.replace(/\b(new|add|create|make|start|open|view|go\s*to|go|see)\b/g, ''))?.trim();
+                        const corpus = /^(open|view|go|go\s*to|see)$/.test(verb) ? allOpenCandidates : allAddCandidates;
+                        const bestFallback = term
+                          ? corpus
+                            .map(c => ({ c, s: fuzzyScore(term, c.label.toLowerCase()) }))
+                            .filter(({ s }) => s > 0)
+                            .sort((a, b) => b.s - a.s)[0]?.c
+                          : undefined;
+                        if (filteredSuggestions.length === 0) {
+                          if (e.key === 'Enter' && bestFallback) {
+                            e.preventDefault();
+                            handleSuggestionClick(bestFallback.path);
+                            return;
+                          }
+                          if (e.key === 'Escape') handleCloseSearch();
+                          return;
+                        }
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setSelectedSuggestionIndex((prev) => Math.min(prev + 1, filteredSuggestions.length - 1));
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setSelectedSuggestionIndex((prev) => Math.max(prev - 1, 0));
+                        } else if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const chosen = filteredSuggestions[selectedSuggestionIndex] || filteredSuggestions[0];
+                          if (chosen) handleSuggestionClick(chosen.path);
+                        } else if (e.key === 'Escape') {
+                          handleCloseSearch();
+                        }
+                      }}
+                    />
+                    <List dense>
+                      {filteredSuggestions.slice(0, 8).map((s, idx) => (
+                        <ListItemButton
+                          key={s.path}
+                          selected={idx === selectedSuggestionIndex}
+                          onMouseEnter={() => setSelectedSuggestionIndex(idx)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleSuggestionClick(s.path)
+                          }}
+                        >
+                          <ListItemText primary={s.label} />
+                        </ListItemButton>
+                      ))}
                     </List>
-                  </Stack>
-                </Popover>
-              </Box>
+                  </Paper>
+                </Box>
+              </Modal>
+              <IconButton
+                sx={{ color: 'white' }}
+                onClick={handleNotificationClick}
+                size={isMobile ? 'small' : 'medium'}
+              >
+                <NotificationsNoneIcon color='inherit' />
+                <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+              </IconButton>
+              <Popover
+                id={notificationId}
+                open={openNotification}
+                anchorEl={notificationAnchorEl}
+                onClose={handleNotificationClose}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
+                slotProps={{
+                  paper: {
+                    sx: {
+                      borderRadius: '8px',
+                      height: 'calc(100vh - 100px)',
+                      width: 340,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      p: 1,
+                      gap: 1,
+                      position: 'relative'
+                    }
+                  }
+                }}
+              >
+                <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                  <Typography variant='h6'>Notifications</Typography>
+                </Stack>
+                <Divider />
+                <NotificationContent
+                  notifications={notifications}
+                  isLoading={notificationsLoading}
+                  onClose={handleNotificationClose}
+                />
+              </Popover>
+              <Tooltip title="Settings" placement='bottom'>
+                <IconButton
+                  onClick={() => navigate('/settings')}
+                  sx={{ color: 'white' }}
+                  size={isMobile ? 'small' : 'medium'}
+                >
+                  <SettingsOutlined color='inherit' />
+                </IconButton>
+              </Tooltip>
+              <IconButton
+                onClick={handleAccountMenuClick}
+                size='small'
+                sx={{ color: 'white' }}
+                aria-describedby={accountMenuId}
+              >
+                <Avatar
+                  sx={{
+                    bgcolor: theme.palette.primary.main,
+                    color: 'white',
+                    border: '1px solid white'
+                  }}>
+                  {userDetail?.at(0)?.firstName?.at(0)?.toUpperCase()}
+                </Avatar>
+              </IconButton>
+              <Popover
+                id={accountMenuId}
+                anchorEl={anchorEl}
+                open={openAccontMenu}
+                onClose={handleAccountMenuClose}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
+              >
+                <Stack spacing={1} sx={{ width: 340, borderRadius: '8px', p: 1 }}>
+                  <Box>
+                    {
+                      userDetailLoading ? <Skeleton /> :
+                        (
+                          <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                            <Typography fontWeight={'bold'}>{`${getGreeting()},`}</Typography>
+                            <Typography>{(`${userDetail?.at(0)?.firstName ? capitalizeFirstLetter(userDetail?.at(0)?.firstName) : ''} ${userDetail?.at(0)?.lastName ? capitalizeFirstLetter(userDetail?.at(0)?.lastName) : ''}`)}</Typography>
+                          </Stack>
+                        )
+                    }
+                    <Typography>{userDetailLoading ? <Skeleton /> : (`${userDetail?.at(0)?.roledesc ? capitalizeFirstLetter(userDetail?.at(0)?.roledesc) : ''}`)}</Typography>
+                  </Box>
+                  <Divider />
+                  <List sx={{ '& .MuiListItemIcon-root': { minWidth: 0, marginRight: 2 } }}>
+                    <ListItemButton onClick={(e) => { e.stopPropagation(); handleAccountMenuClose(); localStorage.clear(); logoutMutation.mutate(); navigate('/auth/signin') }}>
+                      <ListItemIcon><Logout fontSize='small' /></ListItemIcon>
+                      <ListItemText primary='Logout' />
+                    </ListItemButton>
+                    <ListItemButton onClick={(e) => { e.stopPropagation(); handleAccountMenuClose(); setOpenChangePasswordForm(true) }}>
+                      <ListItemIcon><Password fontSize='small' /></ListItemIcon>
+                      <ListItemText primary='Change Password' />
+                    </ListItemButton>
+                  </List>
+                </Stack>
+              </Popover>
+            </Box>
           </Toolbar>
         </AppBar>
 
@@ -1051,35 +1082,35 @@ export default function Root() {
       </Box>
       <Modal
         open={openChangePasswordForm}
-        onClose = {handleCloseChangePasswordForm}
+        onClose={handleCloseChangePasswordForm}
       >
         <Box
-         sx={
-          smallScreen ? {
-          position:'absolute',
-          top:'20%',
-          left:5,
-          right:5,
-          width: '100%',
-          background:'white',
-          p:2,
-          borderRadius:'8px',
-          boxShadow:'0 2px 4px rgba(0,0,0,0.1)'
-          } :  
-          {
-          position:'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%,-50%)',
-          width: '500px',
-          background:'white',
-          p:2,
-          borderRadius:'8px',
-          boxShadow:'0 2px 4px rgba(0,0,0,0.1)'
-         }
-         }
-          >
-          <PasswordChangeForm closeForm={handleCloseChangePasswordForm}/>
+          sx={
+            smallScreen ? {
+              position: 'absolute',
+              top: '20%',
+              left: 5,
+              right: 5,
+              width: '100%',
+              background: 'white',
+              p: 2,
+              borderRadius: '8px',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+            } :
+              {
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%,-50%)',
+                width: '500px',
+                background: 'white',
+                p: 2,
+                borderRadius: '8px',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+              }
+          }
+        >
+          <PasswordChangeForm closeForm={handleCloseChangePasswordForm} />
         </Box>
       </Modal>
     </>

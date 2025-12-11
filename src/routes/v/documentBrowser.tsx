@@ -1,16 +1,16 @@
 import * as React from 'react';
-import {GridRowSelectionModel, GridColDef, GridActionsCellItem} from '@mui/x-data-grid';
+import { GridRowSelectionModel, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
-import Select,{SelectChangeEvent} from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem,Stack,TextField,Tooltip, IconButton,  Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText } from '@mui/material';
+import Select, { SelectChangeEvent } from '@mui/material/Select'
+import { Autocomplete, FormControl, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
-import { useParams,useNavigate, useSearchParams} from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
-import { useQuery,useMutation, useQueryClient} from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import getDocuments from '../../api/document/getDocuments';
 import dayjs, { Dayjs } from 'dayjs';
 import Menu from '@mui/material/Menu';
@@ -23,7 +23,7 @@ import match from 'autosuggest-highlight/match';
 import getUsers from '../../api/User/getUsersForLogin';
 import getDocumentPrivelages from '../../api/document/getDocumentPrivielages';
 import getDocumentStates from '../../api/document/getDocumentStateList';
-import { DrawerHeader,} from '../root';
+import { DrawerHeader, } from '../root';
 import CloseIcon from '@mui/icons-material/Close';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
@@ -59,34 +59,34 @@ export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
   const queryClient = useQueryClient();
-  const [columns,setColumns] = React.useState<GridColDef[]>([])
+  const [columns, setColumns] = React.useState<GridColDef[]>([])
   const stateUpdateMutation = useMutation({
-    mutationFn:updateVoucherState,
-    onSuccess:()=>{
+    mutationFn: updateVoucherState,
+    onSuccess: () => {
       setNotficationSeverity('success')
       setRowSelectionModel([])
       setOpenVoidReason(false);
       setVoidActivityDefn('');
       setVoidReason('');
       queryClient.invalidateQueries({
-        predicate:(query)=>(
+        predicate: (query) => (
           query.queryKey[0] === 'document_list'
         )
       })
       queryClient.invalidateQueries({
-        predicate:(query)=>(
+        predicate: (query) => (
           query.queryKey[0] === 'document_info'
         )
       })
       queryClient.invalidateQueries({
-        predicate:(query)=>
+        predicate: (query) =>
           query.queryKey[0] === 'reference_info'
       })
     },
-    onError:()=>{
+    onError: () => {
       setNotficationSeverity('error')
     },
-    onSettled:()=>{
+    onSettled: () => {
       setNotificationSnackbarOpen(true)
       handleClose()
       handleContextMenuClose()
@@ -100,12 +100,12 @@ export default function DocumentBrowser() {
     setOpenManualConsumption(false);
   };
 
-  const [referenceError,setReferenceError] = React.useState({
-    error:false,
-    errorMessage:'Test Error',
+  const [referenceError, setReferenceError] = React.useState({
+    error: false,
+    errorMessage: 'Test Error',
   })
   // const queryClient = useQueryClient();
-  const [selectedRow,setSelectedRow] = React.useState<string>()
+  const [selectedRow, setSelectedRow] = React.useState<string>()
   const [contextMenu, setContextMenu] = React.useState<{
     mouseX: number;
     mouseY: number;
@@ -122,82 +122,82 @@ export default function DocumentBrowser() {
         : null,
     );
   };
- 
+
   const handleContextMenuClose = () => {
     setContextMenu(null);
   };
-const {activeBranch,userDetail}  = React.useContext(BranchContext)
-const [branch,setBranch] = React.useState<any>([])
-const [branchsesForFilter,setBranchesForFilter] = React.useState<null | string[]>(null)
-const [branchInputValue,setBranchInputValue] = React.useState('')
-const [showDocumentDetail,setShowDocumentDetail] = React.useState(query.get('detailOpen') ? true:false)
-const handlePreviewClose = ()=>{
-  setShowDocumentDetail(false)
-  removePrams('detailOpen')
-  removePrams('selectedDocument')
-}
+  const { activeBranch, userDetail } = React.useContext(BranchContext)
+  const [branch, setBranch] = React.useState<any>([])
+  const [branchsesForFilter, setBranchesForFilter] = React.useState<null | string[]>(null)
+  const [branchInputValue, setBranchInputValue] = React.useState('')
+  const [showDocumentDetail, setShowDocumentDetail] = React.useState(query.get('detailOpen') ? true : false)
+  const handlePreviewClose = () => {
+    setShowDocumentDetail(false)
+    removePrams('detailOpen')
+    removePrams('selectedDocument')
+  }
 
-const [branchSelectionOff,setBranchSelectionOff] = React.useState(true)
-const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:boolean)=>{
-  if(!isEditable){
-    setReferenceError({
-      error:true,
-      errorMessage:'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
-    })
-    handleContextMenuClose()
-    return;
+  const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
+  const handleDocumentEdit = (documentTitle: string, documentCode: string, isEditable: boolean) => {
+    if (!isEditable) {
+      setReferenceError({
+        error: true,
+        errorMessage: 'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.'
+      })
+      handleContextMenuClose()
+      return;
+    }
+    if (documentType === 'NL') {
+      navigate(`/document/${documentTitle}/${documentCode}/editNL`)
+      return;
+    }
+    navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
   }
-  if(documentType==='NL'){
-    navigate(`/document/${documentTitle}/${documentCode}/editNL`)
-    return;
-  }
-  navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
-}
-  const handleContextMenuClick = (activityData:{stateCode:string,hasEffect:boolean,activityDef:string})=>{
-   
-    if(stateUpdateMutation.isPending){
+  const handleContextMenuClick = (activityData: { stateCode: string, hasEffect: boolean, activityDef: string }) => {
+
+    if (stateUpdateMutation.isPending) {
       return
     }
-    if(selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')){
+    if (selectedDocument?.LastObjectState === 'OSD000000044' || (selectedDocument?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')) {
       return
     }
-    if(activityData?.stateCode === 'OSD000000051' || activityData?.stateCode === 'OSD000000100'){
+    if (activityData?.stateCode === 'OSD000000051' || activityData?.stateCode === 'OSD000000100') {
       handleDocumentEdit(
         title!,
         selectedRow!,
-        Array.isArray(selectedDocument?.refering) && selectedDocument?.refering?.length>0 ? selectedDocument?.refering?.every((ref:any)=> ref?.isvoid) : true
+        Array.isArray(selectedDocument?.refering) && selectedDocument?.refering?.length > 0 ? selectedDocument?.refering?.every((ref: any) => ref?.isvoid) : true
       )
       return;
     }
     handleObjectstateClick({
-      activityDefinition:activityData?.activityDef,
-      hasIssuingEffect:activityData?.hasEffect,
-      objectstateCode:activityData?.stateCode
+      activityDefinition: activityData?.activityDef,
+      hasIssuingEffect: activityData?.hasEffect,
+      objectstateCode: activityData?.stateCode
     },
-    selectedRow
-  )
+      selectedRow
+    )
   }
-  const [isIssued,setIsissued] = React.useState(true)
-  const [isVoid,setIsVoid] = React.useState(false)
-  const [documentToPreview,setDocumentToPreview] = React.useState('')
-  const [documentIdToPreview,setDocumentIdToPreview] = React.useState('')
-  const {title} = useParams()
+  const [isIssued, setIsissued] = React.useState(true)
+  const [isVoid, setIsVoid] = React.useState(false)
+  const [documentToPreview, setDocumentToPreview] = React.useState('')
+  const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
+  const { title } = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
-  const dId = sampleDocuments?.find((sample:any)=>sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const userAllowedActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
+  const dId = sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
+  const userAllowedActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
-  const [code,setCode] = React.useState('')
-  const [openAdvancedFilter,setOpenAdvancedFilter] = React.useState(false)
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleNotificationSnackbarClose = ()=>{
+  const [code, setCode] = React.useState('')
+  const [openAdvancedFilter, setOpenAdvancedFilter] = React.useState(false)
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
   const supplierFilterOptions = createFilterOptions({
-    stringify: (option:any) => option.name + option.code
+    stringify: (option: any) => option.name + option.code
   });
   const selectedDateCriteria = query.get('dateCriteria')
-  const [dateCriterion,setDateCriterion] = React.useState<string>(selectedDateCriteria!);
+  const [dateCriterion, setDateCriterion] = React.useState<string>(selectedDateCriteria!);
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [anchorElReference, setAnchorElReference] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -205,393 +205,403 @@ const handleDocumentEdit = (documentTitle:string,documentCode:string,isEditable:
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
   };
-   const handleClickReference = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClickReference = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorElReference(event.currentTarget);
   };
   const handleClose = () => {
     setAnchorEl(null);
   };
-const handleCloseReference = () => {
-  setAnchorElReference(null);
-  setOpenReferenceDocumentForm(false)
-  setReferenceDocumentId('')
-};
-const [consignee,setConsignee] = React.useState<any>(null)
-const [consigneeInputValue,setConsigneeInputValue] = React.useState('')
-const handleConsigneeChange = (e:any,newValue:any)=>{
-  
-  setConsignee(newValue)
-}
-const handleConsigneeInputChange = (e:any,newValue:any)=>{
-  
-  setConsigneeInputValue(newValue)
-}
+  const handleCloseReference = () => {
+    setAnchorElReference(null);
+    setOpenReferenceDocumentForm(false)
+    setReferenceDocumentId('')
+  };
+  const [consignee, setConsignee] = React.useState<any>(null)
+  const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
+  const handleConsigneeChange = (e: any, newValue: any) => {
 
-React.useEffect(()=>{
-  if(Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length>0){
-    setBranch(userDetail?.organizationunitdefinition?.filter((b:any)=>b?.code === activeBranch))
-    if(userDetail?.organizationunitdefinition?.length>1){
-      setBranchSelectionOff(false)
-    }
+    setConsignee(newValue)
   }
-},[userDetail,activeBranch])
+  const handleConsigneeInputChange = (e: any, newValue: any) => {
+
+    setConsigneeInputValue(newValue)
+  }
+
+  React.useEffect(() => {
+    if (Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length > 0) {
+      setBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === activeBranch))
+      if (userDetail?.organizationunitdefinition?.length > 1) {
+        setBranchSelectionOff(false)
+      }
+    }
+  }, [userDetail, activeBranch])
   const {
     fromDate,
     toDate,
     handleFromDate,
     handleToDate
   } = useDate(dateCriterion)
-  const [openSourceStores,setOpenSourceStores] = React.useState(false)
-  const [openDestinationStores,setOpenDestinationStores] = React.useState(false)
-  const {data:stores,isLoading:storesLoading} = useQuery({
-    queryKey:['store',activeBranch],
-    queryFn:()=>getStores(activeBranch),
-    enabled:openSourceStores || openDestinationStores,
+  const [openSourceStores, setOpenSourceStores] = React.useState(false)
+  const [openDestinationStores, setOpenDestinationStores] = React.useState(false)
+  const { data: stores, isLoading: storesLoading } = useQuery({
+    queryKey: ['store', activeBranch],
+    queryFn: () => getStores(activeBranch),
+    enabled: openSourceStores || openDestinationStores,
   })
-  const [sourceStore,setSourceStore] = React.useState<any>(null)
-  const [sourceStoreInputValue,setStoreInputValue] = React.useState('')
+  const [sourceStore, setSourceStore] = React.useState<any>(null)
+  const [sourceStoreInputValue, setStoreInputValue] = React.useState('')
   const handleSourceStoreChange = (event: any, newValue: any) => {
-   setSourceStore(newValue)
-}
-const [destinationStore,setDestinationStore] = React.useState<any>(null)
-const [destinationStoreInputValue,setDestinatinStoreInputValue] = React.useState('')
-const [openConsignees,setOpenConsignees] = React.useState(false)
-const handleDestinationStoreChange = (event: any, newValue: any) => {
-  setDestinationStore(newValue)
-}
-const [openUsers,setOpenUsers] = React.useState(false)
-const {data:forLoopUsers,isLoading:usersLoading} = useQuery({
-  queryKey:['4loop_users'],
-  queryFn:getUsers,
-  enabled:openUsers
-})
-const {data:consignees,isLoading:consigneesLoading} = useQuery({
-  queryKey:['get_consignees',dId],
-  queryFn:()=>getConsigneeOfDocumentDef(dId),
-  enabled:openConsignees
-})
-const [user,setUser] = React.useState<any>(null)
-const [userInputValue,setUserInputValue] = React.useState('')
+    setSourceStore(newValue)
+  }
+  const [destinationStore, setDestinationStore] = React.useState<any>(null)
+  const [destinationStoreInputValue, setDestinatinStoreInputValue] = React.useState('')
+  const [openConsignees, setOpenConsignees] = React.useState(false)
+  const handleDestinationStoreChange = (event: any, newValue: any) => {
+    setDestinationStore(newValue)
+  }
+  const [openUsers, setOpenUsers] = React.useState(false)
+  const { data: forLoopUsers, isLoading: usersLoading } = useQuery({
+    queryKey: ['4loop_users'],
+    queryFn: getUsers,
+    enabled: openUsers
+  })
+  const { data: consignees, isLoading: consigneesLoading } = useQuery({
+    queryKey: ['get_consignees', dId],
+    queryFn: () => getConsigneeOfDocumentDef(dId),
+    enabled: openConsignees
+  })
+  const [user, setUser] = React.useState<any>(null)
+  const [userInputValue, setUserInputValue] = React.useState('')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  const addSearchParam = (name:string,value:string) => {
+  const addSearchParam = (name: string, value: string) => {
     params.set(name, value);
     setSearchParams(params);
   };
-  const removePrams = (name:string,) => {
+  const removePrams = (name: string,) => {
     params.delete(name);
     setSearchParams(params);
   };
   const theme = useTheme()
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
 
-  const handleDateCriterialChange = (e:SelectChangeEvent)=>{
+  const handleDateCriterialChange = (e: SelectChangeEvent) => {
     setDateCriterion(e.target.value)
-    addSearchParam('dateCriteria',e.target.value)
+    addSearchParam('dateCriteria', e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-  const [selectedDocumentsDiscountSum,setSelectedDocumentsDiscountSum] = React.useState(0);
-  const {data:documentReferenceInfo,isFetching:documentReferenceInfoLoading} = useQuery({
-      queryKey:['reference_info',openReference],
-      queryFn:()=>getDocumentReferenceInfo(rowSelectionModel.length > 0 ? rowSelectionModel.join(',') : ''),
-      enabled:openReference && rowSelectionModel.length > 0
-    })
-  const [openReferenceDocumentForm,setOpenReferenceDocumentForm] = React.useState(false)
-  const [referenceDocumentId,setReferenceDocumentId] = React.useState('')
-  const [referenceDocumentType,setReferenceDocumentType] = React.useState('')
-  const [referenceDocumentTitle,setReferenceDocumentTitle] = React.useState('');
-  const [openVoidReason,setOpenVoidReason] = React.useState(false)
-  const [voidReason,setVoidReason] = React.useState('');
-  const [voidActivityDefn,setVoidActivityDefn] = React.useState('');
-  const handleCloseReferenceDocumentForm = (clearSelected?:boolean)=>{
+  const [selectedDocumentsDiscountSum, setSelectedDocumentsDiscountSum] = React.useState(0);
+  const { data: documentReferenceInfo, isFetching: documentReferenceInfoLoading } = useQuery({
+    queryKey: ['reference_info', openReference],
+    queryFn: () => getDocumentReferenceInfo(rowSelectionModel.length > 0 ? rowSelectionModel.join(',') : ''),
+    enabled: openReference && rowSelectionModel.length > 0
+  })
+  const [openReferenceDocumentForm, setOpenReferenceDocumentForm] = React.useState(false)
+  const [referenceDocumentId, setReferenceDocumentId] = React.useState('')
+  const [referenceDocumentType, setReferenceDocumentType] = React.useState('')
+  const [referenceDocumentTitle, setReferenceDocumentTitle] = React.useState('');
+  const [openVoidReason, setOpenVoidReason] = React.useState(false)
+  const [voidReason, setVoidReason] = React.useState('');
+  const [voidActivityDefn, setVoidActivityDefn] = React.useState('');
+  const handleCloseReferenceDocumentForm = (clearSelected?: boolean) => {
     handleCloseReference();
     setOpenReferenceDocumentForm(false)
     setReferenceDocumentId('')
     setReferenceDocumentTitle('')
-    if(clearSelected){
+    if (clearSelected) {
       setRowSelectionModel([])
     }
   }
   const handleObjectstateClick = (
-    os:{
-      objectstateCode:string;
-      hasIssuingEffect:boolean;
-      activityDefinition:string;
-      activitiyRemark?:string;
+    os: {
+      objectstateCode: string;
+      hasIssuingEffect: boolean;
+      activityDefinition: string;
+      activitiyRemark?: string;
     },
-    documentToUpdate?:string
-    )=>{
-    if(rowSelectionModel?.length === 0 && !(documentToUpdate)){
-      return 
+    documentToUpdate?: string
+  ) => {
+    if (rowSelectionModel?.length === 0 && !(documentToUpdate)) {
+      return
     }
-  
-    const updateData = documentToUpdate ? 
-    {
-      ids:[documentToUpdate],
-      isvoid:os?.objectstateCode==='OSD000000044' ? true : false,
-      isissued:os.hasIssuingEffect,
-      objectstate:os?.objectstateCode,
-      // user:os.userId,
-      user:localStorage.getItem('code') as string,
-      activitiyDefinition:os.activityDefinition,
-      activitiyRemark:os.activitiyRemark||'',
-      orgUnitDef:activeBranch,
-    }
-    :
-  
-    {
-      ids:rowSelectionModel,
-      isvoid:os?.objectstateCode === 'OSD000000044' ? true : false,
-      isissued:os.hasIssuingEffect,
-      objectstate:os?.objectstateCode,
-      user:localStorage.getItem('code'),
-      activitiyDefinition:os.activityDefinition,
-      activitiyRemark:os.activitiyRemark||'',
-      orgUnitDef:activeBranch,
-    }
+
+    const updateData = documentToUpdate ?
+      {
+        ids: [documentToUpdate],
+        isvoid: os?.objectstateCode === 'OSD000000044' ? true : false,
+        isissued: os.hasIssuingEffect,
+        objectstate: os?.objectstateCode,
+        // user:os.userId,
+        user: localStorage.getItem('code') as string,
+        activitiyDefinition: os.activityDefinition,
+        activitiyRemark: os.activitiyRemark || '',
+        orgUnitDef: activeBranch,
+      }
+      :
+
+      {
+        ids: rowSelectionModel,
+        isvoid: os?.objectstateCode === 'OSD000000044' ? true : false,
+        isissued: os.hasIssuingEffect,
+        objectstate: os?.objectstateCode,
+        user: localStorage.getItem('code'),
+        activitiyDefinition: os.activityDefinition,
+        activitiyRemark: os.activitiyRemark || '',
+        orgUnitDef: activeBranch,
+      }
     stateUpdateMutation.mutate(updateData)
   }
 
-   const {data:activityPrevilages,isLoading:activityPrevilagesLoading} = useQuery({
-    queryKey:['documentPrevilages',dId],
-    queryFn:()=>getDocumentPrivelages({voucherDef:String(dId),loggedInUserCode:localStorage.getItem('code') as string}),
+  const { data: activityPrevilages, isLoading: activityPrevilagesLoading } = useQuery({
+    queryKey: ['documentPrevilages', dId],
+    queryFn: () => getDocumentPrivelages({ voucherDef: String(dId), loggedInUserCode: localStorage.getItem('code') as string }),
     enabled: Boolean(dId) && (contextMenu !== null || open)
-   })
-   const [openStates,setOpenStates] = React.useState(false)
-   const {data:documetnSates,isLoading:statesLoading} = useQuery({
-    queryKey:['document_states',dId],
-    queryFn:()=>getDocumentStates(String(dId)),
-    enabled:openStates
-   })
-   const [state, setState] = React.useState<any>(null);
-   const [stateInputValue,setStateInputvalue] = React.useState('');
-    const {data:fieldFormat,isLoading:fieldFormatLoading} = useQuery({
-      queryKey:['get_fieldFormat',dId],
-      queryFn:()=>getFieldFormat(String(dId)),
-      enabled:Boolean(dId)
-    })
-    const {data:documents,isLoading,refetch,isRefetching} = useQuery({
-      queryKey:['document_list',dId,activeBranch],
-      queryFn:() => getDocuments({
-        voucherDefnition:String(dId), 
-        code,
-        user:user?.usercode,
-        issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
-        issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
-        Source:sourceStore?.code,
-        Destination:destinationStore?.code,
-        ObjectStateDescription:state?.objectstateDefCode,
-        consignee:consignee?.code,
-        branch:!branchsesForFilter ? activeBranch : branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(','):userDetail?.organizationunitdefinition?.map((b:any)=>b?.code)?.join(','),
-        // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
-      }),
-      // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-      enabled:(selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch) && branch.length > 0,
-    })
-  React.useEffect(()=>{
+  })
+  const [openStates, setOpenStates] = React.useState(false)
+  const { data: documetnSates, isLoading: statesLoading } = useQuery({
+    queryKey: ['document_states', dId],
+    queryFn: () => getDocumentStates(String(dId)),
+    enabled: openStates
+  })
+  const [state, setState] = React.useState<any>(null);
+  const [stateInputValue, setStateInputvalue] = React.useState('');
+  const [filteredActivities, setFilteredActiviteis] = React.useState<any[]>([])
+  const { data: fieldFormat, isLoading: fieldFormatLoading } = useQuery({
+    queryKey: ['get_fieldFormat', dId],
+    queryFn: () => getFieldFormat(String(dId)),
+    enabled: Boolean(dId)
+  })
+  const { data: documents, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: ['document_list', dId, activeBranch],
+    queryFn: () => getDocuments({
+      voucherDefnition: String(dId),
+      code,
+      user: user?.usercode,
+      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
+      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
+      Source: sourceStore?.code,
+      Destination: destinationStore?.code,
+      ObjectStateDescription: state?.objectstateDefCode,
+      consignee: consignee?.code,
+      branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
+      // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
+    }),
+    // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
+    enabled: (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch) && branch.length > 0,
+  })
+  React.useEffect(() => {
     setConsignee(null)
-  },[dId])
-  React.useEffect(()=>{
-    if(fromDate === null){
+  }, [dId])
+  React.useEffect(() => {
+    if (fromDate === null) {
       removePrams('fromDate')
       return;
     }
-    addSearchParam('fromDate',dayjs(fromDate).format('YYYY-MM-DD'))
-  },[fromDate])
-  React.useEffect(()=>{
-    if(toDate === null){
+    addSearchParam('fromDate', dayjs(fromDate).format('YYYY-MM-DD'))
+  }, [fromDate])
+  React.useEffect(() => {
+    if (toDate === null) {
       removePrams('toDate')
       return;
     }
-    addSearchParam('toDate',dayjs(toDate).format('YYYY-MM-DD'))
-  },[toDate])
-  const selectedDocument = documents?.find((document:any)=>document?.voucherCode === selectedRow)
-  React.useEffect(()=>{
-    if(Array.isArray(fieldFormat) && fieldFormat?.length > 0){
-      const cols:GridColDef[] = fieldFormat?.map((format:any)=>({
-        field:format?.fieldComponent,
-        headerName:format?.caption,
-        width:format?.width||150,
-        valueGetter:(_,row)=>{
-          if(format?.fieldComponent === 'IssuedDate'){
+    addSearchParam('toDate', dayjs(toDate).format('YYYY-MM-DD'))
+  }, [toDate])
+  const selectedDocument = documents?.find((document: any) => document?.voucherCode === selectedRow)
+  React.useEffect(() => {
+    if (Array.isArray(fieldFormat) && fieldFormat?.length > 0) {
+      const cols: GridColDef[] = fieldFormat?.map((format: any) => ({
+        field: format?.fieldComponent,
+        headerName: format?.caption,
+        width: format?.width || 150,
+        valueGetter: (_, row) => {
+          if (format?.fieldComponent === 'IssuedDate') {
             return dayjs(row?.IssuedDate)
           }
           return row[format?.fieldComponent]
         },
       }))
-      if(dId === '209'){
-         setColumns([...cols,{
-         field: 'actions',
-        type: 'actions',
-        getActions:(params)=>[
-           <GridActionsCellItem
-            icon={<HandshakeIcon color='primary'/>}
-            label="Agreement"
-            onClick={()=>{
-              const row = params.row
-              window.open(`${BASE_URL}render/agreement/${row?.voucherCode}`,'_blank', 'noopener,noreferrer')
-            }}
-          />,
-        ]
-      }])
-      return;
+      if (dId === '209') {
+        setColumns([...cols, {
+          field: 'actions',
+          type: 'actions',
+          getActions: (params) => [
+            <GridActionsCellItem
+              icon={<HandshakeIcon color='primary' />}
+              label="Agreement"
+              onClick={() => {
+                const row = params.row
+                window.open(`${BASE_URL}render/agreement/${row?.voucherCode}`, '_blank', 'noopener,noreferrer')
+              }}
+            />,
+          ]
+        }])
+        return;
       }
       setColumns(cols)
     }
-  },[fieldFormat,dId])
-  React.useEffect(()=>{
+  }, [fieldFormat, dId])
+  React.useEffect(() => {
     const detailOpen = query.get('detailOpen')
-    if(detailOpen){
+    if (detailOpen) {
       setShowDocumentDetail(true)
     }
-  },[query])
- React.useEffect(()=>{
-  if(Array.isArray(documents) && documents?.length > 0){
-    if(rowSelectionModel?.length === 0){
-      setSelectedDocumentsDiscountSum(0)
-      return;
+  }, [query])
+  React.useEffect(() => {
+    if (Array.isArray(documents) && documents?.length > 0) {
+      if (rowSelectionModel?.length === 0) {
+        setSelectedDocumentsDiscountSum(0)
+        return;
+      }
+      const selectedDocuments = documents?.filter((document: any) => rowSelectionModel?.includes(document?.voucherCode))
+      const selectedDocumentsDiscountSum = selectedDocuments?.reduce((acc: number, cv: any) => acc + cv?.discount, 0)
+      setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
     }
-    const selectedDocuments = documents?.filter((document:any)=>rowSelectionModel?.includes(document?.voucherCode))
-    const selectedDocumentsDiscountSum = selectedDocuments?.reduce((acc:number,cv:any)=>acc+cv?.discount,0)
-    setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
-  }
- },[documents,rowSelectionModel])
+  }, [documents, rowSelectionModel])
+   React.useEffect(() => {
+      if (Array.isArray(activityPrevilages?.activity)) {
+        const activitiesToFilter = [
+          'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire","Print",
+        ]
+        const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+        setFilteredActiviteis(actionableActivities)
+      }
+    }, [activityPrevilages])
   return (
     <Stack>
-        {
-          fieldFormatLoading ? (
-            <Box
-              sx={{
-                alignSelf:'center'
-              }}
-            >
-            <FadingBalls color='black'/>
-            </Box>
-          ):
+      {
+        fieldFormatLoading ? (
+          <Box
+            sx={{
+              alignSelf: 'center'
+            }}
+          >
+            <FadingBalls color='black' />
+          </Box>
+        ) :
           (
-            <Stack 
-            spacing={.5}
-            sx={{p:1,}}
-            
-            >  
+            <Stack
+              spacing={.5}
+              sx={{ p: 1, }}
+
+            >
               <Paper
                 sx={{
-                  display:'flex',
-                  alignItems:smallScreen ? 'flex-start' : 'center',
-                  flexDirection:smallScreen ? 'column' : 'row',
-                  justifyContent:'space-between',
-                  p:1,
+                  display: 'flex',
+                  alignItems: smallScreen ? 'flex-start' : 'center',
+                  flexDirection: smallScreen ? 'column' : 'row',
+                  justifyContent: 'space-between',
+                  p: 1,
                 }}
-                >
-              <Typography>
-                  {
-                    sampleDocuments?.find((sv:any)=>sv.voucherDef.toString()=== String(dId))?.name
-                  }
-            </Typography>
-            <Stack 
-              direction={'row'} 
-              spacing={1} 
-              alignItems={smallScreen ? 'flex-start' : 'center'} 
-              sx={{mt:1}}
-              flexWrap={ smallScreen ? 'wrap' : 'nowrap'}
-              rowGap={smallScreen ? 1 : 0}
               >
-            <Button
-             id="bulk-button"
-            disabled={!(rowSelectionModel.length > 0)}
-            aria-controls={open ? 'bulk-menu' : undefined}
-            aria-haspopup="true"
-            aria-expanded={open ? 'true' : undefined}
-            onClick={handleClick}
-            sx={{
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-            }}
-            size="small"
-            >
-              <Typography variant='body2'>
-                Bulk Actions
-              </Typography>
-            <KeyboardArrowDownIcon/>
-            </Button>
-            <Divider flexItem orientation='vertical'/>
-            <Button
-             id="references-button"
-            disabled={!(rowSelectionModel.length > 0)}
-            aria-controls={openReference ? 'references-menu' : undefined}
-            aria-haspopup="true"
-            aria-expanded={openReference ? 'true' : undefined}
-            onClick={handleClickReference}
-            sx={{
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-            }}
-            size="small"
-            >
-              <Typography variant='body2'>
-                References
-              </Typography>
-            <KeyboardArrowDownIcon/>
-            </Button>
-            <Divider flexItem orientation='vertical'/>
-             <Button
-            onClick={()=>refetch()}
-            sx={{
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-            
-            }}
-            size="small"
-            >
-            <Refresh fontSize='small'/>
-              <Typography variant='body2'>
-                Refresh
-              </Typography>
-            </Button>
-            <Divider flexItem orientation='vertical'/>
-            <Tooltip title="Show Advanced Filter Options">
-            <Button
-            onClick={()=>setOpenAdvancedFilter(true)}
-            sx={{
-              display:'flex',
-              alignItems:'center',
-              gap:.5,
-            
-            }}
-            size="small"
-            >
-            <FilterListIcon fontSize='small'/>
-              <Typography variant='body2'>
-                Search Options
-              </Typography>
-            </Button>
-            </Tooltip>
-            <Divider flexItem orientation='vertical'/>
-            {
-              (dId !== '109' || dId !== '161') && userHasPreparePrevilage && (
-                <Button
-                sx={{
-                  display:'flex',
-                  alignItems:'center',
-                  gap:.5
-                }}
-                onClick={()=>{
-                  documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`,{state:{documentViewState:location?.search}})
-                }} 
-                size='small'
+                <Typography>
+                  {
+                    sampleDocuments?.find((sv: any) => sv.voucherDef.toString() === String(dId))?.name
+                  }
+                </Typography>
+                <Stack
+                  direction={'row'}
+                  spacing={1}
+                  alignItems={smallScreen ? 'flex-start' : 'center'}
+                  sx={{ mt: 1 }}
+                  flexWrap={smallScreen ? 'wrap' : 'nowrap'}
+                  rowGap={smallScreen ? 1 : 0}
                 >
-                  <AddIcon fontSize='small'/>
-                  <Typography variant='body2'>
-                  New Document
-                  </Typography>
-                </Button>
-              )
-            }
-            {/* {
+                  <Button
+                    id="bulk-button"
+                    disabled={!(rowSelectionModel.length > 0)}
+                    aria-controls={open ? 'bulk-menu' : undefined}
+                    aria-haspopup="true"
+                    aria-expanded={open ? 'true' : undefined}
+                    onClick={handleClick}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: .5,
+                    }}
+                    size="small"
+                  >
+                    <Typography variant='body2'>
+                      Bulk Actions
+                    </Typography>
+                    <KeyboardArrowDownIcon />
+                  </Button>
+                  <Divider flexItem orientation='vertical' />
+                  <Button
+                    id="references-button"
+                    disabled={!(rowSelectionModel.length > 0)}
+                    aria-controls={openReference ? 'references-menu' : undefined}
+                    aria-haspopup="true"
+                    aria-expanded={openReference ? 'true' : undefined}
+                    onClick={handleClickReference}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: .5,
+                    }}
+                    size="small"
+                  >
+                    <Typography variant='body2'>
+                      References
+                    </Typography>
+                    <KeyboardArrowDownIcon />
+                  </Button>
+                  <Divider flexItem orientation='vertical' />
+                  <Button
+                    onClick={() => refetch()}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: .5,
+
+                    }}
+                    size="small"
+                  >
+                    <Refresh fontSize='small' />
+                    <Typography variant='body2'>
+                      Refresh
+                    </Typography>
+                  </Button>
+                  <Divider flexItem orientation='vertical' />
+                  <Tooltip title="Show Advanced Filter Options">
+                    <Button
+                      onClick={() => setOpenAdvancedFilter(true)}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: .5,
+
+                      }}
+                      size="small"
+                    >
+                      <FilterListIcon fontSize='small' />
+                      <Typography variant='body2'>
+                        Search Options
+                      </Typography>
+                    </Button>
+                  </Tooltip>
+                  <Divider flexItem orientation='vertical' />
+                  {
+                    (dId !== '109' || dId !== '161') && userHasPreparePrevilage && (
+                      <Button
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: .5
+                        }}
+                        onClick={() => {
+                          documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`, { state: { documentViewState: location?.search } })
+                        }}
+                        size='small'
+                      >
+                        <AddIcon fontSize='small' />
+                        <Typography variant='body2'>
+                          New Document
+                        </Typography>
+                      </Button>
+                    )
+                  }
+                  {/* {
               dId === '161' && (
                 <Button
                 sx={{
@@ -609,528 +619,528 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 </Button>
               )
             } */}
-            </Stack>
+                </Stack>
               </Paper>
-               <Box>
-              <Menu
-              id="bulk-menu"
-              anchorEl={anchorEl}
-              open={open}
-              onClose={handleClose}
-              MenuListProps={{
-                'aria-labelledby': 'bulk-button',
-              }}
-              slotProps={{
-               paper:{
-                sx:{
-                  p:.5,
-                  mt:.5 ,
-                  width:250,
-                }
-               }
-              }}
-            >
-              {
-               activityPrevilagesLoading ? (
-                <FadingBalls color='black'/>
-               ):
-               (
-                 activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription!=='PREPARED' && ra?.ADdescription!=='View' && ra?.ADdescription!=='Edit' && ra?.ADdescription!=='Substitute' && ra?.ADdescription!=='quick edit')?.map((os:any)=>(
-                  <MenuItem 
-                  key={os.activityDefinition}  onClick={()=>{
-                    if(os?.objectstateCode === 'OSD000000044'){
-                      setVoidActivityDefn(os?.activityDefinition)
-                      setOpenVoidReason(true)
-                      return
-                    }
-                    handleObjectstateClick({
-                    objectstateCode:os?.objectstateCode,
-                    activityDefinition:os?.activityDefinition,
-                    hasIssuingEffect:os?.hasIssuingEffect
-                  })
+              <Box>
+                <Menu
+                  id="bulk-menu"
+                  anchorEl={anchorEl}
+                  open={open}
+                  onClose={handleClose}
+                  MenuListProps={{
+                    'aria-labelledby': 'bulk-button',
                   }}
-                  sx={{
-                    textTransform:"capitalize",
-                    '&:hover':{
-      
-                    background:theme.palette.primary.main,
-                    color:'white'
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        p: .5,
+                        mt: .5,
+                        width: 250,
+                      }
                     }
                   }}
-                  >
-                    <span>
-                      {os.objectstate?.toLowerCase()}
-                    </span>
-                    </MenuItem>
-                ))
-               )
-              } 
-              </Menu>
-               <Menu
-              id="references-menu"
-              anchorEl={anchorElReference}
-              open={openReference}
-              onClose={handleCloseReference}
-              MenuListProps={{
-                'aria-labelledby': 'references-button',
-              }}
-              slotProps={{
-               paper:{
-                sx:{
-                  p:.5,
-                  mt:.5 ,
-                  width:250,
-                  display:'flex',
-                  flexDirection:'column',
-                }
-               }
-              }}
-            >
-              {
-               documentReferenceInfoLoading ? (
-                <FadingBalls color='black'/>             
-                )
-                :
-                (
-                documentReferenceInfo?.filter((ref:any)=>ref?.isFullyConsumed === 'false')?.map((ref:any)=>(
-                <MenuItem 
-                key={ref.id}  
-                onClick={()=>{
-                  setReferenceDocumentId(ref?.voucherDefinition)
-                  setReferenceDocumentTitle(ref?.name)
-                  setReferenceDocumentType(ref?.isLineitem ? 'L' : 'NL')
-                  setOpenReferenceDocumentForm(true)
-                }}
-                sx={{
-                  textTransform:"capitalize",
-                  '&:hover':{
-                  background:theme.palette.primary.main,
-                  color:'white'
-                  }
-                }}
                 >
-                 {ref.name}
-               </MenuItem>
-              ))
-                
-               )
-              } 
-              </Menu>
-            </Box> 
-         <Box
-          sx={{
-            height:'calc(100vh - 144px)',
-            background:'white'
-          }}
-         >
-         <StyledDataGrid
-                disableColumnFilter
-                disableColumnSelector
-                disableDensitySelector
-                disableRowSelectionOnClick
-                checkboxSelection
-                density='compact'
-                onRowSelectionModelChange={(newRowSelectionModel) => {  
-                  setRowSelectionModel(newRowSelectionModel);
-                }}
-                onRowDoubleClick={(params)=>{
-                  setIsVoid(params.row.IsVoid)
-                  setShowDocumentDetail(true)
-                  setIsissued(params.row.IsIssued)
-                  addSearchParam('detailOpen',`${true}`)
-                  addSearchParam('selectedDocument',`${params.row.voucherCode}`)
-                  setDocumentToPreview(params.row.voucherCode)
-                  setDocumentIdToPreview(params.row.voucherDefinition)
-                }}
-                slotProps={
                   {
-                  row: {
-                    onContextMenu: handleContextMenu,
-                    style: { 
-                      cursor: 'context-menu',
+                    activityPrevilagesLoading ? (
+                      <FadingBalls color='black' />
+                    ) :
+                      (
+                        filteredActivities?.map((os: any) => (
+                          <MenuItem
+                            key={os.activityDefinition} onClick={() => {
+                              if (os?.objectstateCode === 'OSD000000044') {
+                                setVoidActivityDefn(os?.activityDefinition)
+                                setOpenVoidReason(true)
+                                return
+                              }
+                              handleObjectstateClick({
+                                objectstateCode: os?.objectstateCode,
+                                activityDefinition: os?.activityDefinition,
+                                hasIssuingEffect: os?.hasIssuingEffect
+                              })
+                            }}
+                            sx={{
+                              textTransform: "capitalize",
+                              '&:hover': {
+
+                                background: theme.palette.primary.main,
+                                color: 'white'
+                              }
+                            }}
+                          >
+                            <span>
+                              {os.objectstate?.toLowerCase()}
+                            </span>
+                          </MenuItem>
+                        ))
+                      )
+                  }
+                </Menu>
+                <Menu
+                  id="references-menu"
+                  anchorEl={anchorElReference}
+                  open={openReference}
+                  onClose={handleCloseReference}
+                  MenuListProps={{
+                    'aria-labelledby': 'references-button',
+                  }}
+                  slotProps={{
+                    paper: {
+                      sx: {
+                        p: .5,
+                        mt: .5,
+                        width: 250,
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }
+                    }
+                  }}
+                >
+                  {
+                    documentReferenceInfoLoading ? (
+                      <FadingBalls color='black' />
+                    )
+                      :
+                      (
+                        documentReferenceInfo?.filter((ref: any) => ref?.isFullyConsumed === 'false')?.map((ref: any) => (
+                          <MenuItem
+                            key={ref.id}
+                            onClick={() => {
+                              setReferenceDocumentId(ref?.voucherDefinition)
+                              setReferenceDocumentTitle(ref?.name)
+                              setReferenceDocumentType(ref?.isLineitem ? 'L' : 'NL')
+                              setOpenReferenceDocumentForm(true)
+                            }}
+                            sx={{
+                              textTransform: "capitalize",
+                              '&:hover': {
+                                background: theme.palette.primary.main,
+                                color: 'white'
+                              }
+                            }}
+                          >
+                            {ref.name}
+                          </MenuItem>
+                        ))
+
+                      )
+                  }
+                </Menu>
+              </Box>
+              <Box
+                sx={{
+                  height: 'calc(100vh - 144px)',
+                  background: 'white'
+                }}
+              >
+                <StyledDataGrid
+                  disableColumnFilter
+                  disableColumnSelector
+                  disableDensitySelector
+                  disableRowSelectionOnClick
+                  checkboxSelection
+                  density='compact'
+                  onRowSelectionModelChange={(newRowSelectionModel) => {
+                    setRowSelectionModel(newRowSelectionModel);
+                  }}
+                  onRowDoubleClick={(params) => {
+                    setIsVoid(params.row.IsVoid)
+                    setShowDocumentDetail(true)
+                    setIsissued(params.row.IsIssued)
+                    addSearchParam('detailOpen', `${true}`)
+                    addSearchParam('selectedDocument', `${params.row.voucherCode}`)
+                    setDocumentToPreview(params.row.voucherCode)
+                    setDocumentIdToPreview(params.row.voucherDefinition)
+                  }}
+                  slotProps={
+                    {
+                      row: {
+                        onContextMenu: handleContextMenu,
+                        style: {
+                          cursor: 'context-menu',
+                        },
+                      },
+                      toolbar: {
+                        showQuickFilter: true,
+                        printOptions: {
+                          disableToolbarButton: true
+                        },
+                        csvOptions: {
+                          utf8WithBom: true,
+                          fileName: `${title?.replace(/-/g, ' ')} list`
+                        }
+
+                      }
+                    }
+                  }
+                  slots={{ toolbar: GridToolbar }}
+                  rowSelectionModel={rowSelectionModel}
+                  rows={documents ? documents : []}
+                  columns={columns}
+                  loading={isLoading || isRefetching || stateUpdateMutation.isPending}
+                  getRowId={(row: any) => row?.voucherCode}
+                  isRowSelectable={(params) => params.row?.LastObjectStateDesc !== 'VOID'}
+                  getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`}
+                />
+              </Box>
+              <Menu
+                open={contextMenu !== null}
+                onClose={handleContextMenuClose}
+                anchorReference="anchorPosition"
+                anchorPosition={
+                  contextMenu !== null
+                    ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
+                    : undefined
+                }
+                slotProps={{
+                  paper: {
+                    sx: {
+                      width: 250,
+                    }
+                  },
+                  root: {
+                    onContextMenu: (e) => {
+                      e.preventDefault();
+                      handleContextMenuClose();
                     },
                   },
-                  toolbar:{
-                  showQuickFilter:true,
-                  printOptions:{
-                      disableToolbarButton:true
-                  },
-                  csvOptions:{
-                      utf8WithBom:true,
-                      fileName:`${title?.replace(/-/g, ' ')} list`
-                  }
-              
-              }
-                }
-              }
-                slots={{ toolbar: GridToolbar }}
-                rowSelectionModel={rowSelectionModel}
-                rows={documents ? documents : []}
-                columns={columns}  
-                loading={isLoading || isRefetching || stateUpdateMutation.isPending}
-                getRowId={(row:any)=>row?.voucherCode}
-                isRowSelectable={(params)=>params.row?.LastObjectStateDesc !== 'VOID'}
-                getRowClassName={(params) =>  `row-style--${params.row.LastObjectStateDesc}`} 
-              />
-         </Box>
-          <Menu
-              open={contextMenu !== null}
-              onClose={handleContextMenuClose}
-              anchorReference="anchorPosition"
-              anchorPosition={
-                contextMenu !== null
-                  ? { top: contextMenu.mouseY, left: contextMenu.mouseX }
-                  : undefined
-              }
-              slotProps={{
-                paper:{
-                  sx:{
-                    width:250,
-                  }
-                },
-                root: {
-                  onContextMenu: (e) => {
-                    e.preventDefault();
-                    handleContextMenuClose();
-                  },
-                },
-              }}
-            >
-              {
-                activityPrevilagesLoading ? (
-                  <FadingBalls color='black'/>
-                ):
-                (
-                  activityPrevilages?.activity.filter((ra:any)=>ra?.ADdescription !== 'PREPARED'&& ra?.ADdescription !== 'View' && ra?.ADdescription !== 'Substitute' && ra?.ADdescription !== 'quick edit')?.map((roleActivity:any)=>(
-                    <MenuItem key={roleActivity?.activityDefinition} onClick={()=>{
-                      if(roleActivity?.objectstateCode === 'OSD000000044'){
-                        setVoidActivityDefn(roleActivity?.activityDefinition)
-                        setOpenVoidReason(true);
-                        return;
-                      }
-                      handleContextMenuClick({
-                      stateCode:roleActivity?.objectstateCode,
-                      activityDef:roleActivity?.activityDefinition,
-                      hasEffect:roleActivity?.hasIssuingEffect,
-                      
-                    })
-                    }}>
-                    {
-                      roleActivity?.ADdescription
-                    }
-                    </MenuItem>
-                  ))
-                )
-              }
-            </Menu>
-               <Modal
-               open={openAdvancedFilter}
-               >
-               <Box
-              sx={{
-              position: 'absolute',
-              left: smallScreen ? 1 : 100,
-              top:2,
-              width: smallScreen ? '100%' : '85%',
-              bgcolor: 'background.paper',
-              p: smallScreen ? 2 : 2,
-              pl:smallScreen ? 1 : 3,
-              pr:smallScreen ? 1 : 8,
-              display:'flex',
-              flexDirection:'column',
-              borderRadius:2,
-              gap:1,
-              }}
-               >
-               <Box
-                sx={{
-                  display:'flex',
-                  alignItems:'center',
-                  justifyContent:'space-between'
                 }}
-                >
-                  <Typography variant='h6' fontWeight={'lighter'}>
-                    {
-                      `Search ${title?.replace(/-/g, ' ')}`
-                    }
-                  </Typography>
-                  
-                  <IconButton
-                aria-label="close"
-                onClick={()=>setOpenAdvancedFilter(false)}
               >
-                <CloseIcon color="error" fontSize='small' />
-              </IconButton>
-              </Box>
-              <Divider sx={{mb:1}}/>
-                <Grid container spacing={2} columnSpacing={5} >
-                  <Grid item xs={12} sm={6}>
-                        <FormControl fullWidth>
-        <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
-        <Select
-          labelId="demo-simple-select-label"
-          id="demo-simple-select"
-          value={dateCriterion}
-          label="Date criteria"
-          onChange={handleDateCriterialChange}
-        
-        >
-          {
-         dateCriteria.map((Dc,index)=>{
-            return (
-              <MenuItem key={Dc.id} value={Dc.id}>{Dc.label}</MenuItem>
-            )
-           
-      })
-          }
-      
-            </Select>
-          </FormControl>
-                      </Grid>
-                  <Grid item xs={12} sm={6}>
-                  <Stack direction={'row'} spacing={1}>
-                          <DatePicker
-                          slotProps={{textField:{size:'small',fullWidth:true}}}
-                          label={dateCriterion==='atdo'?'Date':"From"}
+                {
+                  activityPrevilagesLoading ? (
+                    <FadingBalls color='black' />
+                  ) :
+                    (
+                      filteredActivities?.map((roleActivity: any) => (
+                        <MenuItem key={roleActivity?.activityDefinition} onClick={() => {
+                          if (roleActivity?.objectstateCode === 'OSD000000044') {
+                            setVoidActivityDefn(roleActivity?.activityDefinition)
+                            setOpenVoidReason(true);
+                            return;
+                          }
+                          handleContextMenuClick({
+                            stateCode: roleActivity?.objectstateCode,
+                            activityDef: roleActivity?.activityDefinition,
+                            hasEffect: roleActivity?.hasIssuingEffect,
+
+                          })
+                        }}>
+                          {
+                            roleActivity?.ADdescription
+                          }
+                        </MenuItem>
+                      ))
+                    )
+                }
+              </Menu>
+              <Modal
+                open={openAdvancedFilter}
+              >
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    left: smallScreen ? 1 : 100,
+                    top: 2,
+                    width: smallScreen ? '100%' : '85%',
+                    bgcolor: 'background.paper',
+                    p: smallScreen ? 2 : 2,
+                    pl: smallScreen ? 1 : 3,
+                    pr: smallScreen ? 1 : 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderRadius: 2,
+                    gap: 1,
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <Typography variant='h6' fontWeight={'lighter'}>
+                      {
+                        `Search ${title?.replace(/-/g, ' ')}`
+                      }
+                    </Typography>
+
+                    <IconButton
+                      aria-label="close"
+                      onClick={() => setOpenAdvancedFilter(false)}
+                    >
+                      <CloseIcon color="error" fontSize='small' />
+                    </IconButton>
+                  </Box>
+                  <Divider sx={{ mb: 1 }} />
+                  <Grid container spacing={2} columnSpacing={5} >
+                    <Grid item xs={12} sm={6}>
+                      <FormControl fullWidth>
+                        <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
+                        <Select
+                          labelId="demo-simple-select-label"
+                          id="demo-simple-select"
+                          value={dateCriterion}
+                          label="Date criteria"
+                          onChange={handleDateCriterialChange}
+
+                        >
+                          {
+                            dateCriteria.map((Dc, index) => {
+                              return (
+                                <MenuItem key={Dc.id} value={Dc.id}>{Dc.label}</MenuItem>
+                              )
+
+                            })
+                          }
+
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Stack direction={'row'} spacing={1}>
+                        <DatePicker
+                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                          label={dateCriterion === 'atdo' ? 'Date' : "From"}
                           value={fromDate}
-                          onChange={(newValue)=>{
+                          onChange={(newValue) => {
                             handleFromDate(newValue)
-                            addSearchParam('fromDate',dayjs(newValue).format('YYYY-MM-DD'))
+                            addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD'))
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
-                          />
-                          <DatePicker
-                          sx={{display:dateCriterion==='atdo'?'none':''}}
-                          slotProps={{textField:{size:'small',fullWidth:true}}}
+                          disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                        />
+                        <DatePicker
+                          sx={{ display: dateCriterion === 'atdo' ? 'none' : '' }}
+                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
                           label="To"
                           value={toDate}
-                          onChange={(newValue)=>{
+                          onChange={(newValue) => {
                             handleToDate(newValue)
-                            addSearchParam('toDate',dayjs(newValue).format('YYYY-MM-DD'))
+                            addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD'))
                           }}
-                          disabled={dateCriterion === 'daily'||dateCriterion === 'weekly'||dateCriterion === 'monthly'||dateCriterion === 'annually'||dateCriterion==='showall'}
-                          />
-                        </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <>
-                <TextField
-                       fullWidth
-                       value={code}
-                       onChange={(e)=>setCode(e.target.value)}
-                       label='Code'/>
-                       
-                </>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              <Autocomplete
+                          disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                        />
+                      </Stack>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <>
+                        <TextField
+                          fullWidth
+                          value={code}
+                          onChange={(e) => setCode(e.target.value)}
+                          label='Code' />
+
+                      </>
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Autocomplete
                         loading={consigneesLoading}
                         open={openConsignees}
-                        onOpen={()=>setOpenConsignees(true)}
-                        onClose={()=>setOpenConsignees(false)}
-                        options={consignees?.consignee ? consignees?.consignee :[]}
-                        getOptionLabel={(option:any)=>option?.name}
-                        renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'}/>}
+                        onOpen={() => setOpenConsignees(true)}
+                        onClose={() => setOpenConsignees(false)}
+                        options={consignees?.consignee ? consignees?.consignee : []}
+                        getOptionLabel={(option: any) => option?.name}
+                        renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
                         value={consignee}
                         inputValue={consigneeInputValue}
                         onInputChange={handleConsigneeInputChange}
-                        filterOptions = {supplierFilterOptions}
+                        filterOptions={supplierFilterOptions}
                         onChange={handleConsigneeChange}
-                        renderOption={(props, option, { inputValue })=>{
+                        renderOption={(props, option, { inputValue }) => {
                           const nameMatches = match(option?.name, inputValue, { insideWords: true });
                           const nameParts = parse(option?.name, nameMatches);
                           const codeMatches = match(option?.code, inputValue, { insideWords: true });
                           const codeParts = parse(option?.code, codeMatches);
                           return (
-                            <Box component='li' sx={{display:"flex"}} {...props} >
-                               <li style={{flexGrow:1}}>
-                              <div>
-                                {nameParts.map((part:any, index:number) => (
-                                  <span
-                                    key={index}
-                                    style={{
-                                      fontWeight: part.highlight ? 700 : 400,
-                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                    }}
-                                  >
-                                    {part.text.toLowerCase()}
-                                  </span>
-                                ))}
-                              </div>
-                            </li>
-          
-                               <li>
-                              <div>
-                                {codeParts.map((part:any, index:number) => (
-                                  <span
-                                    key={index}
-                                    style={{
-                                      fontWeight: part.highlight ? 700 : 400,
-                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                    }}
-                                  >
-                                    {part.text}
-                                  </span>
-                                ))}
-                              </div>
-                            </li>
-                              
+                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                              <li style={{ flexGrow: 1 }}>
+                                <div>
+                                  {nameParts.map((part: any, index: number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+
+                              <li>
+                                <div>
+                                  {codeParts.map((part: any, index: number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+
                             </Box>
-                           
+
                           );
                         }}
-                      /> 
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              <Autocomplete
-                  options={stores?stores:[]}
-                  value={sourceStore}
-                  open={openSourceStores}
-                  onOpen={()=>setOpenSourceStores(true)}
-                  onClose={()=>setOpenSourceStores(false)}
-                  loading={storesLoading}
-                  onChange={handleSourceStoreChange}
-                  inputValue={sourceStoreInputValue}
-                  onInputChange={(e:any,newValue:any)=>{
-                    setStoreInputValue(newValue)
-                  }}
-                  renderInput={(params) => <TextField {...params} label="Source Store"/>}
-                  getOptionLabel={(option:any)=>option?.description}
-                  renderOption={(props, option, { inputValue })=>{
-                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                    const descriptionParts = parse(option.description, descriptionMatches);
-                    return (
-                      
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                          <li style={{flexGrow:1}}>
-                        <div>
-                          {descriptionParts?.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toUpperCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                      </Box>
-                      
-                    );
-                  }}
-                  />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              <Autocomplete
-                  options={stores?stores:[]}
-                  value={destinationStore}
-                  open={openDestinationStores}
-                  onOpen={()=>setOpenDestinationStores(true)}
-                  onClose={()=>setOpenDestinationStores(false)}
-                  loading={storesLoading}
-                  onChange={handleDestinationStoreChange}
-                  inputValue={destinationStoreInputValue}
-                  onInputChange={(e:any,newValue:any)=>{
-                    setDestinatinStoreInputValue(newValue)
-                  }}
-                  renderInput={(params) => <TextField {...params} label="Destination Store" />}
-                  getOptionLabel={(option:any)=>option?.description}
-                  renderOption={(props, option, { inputValue })=>{
-                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                    const descriptionParts = parse(option.description, descriptionMatches);
-                    return (
-                      
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                          <li style={{flexGrow:1}}>
-                        <div>
-                          {descriptionParts?.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toUpperCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                      </Box>
-                      
-                    );
-                  }}
-                  /> 
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              <Autocomplete
-                    multiple
-                    disabled = {branchSelectionOff}
-                    value={branch}
-                    onChange={(event: any, newValue: any) => {
-                    setBranch(newValue);
-                    setBranchesForFilter(newValue?.map((b:any)=>b?.code))
-                  }}
-                inputValue={branchInputValue}
-                onInputChange={(event, newInputValue) => {
-                    setBranchInputValue(newInputValue);
-                  }}
-                options={userDetail?.organizationunitdefinition?userDetail?.organizationunitdefinition:[]}
-                getOptionLabel={(option:any)=>option?.branchdesc}
-                renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
-                renderOption={(props, option, { inputValue })=>{
-                    const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                    const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                    return (
-                      
-                      <Box component='li' sx={{display:"flex"}} {...props} >
-                          <li style={{flexGrow:1}}>
-                        <div>
-                          {descriptionParts?.map((part:any, index:number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-                      </Box>
-                      
-                    );
-                  }}
-                />
-                   
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              <Autocomplete
-                  open={openUsers}
-                  onOpen={()=>setOpenUsers(true)}
-                  onClose={()=>setOpenUsers(false)}
-                  loading={usersLoading}
-                   value={user}
-                   onChange={(e:any,newValue:any)=>{
-                    setUser(newValue)
-                   }}
-                   inputValue={userInputValue}
-                   onInputChange={(e:any,newValue:any)=>{
-                    setUserInputValue(newValue)
-                   }}
-                   
-                   options={forLoopUsers?forLoopUsers:[]}
-                   getOptionLabel={(option:any)=>option?.userName}
-                   renderInput={(params) => <TextField {...params} label="Users"/>}
-                   />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-              {/* <FormControl fullWidth>
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Autocomplete
+                        options={stores ? stores : []}
+                        value={sourceStore}
+                        open={openSourceStores}
+                        onOpen={() => setOpenSourceStores(true)}
+                        onClose={() => setOpenSourceStores(false)}
+                        loading={storesLoading}
+                        onChange={handleSourceStoreChange}
+                        inputValue={sourceStoreInputValue}
+                        onInputChange={(e: any, newValue: any) => {
+                          setStoreInputValue(newValue)
+                        }}
+                        renderInput={(params) => <TextField {...params} label="Source Store" />}
+                        getOptionLabel={(option: any) => option?.description}
+                        renderOption={(props, option, { inputValue }) => {
+                          const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                          const descriptionParts = parse(option.description, descriptionMatches);
+                          return (
+
+                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                              <li style={{ flexGrow: 1 }}>
+                                <div>
+                                  {descriptionParts?.map((part: any, index: number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                            </Box>
+
+                          );
+                        }}
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Autocomplete
+                        options={stores ? stores : []}
+                        value={destinationStore}
+                        open={openDestinationStores}
+                        onOpen={() => setOpenDestinationStores(true)}
+                        onClose={() => setOpenDestinationStores(false)}
+                        loading={storesLoading}
+                        onChange={handleDestinationStoreChange}
+                        inputValue={destinationStoreInputValue}
+                        onInputChange={(e: any, newValue: any) => {
+                          setDestinatinStoreInputValue(newValue)
+                        }}
+                        renderInput={(params) => <TextField {...params} label="Destination Store" />}
+                        getOptionLabel={(option: any) => option?.description}
+                        renderOption={(props, option, { inputValue }) => {
+                          const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                          const descriptionParts = parse(option.description, descriptionMatches);
+                          return (
+
+                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                              <li style={{ flexGrow: 1 }}>
+                                <div>
+                                  {descriptionParts?.map((part: any, index: number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toUpperCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                            </Box>
+
+                          );
+                        }}
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Autocomplete
+                        multiple
+                        disabled={branchSelectionOff}
+                        value={branch}
+                        onChange={(event: any, newValue: any) => {
+                          setBranch(newValue);
+                          setBranchesForFilter(newValue?.map((b: any) => b?.code))
+                        }}
+                        inputValue={branchInputValue}
+                        onInputChange={(event, newInputValue) => {
+                          setBranchInputValue(newInputValue);
+                        }}
+                        options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                        getOptionLabel={(option: any) => option?.branchdesc}
+                        renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+                        renderOption={(props, option, { inputValue }) => {
+                          const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                          const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                          return (
+
+                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                              <li style={{ flexGrow: 1 }}>
+                                <div>
+                                  {descriptionParts?.map((part: any, index: number) => (
+                                    <span
+                                      key={index}
+                                      style={{
+                                        fontWeight: part.highlight ? 700 : 400,
+                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                      }}
+                                    >
+                                      {part.text.toLowerCase()}
+                                    </span>
+                                  ))}
+                                </div>
+                              </li>
+                            </Box>
+
+                          );
+                        }}
+                      />
+
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Autocomplete
+                        open={openUsers}
+                        onOpen={() => setOpenUsers(true)}
+                        onClose={() => setOpenUsers(false)}
+                        loading={usersLoading}
+                        value={user}
+                        onChange={(e: any, newValue: any) => {
+                          setUser(newValue)
+                        }}
+                        inputValue={userInputValue}
+                        onInputChange={(e: any, newValue: any) => {
+                          setUserInputValue(newValue)
+                        }}
+
+                        options={forLoopUsers ? forLoopUsers : []}
+                        getOptionLabel={(option: any) => option?.userName}
+                        renderInput={(params) => <TextField {...params} label="Users" />}
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      {/* <FormControl fullWidth>
               <InputLabel id="demo-simple-select-label">State</InputLabel>
               <Select
                 labelId="demo-simple-select-label"
@@ -1150,184 +1160,169 @@ const [userInputValue,setUserInputValue] = React.useState('')
                 
               </Select>
             </FormControl> */}
-              <Autocomplete
-                  open={openStates}
-                  onOpen={()=>setOpenStates(true)}
-                  onClose={()=>setOpenStates(false)}
-                  loading={statesLoading}
-                   value={state}
-                   onChange={(e:any,newValue:any)=>{
-                    setState(newValue)
-                   }}
-                   inputValue={stateInputValue}
-                   onInputChange={(e:any,newValue:any)=>{
-                    setStateInputvalue(newValue)
-                   }}
-                   options={documetnSates?documetnSates:[]}
-                   getOptionLabel={(option:any)=>option?.ObjectState}
-                   renderInput={(params) => <TextField {...params} label="State"/>}
-                   />
-              </Grid>
-                </Grid>
-              
-                  <Divider sx={{m:2,}}/>
-                <Stack direction={'row'} gap={1} sx={{alignSelf:'center',mb:2}}>
-                  <Button
-                  onClick={()=>{
-                    refetch()
-                    setOpenAdvancedFilter(false)
-                  }}
-                  size='small'>
-                    Search
-                  </Button>
-                  <Button
-                  onClick={()=>setOpenAdvancedFilter(false)}
-                  size='small'
-                  variant='text'
-                  sx={{color:'black'}}
-                  >
-                    Cancel
-                  </Button>
-                </Stack>
-              
-               </Box>
-               </Modal>
-              
-               {
-                  <Drawer
+                      <Autocomplete
+                        open={openStates}
+                        onOpen={() => setOpenStates(true)}
+                        onClose={() => setOpenStates(false)}
+                        loading={statesLoading}
+                        value={state}
+                        onChange={(e: any, newValue: any) => {
+                          setState(newValue)
+                        }}
+                        inputValue={stateInputValue}
+                        onInputChange={(e: any, newValue: any) => {
+                          setStateInputvalue(newValue)
+                        }}
+                        options={documetnSates ? documetnSates : []}
+                        getOptionLabel={(option: any) => option?.ObjectState}
+                        renderInput={(params) => <TextField {...params} label="State" />}
+                      />
+                    </Grid>
+                  </Grid>
+
+                  <Divider sx={{ m: 2, }} />
+                  <Stack direction={'row'} gap={1} sx={{ alignSelf: 'center', mb: 2 }}>
+                    <Button
+                      onClick={() => {
+                        refetch()
+                        setOpenAdvancedFilter(false)
+                      }}
+                      size='small'>
+                      Search
+                    </Button>
+                    <Button
+                      onClick={() => setOpenAdvancedFilter(false)}
+                      size='small'
+                      variant='text'
+                      sx={{ color: 'black' }}
+                    >
+                      Cancel
+                    </Button>
+                  </Stack>
+
+                </Box>
+              </Modal>
+
+              {
+                <Drawer
                   anchor="right"
                   open={showDocumentDetail}
                   onClose={handlePreviewClose}
-                  // hideBackdrop
-                  >
-                    <DrawerHeader/>
-                   {/* {
-                    documentType === 'NL' ? (
-                      <NonLineitemPreview
-                      handlePreviewClose={handlePreviewClose}   
-                      onEdit={handleDocumentEdit}
-                      origin={'documentBrowser'}
-                      activities={activityPrevilages}
-                      handleActivityUpdate={handleObjectstateClick}
-                      activityUpdatePending = {stateUpdateMutation.isPending}
-                      />
-                    ):
-                    ( */}
-                    <DocumentPreview3
-                      handlePreviewClose={handlePreviewClose}   
-                      origin={'documentBrowser'}
-                      type= {documentType === 'NL' ? 'NL' : 'L'}
-                      // providedDocumentCode={documentToPreview}
-                      providedDocumentDef={documentIdToPreview}
-                      />
-                    {/* )
-                   } */}
-                  </Drawer>
-               }
-          </Stack>
+                >
+                  <DrawerHeader />
+                  <DocumentPreview3
+                    handlePreviewClose={handlePreviewClose}
+                    origin={'documentBrowser'}
+                    type={documentType === 'NL' ? 'NL' : 'L'}
+                    providedDocumentDef={documentIdToPreview}
+                  />
+
+                </Drawer>
+              }
+            </Stack>
           )
-        }
-           {
-                 notificationSnackbarOpen&&(
-                  <CustomAlert
-                  successMessage='Document successfully updated'
-                  open={notificationSnackbarOpen}
-                  handleSnackBarClose = {handleNotificationSnackbarClose}
-                  severity={notificationSeverity}
-                  errorMessage={stateUpdateMutation.error?.message as string}
-                  />
-                 )
-                }
-                  {
-                 referenceError?.error&&(
-                  <CustomAlert
-                  open={referenceError.error}
-                  handleSnackBarClose = {()=>setReferenceError({error:false,errorMessage:''})}
-                  severity={'error'}
-                  errorMessage={referenceError.errorMessage}
-                  hideDuration={6000}
-                  position={{
-                    veritcal:'top',
-                    horizontal:'right'
-                  }}
-                  />
-                 )
-                }
-        <Dialog
-         fullScreen
-         open={openManualConsumption}
-         onClose={handleCloseManualConsumption}
-         TransitionComponent={Transition}
-        >
-          <ManualConsumption
-         onClose={handleCloseManualConsumption}
+      }
+      {
+        notificationSnackbarOpen && (
+          <CustomAlert
+            successMessage='Document successfully updated'
+            open={notificationSnackbarOpen}
+            handleSnackBarClose={handleNotificationSnackbarClose}
+            severity={notificationSeverity}
+            errorMessage={stateUpdateMutation.error?.message as string}
           />
-        </Dialog>
-        <Modal
-         open={openReferenceDocumentForm}
-         onClose={()=>handleCloseReferenceDocumentForm(false)}
+        )
+      }
+      {
+        referenceError?.error && (
+          <CustomAlert
+            open={referenceError.error}
+            handleSnackBarClose={() => setReferenceError({ error: false, errorMessage: '' })}
+            severity={'error'}
+            errorMessage={referenceError.errorMessage}
+            hideDuration={6000}
+            position={{
+              veritcal: 'top',
+              horizontal: 'right'
+            }}
+          />
+        )
+      }
+      <Dialog
+        fullScreen
+        open={openManualConsumption}
+        onClose={handleCloseManualConsumption}
+        TransitionComponent={Transition}
+      >
+        <ManualConsumption
+          onClose={handleCloseManualConsumption}
+        />
+      </Dialog>
+      <Modal
+        open={openReferenceDocumentForm}
+        onClose={() => handleCloseReferenceDocumentForm(false)}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '90vw',
+            height: '90vh',
+            bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
         >
-          <Box
-           sx={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: '90vw',
-                  height: '90vh',
-                  bgcolor: 'background.paper',
-                  border: '2px solid #000',
-                  boxShadow: 24,
-                  p: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-          >
-           {
+          {
             referenceDocumentType === 'L' ? (
-               <MainDocumentForm
-            providedDocumentId={referenceDocumentId}
-            providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
-            mode='REFERENCE'
-            onClose={handleCloseReferenceDocumentForm}
-            customProvidedDiscount={selectedDocumentsDiscountSum}
-            providedDocumentTitle={referenceDocumentTitle}
-            />
-            ):
-            (
-              <NonLineItemDocumentForm
-                mode='REFERENCE'
+              <MainDocumentForm
                 providedDocumentId={referenceDocumentId}
-                providedDocumentCode={rowSelectionModel?.length>0 ? rowSelectionModel.join(',') : ''}
+                providedDocumentCode={rowSelectionModel?.length > 0 ? rowSelectionModel.join(',') : ''}
+                mode='REFERENCE'
                 onClose={handleCloseReferenceDocumentForm}
+                customProvidedDiscount={selectedDocumentsDiscountSum}
                 providedDocumentTitle={referenceDocumentTitle}
               />
-            )
-           }
-          </Box>
-        </Modal>
+            ) :
+              (
+                <NonLineItemDocumentForm
+                  mode='REFERENCE'
+                  providedDocumentId={referenceDocumentId}
+                  providedDocumentCode={rowSelectionModel?.length > 0 ? rowSelectionModel.join(',') : ''}
+                  onClose={handleCloseReferenceDocumentForm}
+                  providedDocumentTitle={referenceDocumentTitle}
+                />
+              )
+          }
+        </Box>
+      </Modal>
 
-         <Dialog 
-          open={openVoidReason} 
-          onClose={()=>setOpenVoidReason(false)}
-          >
+      <Dialog
+        open={openVoidReason}
+        onClose={() => setOpenVoidReason(false)}
+      >
         {/* <DialogTitle>Void</DialogTitle> */}
         <DialogContent>
           <DialogContentText>
-           {
-            `Please enter your reason to void selected document(s)`
-           }
+            {
+              `Please enter your reason to void selected document(s)`
+            }
           </DialogContentText>
-          <form onSubmit={(e)=>{
+          <form onSubmit={(e) => {
             e.preventDefault();
             handleObjectstateClick({
-            activityDefinition:voidActivityDefn,
-            hasIssuingEffect:false,
-            objectstateCode:'OSD000000044',
-            activitiyRemark:voidReason,
-          },
-          selectedRow ? selectedRow : undefined
-        )
+              activityDefinition: voidActivityDefn,
+              hasIssuingEffect: false,
+              objectstateCode: 'OSD000000044',
+              activitiyRemark: voidReason,
+            },
+              selectedRow ? selectedRow : undefined
+            )
           }} id="voidReason-form">
             <TextField
               autoFocus
@@ -1338,18 +1333,18 @@ const [userInputValue,setUserInputValue] = React.useState('')
               fullWidth
               variant="standard"
               value={voidReason}
-              onChange={(e)=>setVoidReason(e.target.value)}
+              onChange={(e) => setVoidReason(e.target.value)}
             />
           </form>
         </DialogContent>
         <DialogActions>
-          <Button size='small' onClick={()=>setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
-          <Button size='small' type="submit" form="voidReason-form" disabled = {stateUpdateMutation.isPending}>
+          <Button size='small' onClick={() => setOpenVoidReason(false)} variant='text' color='inherit'>Cancel</Button>
+          <Button size='small' type="submit" form="voidReason-form" disabled={stateUpdateMutation.isPending}>
             Submit
           </Button>
         </DialogActions>
       </Dialog>
     </Stack>
-   
+
   );
 }

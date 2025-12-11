@@ -28,7 +28,7 @@ const {
 let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
 if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
 if(startDateTime&&!endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${startDateTime}`
-if(user) url = `${url}&userCode=${user}`
+if(user) url = `${url}&userCode=${user}`    
 if(item) url = `${url}&articleCode=${item}`
 if(consignee) url = `${url}&consigneeCode=${consignee}`
 if(voidState) url = `${url}&voidSate=${voidState}`
