@@ -68,9 +68,9 @@ export default function DeliveryDetailsModal({
 }: DeliveryDetailsModalProps) {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
     const [shippingType, setShippingType] = React.useState<'from' | 'to'>(initialShippingType);
     const [storeAssignments, setStoreAssignments] = React.useState<StoreAssignment[]>([]);
+    console.log('initial assignments on modal', initialAssignments)
     const [viewMode, setViewMode] = React.useState<'detailed' | 'bulk'>('bulk');
     const [bulkStore, setBulkStore] = React.useState<any>(null);
     const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
@@ -87,6 +87,7 @@ export default function DeliveryDetailsModal({
 
             const mergedAssignments = items.map(item => {
                 const existing = initialAssignments.find(a => a.lineItemId === item.id);
+                console.log('existing', existing)
                 if (existing) {
                     return {
                         ...existing,

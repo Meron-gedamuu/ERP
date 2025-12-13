@@ -825,12 +825,14 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<{
     lineItemId: string
     variantData: {
-      groupId: string
-      itemCode: string
+      groupId: string,
+      groupDescription: string,
+      itemCode: string,
+      quantity: number
     }[]
   }[]>([])
 
-  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, itemCode: string }[]) => {
+  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, quantity: number }[]) => {
     const existingSetVariantItems = selectedSetVariants.find((selectedVariants) => selectedVariants.lineItemId === lineItemId)
     if (existingSetVariantItems) {
       const existingGroupIndex = selectedSetVariants.findIndex((selectedVariants) => selectedVariants.lineItemId === lineItemId);
@@ -970,7 +972,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
-  console.log(lineItemRows)
+  console.log('lineitem rows', lineItemRows)
   // Delivery details modal state
   const [deliveryDetailsOpen, setDeliveryDetailsOpen] = React.useState(false);
   const [shippingType, setShippingType] = React.useState<'from' | 'to'>('from');
@@ -1951,6 +1953,34 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
     return []
   }
+  const createLineitemSetDetail = (lineItemId: string) => {
+    const lineItemQty = lineItemRows.find((row) => row.id === lineItemId)?.Qty
+    const lineItemSetDetail = lineItemRows.find((row) => row.id === lineItemId)?.setInfo
+    let baseItems: any[] = []
+    const setLineItemVariants = selectedSetVariants.find((sV) => sV?.lineItemId === lineItemId);
+    let variantItems: any[] = []
+    if (lineItemSetDetail?.baseItems) {
+      baseItems = lineItemSetDetail?.baseItems.map((item) => {
+        return {
+          code: item?.code,
+          is_base_item: true,
+          quantity: item?.quantity * Number(lineItemQty),
+          remark: '',
+        }
+      })
+    }
+    if (setLineItemVariants) {
+      variantItems = setLineItemVariants?.variantData?.map((variant) => {
+        return {
+          code: variant?.itemCode,
+          is_base_item: false,
+          quantity: variant?.quantity * Number(lineItemQty),
+          remark: variant?.groupDescription,
+        }
+      })
+    }
+    return [...baseItems, ...variantItems]
+  }
   const handleVSave = async () => {
     if (addDocumentMutation.isPending || attachmentMutation.isPending) {
       return
@@ -2101,6 +2131,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           shipping_info: storeAssignments.length > 0 ?
             createLineitemShippingData(row?.id)
             : null,
+          package_detail: (row?.articleType && row?.articleType === 3 && row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
           remark: enableLineitemExtenssion ? row?.description : '',
         }
       )),
@@ -2514,7 +2545,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
         return (
           {
-            id: ltData?.lineItemCode || randomId(),
+            id: ltData?.lineItemCode ? ltData?.lineItemCode : randomId(),
             lineitemCodeToEdit: ltData?.lineItemCode,
             description: ltData?.remark ? ltData?.remark : ltData?.articleName,
             Qty: `${ltData?.quantity}`,
@@ -2562,7 +2593,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       })
       const providedShipments = documentInfo?.line_item_data?.map((lineitem: any) => (
         {
-          lineItemId: lineitem?.ltData?.lineItemCode || randomId(),
+          lineItemId: lineitem?.lineItemCode ? lineitem?.lineItemCode : randomId(),
           itemCode: lineitem?.articleCode,
           itemName: lineitem?.articleName,
           itemCategory: lineitem?.preferenceName,

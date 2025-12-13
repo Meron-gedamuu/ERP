@@ -19,11 +19,15 @@ interface SetVariantSelectorProps {
   providedSelectedVariants: {
     groupId: string;
     itemCode: string;
+    groupDescription: string,
+    quantity: number
   }[],
   lineItemId: string,
   handleSetVariantItemSelection: (lineItemId: string, variantData: {
     groupId: string;
     itemCode: string;
+    quantity: number,
+    groupDescription: string
   }[]) => void
 }
 
@@ -33,19 +37,21 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
   const { smallScreen } = useSmallScreen();
   const [selectedVariants, setSelectedVariants] = useState<{
     groupId: string,
-    itemCode: string
+    groupDescription: string,
+    itemCode: string,
+    quantity: number
   }[]>([])
   console.log(selectedVariants)
-  const handleVariantItemSelection = (groupId: string, itemCode: string) => {
+  const handleVariantItemSelection = (groupId: string, itemCode: string, quantity: number, groupDescription: string) => {
     const existingGroup = selectedVariants.find((selectedVariants) => selectedVariants.groupId === groupId)
     if (existingGroup) {
       const existingGroupIndex = selectedVariants.findIndex((selectedVariants) => selectedVariants.groupId === groupId);
       const copy = [...selectedVariants]
-      copy.splice(existingGroupIndex, 1, { groupId, itemCode })
+      copy.splice(existingGroupIndex, 1, { groupId, itemCode, quantity, groupDescription })
       setSelectedVariants(copy);
       return;
     }
-    setSelectedVariants([...selectedVariants, { groupId, itemCode }])
+    setSelectedVariants([...selectedVariants, { groupId, itemCode, quantity, groupDescription }])
   }
   const checkIfVariantIsSelected = (groupId: string, itemCode: string) => {
     const existingGroup = selectedVariants.find((selectedVariants) => selectedVariants.groupId === groupId)
@@ -148,7 +154,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
                               borderColor: theme.palette.primary.light,
                             }
                           }}
-                          onClick={() => handleVariantItemSelection(variant.id.toString(), item?.code)}
+                          onClick={() => handleVariantItemSelection(variant.id.toString(), item?.code, item?.quantity, variant?.description)}
                         >
                           <Grid
                             container
