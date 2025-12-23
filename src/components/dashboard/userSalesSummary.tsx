@@ -13,7 +13,7 @@ interface IUserSaleProps {
     isLoading: boolean,
     userSalesData: any,
 }
-const Transition = React.forwardRef(function Transition(
+export const Transition = React.forwardRef(function Transition(
     props: TransitionProps & {
         children: React.ReactElement<unknown>;
     },
@@ -219,20 +219,20 @@ export default function UserSalesSummary(props: IUserSaleProps) {
 
                 </Box>
             </KpiCardContainer>
-    <Dialog
-        fullScreen
-        open={open}
-        onClose={() => setOpen(false)}
-        TransitionComponent={Transition}
-      >
-        <UserSalesDetailReport
-          onClose={() => setOpen(false)}
-          user={selectedUser}
-          startDate={userSalesData?.filter?.startDate}
-          endDate={userSalesData?.filter?.endDate}
-          userName={selectedUserName}
-        />
-      </Dialog>
+            <Dialog
+                fullScreen
+                open={open}
+                onClose={() => setOpen(false)}
+                TransitionComponent={Transition}
+            >
+                <UserSalesDetailReport
+                    onClose={() => setOpen(false)}
+                    user={selectedUser}
+                    startDate={userSalesData?.filter?.startDate}
+                    endDate={userSalesData?.filter?.endDate}
+                    userName={selectedUserName}
+                />
+            </Dialog>
         </>
     )
 }

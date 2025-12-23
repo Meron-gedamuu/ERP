@@ -11,6 +11,8 @@ import { StyledDataGrid } from '../common/styledDataGrid';
 import { GridColDef } from '@mui/x-data-grid';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BranchContext } from '../context/branchContext';
+import { useNavigate } from 'react-router-dom';
+import dayjs from 'dayjs';
 interface CategoryBalancesProps {
     date: string,
 }
@@ -20,6 +22,7 @@ const columns: GridColDef[] = [
 ]
 export default function CategoryBalances(props: CategoryBalancesProps) {
     const { date } = props;
+    const navigate = useNavigate();
     const [branch, setBranch] = useState<any>(null);
     const [branchInputValue, setBranchInputValue] = useState<string>('');
     const { userDetail } = useContext(BranchContext)
@@ -44,7 +47,7 @@ export default function CategoryBalances(props: CategoryBalancesProps) {
 
     return (
         <KpiCardContainer
-            title = {`Category Balances (at the day of ${date})`}
+            title={`Category Balances (@ ${date})`}
             considerSmallScreen
             cardActionButton={
                 <Stack
@@ -57,53 +60,53 @@ export default function CategoryBalances(props: CategoryBalancesProps) {
                         alignItems={'center'}
                         spacing={.2}
                     >
-                        <label>Branch:{' '}</label>
                         <Autocomplete
-                    sx={{ width: 220 }} // Adjusted width for better appearance
-                    id="custom-input-demo"
-                    options={userDetail?.organizationunitdefinition || []}
-                    getOptionLabel={(option) => option?.branchdesc}
-                    value={branch}
-                    onChange={(event, newValue) => {
-                        setBranch(newValue);
-                    }}
-                    inputValue={branchInputValue}
-                    onInputChange={(event, newInputValue) => {
-                        setBranchInputValue(newInputValue);
-                    }}
-                    renderInput={(params) => (
-                        <TextField
-                            {...params}
-                            variant="outlined"
-                            size="small"
-                            InputProps={{
-                                ...params.InputProps,
-                                sx: {
-                                    fontFamily: 'Montserrat, sans-serif',
-                                    fontSize: '0.9rem',
-                                    fontWeight: 500,
-                                    borderRadius: 1,
-                                    // Decrease padding and set minHeight to reduce overall height
-                                    '& .MuiInputBase-root': {
-                                        padding: '4px 8px',
-                                        minHeight: 'unset',
-                                    },
-                                    '& .MuiInputBase-input': {
-                                        padding: 0, // Remove internal padding if any
-                                        height: 'auto', // Allow height to adjust based on content and outer padding
-                                    },
-                                },
+                            sx={{ width: 220 }} // Adjusted width for better appearance
+                            id="custom-input-demo"
+                            options={userDetail?.organizationunitdefinition || []}
+                            getOptionLabel={(option) => option?.branchdesc}
+                            value={branch}
+                            onChange={(event, newValue) => {
+                                setBranch(newValue);
                             }}
-                            InputLabelProps={{
-                                sx: {
-                                    fontFamily: 'Roboto, sans-serif',
-                                    fontSize: '0.9rem',
-                                    color: 'text.secondary'
-                                }
+                            inputValue={branchInputValue}
+                            onInputChange={(event, newInputValue) => {
+                                setBranchInputValue(newInputValue);
                             }}
+                            renderInput={(params) => (
+                                <TextField
+                                    {...params}
+                                    variant="outlined"
+                                    size="small"
+                                    label="Branch"
+                                    InputProps={{
+                                        ...params.InputProps,
+                                        sx: {
+                                            fontFamily: 'Montserrat, sans-serif',
+                                            fontSize: '0.9rem',
+                                            fontWeight: 500,
+                                            borderRadius: 1,
+                                            // Decrease padding and set minHeight to reduce overall height
+                                            '& .MuiInputBase-root': {
+                                                padding: '4px 8px',
+                                                minHeight: 'unset',
+                                            },
+                                            '& .MuiInputBase-input': {
+                                                padding: 0, // Remove internal padding if any
+                                                height: 'auto', // Allow height to adjust based on content and outer padding
+                                            },
+                                        },
+                                    }}
+                                    InputLabelProps={{
+                                        sx: {
+                                            fontFamily: 'Roboto, sans-serif',
+                                            fontSize: '0.9rem',
+                                            color: 'text.secondary'
+                                        }
+                                    }}
+                                />
+                            )}
                         />
-                    )}
-                />
                     </Stack>
                     <IconButton onClick={() => handleViewChange('chart')} size='small' color={view === 'chart' ? 'primary' : 'inherit'}>
                         <BarChartIcon fontSize='small' />
@@ -136,11 +139,6 @@ export default function CategoryBalances(props: CategoryBalancesProps) {
                                                 scaleType: 'band',
                                                 categoryGapRatio: 0.2,
                                                 data: categories,
-                                                // tickLabelStyle: {
-                                                //     angle: -45,
-                                                //     textAnchor: 'end',
-                                                //     fontSize: 11,
-                                                // }
                                             }]}
                                             series={[{
                                                 data: chartData,
@@ -149,9 +147,12 @@ export default function CategoryBalances(props: CategoryBalancesProps) {
                                                 minBarSize: 25,
                                             }]}
                                             height={350}
-                                            // margin={{ top: 20, bottom: 80, left: 60, right: 20 }}
-                                            // hideLegend
                                             grid={{ horizontal: true }}
+                                            onAxisClick={(event, d) => {
+                                                const categoryDesc = d?.axisValue
+                                                const categoryCode = categoryBalances?.find((catB: any) => catB?.preferenceName === categoryDesc)?.preferenceCode
+                                                navigate(`/reports/stockBalance?date=${dayjs().format('YYYY-MM-DD')}&category=${categoryCode}`)
+                                            }}
                                         />
                                     ) : (
                                         <AnimatePresence>

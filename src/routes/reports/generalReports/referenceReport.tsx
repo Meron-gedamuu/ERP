@@ -3,20 +3,18 @@ import {
   useTheme, TextField, Autocomplete, createFilterOptions,
   Button, Table, TableHead, TableRow, TableCell,
   TableBody, Grid, Chip, Collapse, Box,
-  Stack, useMediaQuery, Card, CardContent,
+  Stack, Card, CardContent,
   Drawer,
   Tabs,
   Tab,
   Tooltip,
 } from "@mui/material";
-import { styled } from '@mui/material/styles';
 import { useContext, useEffect, useRef, useState } from "react";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useQuery } from "@tanstack/react-query";
 import { BranchContext } from "../../../components/context/branchContext";
 import getReferenceReport from "../../../api/report/general report/getreferenceReport";
-import { userDocuments } from "../../../Utils/sampleDocuments";
 import { FadingBalls } from "react-cssfx-loading";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs, { Dayjs } from "dayjs";
@@ -32,24 +30,21 @@ import { useSearchParams } from "react-router-dom";
 import { DrawerHeader } from "../../root";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { AnimatePresence, motion } from "motion/react";
+import getDocumentsReferenceRelations from "../../../api/document/getDocumentsReferenceRelations";
+import useReactRouterQuery from "../../../Utils/hooks/useQuery";
 export default function ReferenceReport() {
-  // const {onClose} = props
   const theme = useTheme()
+  const query = useReactRouterQuery();
+  const d1 = query.get('d1')
+  const d2 = query.get('d2')
+  const providedBranch = query.get('branch')
+  const providedStartDate = query.get('startDate')
+  const providedEndDate = query.get('endDate')
   const componentRef = useRef(null)
   const [openConsignee, setOpenConsignee] = useState(false)
-  const [startDate, setStartDate] = useState(dayjs())
-  const [endDate, setEndDate] = useState(dayjs())
-  const [documentDef, setDocumentDef] = useState<any>(null)
-  const [documentDefInputValue, setDocumentDefInputValue] = useState('')
-  const [referingDocumentDefs, setReferingDocumentDefs] = useState<any>([])
-  const [referingDocumentDefInputValue, setReferingDocumentDefInputValue] = useState('')
+  const [startDate, setStartDate] = useState(providedStartDate ? dayjs(providedStartDate) : dayjs())
+  const [endDate, setEndDate] = useState(providedEndDate ? dayjs(providedEndDate) : dayjs())
   const [hideFilter, setHideFilter] = useState(false)
-  const handleReferingDocumentDefChange = (e: any, newvalue: any) => {
-    setReferingDocumentDefs(newvalue)
-  }
-  const handleReferingDocumentDefInputChange = (e: any, newvalue: any) => {
-    setReferingDocumentDefInputValue(newvalue)
-  }
   const [openPreview, setOpenPreview] = useState(false)
   const handlePreviewClose = () => {
     setOpenPreview(false);
@@ -73,23 +68,30 @@ export default function ReferenceReport() {
   const handleConsigneeInputChange = (e: any, newValue: any) => {
     setConsigneeInputValue(newValue)
   }
-  const customerFilterOptions = createFilterOptions({
-    stringify: (option: any) => option.name + option.PhoneNumber
-  });
+
   const [branchSelectionOff, setBranchSelectionOff] = useState(true)
   const { activeBranch, userDetail } = useContext(BranchContext)
   const [branch, setBranch] = useState<any>([])
   const [branchInputValue, setBranchInputValue] = useState('')
+  const [openDocumentReferenceRelations, setOpenDocumentReferenceRelations] = useState(false)
+  const { data: documentsReferenceRelations, isFetching: documentsReferenceRelationsFetching } = useQuery({
+    queryKey: ['get_documents_reference_relations'],
+    queryFn: () => getDocumentsReferenceRelations(),
+    enabled: openDocumentReferenceRelations
+  })
+  const [selectedRelationDocuments, setSelectedRelationDocuments] = useState<any>(null)
+  console.log(selectedRelationDocuments)
+  const [selectedRelationDocumentsInputValue, setSelectedRelationDocumentsInputValue] = useState('')
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option: any) => option.name + option.code
   });
-  const { data: remainingReferenceData, isFetching: remainingFetching, refetch, isSuccess } = useQuery({
-    queryKey: ['get_remaining_reference'],
+  const { data: remainingReferenceData, isFetching: remainingFetching, refetch } = useQuery({
+    queryKey: ['get_remaining_reference', d1, d2,],
     queryFn: () => getReferenceReport({
       // relationalStates:'OSD000000043',
       branch: branch?.length > 0 ? branch.map((b: any) => b?.code).join(',') : undefined,
-      voucherDefinition: documentDef?.voucherDefinition,
-      referingDocumentDefs: referingDocumentDefs?.map((def: any) => def?.voucherDefinition)?.join(','),
+      voucherDefinition: d1 ? d1 : selectedRelationDocuments?.referenceObject,
+      referingDocumentDefs: d2 ? d2 : selectedRelationDocuments?.referringObject,
       startDate: startDate.format('YYYY-MM-DD'),
       endDate: endDate.format('YYYY-MM-DD'),
       consignee: consignee?.code,
@@ -98,9 +100,9 @@ export default function ReferenceReport() {
   }
   )
   const { data: consignees, isLoading: consigneesLoading } = useQuery({
-    queryKey: ['get_consignees', documentDef],
-    queryFn: () => getConsigneeOfDocumentDef(Number(documentDef?.voucherDefinition)),
-    enabled: Boolean(documentDef) && openConsignee
+    queryKey: ['get_consignees', selectedRelationDocuments],
+    queryFn: () => getConsigneeOfDocumentDef(Number(selectedRelationDocuments?.referenceObject)),
+    enabled: Boolean(selectedRelationDocuments) && openConsignee
   })
   useEffect(() => {
     if (Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length > 0) {
@@ -110,7 +112,6 @@ export default function ReferenceReport() {
       }
     }
   }, [userDetail, activeBranch])
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('md'));
   const [expandedConsignees, setExpandedConsignees] = useState<Record<string, boolean>>({});
   const [expandedDocuments, setExpandedDocuments] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState(0);
@@ -128,16 +129,6 @@ export default function ReferenceReport() {
       [docId]: !prev[docId]
     }));
   };
-
-  const StyledTableRow = styled(TableRow)(({ theme }) => ({
-    '&:nth-of-type(odd)': {
-      backgroundColor: theme.palette.action.hover,
-    },
-    '&:last-child td, &:last-child th': {
-      border: 0,
-    },
-  }));
-
   const StatusChip = ({ isReferenced }: { isReferenced: boolean }) => (
     <Chip
       label={isReferenced ? 'Referenced' : 'Unreferenced'}
@@ -162,23 +153,25 @@ export default function ReferenceReport() {
   const getTotalQty = (items: any[]) => {
     return items.reduce((sum, item) => sum + (item.quantity || 0), 0);
   };
-
-  const getConsumedQty = (items: any[]) => {
-    return items.reduce((sum, item) => sum + (item.qtyConsumed || 0), 0);
-  };
-
-  const getRemainingQty = (items: any[]) => {
-    return items.reduce((sum, item) => sum + (item.qtyDue || 0), 0);
-  };
-
   const isDocumentReferenced = (document: any) => {
     return document.refering && document.refering.length > 0;
   };
-  //  useEffect(()=>{
-  //   if(isSuccess){
-  //     setHideFilter(true)
-  //   }
-  //  },[isSuccess])
+  useEffect(() => {
+    if (userDetail?.organizationunitdefinition?.length > 0) {
+      if (providedBranch) {
+        setBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === providedBranch))
+      }
+      else {
+        setBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === activeBranch))
+      }
+    }
+  }, [userDetail, providedBranch])
+  useEffect(() => {
+    if (documentsReferenceRelations?.length > 0 && d1 && d2) {
+      const selectedRelationDocument = documentsReferenceRelations?.find((dr: any) => dr?.referenceObject === d1 && dr?.referringObject === d2)
+      setSelectedRelationDocuments(selectedRelationDocument)
+    }
+  }, [documentsReferenceRelations, d1, d2])
   return (
     <>
       <Stack
@@ -225,45 +218,52 @@ export default function ReferenceReport() {
                         sm={3}
                       >
                         <Autocomplete
-                          options={userDocuments ? userDocuments.sort((a: any, b: any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
-                          groupBy={(option) => option?.moduleDescription}
-                          renderInput={(params) => <TextField {...params}
-                            label={`Document`}
-                          />}
-                          renderGroup={(params) => (
-                            <div key={params.key} style={{ marginLeft: '8px' }}>
-                              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
-                              <ul style={{ paddingLeft: '20px', margin: 0 }}>{params.children}</ul>
-                            </div>
-                          )}
-                          value={documentDef}
-                          inputValue={documentDefInputValue}
-                          onInputChange={(e, newValue) => setDocumentDefInputValue(newValue)}
-                          onChange={(e, newValue) => setDocumentDef(newValue)}
-                          getOptionLabel={(option: any) => `${option.name}`}
-                        />
-                      </Grid>
-                      <Grid
-                        item
-                        xs={12}
-                        sm={3}
-                      >
-                        <Autocomplete
-                          options={userDocuments ? userDocuments.sort((a: any, b: any) => -b.moduleDescription.localeCompare(a.moduleDescription)) : []}
-                          groupBy={(option) => option?.moduleDescription}
-                          renderInput={(params) => <TextField {...params}
-                            label={`Refering Document`} />}
-                          multiple
-                          value={referingDocumentDefs}
-                          inputValue={referingDocumentDefInputValue}
-                          onInputChange={handleReferingDocumentDefInputChange}
-                          onChange={handleReferingDocumentDefChange}
-                          getOptionLabel={(option: any) => `${option.name}`}
-                          renderGroup={(params) => (
-                            <div key={params.key} style={{ marginLeft: '8px' }}>
-                              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
-                              <ul style={{ paddingLeft: '20px', margin: 0 }}>{params.children}</ul>
-                            </div>
+                          id="ref-documents-filter"
+                          options={documentsReferenceRelations || []}
+                          getOptionLabel={(option) => `${option?.referenceObjectName} => ${option?.referringObjectName}`}
+                          value={selectedRelationDocuments}
+                          onChange={(event, newValue) => {
+                            setSelectedRelationDocuments(newValue);
+                          }}
+                          inputValue={selectedRelationDocumentsInputValue}
+                          onInputChange={(event, newInputValue) => {
+                            setSelectedRelationDocumentsInputValue(newInputValue);
+                          }}
+                          loading={documentsReferenceRelationsFetching}
+                          onOpen={() => setOpenDocumentReferenceRelations(true)}
+                          onClose={() => setOpenDocumentReferenceRelations(false)}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="Documents"
+                              variant="outlined"
+                              size="small"
+                              InputProps={{
+                                ...params.InputProps,
+                                sx: {
+                                  fontFamily: 'Montserrat, sans-serif',
+                                  fontSize: '0.9rem',
+                                  fontWeight: 500,
+                                  borderRadius: 1,
+                                  // Decrease padding and set minHeight to reduce overall height
+                                  '& .MuiInputBase-root': {
+                                    padding: '4px 8px',
+                                    minHeight: 'unset',
+                                  },
+                                  '& .MuiInputBase-input': {
+                                    padding: 0, // Remove internal padding if any
+                                    height: 'auto', // Allow height to adjust based on content and outer padding
+                                  },
+                                },
+                              }}
+                              InputLabelProps={{
+                                sx: {
+                                  fontFamily: 'Roboto, sans-serif',
+                                  fontSize: '0.9rem',
+                                  color: 'text.secondary'
+                                }
+                              }}
+                            />
                           )}
                         />
                       </Grid>
@@ -699,3 +699,4 @@ export default function ReferenceReport() {
     </>
   );
 }
+

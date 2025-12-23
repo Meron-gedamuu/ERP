@@ -1,9 +1,12 @@
 import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
-
-async function deleteItemSubstitute(id: string) {
+interface Input {
+  item: string,
+  replacement: string
+}
+async function deleteItemSubstitute(payload: Input) {
   try {
-    const { data } = await axios.delete(`${BASE_URL}article/substitute/${id}`)
+    const { data } = await axios.delete(`${BASE_URL}article/replacement?item=${payload.item}&replacement=${payload.replacement}`)
     return data
   } catch (error: any) {
     console.log(error)

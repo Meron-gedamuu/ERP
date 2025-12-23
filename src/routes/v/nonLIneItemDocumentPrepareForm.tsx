@@ -48,10 +48,6 @@ import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import ConsigneeForm from '../consignee/consigneeForm';
 import EmployeeForm from '../employee/employeeForm';
 import utc from 'dayjs/plugin/utc'
-import PreviewFooterComponent from '../../components/V/preview/footerComponent';
-import PreviewBody from '../../components/V/preview/previewBody';
-import getDocumentInfoByCode from '../../api/document/getDocumentInfoBycode';
-import PrintIcon from '@mui/icons-material/Print'
 import HighlightOffOutlinedIcon from '@mui/icons-material/HighlightOffOutlined';
 import { DataGridProps, gridClasses, GridColDef, GridRowId, GridRowModel, GridRowSelectionModel, GridValidRowModel, useGridApiRef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../../components/common/styledDataGrid';
@@ -63,8 +59,6 @@ import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
 import { useReactToPrint } from 'react-to-print';
-import { rowsMetaStateInitializer } from '@mui/x-data-grid/internals';
-import NonLineitemPreview, { PdfModal } from '../../components/V/preview/nonLineItemPreview';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 dayjs.extend(utc)
 export const TableTextField = styled(TextField)(({ theme }) => ({
@@ -205,10 +199,12 @@ interface NonLineItemDocumentFormProps {
   providedDocumentTitle?: string,
   onClose?: (clearSelected?: boolean) => void,
   customSuccessCallback?: () => void,
-  dialogDisplay?:boolean
+  dialogDisplay?: boolean,
+  internalRefDocument?: string,
+  internalRefDocumentDef?: string,
 }
 export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormProps) {
-  const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback,dialogDisplay } = props
+  const { mode, providedDocumentId, providedDocumentCode, providedDocumentTitle, onClose, customSuccessCallback, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
   const loggedinUserCode = localStorage.getItem('code')
   const { docTitle, code } = useParams()
   const title = providedDocumentTitle ? providedDocumentTitle : docTitle
@@ -800,8 +796,8 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       branch: activeBranch,
       voucher_data: {
         code: mode === 'CREATE' ? documentSettings?.voucher_code : documentInfo?.voucher_data?.code,
-        referredVoucherDefn: referedDocumentDefn ? referedDocumentDefn : null,
-        referencedDocumentCode: nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref) => ref?.code) : null,
+        referredVoucherDefn: internalRefDocumentDef ? internalRefDocumentDef : referedDocumentDefn ? referedDocumentDefn : null,
+        referencedDocumentCode: internalRefDocument ? [internalRefDocument] : nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref) => ref?.code) : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
         IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -1222,7 +1218,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                 sx={{
                   display: 'flex',
                   flexDirection: 'column',
-                  height: `calc(100vh - ${dialogDisplay ? '80px':'140px'})`,
+                  height: `calc(100vh - ${dialogDisplay ? '80px' : '140px'})`,
                   overflowY: 'auto',
                   gap: 1,
 

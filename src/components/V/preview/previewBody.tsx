@@ -20,6 +20,8 @@ import { BranchContext } from '../../context/branchContext';
 import styled from '@emotion/styled';
 import groupByName from '../../../Utils/groupDocumentExtns';
 import groupLineItemDataByShippingPlace from '../../../Utils/groupLineitemsByShippingPlace';
+import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
+import uniqueBy from '../../../Utils/uniqueBy';
 dayjs.extend(relativeTime)
 const CategoryFilter = styled.footer`
   align-self: flex-end;
@@ -60,6 +62,7 @@ interface IPreviewBodyProps {
   setCategory: React.Dispatch<React.SetStateAction<any[]>>
   type: 'L' | 'NL' // lineitem or non lineitem,
   hasReferenceColumn?: boolean,
+  shipmentGroupedLineitemDisplay?: boolean
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -75,6 +78,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     setCategory,
     type,
     hasReferenceColumn,
+    shipmentGroupedLineitemDisplay
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -87,7 +91,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  const [shipmentGroupedLineitemDisplay, setShipmentGroupedLineitemDisplay] = React.useState(true);
   // const updateQueryParameter = (key: string, value: string, documentDef: number, isLineitem: boolean) => {
   //   const documentType = isLineitem ? 'L' : 'NL'
   //   const searchParams = new URLSearchParams(location.search);
@@ -103,14 +106,15 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
-    // 'test.4loopes.com',
+    'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain
   const isEmbasku = (
     activeBranch === 'OUD100007990' ||
     activeBranch === 'OUD100007984' ||
-    activeBranch === 'OUD100007985'
+    activeBranch === 'OUD100007985' ||
+    activeBranch === 'OUD100007836'
   ) && isEmbaskuDomain
   const [categories, setCategories] = React.useState<{ code: string, name: string }[]>([])
   const [lineItems, setLineItems] = React.useState<any[]>([])
@@ -460,7 +464,12 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 <>
                                   {
                                     ref?.ancestors.map((ancestor: any, index: number) => (
-                                      <Stack direction={'row'} alignItems={'center'} spacing={.5}>
+                                      <Stack
+                                        key={ancestor?.ancestor as string}
+                                        direction={'row'}
+                                        alignItems={'center'}
+                                        spacing={.5}
+                                      >
                                         <Typography variant='body2'>
                                           {
                                             `${ancestor?.ancestorVoucherDefinitionName}#`
@@ -480,7 +489,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                               addSearchParam('type', 'L')
                                             }
                                           }}
-                                          key={ancestor?.code as string}
                                         >
                                           {
                                             `${ancestor?.ancestor}`
@@ -525,6 +533,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       {
                         [...new Set(documentAttachment?.referedBy)]?.slice(0, !showMoreReferedBy ? [...new Set(documentAttachment?.referedBy)]?.length : 3)?.map((ref: any) => (
                           <Typography
+                            key={ref?.code as string}
                             variant='body2'
                             sx={{
                               cursor: 'pointer',
@@ -538,7 +547,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 addSearchParam('type', ref?.isLineitem ? 'L' : 'NL')
                               }
                             }}
-                            key={ref?.code as string}
                           >
                             {
                               `${ref?.code}, `
@@ -684,12 +692,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           {Object.entries(groupLineItemDataByShippingPlace(
                             lineItems?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))
                           ))
-                            .map(([placeName, items]) => (
-                              <React.Fragment key={placeName}>
-
-                                {/* ──────────────────────────────────────────────── */}
-                                {/* SHIPPING PLACE HEADER ROW                       */}
-                                {/* ──────────────────────────────────────────────── */}
+                            .map(([key, group]) => (
+                              <React.Fragment key={key}>
                                 <TableRow>
                                   <StyledTableCell
                                     colSpan={8}
@@ -705,17 +709,17 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       }}
                                       variant='body2'
                                     >
-                                      {placeName}
+                                      {key}
                                     </Typography>
                                   </StyledTableCell>
                                 </TableRow>
 
                                 {/* ITEMS OF THIS SHIPPING PLACE */}
-                                {items.map(({ lineItem: lt, quantity }, index) => (
-                                  <React.Fragment key={`${lt.lineItemCode}-${placeName}-${index}`}>
+                                {group.items.map(({ lineItem: lt, quantity }, index) => (
+                                  <React.Fragment key={`${lt.lineItemCode}-${index}`}>
                                     <StyledTableRow
                                       sx={{
-                                        backgroundColor: binCardItem === lt?.articleCode ? 'yellow' : ''
+                                        backgroundColor: lt?.substitutionType === 'removed' ? '#ffebee' : (binCardItem === lt?.articleCode ? 'yellow' : '')
                                       }}
                                     >
                                       <StyledTableCell>{index + 1}</StyledTableCell>
@@ -723,10 +727,26 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       {/* Description */}
                                       <StyledTableCell>
                                         <Stack spacing={.5}>
-                                          <Typography variant='caption'>
+                                          <Typography variant='caption' fontWeight={Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 ? 'bold' : 'normal'}>
                                             {lt?.remark ? lt?.remark : lt?.articleName}
                                           </Typography>
+                                          {
+                                            // set variant information
+                                            Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 && (
+                                              <Stack spacing={.5} sx={{ ml: 1 }}>
+                                                {
+                                                  lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).map((variation: any) => (
+                                                    <Typography variant='caption' key={variation.id}>
+                                                      {
+                                                        `${variation.variation_description} - ${variation.name}`
+                                                      }
+                                                    </Typography>
+                                                  ))
 
+                                                }
+                                              </Stack>
+                                            )
+                                          }
                                           {/* Serial numbers */}
                                           {Array.isArray(lt?.serial_definition) &&
                                             lt.serial_definition.length > 0 && (
@@ -758,9 +778,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           {Array.isArray(lt?.referenced_info) &&
                                             lt.referenced_info.length > 0 ? (
                                             <Stack direction='row' alignItems='center' spacing={.5}>
-                                              {lt.referenced_info.map((ref: any) => (
+                                              {lt.referenced_info.filter((ref: any) => ref?.shippingBranch === group.code)?.map((ref: any) => (
                                                 <Typography variant='caption' key={ref?.code}>
-                                                  {`${ref?.voucherDefName} [Consumed - ${ref?.consumedQty}, Remaining - ${lt?.quantity - ref.consumedQty}]`}
+                                                  {`${ref?.voucherDefName} [Consumed ${typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty}, Remaining ${(quantity - (typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty) >= 0) ? quantity - (typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty) : '-'}]`}
                                                 </Typography>
                                               ))}
                                             </Stack>
@@ -862,7 +882,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 >
                                   <StyledTableRow
                                     sx={{
-                                      backgroundColor: binCardItem === lt?.articleCode ? 'yellow' : ''
+                                      backgroundColor: lt?.substitutionType === 'removed' ? '#ffebee' : (binCardItem === lt?.articleCode ? 'yellow' : '')
                                     }}
                                   >
                                     <StyledTableCell component="th" scope="row">
@@ -870,9 +890,25 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                     </StyledTableCell>
                                     <StyledTableCell >
                                       <Stack spacing={.5}>
-                                        <Typography variant='caption'>
+                                        <Typography variant='caption' fontWeight={Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 ? 'bold' : 'normal'}>
                                           {lt?.remark ? lt?.remark : lt?.articleName}
                                         </Typography>
+                                        {
+                                          // set variant information
+                                          Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 && (
+                                            <Stack spacing={.5} sx={{ ml: 1 }}>
+                                              {
+                                                lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).map((variation: any) => (
+                                                  <Typography variant='caption' key={variation.id}>
+                                                    {
+                                                      `${variation.variation_description} - ${variation.name}`
+                                                    }
+                                                  </Typography>
+                                                ))
+                                              }
+                                            </Stack>
+                                          )
+                                        }
                                         {
                                           Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && (
                                             <Typography variant='caption'>
@@ -914,7 +950,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length > 0 ? (
                                               <Stack direction={'row'} alignItems={'center'} spacing={.5}>
                                                 {
-                                                  lt?.referenced_info?.map((referenced: any) => (
+                                                  uniqueBy(lt?.referenced_info, (referenced: any) => referenced?.voucherDefCode)?.map((referenced: any) => (
                                                     <Typography variant='caption'>
                                                       {
                                                         `${referenced?.voucherDefName} [Consumed - ${referenced?.consumedQty}, Remaining - ${lt?.quantity - referenced?.consumedQty}]`

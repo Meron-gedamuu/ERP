@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { Typography, CircularProgress } from '@mui/material';
+import { Typography, CircularProgress, Dialog } from '@mui/material';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 // import { ResponsiveContainer ,BarChart,Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query';
 import salesAndPurchase from '../../api/dashBoard/salesAndPurchase';
 import { BarChart } from '@mui/x-charts/BarChart';
 import KpiCardContainer from '../common/dashboard/kpiCardContainer';
+import { Transition } from './userSalesSummary';
+import TransactionSummaryDetailReport from './transactionSummaryDetailReport';
 interface SalesSummaryProps {
   dDef: string,
   title: string,
@@ -15,12 +17,14 @@ interface SalesSummaryProps {
   branch: string,
   transactionType: string,
 }
-export default function SalesSummary(props: SalesSummaryProps) {
+export default function TransactionSummary(props: SalesSummaryProps) {
   const { store, branch, dDef, title, transactionType } = props
   const [selectedCriterion, setSelectedCriterion] = useState<'weekly' | 'monthly' | 'yearly'>('weekly')
+  const [open, setOpen] = useState(false)
   const handleClick = (criterion: typeof selectedCriterion) => {
     setSelectedCriterion(criterion)
   }
+  const [axisValue, setAxisValue] = useState('');
   const { data: salesData, isLoading } = useQuery({
     queryKey: ['sales_dashboard_data', selectedCriterion, store, branch, dDef],
     queryFn: () => salesAndPurchase({
@@ -72,10 +76,15 @@ export default function SalesSummary(props: SalesSummaryProps) {
                         sx={{ p: 2, }}
                         height={300}
                         series={[
-                          { data: mainData, label: 'Total', id: 'totalId',color: '#02b2af', },
+                          { data: mainData, label: 'Total', id: 'totalId', color: '#02b2af', },
                         ]}
                         xAxis={[{ data: xLabels, scaleType: 'band' }]}
                         grid={{ horizontal: true }}
+                        onAxisClick={(event, data) => {
+                          console.log(data?.axisValue)
+                          setAxisValue(data?.axisValue as string)
+                          setOpen(true)
+                        }}
                       />
                     ) :
                       (
@@ -94,6 +103,20 @@ export default function SalesSummary(props: SalesSummaryProps) {
 
         </Box>
       </KpiCardContainer>
+      <Dialog
+        fullScreen
+        open={open}
+        onClose={() => setOpen(false)}
+        TransitionComponent={Transition}
+      >
+        <TransactionSummaryDetailReport
+          onClose={() => setOpen(false)}
+          weekDate={axisValue}
+          dDef={dDef}
+          type={transactionType}
+          dateCriterion={selectedCriterion}
+        />
+      </Dialog>
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState } from "react";
+import { useContext, useState } from "react";
 import {
   Box,
   Button,
@@ -25,40 +25,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
 import { BranchContext } from "../../../components/context/branchContext";
 import getItems from "../../../api/Warehouse/item/getItems";
-import getItemSubstitutes from "../../../api/Warehouse/item/getItemSubstitutes";
 import addItemSubstitute from "../../../api/Warehouse/item/addItemSubstitute";
-import updateItemSubstitute from "../../../api/Warehouse/item/updateItemSubstitute";
 import deleteItemSubstitute from "../../../api/Warehouse/item/deleteItemSubstitute";
 import { PaperComponent } from "../../v/documentPrepareForm";
-import { FadingBalls } from "react-cssfx-loading";
 import toast from "react-hot-toast";
 import SubstituteForm from "./substitutionForm";
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen";
 export interface SubstituteRow {
-  id: string;
-  substitute?: string;
-  substituteCode?: string;
-  substituteDesc?: string;
-  description?: string;
-  remark?: string;
-  uomDesc?: string;
+  code: string,
+  name: string,
 }
 
-interface SubstituteApiRow {
-  id?: string;
-  code?: string;
-  substitute?: string;
-  substituteCode?: string;
-  article?: string;
-  substituteDesc?: string;
-  description?: string;
-  substituteDescription?: string;
-  articleDesc?: string;
-  remark?: string;
-  note?: string;
-  uomDesc?: string;
-  uomDescription?: string;
-}
+
 
 export interface ItemOption {
   ArticleCode?: string;
@@ -73,8 +51,12 @@ type UpsertPayload = {
   remark?: string;
   reciprocal?: boolean;
 };
-
-export default function Substitutes() {
+interface SubstitutesProps {
+  substitutes: SubstituteRow[]
+}
+export default function Substitutes(props: SubstitutesProps) {
+  const { substitutes } = props
+  const [subs, setSubs] = useState(substitutes)
   const query = useReactRouterQuery();
   const itemCode = query.get("selectedItem");
   const queryClient = useQueryClient();
@@ -83,12 +65,6 @@ export default function Substitutes() {
   const [openForm, setOpenForm] = useState(false);
   const [mode, setMode] = useState<"CREATE" | "EDIT">("CREATE");
   const [rowToEdit, setRowToEdit] = useState<SubstituteRow | null>(null);
-  const { data: substitutes, isLoading, isFetching } = useQuery<SubstituteApiRow[]>({
-    queryKey: ["item_substitutes", itemCode],
-    queryFn: () => getItemSubstitutes(itemCode as string),
-    enabled: Boolean(itemCode),
-  });
-
   const { data: items = [], isLoading: itemsLoading } = useQuery<ItemOption[]>({
     queryKey: ["items", activeBranch],
     queryFn: () => getItems({ branch: activeBranch }),
@@ -100,18 +76,18 @@ export default function Substitutes() {
       if (!payload.substitutes?.length) {
         return Promise.reject(new Error("Please add at least one substitute"));
       }
-      if (mode === "EDIT" && payload.id) {
-        const [firstSubstitute] = payload.substitutes;
-        return updateItemSubstitute(payload.id, {
-          article: payload.article,
-          substitute: firstSubstitute,
-          remark: payload.remark,
-          reciprocal: payload.reciprocal,
-        });
-      }
+      // if (mode === "EDIT" && payload.id) {
+      //   const [firstSubstitute] = payload.substitutes;
+      //   return updateItemSubstitute(payload.id, {
+      //     article: payload.article,
+      //     substitute: firstSubstitute,
+      //     remark: payload.remark,
+      //     reciprocal: payload.reciprocal,
+      //   });
+      // }
       return addItemSubstitute({
-        article: payload.article,
-        substitutes: payload.substitutes,
+        item: payload.article,
+        replacement: payload.substitutes,
         remark: payload.remark,
         reciprocal: payload.reciprocal,
       });
@@ -119,7 +95,7 @@ export default function Substitutes() {
     onSuccess: () => {
       toast.success("Substitute saved");
       queryClient.invalidateQueries({
-        queryKey: ["item_substitutes", itemCode],
+        queryKey: ["item_detail", itemCode],
       });
       setOpenForm(false);
       setRowToEdit(null);
@@ -131,15 +107,18 @@ export default function Substitutes() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteItemSubstitute(id),
-    onSuccess: () => {
+    mutationFn: (id: string) => deleteItemSubstitute({
+      item: itemCode as string,
+      replacement: id
+    }),
+    onSuccess: (data, variables, context) => {
       toast.success("Substitute removed");
       queryClient.invalidateQueries({
-        queryKey: ["item_substitutes", itemCode],
+        queryKey: ["item_detail", itemCode],
       });
+      setSubs((prev) => prev.filter((sub) => sub.code !== variables));
     },
-    onError: (error: unknown) => {
-      const err = error as { message?: string };
+    onError: (err) => {
       toast.error(err?.message || "Failed to delete substitute");
     },
   });
@@ -157,26 +136,10 @@ export default function Substitutes() {
   };
 
   const handleDelete = (row: SubstituteRow) => {
-    if (!row?.id) return;
+    if (!row?.code) return;
     if (!window.confirm("Delete this substitute?")) return;
-    deleteMutation.mutate(row.id);
+    deleteMutation.mutate(row.code);
   };
-
-  const mappedSubstitutes: SubstituteRow[] = useMemo(() => {
-    if (!Array.isArray(substitutes)) return [];
-    return substitutes.map((s: SubstituteApiRow) => ({
-      id: s?.id || s?.code || s?.substituteCode || "",
-      substitute: s?.substitute || s?.substituteCode || s?.article,
-      substituteDesc:
-        s?.substituteDesc ||
-        s?.description ||
-        s?.substituteDescription ||
-        s?.articleDesc,
-      remark: s?.remark || s?.note || "",
-      uomDesc: s?.uomDesc || s?.uomDescription,
-    }));
-  }, [substitutes]);
-
   return (
     <Stack spacing={1}>
       <Stack direction="row" alignItems="center" justifyContent="space-between">
@@ -193,73 +156,65 @@ export default function Substitutes() {
       </Stack>
       <Divider />
       {
-        isLoading || isFetching ? (
-          <Box alignSelf={'center'}>
-            <FadingBalls color="black" />
-          </Box>
-        ) :
-          (
-            <>
-              {
-                !mappedSubstitutes.length ? (
-                  <Box alignSelf={'center'} sx={{ p: 1 }}>
-                    <Typography color="text.secondary">
-                      No substitutes found for this item.
-                    </Typography>
-                  </Box>
-                ) :
-                  (
-                    <TableContainer>
-                      <Table size="small">
-                        <TableHead>
-                          <TableRow>
-                            <TableCell>#</TableCell>
-                            <TableCell>Substitute Item</TableCell>
-                            <TableCell>Default UOM</TableCell>
-                            <TableCell>Remark</TableCell>
-                            <TableCell>Actions</TableCell>
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {
-                            mappedSubstitutes.map((row, idx) => (
-                              <TableRow key={row.id || idx}>
-                                <TableCell width={60}>{idx + 1}</TableCell>
-                                <TableCell>
-                                  <Typography fontWeight={600}>{row.substitute}</Typography>
-                                  <Typography variant="body2" color="text.secondary">
-                                    {row.substituteDesc || "-"}
-                                  </Typography>
-                                </TableCell>
-                                <TableCell>{row.uomDesc || "-"}</TableCell>
-                                <TableCell>{row.remark || "-"}</TableCell>
-                                <TableCell width={120}>
-                                  <Tooltip title="Edit">
+        <>
+          {
+            !subs.length ? (
+              <Box alignSelf={'center'} sx={{ p: 1 }}>
+                <Typography color="text.secondary">
+                  No substitutes found for this item.
+                </Typography>
+              </Box>
+            ) :
+              (
+                <TableContainer>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>#</TableCell>
+                        <TableCell>Code</TableCell>
+                        <TableCell>Name</TableCell>
+                        <TableCell>Actions</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {
+                        subs.map((row, idx) => (
+                          <TableRow key={row.code || idx}>
+                            <TableCell width={60}>{idx + 1}</TableCell>
+                            <TableCell>
+                              <Typography variant="body2">{row.code}</Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2" color="text.secondary">
+                                {row.name || "-"}
+                              </Typography>
+                            </TableCell>
+                            <TableCell width={120}>
+                              {/* <Tooltip title="Edit">
                                     <IconButton size="small" onClick={() => handleEdit(row)}>
                                       <EditIcon fontSize="small" color="primary" />
                                     </IconButton>
-                                  </Tooltip>
-                                  <Tooltip title="Delete">
-                                    <IconButton
-                                      size="small"
-                                      onClick={() => handleDelete(row)}
-                                      disabled={deleteMutation.isPending}
-                                    >
-                                      <DeleteOutlineIcon fontSize="small" color="error" />
-                                    </IconButton>
-                                  </Tooltip>
-                                </TableCell>
-                              </TableRow>
-                            ))
-                          }
+                                  </Tooltip> */}
+                              <Tooltip title="Delete">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleDelete(row)}
+                                  disabled={deleteMutation.isPending}
+                                >
+                                  <DeleteOutlineIcon fontSize="small" color="error" />
+                                </IconButton>
+                              </Tooltip>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      }
 
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-                  )
-              }
-            </>
-          )
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )
+          }
+        </>
       }
       <Dialog
         aria-labelledby="draggable-modal"
@@ -306,7 +261,7 @@ export default function Substitutes() {
                 return;
               }
               const payload = {
-                id: rowToEdit?.id,
+                id: rowToEdit?.code,
                 article: itemCode,
                 substitutes: substituteCodes,
                 remark: values.remark,

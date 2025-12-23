@@ -1,5 +1,5 @@
 import { Close } from "@mui/icons-material";
-import { Stack, Typography, IconButton, Divider, Paper, Grid, useTheme, Box, Button, Fade } from "@mui/material";
+import { Stack, Typography, IconButton, Divider, Paper, Grid, useTheme, Box, Button } from "@mui/material";
 import { useEffect, useState } from "react";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import toast from "react-hot-toast";
@@ -20,6 +20,7 @@ interface SetVariantSelectorProps {
     groupId: string;
     itemCode: string;
     groupDescription: string,
+    itemName: string,
     quantity: number
   }[],
   lineItemId: string,
@@ -27,6 +28,7 @@ interface SetVariantSelectorProps {
     groupId: string;
     itemCode: string;
     quantity: number,
+    itemName: string,
     groupDescription: string
   }[]) => void
 }
@@ -39,19 +41,19 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
     groupId: string,
     groupDescription: string,
     itemCode: string,
+    itemName: string,
     quantity: number
   }[]>([])
-  console.log(selectedVariants)
-  const handleVariantItemSelection = (groupId: string, itemCode: string, quantity: number, groupDescription: string) => {
+  const handleVariantItemSelection = (groupId: string, itemCode: string, quantity: number, groupDescription: string, itemName: string) => {
     const existingGroup = selectedVariants.find((selectedVariants) => selectedVariants.groupId === groupId)
     if (existingGroup) {
       const existingGroupIndex = selectedVariants.findIndex((selectedVariants) => selectedVariants.groupId === groupId);
       const copy = [...selectedVariants]
-      copy.splice(existingGroupIndex, 1, { groupId, itemCode, quantity, groupDescription })
+      copy.splice(existingGroupIndex, 1, { groupId, itemCode, quantity, groupDescription, itemName })
       setSelectedVariants(copy);
       return;
     }
-    setSelectedVariants([...selectedVariants, { groupId, itemCode, quantity, groupDescription }])
+    setSelectedVariants([...selectedVariants, { groupId, itemCode, quantity, groupDescription, itemName }])
   }
   const checkIfVariantIsSelected = (groupId: string, itemCode: string) => {
     const existingGroup = selectedVariants.find((selectedVariants) => selectedVariants.groupId === groupId)
@@ -102,7 +104,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
         <Box
           sx={{
             p: 1,
-            height: smallScreen ? 'calc(100vh - 140px)' : 400,
+            height: smallScreen ? 'calc(100vh - 120px)' : 620,
             overflow: 'auto'
           }}
 
@@ -154,7 +156,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
                               borderColor: theme.palette.primary.light,
                             }
                           }}
-                          onClick={() => handleVariantItemSelection(variant.id.toString(), item?.code, item?.quantity, variant?.description)}
+                          onClick={() => handleVariantItemSelection(variant.id.toString(), item?.code, item?.quantity, variant?.description, item?.name)}
                         >
                           <Grid
                             container

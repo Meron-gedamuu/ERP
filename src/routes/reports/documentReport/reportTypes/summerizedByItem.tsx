@@ -10,87 +10,96 @@ import Box from '@mui/material/Box';
 import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
 import ReportTitle from '../reportTitle';
-import { StyledTableCell,NotBoldRow} from '../../../../components/common/tableRowAndCell';
+import { StyledTableCell, NotBoldRow } from '../../../../components/common/tableRowAndCell';
 import styled from '@emotion/styled';
 const TotalWrapper = styled.div`
 @media print {
   page-break-before: 'always',
 }
 `
-export default function SummerizedByItem({data,tableId}:{data:any,tableId:string}){
+export default function SummerizedByItem({ data, tableId }: { data: any, tableId: string }) {
 
-    return (
+  return (
     <>
-      <ReportTitle title='Summerized By Item'/>
-      <Box sx={{display:'flex',flexDirection:'column',gap:.5,mt:1}}>
-     
-    <TableContainer  sx={{mt:1}}>
-     <Table
-     size='small'
-     id={tableId}
-     >
-       <TableHead>
-         <TableRow>
-           <StyledTableCell >Item Code</StyledTableCell>
-           <StyledTableCell>Item Name</StyledTableCell>
-           <StyledTableCell>Quantity</StyledTableCell>
-           <StyledTableCell>Average Amount</StyledTableCell>
-           <StyledTableCell>Total Amount</StyledTableCell>
-         </TableRow>
-       </TableHead>
-       <TableBody>
-         {
-           data?.map((data:any)=>(
-             <NotBoldRow>
-             <StyledTableCell >{data?.articleCode}</StyledTableCell>
-             <StyledTableCell >{data?.articleName?.toUpperCase()}</StyledTableCell>
-             <StyledTableCell >{data?.quantity}</StyledTableCell>
-             <StyledTableCell >{data?.avgAmount.toFixed(2)}</StyledTableCell>
-             <StyledTableCell >{(data?.quantity*data?.avgAmount).toFixed(2)}</StyledTableCell>
-         </NotBoldRow>
-           ))
-         }
-        <TableRow>
-          <TableCell
-            style={{border:'none'}}
-          >
-          <Typography>
-         Count:  <span style={{fontWeight:'bolder'}}>{data?.length}</span>
-         </Typography>
-          </TableCell>
-        </TableRow>
-        <TableRow>
-          <TableCell sx={{border:'none'}}  colSpan={3}/>
-           <TableCell colSpan={1} sx={{border:'1px solid black'}}>Subtotal</TableCell>
-           <TableCell  sx={{border:'1px solid black'}}>
-              {
-                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0))
-              }
-            </TableCell>
-           </TableRow>
-           <TableRow>
-            <TableCell sx={{border:'none'}} colSpan={3}/>
-            <TableCell colSpan={1} sx={{border:'1px solid black'}}>TotalTax</TableCell>
-            <TableCell sx={{border:'1px solid black'}}>
-              {
-                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv.taxAmount,0))
-              }
-            </TableCell>
-            </TableRow>
-            <TableRow>
-            <TableCell sx={{border:'none'}} colSpan={3}/>
-           <TableCell colSpan={1} sx={{border:'1px solid black'}}>Grand Total</TableCell>
-           <TableCell sx={{border:'1px solid black'}}>
-              {
-                formatToBirr(data?.reduce((acc:number,cv:any)=>acc+cv?.totalAmount,0) + data?.reduce((acc:number,cv:any)=>acc+cv?.taxAmount,0))
-              }
-            </TableCell>
-           </TableRow>
-       </TableBody>
-     </Table>
-   </TableContainer>
+      <ReportTitle title='Summerized By Item' />
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: .5, mt: 1 }}>
 
-     {/* <Box>
+        <TableContainer sx={{ mt: 1 }}>
+          <Table
+            size='small'
+            id={tableId}
+          >
+            <TableHead>
+              <TableRow>
+                <StyledTableCell >Item Code</StyledTableCell>
+                <StyledTableCell>Item Name</StyledTableCell>
+                <StyledTableCell>Quantity</StyledTableCell>
+                <StyledTableCell>Average Amount</StyledTableCell>
+                <StyledTableCell>Total Amount</StyledTableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {
+                data?.map((data: any) => (
+                  <NotBoldRow>
+                    <StyledTableCell >{data?.articleCode}</StyledTableCell>
+                    <StyledTableCell >{data?.articleName?.toUpperCase()}</StyledTableCell>
+                    <StyledTableCell >{data?.quantity}</StyledTableCell>
+                    <StyledTableCell >{data?.avgAmount.toFixed(2)}</StyledTableCell>
+                    <StyledTableCell >{(data?.quantity * data?.avgAmount).toFixed(2)}</StyledTableCell>
+                  </NotBoldRow>
+                ))
+              }
+              <TableRow>
+                <TableCell
+                  style={{ border: 'none' }}
+                >
+                  <Typography>
+                    Count:  <span style={{ fontWeight: 'bolder' }}>{data?.length}</span>
+                  </Typography>
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell sx={{ border: 'none' }} colSpan={3} />
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Subtotal</TableCell>
+                <TableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0))
+                  }
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell sx={{ border: 'none' }} colSpan={3} />
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>TotalTax</TableCell>
+                <TableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv.taxAmount, 0))
+                  }
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell sx={{ border: 'none' }} colSpan={3} />
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Total Discount</TableCell>
+                <TableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalDiscount, 0))
+                  }
+                </TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell sx={{ border: 'none' }} colSpan={3} />
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Grand Total</TableCell>
+                <TableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0))
+                  }
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        {/* <Box>
     <TotalWrapper>
     <TableContainer sx={{mt:1}}>
         <Table
@@ -144,9 +153,9 @@ export default function SummerizedByItem({data,tableId}:{data:any,tableId:string
     </TableContainer>
     </TotalWrapper>
      </Box> */}
-   
-    </Box>
+
+      </Box>
     </>
-  
-    )
-   }
+
+  )
+}

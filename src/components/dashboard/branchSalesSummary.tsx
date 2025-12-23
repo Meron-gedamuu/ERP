@@ -134,7 +134,7 @@ export default function BranchSalesSummary(props: IBranchSaleProps) {
                                 <TableBody>
                                   {
                                     branchSalesData?.result?.map((data: any) => (
-                                      <StyledTableRow>
+                                      <StyledTableRow key={data?.branch}>
                                         <StyledTableCell>
                                           {
                                             data?.branchName

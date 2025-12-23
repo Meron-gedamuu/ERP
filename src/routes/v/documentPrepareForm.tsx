@@ -61,13 +61,11 @@ import getLookups from '../../api/common/getLookups';
 import HelpIcon from '@mui/icons-material/HelpOutlineOutlined';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import ConsigneeForm from '../consignee/consigneeForm';
-import EmployeeForm from '../employee/employeeForm';
 import getLineItemReferenceHistory from '../../api/document/getLineItemReferenceHistory';
 import getItemDetailForDocument from '../../api/Warehouse/item/getItemDetailForDocument';
 import utc from 'dayjs/plugin/utc'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
-import PrintIcon from '@mui/icons-material/Print'
 import UploadIcon from '@mui/icons-material/Upload';
 import { useDropzone } from 'react-dropzone';
 import AttachFileIcon from '@mui/icons-material/AttachFile';
@@ -75,100 +73,19 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import { useReactToPrint } from 'react-to-print';
-import { ArrowBack, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined } from '@mui/icons-material';
+import { ArrowBack, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, SwapVerticalCircle } from '@mui/icons-material';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
 import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 import taxes from '../../Utils/taxes';
 import ImagePreview from '../../components/image/imagePreview';
 import SetVariantSelector from './setVariantSelector';
+import groupByVariationDescription from '../../Utils/groupSeLineitemVariations';
+import LineItemSubstitutes from './lineItemSubstitutes';
+import useReactRouterQuery from '../../Utils/hooks/useQuery';
+import getRemainingTime from '../../Utils/getRemainingTime';
 dayjs.extend(utc)
-// import getLookups from '../../api/';
-const mockData = [
-  {
-    id: 1,
-    description: 'group 1',
-    items: [
-      {
-        id: 11,
-        code: 'code-11',
-        name: 'item 11',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 12,
-        code: 'code-12',
-        name: 'item 12',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 13,
-        code: 'code-13',
-        name: 'item 13',
-        uom: 'Pcs',
-        quantity: 1,
-      }
-    ]
-  },
-  {
-    id: 2,
-    description: 'group 2',
-    items: [
-      {
-        id: 22,
-        code: 'code-21',
-        name: 'item 21',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 23,
-        code: 'code-23',
-        name: 'item 23',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 24,
-        code: 'code-24',
-        name: 'item 24',
-        uom: 'Pcs',
-        quantity: 1,
-      }
-    ]
-  },
-  {
-    id: 3,
-    description: 'group 3',
-    items: [
-      {
-        id: 31,
-        code: 'code-21',
-        name: 'item 21',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 32,
-        code: 'code-23',
-        name: 'item 23',
-        uom: 'Pcs',
-        quantity: 1,
-      },
-      {
-        id: 33,
-        code: 'code-24',
-        name: 'item 24',
-        uom: 'Pcs',
-        quantity: 1,
-      }
-    ]
-  }
-]
-
-interface SetVariant {
+export interface SetVariant {
   id: number;
   description: string;
   items: {
@@ -179,14 +96,29 @@ interface SetVariant {
     quantity: number;
   }[];
 }[]
-interface SetBaseItem {
+export interface SetBaseItem {
   code: string,
   name: string,
   quantity: number
 }
-interface LineitemSet {
+export interface LineitemSet {
   baseItems: SetBaseItem[],
   variantItems: SetVariant[],
+}
+export interface Substitutes {
+  code: string,
+  name: string,
+  id: string,
+}
+export interface ISelectedVariants {
+  lineItemId: string
+  variantData: {
+    groupId: string,
+    groupDescription: string,
+    itemCode: string,
+    itemName: string,
+    quantity: number
+  }[]
 }
 export interface ROW {
   id: string
@@ -223,6 +155,7 @@ export interface ROW {
   defaultValue?: number
   articleType?: number
   setInfo?: LineitemSet
+  itemSubs?: Substitutes[]
 }
 export interface BatchRow {
   id: string;
@@ -400,6 +333,8 @@ interface DocumentProps {
   customSuccessCallback?: () => void;
   isQuickEdit?: boolean;
   dialogDisplay?: boolean,
+  internalRefDocument?: string,
+  internalRefDocumentDef?: string,
 }
 interface serialData {
   code: string,
@@ -450,10 +385,11 @@ export const documentExpirationValueFactorList = [
   }
 ]
 export default function MainDocumentForm(props: DocumentProps) {
-  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount, providedDocumentTitle, hideLineitems = false, customSuccessCallback, isQuickEdit, dialogDisplay } = props
+  const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount, providedDocumentTitle, hideLineitems = false, customSuccessCallback, isQuickEdit, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()
+  const query = useReactRouterQuery()
   const title = providedDocumentTitle ? providedDocumentTitle : docTitle
   const [period, setPeriod] = React.useState('')
   const queryClient = useQueryClient()
@@ -550,9 +486,11 @@ export default function MainDocumentForm(props: DocumentProps) {
   const flexibleReferredConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Flexible Referred Consignee').currentValue === 'True'
   const enableItemAdditionInBulk = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Currency').currentValue === 'True'
   const defaultBulkView = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Denomination')?.currentValue === 'True'
-  const ignoreReferenceValueData = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Synchronization').currentValue === 'True' // if it is true value data is fetched from the server ignoring the value from reference
-  const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True' // if it is true refered tax value can be changed
-  const enableCompletionDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Note').currentValue === 'True' // if it is true refered tax value can be changed
+  const ignoreReferenceValueData = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Synchronization').currentValue === 'True'
+  const enableFlexibleTaxOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Smart Synchronization').currentValue === 'True'
+  const enableCompletionDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Note').currentValue === 'True'
+  const enableShipmentDetail = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True'
+  const enableItemSubstitution = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Interface').currentValue === 'True'
   const componentRef = React.useRef<null | HTMLElement>(null)
   const handlePrinting = useReactToPrint({
     content: () => componentRef.current,
@@ -695,6 +633,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setDialogValue({
       name: '',
       idNumber: '',
+      phoneNumber: '',
     });
     setOpenNewConsigneeFromAutoComp(false);
   };
@@ -702,6 +641,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [dialogValue, setDialogValue] = React.useState({
     name: '',
     idNumber: '',
+    phoneNumber: '',
   });
   const customerMutation = useMutation({
     mutationFn: saveConsignee,
@@ -719,13 +659,12 @@ export default function MainDocumentForm(props: DocumentProps) {
             "IdentficationType": "",
             "objectStateDefinition": "OSD000000021",
             "objectStateDefnDesc": "Active",
-            "Address": null,
+            "Address": Array.isArray(customer?.address) && customer?.address?.length > 0 ? customer?.address?.find((ad: any) => ad?.preference === 'PREFE000000448')?.value : '',
             "creditLimit": null,
             "creditDueDate": null
           }
         )
       }
-      // queryClient.invalidateQueries({queryKey:['document_settings']})
       handleClose();
     },
     onError: (error: any) => {
@@ -751,6 +690,14 @@ export default function MainDocumentForm(props: DocumentProps) {
       objectStateDefinition: ['OSD000000021'],
       user: localStorage.getItem('code'),
       identification: { idNumber: dialogValue?.idNumber },
+    }
+    if (dialogValue?.phoneNumber) {
+      customerData.address = [
+        {
+          preference: 'PREFE000000448',
+          value: dialogValue?.phoneNumber,
+        }
+      ]
     }
     customerMutation.mutate(customerData)
   }
@@ -802,8 +749,8 @@ export default function MainDocumentForm(props: DocumentProps) {
     consigneeType: null
   })
   const [issueDate, setIssueDate] = React.useState<Dayjs | null>(date)
+  const [internalReferenceDoc, setInternalReferenceDoc] = React.useState(internalRefDocument || '');
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
-  const [documentExpiryDate, setDocumentExpiryDate] = React.useState<Dayjs | null>(date.add(3, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
   const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('3')
   const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('day')
@@ -816,23 +763,22 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [serialSelectionAnchorEl, setSerialSelectionAnchorEl] = React.useState<HTMLButtonElement | null>(null);
   const [openSetVariationItems, setOpenSetVariationItems] = React.useState(false)
   const [selectedSetLineitem, setSelectedSetLineitem] = React.useState('');
+  const [openSubstituteItems, setOpenSubstituteItems] = React.useState(false)
+  const [selectedSubstituteLineitem, setSelectedSubstituteLineitem] = React.useState('')
   const [selectedLineItemVariants, setSelectedLineItemVariants] = React.useState<SetVariant[]>([])
+  const [selectedLineitemSubstitute, setSelectedLineitemSubstitute] = React.useState<Substitutes[]>([])
   const handleCloseSetVaritionSelector = () => {
     setOpenSetVariationItems(false)
     setSelectedSetLineitem('')
     setSelectedLineItemVariants([])
   }
-  const [selectedSetVariants, setSelectedSetVariants] = React.useState<{
-    lineItemId: string
-    variantData: {
-      groupId: string,
-      groupDescription: string,
-      itemCode: string,
-      quantity: number
-    }[]
-  }[]>([])
-
-  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, quantity: number }[]) => {
+  const handleCloseSubstituteSelector = () => {
+    setOpenSubstituteItems(false)
+    setSelectedSubstituteLineitem('')
+    setSelectedLineitemSubstitute([])
+  }
+  const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
+  const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number }[]) => {
     const existingSetVariantItems = selectedSetVariants.find((selectedVariants) => selectedVariants.lineItemId === lineItemId)
     if (existingSetVariantItems) {
       const existingGroupIndex = selectedSetVariants.findIndex((selectedVariants) => selectedVariants.lineItemId === lineItemId);
@@ -938,6 +884,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   }
 
   const [referedDocumentDef, setReferedDocumentDef] = React.useState('')
+  const [referredDocuments, setReferredDocuments] = React.useState<string[]>([])
+  console.log(referredDocuments)
   const documentName = title?.replace(/-/g, ' ')
   const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName}` : mode === 'REFERENCE' ? `Reference | ${documentCode}` : `Edit | ${documentCode}`
   React.useEffect(() => {
@@ -945,6 +893,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
+  const isPostApproval = query.get('isPostApproval') === 'true' || location?.state?.isPostApproval
   const [documentViewState, setDocumentViewState] = React.useState('')
   const initialRowState: ROW[] = [
     {
@@ -972,12 +921,10 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
-  console.log('lineitem rows', lineItemRows)
   // Delivery details modal state
   const [deliveryDetailsOpen, setDeliveryDetailsOpen] = React.useState(false);
   const [shippingType, setShippingType] = React.useState<'from' | 'to'>('from');
   const [storeAssignments, setStoreAssignments] = React.useState<StoreAssignment[]>([]);
-  console.log('assignments', storeAssignments)
   // Delivery details modal handlers
   const handleDeliveryDetailsOpen = () => {
     // Initialize shipping type based on document settings if available, otherwise default to source
@@ -1007,7 +954,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     map((row) => ({ item: row?.itemCode, id: row?.id })) || []
   const { data: rferedLineItemDetails, isRefetching: referedLineitemsLoading } = useQuery({
     queryKey: ['lineitem_history2', referencedDocumentCodes, activeBranch],
-    queryFn: () => getLineItemReferenceHistory(referencedDocumentCodes as string, `${dId!}`, mode === 'EDIT' ? true : undefined),
+    queryFn: () => getLineItemReferenceHistory(referencedDocumentCodes as string, `${dId!}`, mode === 'EDIT' ? true : undefined, activeBranch),
     enabled: Boolean(referencedDocumentCodes) && Boolean(activeBranch) && !isQuickEdit
   })
   const getReferedLineitemDetail = (code: string) => {
@@ -1127,6 +1074,9 @@ export default function MainDocumentForm(props: DocumentProps) {
       unitPrice: number,
       defaultUomCode: string,
       description: string,
+      itemSubs?: Substitutes[],
+      setInfo?: LineitemSet,
+      articleType?: number,
     }[],
     appendExisting?: boolean
   ) => {
@@ -1155,16 +1105,22 @@ export default function MainDocumentForm(props: DocumentProps) {
             unitPrice: v?.unitPrice,
             defaultUomCode: v?.defaultUomCode,
             conversionUomCodes: [],
+            itemSubs: v?.itemSubs,
+            setInfo: v?.setInfo,
+            articleType: v?.articleType,
             source: 'newRow'
           }
         ))
       )
     )
   }
-  const handleAddItemsFromReference = (referedDocumentDef: string, itemsFromReferenced: any[]) => {
+  const handleAddItemsFromReference = (referedDocumentDef: string, itemsFromReferenced: any[], selectedVariantsData?: ISelectedVariants[]) => {
     if (itemsFromReferenced?.length === 0) {
       setLineItemRows(initialRowState)
       return;
+    }
+    if (selectedVariantsData && selectedVariantsData?.length > 0) {
+      setSelectedSetVariants(selectedVariantsData)
     }
     const consigneeFromReference = itemsFromReferenced[0]?.consignee
     if (consigneeFromReference) {
@@ -1382,6 +1338,9 @@ export default function MainDocumentForm(props: DocumentProps) {
         taxableAmount: 0,
         taxDescription: '',
         balanceOnSourceStore: 0,
+        setInfo: [],
+        itemSubs: [],
+        articleType: undefined,
       }
       rowsCopy.splice(rowIndexToUpdate, 1, updatedRow)
       setLineItemRows(rowsCopy)
@@ -1454,6 +1413,15 @@ export default function MainDocumentForm(props: DocumentProps) {
             }
           ))
         }
+        const substitutes = multipleItemDetails?.at(0)?.article_info?.replacement
+        let itemSubs: any[] = []
+        if (Array.isArray(substitutes) && substitutes?.length > 0) {
+          itemSubs = substitutes?.map((sub: any) => ({
+            code: sub?.code,
+            name: sub?.name,
+            id: randomId(),
+          }))
+        }
         const lineitemId = lineItemRows?.filter(item => item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
         const existingLineItemDetail = lineItemRows?.find((lineitem) => lineitem.id === lineitemId) as ROW
         const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
@@ -1509,7 +1477,8 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'uoms', value: itemUoms },
           { name: 'articleType', value: articleType },
           { name: 'defaultValue', value: itemDetail?.article_info?.value },
-          { name: 'setInfo', value: { baseItems: setBaseItems, variantItems: setVariantItems } }
+          { name: 'setInfo', value: { baseItems: setBaseItems, variantItems: setVariantItems } },
+          { name: 'itemSubs', value: itemSubs }
 
         )
         return;
@@ -1554,6 +1523,15 @@ export default function MainDocumentForm(props: DocumentProps) {
               }))
             }
           ))
+        }
+        const substitutes = itemDetail?.article_info?.replacement
+        let itemSubs: any[] = []
+        if (Array.isArray(substitutes) && substitutes?.length > 0) {
+          itemSubs = substitutes?.map((sub: any) => ({
+            code: sub?.code,
+            name: sub?.name,
+            id: randomId(),
+          }))
         }
         const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + itemTaxValue / 100)) || 0 : Number(itemValue) || 0
         const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (itemTaxValue / 100))) * Number(existingQty) : Number(itemValue) * Number(existingQty)
@@ -1618,7 +1596,8 @@ export default function MainDocumentForm(props: DocumentProps) {
           uoms: itemUoms,
           defaultValue: itemDetail?.article_info?.value,
           articleType,
-          setInfo: { baseItems: setBaseItems, variantItems: setVariantItems }
+          setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
+          itemSubs: itemSubs
         })
       })
       const lineItemDetailIds = lineItemDetail?.map((detail: any) => detail?.id)
@@ -1654,6 +1633,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [extenssionValidationErros, setExtenssionValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
   const [termValidationErros, setTermValidationErrors] = React.useState<{ name: string, errorDescription: string }[]>([])
   const [showValidationErrors, setShowValidationErrors] = React.useState(false)
+  const [setVariationNotSelectedError, setSetVariationNotSelectedError] = React.useState<{ setLineitemId: string, errorDescription: string }[]>([]);
   const errorBoxRef = React.useRef<HTMLDivElement | null>(null)
   const handleValidationErrors = (...errors: typeof validationErrors) => {
     for (const err of errors) {
@@ -1758,7 +1738,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         setDocumentToPreview(documentCode)
         addSearchParam('detailOpen', `${true}`)
         if (providedDocumentId) {
-          addSearchParam('selectedDocument', documentCode)
+          // addSearchParam('selectedDocument', documentCode)
         }
       }
       if (customSuccessCallback) {
@@ -1949,7 +1929,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const createLineitemShippingData = (lineitemId: string) => {
     const lineItemShippingInfo = storeAssignments.find((sAss) => sAss.lineItemId === lineitemId && sAss.assignments.length > 0);
     if (lineItemShippingInfo) {
-      return lineItemShippingInfo.assignments.map((ass) => ({ quantity: ass.quantity, branch: ass.storeCode, type: shippingType }))
+      return lineItemShippingInfo.assignments.map((ass) => ({ quantity: ass.quantity, branch: ass.storeCode, type: shippingType, id: ass.dbId || null }))
     }
     return []
   }
@@ -1965,7 +1945,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           code: item?.code,
           is_base_item: true,
           quantity: item?.quantity * Number(lineItemQty),
-          remark: '',
+          variation_description: '',
         }
       })
     }
@@ -1975,7 +1955,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           code: variant?.itemCode,
           is_base_item: false,
           quantity: variant?.quantity * Number(lineItemQty),
-          remark: variant?.groupDescription,
+          variation_description: variant?.groupDescription,
         }
       })
     }
@@ -2081,8 +2061,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       branch: activeBranch,
       voucher_data: {
         code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentCode,
-        referredVoucherDefn: referedDocumentDef ? referedDocumentDef : null,
-        referencedDocumentCode: referencedDocuments?.length > 0 ? referencedDocuments : null,
+        referredVoucherDefn: internalRefDocumentDef ? internalRefDocumentDef : referedDocumentDef ? referedDocumentDef : null,
+        referencedDocumentCode: internalRefDocument ? [internalRefDocument] : referencedDocuments?.length > 0 ? referencedDocuments : referredDocuments.length > 0 ? referredDocuments : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
         IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -2096,7 +2076,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         period: null,
         remark: '',
         type: (paymentRows?.length > 0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method : 'LKUP000000853',
-        latestObj: mode === 'EDIT' ? location?.state?.isPostApproval ? "OSD000000100" : isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
+        latestObj: mode === 'EDIT' ? location?.state?.isPostApproval || isPostApproval ? "OSD000000100" : isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
       },
       dateExtension: dateExtension?.length > 0 ? dateExtension : null,
       line_item_data: lineItemRows.map(row => (
@@ -2140,7 +2120,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         device: null,
         user: localStorage.getItem('code'),
         activitiyDefinition: mode === 'EDIT' ?
-          location?.state?.isPostApproval ?
+          location?.state?.isPostApproval || isPostApproval ?
             documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Post Approval Edit')?.activityDefinition :
             isQuickEdit ? documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Quick Edit')?.activityDefinition : documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'EDITED')?.activityDefinition :
           documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
@@ -2158,8 +2138,8 @@ export default function MainDocumentForm(props: DocumentProps) {
         hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
       },
       // advancePayment:
-      voucher_extension_transaction_data: extenssionDescription ? createExtenssionObject(extenssionDescription) : null,
-      voucher_term: termsDescription ? createTermsObject(termsDescription) : null
+      voucher_extension_transaction_data: extenssionDescription ? createExtenssionObject(extenssionDescription) : [],
+      voucher_term: termsDescription ? createTermsObject(termsDescription) : []
     }
     if (documentNote) (
       vData.voucher_note_data = { note: documentNote }
@@ -2192,7 +2172,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       zeroPriceError?.length > 0 ||
       invalidUomError?.length > 0 ||
       insuffcientBalanceError?.length > 0 ||
-      zeroQtyError?.length > 0
+      zeroQtyError?.length > 0 ||
+      setVariationNotSelectedError?.length > 0
     ) {
       setShowValidationErrors(true)
       errorBoxRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -2261,12 +2242,27 @@ export default function MainDocumentForm(props: DocumentProps) {
         if (customProvidedDiscount) {
           setTransactionLevelDiscount((referedItemsSubtotal + referedItemsTaxAmount - customProvidedDiscount).toFixed(3))
         }
+        const providedSelectedVariants = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((ltData: any) => (
+          {
+            lineItemId: ltData?.code,
+            variantData: ltData?.package?.filter((s: any) => !s?.is_base_item)?.map((vItem: any) => ({
+              groupId: `${vItem?.id}`,
+              groupDescription: vItem?.variation_description,
+              itemCode: vItem?.code,
+              itemName: vItem?.name,
+              quantity: vItem?.quantity
+            }))
+          }
+        ))
+        if (providedSelectedVariants?.length > 0) {
+          setSelectedSetVariants(providedSelectedVariants)
+        }
         handleAddItemsFromReference(
           documentInfo?.voucher_data?.voucherDefinition as string,
           rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((selected: any) => {
             return {
-              id: randomId(),
-              Qty: selected?.qtyDue,
+              id: selected?.code || randomId(),
+              Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
               description: selected?.name,
               unitAmnt: selected?.unitAmt,
               itemCategory: selected?.category,
@@ -2278,7 +2274,8 @@ export default function MainDocumentForm(props: DocumentProps) {
               referencedDocumentCode: selected?.voucher,
               taxId: `${selected?.tax}`,
               imageUrl: selected?.url ? selected?.url : '',
-              maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.qtyDue,
+              maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.dueShippingQuantity ?? selected?.qtyDue,
+              itemSubs: selected?.replacements?.map((rep: any) => ({ code: rep?.code, name: rep?.name })),
               serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
                 selected?.serial_definition?.map((s: any) => (
                   {
@@ -2512,6 +2509,25 @@ export default function MainDocumentForm(props: DocumentProps) {
     setExtenssionValidationErrors(extenssionError)
   }, [voucherExtenssions, documentSettings])
   React.useEffect(() => {
+    const setLineitems = lineItemRows.filter((litem) => litem.articleType && litem.articleType === 3);
+    const setLineitemsWithVariantDef = setLineitems.filter(setLineitem => setLineitem.setInfo && setLineitem?.setInfo?.variantItems?.length > 0)
+    const selectedSetVariantsIds = selectedSetVariants?.map((ssv) => ssv.lineItemId)
+    const setLineitemsWithNoSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => !selectedSetVariantsIds.includes(sliv.id))
+    const setLineitemsWithSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => selectedSetVariantsIds.includes(sliv.id))
+    const setLineitemsWithSelectedVariantsIds = setLineitemsWithSelectedVariants.map((sliv) => sliv.id)
+    if (setLineitemsWithNoSelectedVariants.length > 0) {
+      setSetVariationNotSelectedError(setLineitemsWithNoSelectedVariants.map((sliv) => {
+        return {
+          setLineitemId: sliv.id,
+          errorDescription: `Variation items for ${sliv?.description} are not selected`
+        }
+      }))
+    }
+    if (setLineitemsWithSelectedVariants.length > 0) {
+      setSetVariationNotSelectedError(prev => prev.filter((p) => !setLineitemsWithSelectedVariantsIds.includes(p.setLineitemId)))
+    }
+  }, [lineItemRows, selectedSetVariants])
+  React.useEffect(() => {
     if (documentCode && mode !== 'CREATE') {
       const provIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
       const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
@@ -2522,6 +2538,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
       const providedPaymentMethodDetail = documentInfo?.payment_info
       const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
+      const providedReferredDocuments = Array.isArray(documentInfo?.referening) ? documentInfo?.referening?.map((refrring: any) => refrring?.code) : []
       const dateExtn = documentInfo?.date_extension
       const discount = documentInfo?.voucher_value_data?.discount
       const withHoldingTaxInfo = documentInfo?.tax_transaction_data?.find((txtd: any) => txtd?.taxType === 6)
@@ -2531,6 +2548,9 @@ export default function MainDocumentForm(props: DocumentProps) {
 
       if (providedReferedDocumentDef) {
         setReferedDocumentDef(providedReferedDocumentDef)
+      }
+      if (providedReferredDocuments) {
+        setReferredDocuments(providedReferredDocuments)
       }
       const providedPeriod = documentInfo?.period
       if (providedPeriod) {
@@ -2542,7 +2562,21 @@ export default function MainDocumentForm(props: DocumentProps) {
       const providedLineItems = documentInfo?.line_item_data?.map((ltData: any) => {
         const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
         const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
-        const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
+        const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : [];
+        const set = ltData?.package_info;
+        let setBaseItems: SetBaseItem[] = [];
+        let setVariantItems: SetVariant[] = []
+        if (Array.isArray(set) && set?.length > 0) {
+          setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
+            code: pItem?.code,
+            name: pItem?.name,
+            quantity: pItem?.quantity,
+          }))
+
+        }
+        if (Array.isArray(set) && set?.length > 0) {
+          setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item))
+        }
         return (
           {
             id: ltData?.lineItemCode ? ltData?.lineItemCode : randomId(),
@@ -2553,7 +2587,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             unitAmnt: valueIsTaxInclusive ? Number(((ltData?.unitAmt) * (1 + TaxEnums[ltData?.tax as 1 || 2 || 3 || 4] / 100))).toFixed(2) : ltData?.unitAmt,
             unitPrice: ltData?.unitAmt,
             placeHolder: 'click to select an item',
-            itemCategory: ltData?.category,
+            itemCategory: ltData?.preferenceName,
             itemCode: ltData?.articleCode,
             uomCode: ltData?.UOM,
             uomDesc: ltData?.unit,
@@ -2583,14 +2617,32 @@ export default function MainDocumentForm(props: DocumentProps) {
               }
             ))
               : null,
+            articleType: ltData?.gslType,
+            setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
             referencedDocumentCode: ltData?.referencedDocumentCode?.code ? ltData?.referencedDocumentCode?.code : undefined,
             referencedLineitem: ltData?.referencedDocumentCode?.referenced ? ltData?.referencedDocumentCode?.referenced : undefined,
             referringLineitemCode: ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
             defaultUomCode,
             conversionUomCodes,
+            itemSubs: Array.isArray(ltData?.replacement) && ltData?.replacement?.length > 0 ? ltData?.replacement?.map((r: any) => ({ code: r?.code, name: r?.name, id: randomId() })) : []
           }
         )
       })
+      const providedSelectedVariants = documentInfo?.line_item_data?.map((ltData: any) => (
+        {
+          lineItemId: ltData?.lineItemCode,
+          variantData: ltData?.package_info?.filter((s: any) => !s?.is_base_item)?.map((vItem: any) => ({
+            groupId: `${vItem?.id}`,
+            groupDescription: vItem?.variation_description,
+            itemCode: vItem?.code,
+            itemName: vItem?.name,
+            quantity: vItem?.quantity
+          }))
+        }
+      ))
+      if (providedSelectedVariants?.length > 0 && mode === 'EDIT') {
+        setSelectedSetVariants(providedSelectedVariants)
+      }
       const providedShipments = documentInfo?.line_item_data?.map((lineitem: any) => (
         {
           lineItemId: lineitem?.lineItemCode ? lineitem?.lineItemCode : randomId(),
@@ -2598,13 +2650,15 @@ export default function MainDocumentForm(props: DocumentProps) {
           itemName: lineitem?.articleName,
           itemCategory: lineitem?.preferenceName,
           assignments: Array.isArray(lineitem?.shipped_from) && lineitem?.shipped_from?.length > 0 ? lineitem?.shipped_from?.map((shipment: any) => ({
+            id: randomId(),
             storeCode: shipment?.code,
             storeName: shipment?.place,
             quantity: shipment?.quantity,
+            dbId: shipment?.id
           })) : [],
         }
       ))
-      if (providedShipments?.length > 0) {
+      if (Array.isArray(providedShipments) && providedShipments?.length > 0 && providedShipments.some((ship: any) => ship?.assignments?.length > 0)) {
         setStoreAssignments(providedShipments);
       }
       if (Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode === 'CLONE')) {
@@ -2659,21 +2713,17 @@ export default function MainDocumentForm(props: DocumentProps) {
       }
       const providedDateExtn = documentInfo?.date_extension
 
-      if (Array.isArray(providedDateExtn) && providedDateExtn.length > 0) {
-        const validityDate = providedDateExtn.find((dExtn: any) => dExtn?.description === 'Valid Untill')
-        if (validityDate) {
-          setDocumentExpirationTimeFactor('day')
-          setDocumentExpirationTimeValue(`${dayjs(validityDate?.date).get('days')}`)
-        }
 
-      }
       if (prodIdedNote) {
         setDocumentNote(prodIdedNote)
       }
       if (Array.isArray(dateExtn) && dateExtn?.length > 0) {
         const providedDocumentExpiryDate = dateExtn?.find((dExtn: any) => dExtn?.description === 'Valid Untill')
         if (providedDocumentExpiryDate) {
-          setDocumentExpiryDate(dayjs(providedDocumentExpiryDate?.date))
+          // console.log(new Date(providedDocumentExpiryDate?.date).toISOString(), new Date(documentInfo?.voucher_data?.IssuedDate).toISOString())
+          const remainingTime = getRemainingTime(new Date(providedDocumentExpiryDate?.date).toISOString(), new Date(documentInfo?.voucher_data?.IssuedDate).toISOString())
+          setDocumentExpirationTimeFactor(remainingTime?.factor)
+          setDocumentExpirationTimeValue(remainingTime?.value.toString())
         }
       }
       if (provIdedConsignee) {
@@ -2905,7 +2955,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                               zeroPriceError?.length > 0 ||
                               invalidUomError?.length > 0 ||
                               insuffcientBalanceError?.length > 0 ||
-                              zeroQtyError?.length > 0
+                              zeroQtyError?.length > 0 ||
+                              setVariationNotSelectedError?.length > 0
                             )
                             && showValidationErrors && (
                               <>
@@ -2976,6 +3027,13 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       {
                                         zeroQtyError?.map((validationError) => (
                                           <Typography key={validationError.name} variant='body2'>
+                                            <strong>&bull;</strong>  {validationError.errorDescription}
+                                          </Typography>
+                                        ))
+                                      }
+                                      {
+                                        setVariationNotSelectedError?.map((validationError) => (
+                                          <Typography key={validationError.setLineitemId} variant='body2'>
                                             <strong>&bull;</strong>  {validationError.errorDescription}
                                           </Typography>
                                         ))
@@ -3064,6 +3122,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 setDialogValue({
                                                   name: newValue,
                                                   idNumber: '',
+                                                  phoneNumber: ''
                                                 });
                                               });
                                             } else if (newValue && newValue.inputValue && documentSettings?.first_consignee?.gslType === 6) {
@@ -3071,6 +3130,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                               setDialogValue({
                                                 name: newValue.inputValue,
                                                 idNumber: '',
+                                                phoneNumber: ''
                                               });
                                             } else {
                                               setConsignee(newValue);
@@ -3568,6 +3628,25 @@ export default function MainDocumentForm(props: DocumentProps) {
                                   }}
                                 />
                               </Stack>
+                              {
+                                internalRefDocument && (
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2">
+                                      Ref. Document
+                                    </Typography>
+                                    <TextField
+                                      fullWidth
+                                      value={internalReferenceDoc}
+                                      onChange={(e) => setInternalReferenceDoc(e.target.value)}
+                                      InputProps={{
+                                        readOnly: true,
+                                      }}
+                                    />
+                                  </Stack>
+                                )
+                              }
                               <Stack
                                 spacing={.5}
                               >
@@ -3835,6 +3914,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             unitAdjValue={Number(unitAmountToAdd) || 0}
                                             unitAdjSignal={unitAdjSignal}
                                             unitAdjClearSignal={unitAdjClearSignal}
+                                            enableUomConversion={enableUomConversion}
                                             handleEmptyLineItemAdd={() => setLineItemRows([
                                               {
                                                 id: randomId(),
@@ -3866,6 +3946,9 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             handleLineItemsRemove={handleRemoveLineItems}
                                             clearItems={clearBulkItems}
                                             articleType={filterDuplicateArticleGslRequirments(documentSettings?.item_required_gsl)?.map((a) => `${a?.gslType}`).join(',')}
+                                            handleSetVariantItemSelection={handleSetVariantItemSelection}
+                                            selectedSetVariants={selectedSetVariants}
+                                            enableItemSubstitution={enableItemSubstitution}
                                           />
                                         ) :
                                           (
@@ -3990,6 +4073,28 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     </Tooltip>
                                                                   )
                                                                 }
+                                                                {
+                                                                  Array.isArray(row?.itemSubs) && row?.itemSubs?.length > 0 && enableItemSubstitution
+                                                                  && (
+                                                                    <Tooltip
+                                                                      title="Choose items that could substitute this item"
+                                                                    >
+                                                                      <IconButton
+                                                                        aria-describedby={'item-substitute-id'}
+                                                                        size='small'
+                                                                        onClick={() => {
+                                                                          setOpenSubstituteItems(true)
+                                                                          setSelectedSubstituteLineitem(row?.id)
+                                                                          if (row?.itemSubs) {
+                                                                            setSelectedLineitemSubstitute(row?.itemSubs)
+                                                                          }
+                                                                        }}
+                                                                      >
+                                                                        <SwapVerticalCircle color='primary' fontSize='small' />
+                                                                      </IconButton>
+                                                                    </Tooltip>
+                                                                  )
+                                                                }
                                                               </Stack>
                                                               {(!itemsAreFromReference || (itemsAreFromReference && onlyOneItemLeft)) && (
                                                                 <IconButton onClick={() => { setItem(null); setItemInputValue(''); handleClearSerialData(row.id); resetRow(row.id); }} size='small'>
@@ -3997,6 +4102,23 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 </IconButton>
                                                               )}
                                                             </Stack>
+
+                                                            {
+                                                              selectedSetVariants?.find(selected => row?.id === selected.lineItemId) && (
+                                                                <Stack>
+
+                                                                  {
+                                                                    selectedSetVariants?.find(selected => row?.id === selected.lineItemId)?.variantData?.map((setVar) => (
+                                                                      <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2' key={setVar.groupId}>
+                                                                        {
+                                                                          `${setVar?.groupDescription} - ${setVar?.itemName}`
+                                                                        }
+                                                                      </Typography>
+                                                                    ))
+                                                                  }
+                                                                </Stack>
+                                                              )
+                                                            }
                                                             {Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
                                                               <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
                                                                 <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2'>
@@ -4525,12 +4647,50 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                                 </Tooltip>
                                                                               )
                                                                             }
-
+                                                                            {
+                                                                              Array.isArray(row?.itemSubs) && row?.itemSubs?.length > 0 && enableItemSubstitution
+                                                                              && (
+                                                                                <Tooltip
+                                                                                  title="Choose items that could substitute this item"
+                                                                                >
+                                                                                  <IconButton
+                                                                                    aria-describedby={'item-substitute-id'}
+                                                                                    size='small'
+                                                                                    onClick={() => {
+                                                                                      setOpenSubstituteItems(true)
+                                                                                      setSelectedSubstituteLineitem(row?.id)
+                                                                                      if (row?.itemSubs) {
+                                                                                        setSelectedLineitemSubstitute(row?.itemSubs)
+                                                                                      }
+                                                                                    }}
+                                                                                  >
+                                                                                    <SwapVerticalCircle color='primary' fontSize='small' />
+                                                                                  </IconButton>
+                                                                                </Tooltip>
+                                                                              )
+                                                                            }
                                                                           </Stack>
 
 
 
                                                                         </Stack>
+                                                                        {
+                                                                          selectedSetVariants?.find(selected => row?.id === selected.lineItemId) && (
+                                                                            <Stack>
+
+                                                                              {
+                                                                                selectedSetVariants?.find(selected => row?.id === selected.lineItemId)?.variantData?.map((setVar) => (
+                                                                                  <Typography sx={{ mt: 1, color: '#0D94CF' }} variant='body2' key={setVar.groupId}>
+                                                                                    {
+                                                                                      `${setVar?.groupDescription} - ${setVar?.itemName}`
+                                                                                    }
+                                                                                  </Typography>
+                                                                                ))
+                                                                              }
+                                                                            </Stack>
+                                                                          )
+                                                                        }
+
                                                                         {
                                                                           Array.isArray(row?.serialData) && row?.serialData?.length > 0 && (
                                                                             <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
@@ -5258,37 +5418,41 @@ export default function MainDocumentForm(props: DocumentProps) {
                                         )
                                       }
                                     </ButtonGroup>
-                                    <Button
-                                      size="small"
-                                      variant={storeAssignments.length > 0 ? "contained" : "text"}
-                                      color={storeAssignments.length > 0 ? "success" : "primary"}
-                                      endIcon={<LocalShipping fontSize="small" />}
-                                      onClick={handleDeliveryDetailsOpen}
-                                      disabled={lineItemRows.filter(row => row.itemCode).length === 0}
-                                      sx={{
-                                        position: 'relative',
-                                        ...(storeAssignments.length > 0 && {
-                                          '&::after': {
-                                            content: '"✓"',
-                                            position: 'absolute',
-                                            top: -4,
-                                            right: -4,
-                                            backgroundColor: theme.palette.success.main,
-                                            color: 'white',
-                                            borderRadius: '50%',
-                                            width: 18,
-                                            height: 18,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            fontSize: '12px',
-                                            fontWeight: 'bold',
-                                          }
-                                        })
-                                      }}
-                                    >
-                                      Delivery Details
-                                    </Button>
+                                    {
+                                      enableShipmentDetail && (
+                                        <Button
+                                          size="small"
+                                          variant={storeAssignments.length > 0 ? "contained" : "text"}
+                                          color={storeAssignments.length > 0 ? "success" : "primary"}
+                                          endIcon={<LocalShipping fontSize="small" />}
+                                          onClick={handleDeliveryDetailsOpen}
+                                          disabled={lineItemRows.filter(row => row.itemCode).length === 0}
+                                          sx={{
+                                            position: 'relative',
+                                            ...(storeAssignments.length > 0 && {
+                                              '&::after': {
+                                                content: '"✓"',
+                                                position: 'absolute',
+                                                top: -4,
+                                                right: -4,
+                                                backgroundColor: theme.palette.success.main,
+                                                color: 'white',
+                                                borderRadius: '50%',
+                                                width: 18,
+                                                height: 18,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                fontSize: '12px',
+                                                fontWeight: 'bold',
+                                              }
+                                            })
+                                          }}
+                                        >
+                                          Shipment Details
+                                        </Button>
+                                      )
+                                    }
                                   </Stack>
                                   {
                                     valueType !== 'NotApplicable' && (
@@ -6851,6 +7015,8 @@ export default function MainDocumentForm(props: DocumentProps) {
             anchor='right'
             onClose={() => {
               setDocumentToPreview('')
+              removePrams('detailOpen');
+              removePrams('selectedDocument')
               if (mode !== 'CREATE') {
                 navigate(-1)
               }
@@ -6876,18 +7042,22 @@ export default function MainDocumentForm(props: DocumentProps) {
                 origin='documentCreation'
                 providedDocumentCode={documentToPreview}
                 providedDocumentDef={dId}
-                customEditHandler={() => {
-                  setDocumentToPreview('')
-                  removePrams('detailOpen')
-                  removePrams('selectedDocument')
-                  if (mode === 'EDIT') {
-                    window.location.reload();
-                  }
-                  else {
-                    const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
-                    navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
-                  }
-                }
+                customEditHandler={
+                  query.get('selectedDocument') && query.get('selectedDocument') !== documentToPreview ? undefined :
+                    (data: any) => {
+                      setDocumentToPreview('')
+                      removePrams('detailOpen')
+                      removePrams('selectedDocument')
+                      if (mode === 'EDIT') {
+                        const params = new URLSearchParams(window.location.search);
+                        params.set('isPostApproval', String(data?.isPostApproval));
+                        window.location.search = params.toString();
+                      }
+                      else {
+                        const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
+                        navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L`, isPostApproval: data?.isPostApproval } })
+                      }
+                    }
                 }
                 type='L'
               />
@@ -7075,6 +7245,19 @@ export default function MainDocumentForm(props: DocumentProps) {
               label="Tin Number"
               variant="standard"
             />
+            <TextField
+              margin="dense"
+              id="phoneNumber"
+              value={dialogValue.phoneNumber}
+              onChange={(event) =>
+                setDialogValue({
+                  ...dialogValue,
+                  phoneNumber: event.target.value,
+                })
+              }
+              label="Phone Number"
+              variant="standard"
+            />
           </DialogContent>
           <DialogActions>
             <Button size='small' color='error' onClick={handleClose} disabled={customerMutation.isPending}>Cancel</Button>
@@ -7096,9 +7279,32 @@ export default function MainDocumentForm(props: DocumentProps) {
         <SetVariantSelector
           onClose={handleCloseSetVaritionSelector}
           variantData={selectedLineItemVariants}
-          providedSelectedVariants={selectedSetVariants.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
+          providedSelectedVariants={selectedSetVariants?.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
           lineItemId={selectedSetLineitem}
           handleSetVariantItemSelection={handleSetVariantItemSelection}
+        />
+      </Dialog>
+      <Dialog
+        open={openSubstituteItems}
+        onClose={() => setOpenSubstituteItems(false)}
+        PaperProps={{
+          sx: {
+            width: 600,
+            borderRadius: 1,
+          }
+        }}
+        fullScreen={smallScreen}
+      >
+        <LineItemSubstitutes
+          onClose={handleCloseSubstituteSelector}
+          substituteData={selectedLineitemSubstitute}
+          lineitemId={selectedSubstituteLineitem}
+          handleSubstituteSelection={setRowItemDetail}
+          documentDef={dId}
+          existingQty={lineItemRows?.find((row) => row.id === selectedSubstituteLineitem)?.Qty as string}
+          enableUomConversion={enableUomConversion}
+          valueIsTaxInclusive={valueIsTaxInclusive}
+          valueType={valueType}
         />
       </Dialog>
       {/* Delivery Details Modal */}

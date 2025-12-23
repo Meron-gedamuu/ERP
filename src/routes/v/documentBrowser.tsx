@@ -318,7 +318,7 @@ export default function DocumentBrowser() {
       objectstateCode: string;
       hasIssuingEffect: boolean;
       activityDefinition: string;
-      activitiyRemark?: string;
+      activityRemark?: string;
     },
     documentToUpdate?: string
   ) => {
@@ -335,7 +335,7 @@ export default function DocumentBrowser() {
         // user:os.userId,
         user: localStorage.getItem('code') as string,
         activitiyDefinition: os.activityDefinition,
-        activitiyRemark: os.activitiyRemark || '',
+        activityRemark: os.activityRemark || '',
         orgUnitDef: activeBranch,
       }
       :
@@ -347,7 +347,7 @@ export default function DocumentBrowser() {
         objectstate: os?.objectstateCode,
         user: localStorage.getItem('code'),
         activitiyDefinition: os.activityDefinition,
-        activitiyRemark: os.activitiyRemark || '',
+        activityRemark: os.activityRemark || '',
         orgUnitDef: activeBranch,
       }
     stateUpdateMutation.mutate(updateData)
@@ -458,15 +458,15 @@ export default function DocumentBrowser() {
       setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
     }
   }, [documents, rowSelectionModel])
-   React.useEffect(() => {
-      if (Array.isArray(activityPrevilages?.activity)) {
-        const activitiesToFilter = [
-          'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire","Print",
-        ]
-        const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
-        setFilteredActiviteis(actionableActivities)
-      }
-    }, [activityPrevilages])
+  React.useEffect(() => {
+    if (Array.isArray(activityPrevilages?.activity)) {
+      const activitiesToFilter = [
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print",
+      ]
+      const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+      setFilteredActiviteis(actionableActivities)
+    }
+  }, [activityPrevilages])
   return (
     <Stack>
       {
@@ -1319,7 +1319,7 @@ export default function DocumentBrowser() {
               activityDefinition: voidActivityDefn,
               hasIssuingEffect: false,
               objectstateCode: 'OSD000000044',
-              activitiyRemark: voidReason,
+              activityRemark: voidReason,
             },
               selectedRow ? selectedRow : undefined
             )

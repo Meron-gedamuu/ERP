@@ -247,13 +247,13 @@ export default function ItemDetail(props: ItemDetailProps) {
               </Stack>
               <Box sx={{ width: '100%' }}>
                 <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                  <Tabs 
-                    value={value} 
-                    onChange={handleChange} 
+                  <Tabs
+                    value={value}
+                    onChange={handleChange}
                     aria-label="item-detail-tabs"
                     variant="scrollable"
                     scrollButtons="auto"
-                    >
+                  >
                     <Tab label="Overview" {...a11yProps(0)} />
                     <Tab disabled={!hasItemValueAccess} label="Value" {...a11yProps(1)} />
                     <Tab label="Recent Transactions" {...a11yProps(2)} />
@@ -524,7 +524,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                                     <TableBody>
                                       {
                                         stockBalances?.at(0)?.storeInfo?.map((balance: any) => (
-                                          <StyledTableRow>
+                                          <StyledTableRow key={balance?.store}>
                                             <StyledTableCell>
                                               {
                                                 balance?.storeName
@@ -599,7 +599,9 @@ export default function ItemDetail(props: ItemDetailProps) {
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={4}>
-                  <Substitutes/>
+                  <Substitutes
+                    substitutes={ItemDetail?.replacement ?? []}
+                  />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={5}>
                   History

@@ -15,8 +15,13 @@ type LineItem = {
 };
 
 type GroupedResult = Record<
-    string, // "from:Place", "to:Place", or "Unspecified Shipping Place"
-    Array<{ lineItem: LineItem; quantity: number }>
+    string, // group key
+    {
+        name: string;
+        code: string | null;
+        type: string | null;
+        items: Array<{ lineItem: LineItem; quantity: number }>;
+    }
 >;
 
 export default function groupLineItemDataByShippingPlace(
@@ -32,36 +37,50 @@ export default function groupLineItemDataByShippingPlace(
             s => s?.place && s.quantity > 0 && s.type
         );
 
-        // If item has no valid shipping info, group here
-        if (validPlaces.length === 0) {
-            const key = "Unspecified Shipping Place";
-
-            if (!groups[key]) {
-                groups[key] = [];
-            }
-
-            groups[key].push({
-                lineItem: item,
-                quantity: item.quantity,
-            });
-
-            continue;
-        }
+        let totalAssignedQuantity = 0;
 
         // Process entries that have a valid shipping place + type
         for (const sf of validPlaces) {
             const shippingType = sf.type.toLowerCase(); // "from" | "to"
             const placeName = sf.place;
+            const placeCode = sf.code;
 
             const key = `${shippingType} : ${placeName}`;
 
             if (!groups[key]) {
-                groups[key] = [];
+                groups[key] = {
+                    name: placeName,
+                    code: placeCode,
+                    type: shippingType,
+                    items: [],
+                };
             }
 
-            groups[key].push({
+            groups[key].items.push({
                 lineItem: item,
                 quantity: sf.quantity,
+            });
+
+            totalAssignedQuantity += sf.quantity;
+        }
+
+        // If there's remaining quantity not assigned to any shipping place
+        const remainingQuantity = item.quantity - totalAssignedQuantity;
+        if (remainingQuantity > 0) {
+            const key = "Unspecified Shipping Place";
+
+            if (!groups[key]) {
+                groups[key] = {
+                    name: key,
+                    code: null,
+                    type: null,
+                    items: [],
+                };
+            }
+
+            groups[key].items.push({
+                lineItem: item,
+                quantity: remainingQuantity,
             });
         }
     }

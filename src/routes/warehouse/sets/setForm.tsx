@@ -22,6 +22,7 @@ import parse from 'autosuggest-highlight/parse';
 import ImageUploader from '../../item/imageUploader';
 import { ImageType } from '../../item/itemDetail';
 import SetItemDetails, { SetItem, VariantGroup } from './setItemDetails';
+import getCategories from '../../../api/Warehouse/category/getCategories';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasItemBalanceAccess = access?.find((acc: any) => acc.description === 'Item Stock Balance Tab')
 const hasItemStockLevelAccess = access?.find((acc: any) => acc.description === 'Item Stock Level Tab')
@@ -54,6 +55,8 @@ export default function SetsForm(props: ItemFormProps) {
     const navigate = useNavigate();
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
         'endurance.4loopes.com',
+        'test.4loopes.com',
+        'localhost'
     ].includes(window.location.hostname);
     const { activeBranch } = React.useContext(BranchContext)
     const [branch, setBranch] = React.useState<any>([])
@@ -74,6 +77,13 @@ export default function SetsForm(props: ItemFormProps) {
     const { data: branches } = useQuery({
         queryKey: ['branches'],
         queryFn: () => getOrganizationDef('LKUP000000491')
+    })
+    const { data: categories } = useQuery({
+        queryKey: ['category',],
+        queryFn: () => getCategories({
+            component: 'CoMP000000060',
+            reference: '1',
+        }),
     })
     const { open: navDrawerOpened } = React.useContext(drawerStateContext)
     const theme = useTheme()
@@ -170,21 +180,21 @@ export default function SetsForm(props: ItemFormProps) {
         formData.append('objectStateDefinition', JSON.stringify(selectedStates))
         formData.append('user', localStorage.getItem('code') as string)
         formData.append('branch', JSON.stringify(branch?.map((branch: any) => branch?.code)))
-        let setDetail:any = null
-        if(baseItems.length>0){
+        let setDetail: any = null
+        if (baseItems.length > 0) {
             setDetail = {
-                package_item:baseItems.filter(base=>base?.itemCode)?.map((bItem)=>({
-                    code:bItem.itemCode,
-                    quantity:bItem.quantity
+                package_item: baseItems.filter(base => base?.itemCode)?.map((bItem) => ({
+                    code: bItem.itemCode,
+                    quantity: bItem.quantity
                 }))
-            } 
-            if(variantItems.length>0){
-                setDetail.variation = variantItems.map((vItem)=>({
-                    description:vItem?.name,
-                    items:vItem.items.filter(v=>v.itemCode)?.map((vI)=>(
+            }
+            if (variantItems.length > 0) {
+                setDetail.variation = variantItems.map((vItem) => ({
+                    description: vItem?.name,
+                    items: vItem.items.filter(v => v.itemCode)?.map((vI) => (
                         {
-                            code:vI?.itemCode,
-                            quantity:vI?.quantity,
+                            code: vI?.itemCode,
+                            quantity: vI?.quantity,
                         }
                     ))
                 }))
@@ -193,8 +203,8 @@ export default function SetsForm(props: ItemFormProps) {
         if (weight) {
             formData.append('physicalDimension', JSON.stringify({ weight: weight }))
         }
-        if(setDetail){
-            formData.append('package',JSON.stringify(setDetail))
+        if (setDetail) {
+            formData.append('package', JSON.stringify(setDetail))
         }
         if (selectedImages?.length > 0) {
             selectedImages?.forEach((image: any, index: number) => {
@@ -275,26 +285,26 @@ export default function SetsForm(props: ItemFormProps) {
             if (providedDefaultValue) {
                 setDefaultPrice(providedDefaultValue)
             }
-            if(setInfo){
-                setBaseItems(SetDetail?.package?.package_item?.map((pItem:any,index:number)=>({
+            if (setInfo) {
+                setBaseItems(SetDetail?.package?.package_item?.map((pItem: any, index: number) => ({
                     id: `${pItem?.code}-${index}`,
                     itemCode: pItem?.code,
                     itemName: pItem?.name,
                     quantity: pItem?.quantity,
                     uom: pItem?.uom_description
-                  })))
+                })))
                 setVariantItems(
-                    SetDetail?.package?.variation?.map((varItem:any)=>({
-                        id:varItem?.id,
-                        name:varItem?.description,
-                        items:varItem?.items?.map((vI:any,index:number)=>({
+                    SetDetail?.package?.variation?.map((varItem: any) => ({
+                        id: varItem?.id,
+                        name: varItem?.description,
+                        items: varItem?.items?.map((vI: any, index: number) => ({
                             id: `${vI?.code}-${index}`,
                             itemCode: vI?.code,
                             itemName: vI?.name,
                             quantity: vI?.quantity,
                             uom: vI?.uom_description
                         }))
-                      }))
+                    }))
                 )
             }
 
@@ -578,7 +588,7 @@ export default function SetsForm(props: ItemFormProps) {
                                                                             <Autocomplete
                                                                                 options={
                                                                                     itemInfo ?
-                                                                                        constructCategory(filterItemData(itemInfo, 'category'))?.sort((a: any, b: any) => -b.parentDesc.localeCompare(a.parentDesc))
+                                                                                        constructCategory(categories || [])?.sort((a: any, b: any) => -b.parentDesc.localeCompare(a.parentDesc))
                                                                                         :
                                                                                         []
                                                                                 }

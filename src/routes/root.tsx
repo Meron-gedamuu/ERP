@@ -294,6 +294,7 @@ export default function Root() {
 
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
+    'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
 

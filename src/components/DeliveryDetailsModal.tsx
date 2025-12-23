@@ -10,9 +10,12 @@ import {
 import LocalShipping from '@mui/icons-material/LocalShipping';
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import DeleteIcon from '@mui/icons-material/Delete';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomId } from '@mui/x-data-grid-generator';
-import getStores from '../api/Warehouse/store/getStores';
+import createShipmentForLineitems from '../api/document/createShipmentForLineitems';
+import toast from 'react-hot-toast';
+import getOrganizationDef from '../api/User/getOrganizationDef';
+import deleteShipments from '../api/document/deleteShipments';
 
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
     [`&.${tableCellClasses.head}`]: {
@@ -34,6 +37,7 @@ export const StyledTableRow = styled(TableRow)(({ theme }) => ({
 
 export interface Assignment {
     id: string;
+    dbId?: number;
     storeCode: string;
     storeName: string;
     quantity: number;
@@ -50,11 +54,12 @@ export interface StoreAssignment {
 interface DeliveryDetailsModalProps {
     open: boolean;
     onClose: () => void;
-    items: { id: string; itemCode: string; description: string; quantity: number; category?: string }[];
+    items: { id: string; itemCode: string; description: string; quantity: number; category?: string, lineItemCode?: string }[];
     initialAssignments: StoreAssignment[];
     initialShippingType: 'from' | 'to';
-    onSave: (assignments: StoreAssignment[], shippingType: 'from' | 'to') => void;
+    onSave?: (assignments: StoreAssignment[], shippingType: 'from' | 'to') => void;
     activeBranch: string;
+    documentCode?: string;
 }
 
 export default function DeliveryDetailsModal({
@@ -63,6 +68,7 @@ export default function DeliveryDetailsModal({
     items,
     initialAssignments,
     initialShippingType,
+    documentCode,
     onSave,
     activeBranch
 }: DeliveryDetailsModalProps) {
@@ -70,49 +76,42 @@ export default function DeliveryDetailsModal({
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [shippingType, setShippingType] = React.useState<'from' | 'to'>(initialShippingType);
     const [storeAssignments, setStoreAssignments] = React.useState<StoreAssignment[]>([]);
-    console.log('initial assignments on modal', initialAssignments)
+    console.log(storeAssignments)
     const [viewMode, setViewMode] = React.useState<'detailed' | 'bulk'>('bulk');
     const [bulkStore, setBulkStore] = React.useState<any>(null);
     const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
-
+    const queryClient = useQueryClient();
     const { data: stores, isLoading: storesLoading } = useQuery({
         queryKey: ['stores', activeBranch],
-        queryFn: () => getStores(activeBranch),
+        queryFn: () => getOrganizationDef('LKUP000000491'),
         enabled: open
     });
-
-    React.useEffect(() => {
-        if (open) {
-            setShippingType(initialShippingType);
-
-            const mergedAssignments = items.map(item => {
-                const existing = initialAssignments.find(a => a.lineItemId === item.id);
-                console.log('existing', existing)
-                if (existing) {
-                    return {
-                        ...existing,
-                        itemName: item.description,
-                        itemCode: item.itemCode,
-                        itemCategory: item.category
-                    };
-                }
-                return {
-                    lineItemId: item.id,
-                    itemCode: item.itemCode,
-                    itemName: item.description,
-                    itemCategory: item.category,
-                    assignments: [{
-                        id: randomId(),
-                        storeCode: '',
-                        storeName: '',
-                        quantity: item.quantity,
-                    }]
-                };
-            });
-            setStoreAssignments(mergedAssignments);
+    const shipmentMutation = useMutation({
+        mutationFn: createShipmentForLineitems,
+        onSuccess: () => {
+            toast.success('Shipment created successfully');
+            queryClient.invalidateQueries({
+                predicate: (query) =>
+                    query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+            })
+            onClose();
+        },
+        onError: (error) => {
+            toast.error(error.message)
         }
-    }, [open, items, initialAssignments, initialShippingType]);
-
+    });
+    const deleteShipmentMutation = useMutation({
+        mutationFn: deleteShipments,
+        onSuccess: () => {
+            queryClient.invalidateQueries({
+                predicate: (query) =>
+                    query.queryKey[0] === 'document_info' && query.queryKey[1] === documentCode
+            })
+        },
+        onError: (error) => {
+            toast.error(error.message)
+        }
+    });
     // Helper function to group items by category
     const groupByCategory = (assignments: StoreAssignment[]) => {
         const grouped: Record<string, StoreAssignment[]> = {};
@@ -196,6 +195,21 @@ export default function DeliveryDetailsModal({
     const handleBulkAssign = () => {
         if (!bulkStore) return;
 
+        // Collect dbIds to delete before replacing
+        const assignmentsToReplace = storeAssignments.filter(assignment => selectedItems.includes(assignment.lineItemId));
+        const dbIdsToDelete: number[] = [];
+        assignmentsToReplace.forEach(assignment => {
+            assignment.assignments.forEach(a => {
+                if (a.dbId) {
+                    dbIdsToDelete.push(a.dbId);
+                }
+            });
+        });
+
+        // if (dbIdsToDelete.length > 0) {
+        //     deleteShipmentMutation.mutateAsync(dbIdsToDelete.join(','));
+        // }
+
         const updatedAssignments = storeAssignments.map(assignment => {
             if (selectedItems.includes(assignment.lineItemId)) {
                 const lineItem = items.find(i => i.id === assignment.lineItemId);
@@ -236,6 +250,18 @@ export default function DeliveryDetailsModal({
             }
             return assignment;
         });
+        const assignmentsToRemove = storeAssignments.filter(assignment => selectedItems.includes(assignment.lineItemId));
+        const dbIds: number[] = []
+        assignmentsToRemove.forEach(assignment => {
+            assignment.assignments.forEach(a => {
+                if (a.dbId) {
+                    dbIds.push(a.dbId)
+                }
+            })
+        })
+        if (dbIds.length > 0) {
+            deleteShipmentMutation.mutateAsync(dbIds.join(','))
+        }
         setStoreAssignments(updatedAssignments);
         setSelectedItems([]);
     };
@@ -247,7 +273,6 @@ export default function DeliveryDetailsModal({
             setSelectedItems([]);
         }
     };
-
     const handleSelectUnassigned = () => {
         const unassignedItems = storeAssignments
             .filter(item => {
@@ -319,18 +344,70 @@ export default function DeliveryDetailsModal({
     };
 
     const handleSave = () => {
-        // Filter out assignments with empty store codes (cleared assignments)
         const cleanedAssignments = storeAssignments.map(item => ({
             ...item,
             assignments: item.assignments.filter(a => a.storeCode && a.storeName)
         }));
 
-        // If no items have any valid assignments, pass empty array
         const hasAnyAssignments = cleanedAssignments.some(item => item.assignments.length > 0);
 
-        onSave(hasAnyAssignments ? cleanedAssignments : [], shippingType);
-        onClose();
+        if (onSave) {
+            onSave(hasAnyAssignments ? cleanedAssignments : [], shippingType);
+            onClose();
+            return;
+        }
+        console.log('cleand assignments', cleanedAssignments)
+        let shipping_info: any[] = [];
+        cleanedAssignments.forEach(item => {
+            item.assignments.forEach(assignment => {
+                if (assignment.storeCode) {
+                    shipping_info.push({
+                        lineItem: item.lineItemId,
+                        quantity: assignment.quantity,
+                        type: shippingType,
+                        branch: assignment.storeCode,
+                        id: assignment.dbId || null
+                    })
+                }
+            })
+        })
+        const payload = {
+            voucherCode: documentCode as string,
+            shipping_info,
+        }
+        if (shipping_info.length > 0) {
+            shipmentMutation.mutate(payload);
+        }
     };
+    React.useEffect(() => {
+        if (open) {
+            setShippingType(initialShippingType);
+            const mergedAssignments = items.map(item => {
+                const existing = initialAssignments.find(a => a.lineItemId === item.id);
+                if (existing) {
+                    return {
+                        ...existing,
+                        itemName: item.description,
+                        itemCode: item.itemCode,
+                        itemCategory: item.category
+                    };
+                }
+                return {
+                    lineItemId: item.id,
+                    itemCode: item.itemCode,
+                    itemName: item.description,
+                    itemCategory: item.category,
+                    assignments: [{
+                        id: randomId(),
+                        storeCode: '',
+                        storeName: '',
+                        quantity: item.quantity,
+                    }]
+                };
+            });
+            setStoreAssignments(mergedAssignments);
+        }
+    }, [open, items, initialAssignments, initialShippingType]);
 
     return (
         <Dialog
@@ -343,7 +420,7 @@ export default function DeliveryDetailsModal({
             <DialogTitle>
                 <Stack direction="row" alignItems="center" spacing={1}>
                     <LocalShipping color="primary" />
-                    <Typography variant="h6">Delivery Details</Typography>
+                    <Typography variant="h6">Shipment Details</Typography>
                 </Stack>
             </DialogTitle>
             <DialogContent dividers>
@@ -450,9 +527,17 @@ export default function DeliveryDetailsModal({
                                                                                         </Typography>
                                                                                         <IconButton
                                                                                             size="small"
-                                                                                            onClick={() => handleRemoveStoreAssignment(item.lineItemId, assignment.id)}
+                                                                                            onClick={async () => {
+                                                                                                if (assignment.dbId) {
+                                                                                                    await deleteShipmentMutation.mutateAsync(`${assignment.dbId}`).then(() => {
+                                                                                                        handleRemoveStoreAssignment(item.lineItemId, assignment.id)
+                                                                                                        return;
+                                                                                                    })
+                                                                                                }
+                                                                                                handleRemoveStoreAssignment(item.lineItemId, assignment.id)
+                                                                                            }}
                                                                                             color="error"
-                                                                                            disabled={item.assignments.length === 1}
+                                                                                            disabled={(item.assignments.length === 1 && !Boolean(assignment.dbId)) || deleteShipmentMutation.isPending}
                                                                                             sx={{ ml: 1 }}
                                                                                         >
                                                                                             <DeleteIcon fontSize="small" />
@@ -462,7 +547,7 @@ export default function DeliveryDetailsModal({
                                                                                     {/* Store Selection */}
                                                                                     <Box>
                                                                                         <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
-                                                                                            Store
+                                                                                            Branch
                                                                                         </Typography>
                                                                                         <Autocomplete
                                                                                             size="small"
@@ -471,7 +556,7 @@ export default function DeliveryDetailsModal({
                                                                                             value={stores?.find((s: any) => s.code === assignment.storeCode) || null}
                                                                                             onChange={(e, newValue) => handleStoreChange(item.lineItemId, assignment.id, newValue)}
                                                                                             renderInput={(params) => (
-                                                                                                <TextField {...params} placeholder="Select Store" variant="outlined" />
+                                                                                                <TextField {...params} placeholder="Select Branch" variant="outlined" />
                                                                                             )}
                                                                                             loading={storesLoading}
                                                                                             fullWidth
@@ -597,9 +682,19 @@ export default function DeliveryDetailsModal({
                                                                                 />
                                                                                 <IconButton
                                                                                     size="small"
-                                                                                    onClick={() => handleRemoveStoreAssignment(item.lineItemId, assignment.id)}
+                                                                                    // onClick={() => handleRemoveStoreAssignment(item.lineItemId, assignment.id)}
+                                                                                    onClick={async () => {
+                                                                                        if (assignment.dbId) {
+                                                                                            await deleteShipmentMutation.mutateAsync(`${assignment.dbId}`).then(() => {
+                                                                                                handleRemoveStoreAssignment(item.lineItemId, assignment.id)
+                                                                                                return;
+                                                                                            })
+                                                                                        }
+                                                                                        handleRemoveStoreAssignment(item.lineItemId, assignment.id)
+                                                                                    }}
                                                                                     color="error"
-                                                                                    disabled={item.assignments.length === 1}
+                                                                                    // disabled={item.assignments.length === 1}
+                                                                                    disabled={(item.assignments.length === 1 && !Boolean(assignment.dbId)) || deleteShipmentMutation.isPending}
                                                                                 >
                                                                                     <DeleteIcon fontSize="small" />
                                                                                 </IconButton>
@@ -637,7 +732,7 @@ export default function DeliveryDetailsModal({
                                         value={bulkStore}
                                         onChange={(_, newValue) => setBulkStore(newValue)}
                                         renderInput={(params) => (
-                                            <TextField {...params} placeholder="Select Store to Assign" variant="outlined" label="Target Store" />
+                                            <TextField {...params} placeholder="Select branch to Assign" variant="outlined" label="Target Branch" />
                                         )}
                                         sx={{ minWidth: isMobile ? 'auto' : 300, flex: isMobile ? 1 : 'initial' }}
                                         loading={storesLoading}
@@ -654,7 +749,7 @@ export default function DeliveryDetailsModal({
                                         variant="outlined"
                                         color="error"
                                         onClick={handleBulkClear}
-                                        disabled={selectedItems.length === 0}
+                                        disabled={selectedItems.length === 0 || deleteShipmentMutation.isPending}
                                         fullWidth={isMobile}
                                     >
                                         {isMobile ? "Clear" : "Clear Assignments"}
@@ -775,7 +870,7 @@ export default function DeliveryDetailsModal({
                         const totalQty = lineItem?.quantity || 0;
                         const assignedQty = item.assignments.reduce((sum, a) => sum + a.quantity, 0);
                         return assignedQty !== totalQty;
-                    })}
+                    }) || shipmentMutation.isPending}
                 >
                     Save
                 </Button>

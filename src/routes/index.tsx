@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { Autocomplete, Button, Divider, Grid, IconButton, Modal, Paper, Stack, TextField, Typography, useMediaQuery, useTheme, } from '@mui/material';
 import InventoryInfo from '../components/dashboard/inventoryInfo';
-import SalesSummary from '../components/dashboard/salesSummray';
+import TransactionSummary from '../components/dashboard/transactionSummary';
 import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs'
@@ -176,12 +176,12 @@ export default function Index() {
 
       }}>
       <Paper
-       variant='outlined'
+        variant='outlined'
         sx={{
-          display:'flex',
-          alignItems:'center',
-          justifyContent:'space-between',
-          px:1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          px: 1,
         }}
       >
         <Typography
@@ -223,24 +223,29 @@ export default function Index() {
                 isLoading={userSalesDataLoading}
               />
               {/* Sales vs Z-Report Comparison - New Dashboard Element */}
-              <SalesVsZReport 
-                 startDate = {fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-                 endDate = {toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-                 branch={activeBranch}
+              <SalesVsZReport
+                startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                endDate={toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                branch={activeBranch}
               />
               {
                 salesByCategoryAccess && (
                   <Grid item xs={12} sm={12}>
-                    <SalesByCategory data={salesbyChildCat} loading={isInitialLoading || isRefetching} />
+                    <SalesByCategory
+                      data={salesbyChildCat}
+                      loading={isInitialLoading || isRefetching}
+                      startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                      endDate={toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                    />
                   </Grid>
                 )
               }
-             <Grid item xs={12}>
-             <VtoVComparision
-                 startDate = {fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-                 endDate = {toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-              />
-             </Grid>
+              <Grid item xs={12}>
+                <VtoVComparision
+                  startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                  endDate={toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                />
+              </Grid>
               <Grid container spacing={1}>
                 {
                   (advancePaymentAcess || setttledPaymentAccess || stockSalesAccess || dailyRevenueAccess || dailyReceiptsAccess) && (
@@ -271,14 +276,14 @@ export default function Index() {
                 {
                   salesBarAccess && (
                     <Grid item xs={12} sm={6}>
-                      <SalesSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales' />
+                      <TransactionSummary store={store?.code as string} branch={activeBranch} dDef='108,106' title='Sales' transactionType='sales' />
                     </Grid>
                   )
                 }
                 {
                   purchaseBarAccess && (
                     <Grid item xs={12} sm={6}>
-                      <SalesSummary store={store?.code as string} branch={activeBranch} dDef='126,125' title='Purchase' transactionType='purchase' />
+                      <TransactionSummary store={store?.code as string} branch={activeBranch} dDef='126,125' title='Purchase' transactionType='purchase' />
                     </Grid>
                   )
                 }
