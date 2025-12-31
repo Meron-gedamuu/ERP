@@ -15,7 +15,8 @@ import parse from "autosuggest-highlight/parse";
 import { BranchContext } from "../../components/context/branchContext";
 import { useNavigate } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
-const hasGrnPrevilage = sampleDocuments?.find((d:any)=>d?.voucherDef === '126')
+import dayjs from "dayjs";
+const hasGrnPrevilage = sampleDocuments?.find((d: any) => d?.voucherDef === '126')
 
 const mergeByItemCode = (items: any[]): any[] => {
   const map = new Map<string, any>();
@@ -30,12 +31,12 @@ const mergeByItemCode = (items: any[]): any[] => {
   return Array.from(map.values());
 };
 type WeighbridgeRow = { status?: string; netWeight?: number | string | null; lastWeight?: number | string | null };
-function RowActions({ row }:{ row: WeighbridgeRow }){
+function RowActions({ row }: { row: WeighbridgeRow }) {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
   const handleOpen = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleClose = () => setAnchorEl(null);
-  const numeric = (v:unknown) => {
+  const numeric = (v: unknown) => {
     const n = Number(v);
     return !Number.isNaN(n) ? n : 0;
   }
@@ -47,9 +48,9 @@ function RowActions({ row }:{ row: WeighbridgeRow }){
   return (
     <>
       <IconButton size="small" onClick={handleOpen}>
-        <MoreVertIcon fontSize="small"/>
+        <MoreVertIcon fontSize="small" />
       </IconButton>
-      <Menu anchorEl={anchorEl} open={open} onClose={handleClose} anchorOrigin={{vertical:'bottom',horizontal:'right'}} transformOrigin={{vertical:'top',horizontal:'right'}}>
+      <Menu anchorEl={anchorEl} open={open} onClose={handleClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
         {canCreateGrn && (
           <MenuItem onClick={handleClose}>Create GRN</MenuItem>
         )}
@@ -60,267 +61,272 @@ function RowActions({ row }:{ row: WeighbridgeRow }){
     </>
   )
 }
-const columns:GridColDef[] = [
+const columns: GridColDef[] = [
   {
-    field:'plateNumber',
-    headerName:'Plate Number',
-    flex:1
-  }  ,
-   {
-    field:'itemName',
-    headerName:'Item',
-    flex:1
-  }  ,
-   {
-    field:'supplierName',
-    headerName:'Supplier',
-    width:150,
+    field: 'plateNumber',
+    headerName: 'Plate Number',
+    flex: 1
   },
-   {
-    field:'firstWeight',
-    headerName:'Gross Weight(GW)',
-    type:'number',
-    flex:1
-  }       ,
   {
-    field:'lastWeight',
-    headerName:'Tare Weight(TW)',
-    type:'number',
-    flex:1
-  }       ,
+    field: 'itemName',
+    headerName: 'Item',
+    flex: 1
+  },
   {
-    field:'netWeight',
-    headerName:'Net Weight(NW)',
-    type:'number',
-    flex:1
-  }  ,
-    {
-    field:'status',
-    headerName:'Status',
-    width:100,
-  
-  }  ,
+    field: 'supplierName',
+    headerName: 'Supplier',
+    width: 150,
+  },
   {
-    field:'actions',
-    headerName:'Actions',
-    width:70,
-    sortable:false,
-    filterable:false,
-    disableColumnMenu:true,
-    renderCell:({row})=> (
-      <RowActions row={row}/>
+    field: 'createdAt',
+    headerName: 'Date',
+    width: 150,
+    valueFormatter: (value) => dayjs(value).format('DD/MM/YYYY')
+  },
+  {
+    field: 'firstWeight',
+    headerName: 'Gross Weight(GW)',
+    type: 'number',
+    flex: 1
+  },
+  {
+    field: 'lastWeight',
+    headerName: 'Tare Weight(TW)',
+    type: 'number',
+    flex: 1
+  },
+  {
+    field: 'netWeight',
+    headerName: 'Net Weight(NW)',
+    type: 'number',
+    flex: 1
+  },
+  {
+    field: 'status',
+    headerName: 'Status',
+    width: 100,
+
+  },
+  {
+    field: 'actions',
+    headerName: 'Actions',
+    width: 70,
+    sortable: false,
+    filterable: false,
+    disableColumnMenu: true,
+    renderCell: ({ row }) => (
+      <RowActions row={row} />
     )
-  }       
-    
+  }
+
 ]
-export default function WeightBridge(){
-    const navigate = useNavigate();
-    const {data:weighBridgeMeasurmentsList,isFetching,refetch} = useQuery({
-      queryKey:['recordedWeightBridgeMeasurments'],
-      queryFn:()=>getRecordedWeightBridgeMeasurments({
-        materialType:item?.ArticleCode,
-        supplier:supplier?.OrganizationCode,
-        plateNumber:plateNumber,
-        status,
-        
-      })
+export default function WeightBridge() {
+  const navigate = useNavigate();
+  const { data: weighBridgeMeasurmentsList, isFetching, refetch } = useQuery({
+    queryKey: ['recordedWeightBridgeMeasurments'],
+    queryFn: () => getRecordedWeightBridgeMeasurments({
+      materialType: item?.ArticleCode,
+      supplier: supplier?.OrganizationCode,
+      plateNumber: plateNumber,
+      status,
+
     })
-    const theme = useTheme()
-    const [openFilter,setOpenFilter] = React.useState(false)
-    const [openItems,setOpenItems] = React.useState(false)
-    const [openSuppliers,setOpenSuppliers] = React.useState(false)
-    const { activeBranch } = React.useContext(BranchContext)
-    const [selectedItems,setSelectedItems] = React.useState<any[]>([])
-    console.log(selectedItems)
-    const { data: items,isFetching:itemsLoading } = useQuery({
-        queryKey: ['allItems'],
-        queryFn: () => getItems({type:1,branch:activeBranch}),
-        enabled:openItems
-    })
-    const articleFilterOptions = createFilterOptions({
-        stringify: (option: any) => option.ArticleName + option.ArticleCode
-    });
-    const { data: suppliers,isLoading:suppliersLoading } = useQuery({
-        queryKey: ['consigneeList'],
-        queryFn: () => getConsigneesForDocumentBrowser({
-            gslType: 7,
-        }),
-        enabled:openSuppliers
-    })
-    const [item, setItem] = React.useState<any>(null);
-    const [itemInputValue, setItemInputValue] = React.useState('');
-    const [supplier, setSupplier] = React.useState<any>(null);
-    const [supplierInputValue, setSupplierInputValue] = React.useState('');
-    const handleItemValueChange = (_: any, newValue: any) => {
-        setItem(newValue);
-    };
-    const handleItemInputValueChange = (_: any, newInputValue: any) => {
-        setItemInputValue(newInputValue);
-    };
-    const [plateNumber, setPlateNumber] = React.useState('');
-     const [status, setStatus] = React.useState('');
-    const handleStatusChange = (event: SelectChangeEvent) => {
-     setStatus(event.target.value as string);
-   };
-   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
-   const selectedRowsDetail = React.useMemo(()=>{
-    return weighBridgeMeasurmentsList?.filter((item:any)=>rowSelectionModel?.includes(item?.id))
-   },[rowSelectionModel])
-   const handleNewGrnClick = () => {
-      navigate(`/document/${hasGrnPrevilage.name.replace(/\s/g, '-')}/new`,
-        {
-          state:{
-          items:selectedItems.map((sItem:any)=>({...sItem,Qty:sItem.netWeight,ArticleCode:sItem?.materialType,ArticleName:sItem?.itemName})),
-          consignee:selectedItems[0]?.supplier,
+  })
+  const theme = useTheme()
+  const [openFilter, setOpenFilter] = React.useState(false)
+  const [openItems, setOpenItems] = React.useState(false)
+  const [openSuppliers, setOpenSuppliers] = React.useState(false)
+  const { activeBranch } = React.useContext(BranchContext)
+  const [selectedItems, setSelectedItems] = React.useState<any[]>([])
+  const { data: items, isFetching: itemsLoading } = useQuery({
+    queryKey: ['allItems'],
+    queryFn: () => getItems({ type: 1, branch: activeBranch }),
+    enabled: openItems
+  })
+  const articleFilterOptions = createFilterOptions({
+    stringify: (option: any) => option.ArticleName + option.ArticleCode
+  });
+  const { data: suppliers, isLoading: suppliersLoading } = useQuery({
+    queryKey: ['consigneeList'],
+    queryFn: () => getConsigneesForDocumentBrowser({
+      gslType: 7,
+    }),
+    enabled: openSuppliers
+  })
+  const [item, setItem] = React.useState<any>(null);
+  const [itemInputValue, setItemInputValue] = React.useState('');
+  const [supplier, setSupplier] = React.useState<any>(null);
+  const [supplierInputValue, setSupplierInputValue] = React.useState('');
+  const handleItemValueChange = (_: any, newValue: any) => {
+    setItem(newValue);
+  };
+  const handleItemInputValueChange = (_: any, newInputValue: any) => {
+    setItemInputValue(newInputValue);
+  };
+  const [plateNumber, setPlateNumber] = React.useState('');
+  const [status, setStatus] = React.useState('');
+  const handleStatusChange = (event: SelectChangeEvent) => {
+    setStatus(event.target.value as string);
+  };
+  const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const selectedRowsDetail = React.useMemo(() => {
+    return weighBridgeMeasurmentsList?.filter((item: any) => rowSelectionModel?.includes(item?.id))
+  }, [rowSelectionModel])
+  const handleNewGrnClick = () => {
+    navigate(`/document/${hasGrnPrevilage.name.replace(/\s/g, '-')}/new`,
+      {
+        state: {
+          items: selectedItems.map((sItem: any) => ({ ...sItem, Qty: sItem.netWeight, ArticleCode: sItem?.materialType, ArticleName: sItem?.itemName })),
+          consignee: selectedItems[0]?.supplier,
         }
-        }
-        )
-   }
-   React.useEffect(()=>{
-    if(Array.isArray(selectedRowsDetail) && selectedRowsDetail.length>0){
+      }
+    )
+  }
+  React.useEffect(() => {
+    if (Array.isArray(selectedRowsDetail) && selectedRowsDetail.length > 0) {
       setSelectedItems(mergeByItemCode(selectedRowsDetail))
     }
-   },[selectedRowsDetail])
-    return(
-     <>
+  }, [selectedRowsDetail])
+  return (
+    <>
       <Stack
-       spacing={1}
-       sx={{
-        p:1,
-       }}
+        spacing={1}
+        sx={{
+          p: 1,
+        }}
       >
         <Paper
-            sx={{
-                display:'flex',
-                alignItems:'center',
-                justifyContent:'space-between',
-                p:1,
-            }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            p: 1,
+          }}
+        >
+          <Typography>
+            Weight Bridge
+          </Typography>
+          <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ ml: 4, mt: 1 }}>
+            <Button
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: .5,
+              }}
+              size="small"
+              onClick={() => refetch()}
             >
-                <Typography>
-                  Weight Bridge
-                </Typography>
-                <Stack direction={'row'} spacing={1} alignItems={'center'} sx={{ml:4,mt:1}}>
-                 <Button
-                sx={{
-                  display:'flex',
-                  alignItems:'center',
-                  gap:.5,
-                }}
-                size="small"
-                onClick={()=>refetch()}
-                >
-                <Refresh fontSize='small'/>
-                  <Typography variant='body2'>
-                    Refresh
-                  </Typography>
-                </Button>
-                <Divider flexItem orientation='vertical'/>
-                 <Button
+              <Refresh fontSize='small' />
+              <Typography variant='body2'>
+                Refresh
+              </Typography>
+            </Button>
+            <Divider flexItem orientation='vertical' />
+            <Button
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: .5
+              }}
+              size='small'
+              onClick={() => setOpenFilter(true)}
+            >
+              <FilterAlt fontSize='small' />
+              <Typography variant='body2'>
+                Filter
+              </Typography>
+            </Button>
+            {
+              hasGrnPrevilage && rowSelectionModel.length > 0 && (
+                <>
+                  <Divider flexItem orientation='vertical' />
+                  <Button
                     sx={{
-                      display:'flex',
-                      alignItems:'center',
-                      gap:.5
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: .5
                     }}
                     size='small'
-                    onClick={()=>setOpenFilter(true)}
-                    >
-                      <FilterAlt fontSize='small'/>
-                      <Typography variant='body2'>
-                        Filter
-                      </Typography>
-                    </Button>
-                     {
-                      hasGrnPrevilage && rowSelectionModel.length>0 && (
-                        <>
-                  <Divider flexItem orientation='vertical'/>
-                  <Button
-                      sx={{
-                        display:'flex',
-                        alignItems:'center',
-                        gap:.5
-                      }}
-                      size='small'
-                      onClick={handleNewGrnClick}
-                      >
-                        <PostAdd fontSize='small'/>
-                        <Typography variant='body2'>
-                          New Grn
-                        </Typography>
-                      </Button>
-                        </>
-                      )
-                     }
-                    </Stack>
-            </Paper>
-              <Paper
-               sx={{
-                p:1,
-                  height:'calc(100vh - 143px)',
-               }}
-              >
-              <StyledDataGrid
-                columns={columns}
-                rows={weighBridgeMeasurmentsList || []}
-                checkboxSelection
-                disableRowSelectionOnClick
-                loading={isFetching}
-                density="compact"
-                rowSelectionModel={rowSelectionModel}
-                isRowSelectable={(params: GridRowParams) => params.row.status === 'Close' && params.row.netWeight>0}
-                onRowSelectionModelChange={(newRowSelectionModel) => {  
-                   if(newRowSelectionModel?.length <= 1){
-                    setRowSelectionModel(newRowSelectionModel)
-                    return;
-                   }
-                   const lastSelected = newRowSelectionModel?.at(-1);
-                  const lastSelectedDetail = weighBridgeMeasurmentsList?.find((item:any)=>item?.id === lastSelected)
-                  const rowWithTheSameSupplierExists = selectedRowsDetail?.some((item:any)=>item?.supplier === lastSelectedDetail?.supplier)
-                  if(rowWithTheSameSupplierExists) {
-                    setRowSelectionModel(newRowSelectionModel);
-                  }    
-                  else {
-                    setRowSelectionModel(newRowSelectionModel.filter((item:any)=>item !== lastSelected))
-                  }
-                }}
-              />
-            </Paper>          
+                    onClick={handleNewGrnClick}
+                  >
+                    <PostAdd fontSize='small' />
+                    <Typography variant='body2'>
+                      New Grn
+                    </Typography>
+                  </Button>
+                </>
+              )
+            }
+          </Stack>
+        </Paper>
+        <Paper
+          sx={{
+            p: 1,
+            height: 'calc(100vh - 143px)',
+          }}
+        >
+          <StyledDataGrid
+            columns={columns}
+            rows={weighBridgeMeasurmentsList || []}
+            checkboxSelection
+            disableRowSelectionOnClick
+            loading={isFetching}
+            density="compact"
+            rowSelectionModel={rowSelectionModel}
+            isRowSelectable={(params: GridRowParams) => params.row.status === 'Close' && params.row.netWeight > 0}
+            onRowSelectionModelChange={(newRowSelectionModel) => {
+              if (newRowSelectionModel?.length <= 1) {
+                setRowSelectionModel(newRowSelectionModel)
+                return;
+              }
+              const lastSelected = newRowSelectionModel?.at(-1);
+              const lastSelectedDetail = weighBridgeMeasurmentsList?.find((item: any) => item?.id === lastSelected)
+              const rowWithTheSameSupplierExists = selectedRowsDetail?.some((item: any) => item?.supplier === lastSelectedDetail?.supplier)
+              if (rowWithTheSameSupplierExists) {
+                setRowSelectionModel(newRowSelectionModel);
+              }
+              else {
+                setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
+              }
+            }}
+          />
+        </Paper>
       </Stack>
-      <Modal open={openFilter} onClose={()=>setOpenFilter(false)}>
+      <Modal open={openFilter} onClose={() => setOpenFilter(false)}>
         <Box
-        sx={{
-          position:'absolute',
-          top:'30%',
-          left:'50%',
-          transform:'translate(-50%,-50%)',
-          width:'90%',
-          maxWidth:'600px',
-          bgcolor:'background.paper',
-          p:2,
-          borderRadius:2,
-          boxShadow:2
-        }}
+          sx={{
+            position: 'absolute',
+            top: '30%',
+            left: '50%',
+            transform: 'translate(-50%,-50%)',
+            width: '90%',
+            maxWidth: '600px',
+            bgcolor: 'background.paper',
+            p: 2,
+            borderRadius: 2,
+            boxShadow: 2
+          }}
         >
           <Stack
-           spacing={1}
-           sx={{
-            p:1,
-           }}
+            spacing={1}
+            sx={{
+              p: 1,
+            }}
           >
-           <Stack
-            direction={'row'}
-            alignItems={'center'}
-            justifyContent={'space-between'}
-           >
-             <Typography>
-              Filter
-            </Typography>
-            <IconButton onClick={()=>setOpenFilter(false)}>
-              <CloseIcon color="error"/>
-            </IconButton>
-           </Stack>
-           <Divider/>
-             <TextField
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              justifyContent={'space-between'}
+            >
+              <Typography>
+                Filter
+              </Typography>
+              <IconButton onClick={() => setOpenFilter(false)}>
+                <CloseIcon color="error" />
+              </IconButton>
+            </Stack>
+            <Divider />
+            <TextField
               label="Vehicle Plate Number"
               value={plateNumber}
               onChange={(e) => setPlateNumber(e.target.value)}
@@ -328,148 +334,148 @@ export default function WeightBridge(){
               variant="outlined"
               placeholder="e.g., ABC-1234"
               InputProps={{
-                  startAdornment: <DirectionsCar sx={{ mr: 1, color: 'action.active' }} />
+                startAdornment: <DirectionsCar sx={{ mr: 1, color: 'action.active' }} />
               }}
-          />
+            />
             <Autocomplete
-            options={suppliers || []}
-            open={openSuppliers}
-            onOpen={()=>setOpenSuppliers(true)}
-            onClose={()=>setOpenSuppliers(false)}
-            loading={suppliersLoading}
-            renderInput={(params) =>
+              options={suppliers || []}
+              open={openSuppliers}
+              onOpen={() => setOpenSuppliers(true)}
+              onClose={() => setOpenSuppliers(false)}
+              loading={suppliersLoading}
+              renderInput={(params) =>
                 <TextField
-                    {...params}
-                    label="Select Supplier"
-                    variant="outlined"
-                    InputProps={{
-                        ...params.InputProps,
-                        startAdornment: <Business sx={{ mr: 1, color: 'action.active' }} />
-                    }}
+                  {...params}
+                  label="Select Supplier"
+                  variant="outlined"
+                  InputProps={{
+                    ...params.InputProps,
+                    startAdornment: <Business sx={{ mr: 1, color: 'action.active' }} />
+                  }}
                 />
-            }
-            value={supplier}
-            inputValue={supplierInputValue}
-            onInputChange={(_, newInputValue) => setSupplierInputValue(newInputValue)}
-            onChange={(_, newValue) => setSupplier(newValue)}
-            getOptionLabel={(option: any) => `${option?.tradeName}`}
-            renderOption={(props, option, { inputValue }) => {
+              }
+              value={supplier}
+              inputValue={supplierInputValue}
+              onInputChange={(_, newInputValue) => setSupplierInputValue(newInputValue)}
+              onChange={(_, newValue) => setSupplier(newValue)}
+              getOptionLabel={(option: any) => `${option?.tradeName}`}
+              renderOption={(props, option, { inputValue }) => {
                 const nameMatches = match(option?.tradeName, inputValue, { insideWords: true });
                 const nameParts = parse(option?.tradeName, nameMatches);
                 return (
-                    <Box component='li' {...props} sx={{ p: 2 }}>
-                        <Typography>
-                            {nameParts.map((part: any, index: number) => (
-                                <span
-                                    key={index}
-                                    style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                    }}
-                                >
-                                    {part.text}
-                                </span>
-                            ))}
-                        </Typography>
-                    </Box>
+                  <Box component='li' {...props} sx={{ p: 2 }}>
+                    <Typography>
+                      {nameParts.map((part: any, index: number) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontWeight: part.highlight ? 700 : 400,
+                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                          }}
+                        >
+                          {part.text}
+                        </span>
+                      ))}
+                    </Typography>
+                  </Box>
                 );
-            }}
-            sx={{flexGrow:1,}}
-        />
-        <Autocomplete
-          options={items?.filter((obj: any, index: any, self: any) =>
-          index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) || []}
-          renderInput={(params) =>
-              <TextField
+              }}
+              sx={{ flexGrow: 1, }}
+            />
+            <Autocomplete
+              options={items?.filter((obj: any, index: any, self: any) =>
+                index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) || []}
+              renderInput={(params) =>
+                <TextField
                   {...params}
                   label="Select Item/Material"
                   variant="outlined"
                   InputProps={{
-                      ...params.InputProps,
-                      startAdornment: <Inventory sx={{ mr: 1, color: 'action.active' }} />
+                    ...params.InputProps,
+                    startAdornment: <Inventory sx={{ mr: 1, color: 'action.active' }} />
                   }}
-              />
-          }
-          value={item}
-          open={openItems}
-          onOpen={()=>setOpenItems(true)}
-          onClose={()=>setOpenItems(false)}
-          loading={itemsLoading}
-          inputValue={itemInputValue}
-          onInputChange={handleItemInputValueChange}
-          filterOptions={articleFilterOptions}
-          onChange={handleItemValueChange}
-          getOptionLabel={(option: any) => `${option.ArticleName}`}
-          renderOption={(props, option, { inputValue }) => {
-              const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
-              const nameParts = parse(option.ArticleName, nameMatches);
-              return (
+                />
+              }
+              value={item}
+              open={openItems}
+              onOpen={() => setOpenItems(true)}
+              onClose={() => setOpenItems(false)}
+              loading={itemsLoading}
+              inputValue={itemInputValue}
+              onInputChange={handleItemInputValueChange}
+              filterOptions={articleFilterOptions}
+              onChange={handleItemValueChange}
+              getOptionLabel={(option: any) => `${option.ArticleName}`}
+              renderOption={(props, option, { inputValue }) => {
+                const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
+                const nameParts = parse(option.ArticleName, nameMatches);
+                return (
                   <Box component='li' {...props} sx={{ p: 2 }}>
-                      <Stack>
-                          <Typography>
-                              {nameParts.map((part: any, index: number) => (
-                                  <span
-                                      key={index}
-                                      style={{
-                                          fontWeight: part.highlight ? 700 : 400,
-                                          color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                  >
-                                      {part.text}
-                                  </span>
-                              ))}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                              Code: {option.ArticleCode}
-                          </Typography>
-                      </Stack>
+                    <Stack>
+                      <Typography>
+                        {nameParts.map((part: any, index: number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text}
+                          </span>
+                        ))}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Code: {option.ArticleCode}
+                      </Typography>
+                    </Stack>
                   </Box>
-              );
-          }}
-      />    
-         <FormControl fullWidth>
-        <InputLabel id="weight-bridge-status">Status</InputLabel>
-        <Select
-          labelId="weight-bridge-status"
-          id="weight-bridge-status"
-          value={status}
-          label="Status"
-          onChange={handleStatusChange}
-        >
-          <MenuItem value={''}>None </MenuItem>
-          <MenuItem value={'Open'}>Open</MenuItem>
-          <MenuItem value={'Close'}>Close</MenuItem>
-        </Select>
-      </FormControl>           
-       <Divider/>
-         <Stack
-           direction={'row'}
-           alignItems={'center'}
-           spacing={1}
-           alignSelf={'flex-end'}
-          >
-          <Button
-          variant="text"
-          color="inherit"
-          onClick={()=>setOpenFilter(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-          variant="contained"
-          color="primary"
-          onClick={()=>{
-            refetch();
-            setOpenFilter(false);
-          }}
-          size="small"
-          >
-           Apply
-          </Button>
-         </Stack> 
+                );
+              }}
+            />
+            <FormControl fullWidth>
+              <InputLabel id="weight-bridge-status">Status</InputLabel>
+              <Select
+                labelId="weight-bridge-status"
+                id="weight-bridge-status"
+                value={status}
+                label="Status"
+                onChange={handleStatusChange}
+              >
+                <MenuItem value={''}>None </MenuItem>
+                <MenuItem value={'Open'}>Open</MenuItem>
+                <MenuItem value={'Close'}>Close</MenuItem>
+              </Select>
+            </FormControl>
+            <Divider />
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+              alignSelf={'flex-end'}
+            >
+              <Button
+                variant="text"
+                color="inherit"
+                onClick={() => setOpenFilter(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                onClick={() => {
+                  refetch();
+                  setOpenFilter(false);
+                }}
+                size="small"
+              >
+                Apply
+              </Button>
+            </Stack>
           </Stack>
         </Box>
       </Modal>
-     </>
-    )
+    </>
+  )
 }

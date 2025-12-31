@@ -1,23 +1,23 @@
 import * as React from 'react'
-import { Box,TextField,Autocomplete,useMediaQuery, Divider, Button,IconButton,Chip,FormControl,OutlinedInput,MenuItem,ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper, FormControlLabel } from '@mui/material'
+import { Box, TextField, Autocomplete, useMediaQuery, Divider, Button, IconButton, Chip, FormControl, OutlinedInput, MenuItem, ListItemText, Typography, Grid, Stack, CircularProgress, Fade, Paper, FormControlLabel } from '@mui/material'
 import Checkbox from '@mui/material/Checkbox';
 import { QueryClient } from '@tanstack/react-query';
 import CloseIcon from '@mui/icons-material/Close';
-import Select, {SelectChangeEvent} from '@mui/material/Select'
+import Select, { SelectChangeEvent } from '@mui/material/Select'
 import getArticleInfo from '../../api/Warehouse/item/getItemInfo';
-import { useQuery,useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
-import {useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import MuiAlert, { AlertProps } from '@mui/material/Alert';
 import saveItemInfo from '../../api/Warehouse/item/saveItemBasicInfo';
 import CustomAlert from '../../components/common/alert';
 import updateItem from '../../api/Warehouse/item/updateItem';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import {
- randomId,
+  randomId,
 } from '@mui/x-data-grid-generator';
-import { serialDefValues,timeFactors } from '../../Utils/itemConstants';
+import { serialDefValues, timeFactors } from '../../Utils/itemConstants';
 import getItemDetail from '../../api/Warehouse/item/getItemDetail';
 import { FadingBalls } from 'react-cssfx-loading';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -37,39 +37,40 @@ import ItemStockLevel from './stockLevel';
 import ItemSerialInfo from './itemSerialInfo';
 import CustomCollapse from '../../components/common/customCollapse';
 import getOrganizationDef from '../../api/User/getOrganizationDef';
+import { ImageType } from './itemDetail';
 const access = JSON.parse(localStorage.getItem('access') as string)
-const hasItemBalanceAccess = access?.find((acc:any)=>acc.description === 'Item Stock Balance Tab')
-const hasItemStockLevelAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
-const hasItemUomConversionAccess = access?.find((acc:any)=>acc.description === 'Item Stock Level Tab')
+const hasItemBalanceAccess = access?.find((acc: any) => acc.description === 'Item Stock Balance Tab')
+const hasItemStockLevelAccess = access?.find((acc: any) => acc.description === 'Item Stock Level Tab')
+const hasItemUomConversionAccess = access?.find((acc: any) => acc.description === 'Item Stock Level Tab')
 export interface InventoryInfo {
-  id:string;
-  storeCode:string;
-  storeName:string;
-  balance:string;
-  period?:string
+  id: string;
+  storeCode: string;
+  storeName: string;
+  balance: string;
+  period?: string
 }
 export interface StockLeveRow {
-  id:string;
-  storeCode:string;
-  storeName:string;
-  minValue:string;
-  maxValue:string;
-  eoq:string;
-  leadTime:string;
+  id: string;
+  storeCode: string;
+  storeName: string;
+  minValue: string;
+  maxValue: string;
+  eoq: string;
+  leadTime: string;
 }
 export interface SerialRow {
-  id:string;
-  serialCode:string;
-  serialDescription:string;
-  isMandatory:'true'|'false';
+  id: string;
+  serialCode: string;
+  serialDescription: string;
+  isMandatory: 'true' | 'false';
 }
-export function filterItemData(data:any,itemToFilter:'uom'|'category'){
-  if(itemToFilter === 'uom') {
-    return data?.lookup_by_type?.filter((obj:any, index:any, self:any) =>
-  index === self.findIndex((t:any) => t.description === obj.description))
+export function filterItemData(data: any, itemToFilter: 'uom' | 'category') {
+  if (itemToFilter === 'uom') {
+    return data?.lookup_by_type?.filter((obj: any, index: any, self: any) =>
+      index === self.findIndex((t: any) => t.description === obj.description))
   }
-  return data?.Preference_by_compand_refer?.filter((obj:any, index:any, self:any) =>
-  index === self.findIndex((t:any) => t.description === obj.description))
+  return data?.Preference_by_compand_refer?.filter((obj: any, index: any, self: any) =>
+    index === self.findIndex((t: any) => t.description === obj.description))
 }
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
@@ -77,17 +78,17 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
-export function constructCategory(categories:any[] = []){
-  const output:any[] = []
-  categories?.forEach((cat:any)=>{
+export function constructCategory(categories: any[] = []) {
+  const output: any[] = []
+  categories?.forEach((cat: any) => {
     let parentDescription = 'Orphan Category'
-    if(cat.parent){
-      const parentDetail = categories.find((category:any)=>category.code === cat?.parent)
-      if(parentDetail){
+    if (cat.parent) {
+      const parentDetail = categories.find((category: any) => category.code === cat?.parent)
+      if (parentDetail) {
         parentDescription = parentDetail?.description
       }
       output.push(
-        {...cat,parentDesc:parentDescription}
+        { ...cat, parentDesc: parentDescription }
       )
     }
   })
@@ -105,94 +106,94 @@ export const MenuProps = {
   },
 }
 interface ItemFormProps {
-  mode:'EDIT'|'CREATE',
-  reference : number
+  mode: 'EDIT' | 'CREATE',
+  reference: number
 }
-export interface IFormulationData  {
-  id:string,
-  description:string,
-  totalCost:number,
-  rawMaterials:IRawMaterialsRow[],
-  remark?:string,
-  portion:number,
-  formulationCode?:string,
-  productCode?:string,
-  mixTime?:number,
+export interface IFormulationData {
+  id: string,
+  description: string,
+  totalCost: number,
+  rawMaterials: IRawMaterialsRow[],
+  remark?: string,
+  portion: number,
+  formulationCode?: string,
+  productCode?: string,
+  mixTime?: number,
 }
-export default function ItemForm(props:ItemFormProps){
-  const {mode,reference} = props
-  const {code} = useParams()
+export default function ItemForm(props: ItemFormProps) {
+  const { mode, reference } = props
+  const { code } = useParams()
   const navigate = useNavigate();
-   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-      'endurance.4loopes.com',
-    ].includes(window.location.hostname);
-  const {activeBranch} = React.useContext(BranchContext)
-  const [enableSerial,setEnableSerial] = React.useState(false)
-  const [enableStockLevel,setEnableStockLevel] = React.useState(false)
-  const [enableInventoryInfo,setEnableInventoryInfo] = React.useState(false)
-  const [enableConversionDef,setEnableConversionDef] = React.useState(false)
-  const [enableFormulation,setEnableFormulation] = React.useState(false)
-  const [enableRelation,setEnableRelation] = React.useState(false)
-  const [branch,setBranch] = React.useState<any>([])
-  const [branchInputValue,setBranchInputValue] = React.useState('')
-  const [conversionData,setConversionData] = React.useState<any>([])
-  const [defaultPrice,setDefaultPrice] = React.useState('')
-  const [weight,setWeight] = React.useState('')
-  const [formulationData,setFormulationData] = React.useState<IFormulationData[]>([])
-  const {data:itemInfo,isFetching:itemInfoLoading,refetch:refetchItemInfo,error} = useQuery({
-    queryKey:['item',activeBranch,reference],
-    queryFn:()=>getArticleInfo(activeBranch,reference),
-    enabled:Boolean(activeBranch)
+  const isEmbaskuDomain = (typeof window !== 'undefined') && [
+    'endurance.4loopes.com',
+  ].includes(window.location.hostname);
+  const { activeBranch } = React.useContext(BranchContext)
+  const [enableSerial, setEnableSerial] = React.useState(false)
+  const [enableStockLevel, setEnableStockLevel] = React.useState(false)
+  const [enableInventoryInfo, setEnableInventoryInfo] = React.useState(false)
+  const [enableConversionDef, setEnableConversionDef] = React.useState(false)
+  const [enableFormulation, setEnableFormulation] = React.useState(false)
+  const [enableRelation, setEnableRelation] = React.useState(false)
+  const [branch, setBranch] = React.useState<any>([])
+  const [branchInputValue, setBranchInputValue] = React.useState('')
+  const [conversionData, setConversionData] = React.useState<any>([])
+  const [defaultPrice, setDefaultPrice] = React.useState('')
+  const [weight, setWeight] = React.useState('')
+  const [formulationData, setFormulationData] = React.useState<IFormulationData[]>([])
+  const { data: itemInfo, isFetching: itemInfoLoading, refetch: refetchItemInfo, error } = useQuery({
+    queryKey: ['item', activeBranch, reference],
+    queryFn: () => getArticleInfo(activeBranch, reference),
+    enabled: Boolean(activeBranch)
   })
-  const [uoms,setUoms] = React.useState([])
-  const {data:ItemDetail,isLoading:itemDetailLoading} = useQuery({
-    queryKey:['item_detail',code,activeBranch],
-    queryFn:()=>getItemDetail(code as string),
-    enabled:Boolean(code)
-})
-const {data:branches} = useQuery({
-  queryKey:['branches'],
-  queryFn:()=>getOrganizationDef('LKUP000000491')
-})
-const {open:navDrawerOpened} = React.useContext(drawerStateContext)
-const [inventoryInfo,setInventoryInfo] = React.useState<InventoryInfo[]>([])
-const [stockLevelRow,setStockLevelRow] = React.useState<StockLeveRow[]>([])
-const [serialDefRows,setSerialDefRows] = React.useState<SerialRow[]>(
-[  {
-  id:randomId(),
-  serialCode:'',
-  serialDescription:'',
-  isMandatory:'false',
-}]
-)
+  const [uoms, setUoms] = React.useState([])
+  const { data: ItemDetail, isLoading: itemDetailLoading } = useQuery({
+    queryKey: ['item_detail', code, activeBranch],
+    queryFn: () => getItemDetail(code as string),
+    enabled: Boolean(code)
+  })
+  const { data: branches } = useQuery({
+    queryKey: ['branches'],
+    queryFn: () => getOrganizationDef('LKUP000000491')
+  })
+  const { open: navDrawerOpened } = React.useContext(drawerStateContext)
+  const [inventoryInfo, setInventoryInfo] = React.useState<InventoryInfo[]>([])
+  const [stockLevelRow, setStockLevelRow] = React.useState<StockLeveRow[]>([])
+  const [serialDefRows, setSerialDefRows] = React.useState<SerialRow[]>(
+    [{
+      id: randomId(),
+      serialCode: '',
+      serialDescription: '',
+      isMandatory: 'false',
+    }]
+  )
 
-const {data:stores,isLoading:storesLoading} = useQuery({
-  queryFn:()=>getStores(activeBranch),
-  queryKey:['store',activeBranch,enableStockLevel,enableInventoryInfo],
-  enabled:Boolean(activeBranch) && (enableStockLevel || enableInventoryInfo)
-})
-const [filteredStores,setFilteredStores] = React.useState([])
-const theme = useTheme()
-const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
-const [validationErrors,setValidationErros] = React.useState<{name:string,errorDescription:string}[]>([])
-const [showValidationErrors,setShowValidationErrors] = React.useState(false)
-const errorBoxRef = React.useRef<HTMLDivElement|null>(null)
-const [selectedStates,setSelctedStates] = React.useState<string[]>([])
-const [name,setName] = React.useState('')
-const [uom,setUom] = React.useState<any|null>(null)
-const [uomInputValue,setUomInputValue] = React.useState('')
-const [tax,setTax] = React.useState<any|null>(null)
-const [taxInputValue,setTaxInputValue] = React.useState('')
-const [category,setCategory] = React.useState<any|null>(null)
-const [categoryInputValue,setCategoryInputValue] = React.useState('')
-const [factor,setFactor] = React.useState('')
-const [beggningCost,setBeggningCost] = React.useState('0')
-const [useOnlyActiveBranch,setUseOnlyActiveBranch] = React.useState(false)
-const [assignSelectedBranchesToValue,setAssignSelectedBranchesToValue] = React.useState(isEmbaskuDomain ? false : true)
-console.log(assignSelectedBranchesToValue)
-const [lifeTime,setLifeTime] = React.useState<string>('')
-const [price,setPrice] = React.useState<string>('')
-const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
+  const { data: stores, isLoading: storesLoading } = useQuery({
+    queryFn: () => getStores(activeBranch),
+    queryKey: ['store', activeBranch, enableStockLevel, enableInventoryInfo],
+    enabled: Boolean(activeBranch) && (enableStockLevel || enableInventoryInfo)
+  })
+  const [filteredStores, setFilteredStores] = React.useState([])
+  const theme = useTheme()
+  const smallScreen = useMediaQuery(theme.breakpoints.down('sm'))
+  const [validationErrors, setValidationErros] = React.useState<{ name: string, errorDescription: string }[]>([])
+  const [showValidationErrors, setShowValidationErrors] = React.useState(false)
+  const errorBoxRef = React.useRef<HTMLDivElement | null>(null)
+  const [selectedStates, setSelctedStates] = React.useState<string[]>([])
+  const [name, setName] = React.useState('')
+  const [uom, setUom] = React.useState<any | null>(null)
+  const [uomInputValue, setUomInputValue] = React.useState('')
+  const [tax, setTax] = React.useState<any | null>(null)
+  const [taxInputValue, setTaxInputValue] = React.useState('')
+  const [category, setCategory] = React.useState<any | null>(null)
+  const [categoryInputValue, setCategoryInputValue] = React.useState('')
+  const [factor, setFactor] = React.useState('')
+  const [beggningCost, setBeggningCost] = React.useState('0')
+  const [useOnlyActiveBranch, setUseOnlyActiveBranch] = React.useState(false)
+  const [assignSelectedBranchesToValue, setAssignSelectedBranchesToValue] = React.useState(isEmbaskuDomain ? false : true)
+  console.log(assignSelectedBranchesToValue)
+  const [lifeTime, setLifeTime] = React.useState<string>('')
+  const [price, setPrice] = React.useState<string>('')
+  const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     const {
       target: { value },
     } = event;
@@ -200,11 +201,11 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
       typeof value === 'string' ? value.split(',') : value,
     );
   };
-  const clearFields = ()=>{
+  const clearFields = () => {
     setUom(null)
     setUomInputValue('')
     setName(''),
-    setCategory(null)
+      setCategory(null)
     setTax(null)
     setCategoryInputValue('')
     setTaxInputValue('')
@@ -223,1177 +224,1168 @@ const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {
     setWeight('')
     setSerialDefRows(
       [{
-      id:randomId(),
-      serialCode:'',
-      serialDescription:'',
-      isMandatory:'false',
-    }]
+        id: randomId(),
+        serialCode: '',
+        serialDescription: '',
+        isMandatory: 'false',
+      }]
     )
     setFormulationData([])
   }
   const itemMutation = useMutation({
     //networkMode:'always',
-    mutationFn:mode === 'EDIT' ? updateItem : saveItemInfo,
+    mutationFn: mode === 'EDIT' ? updateItem : saveItemInfo,
     // mutationFn:saveBasicItemInfo,
-    onSuccess:()=>{
+    onSuccess: () => {
       setNotficationSeverity('success')
       clearFields()
-      queryClient.invalidateQueries({queryKey:['item','items_for_DB','allItems']})
+      queryClient.invalidateQueries({ queryKey: ['item', 'items_for_DB', 'allItems'] })
       refetchItemInfo()
-      if(mode === 'EDIT') {
+      if (mode === 'EDIT') {
         navigate(-1)
       }
     },
-    onError:()=>{
+    onError: () => {
       setNotficationSeverity('error')
     },
-    onSettled:()=>{
+    onSettled: () => {
       setNotificationSnackbarOpen(true)
     }
   })
- 
-  const [itemCode,setItemCode] = React.useState('')
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-  const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-  const handleNotificationSnackbarClose = ()=>{
+
+  const [itemCode, setItemCode] = React.useState('')
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
 
-    // image upload
-    const [selectedImages, setSelectedImages] = React.useState<any>([]);
-    const [activeImage,setActiveImage] = React.useState(-1)
-    const [primaryImage,setPrimaryImage] =React.useState(-1)
-    const openImages = (acceptedImages:any) => {
-      const newFiles = acceptedImages.map((file:any,index:number) => {
-        return {
-          file,
-          preview: URL.createObjectURL(file),
-        };
-      });
-      setSelectedImages((prevFiles:any) => [...prevFiles, ...newFiles]);
-      setActiveImage(0)
-      setPrimaryImage(0)
-    };
-    // remove selected images
-    const removeImage = (index:number) => {
-      const updatedFiles = [...selectedImages];
-      updatedFiles.splice(index, 1);
-      setSelectedImages(updatedFiles);
-      if(index !==0){
-        setActiveImage(index-1)
-      }
-      if(index===primaryImage){
-        setPrimaryImage(0)
-      }
+  // image upload
+  const [selectedImages, setSelectedImages] = React.useState<any>([]);
+  const [activeImage, setActiveImage] = React.useState<ImageType | null>(null)
+  const openImages = (acceptedImages: any) => {
+    const newFiles = acceptedImages.map((file: any, index: number) => {
+      return {
+        file,
+        preview: URL.createObjectURL(file),
+      };
+    });
+    setSelectedImages((prevFiles: any) => [...prevFiles, ...newFiles]);
+    setActiveImage(null)
+  };
+  // remove selected images
+  const removeImage = (id: string) => {
+    const updatedFiles = [...selectedImages];
+    const index = updatedFiles.findIndex((file) => file.id === id);
+    updatedFiles.splice(index, 1);
+    setSelectedImages(updatedFiles);
   }
-  const handleItemSave = ()=>{
-    const factorDescription = timeFactors?.find((f)=>f.value === factor)?.label
-    const  formData = new FormData();
+  const handleItemSave = () => {
+    const factorDescription = timeFactors?.find((f) => f.value === factor)?.label
+    const formData = new FormData();
     const selectedSerialDefValues = serialDefRows?.filter((serialDefRow) => Boolean(serialDefRow?.serialCode))
-    formData.append('code',itemCode)
-    formData.append('gslType',`${reference}`)
-    formData.append('description',name)
-    formData.append('preference',category?.code)
-    formData.append('uom',uom?.code)
-    formData.append('isActive','true')
-    formData.append('tax',tax?.code)
-    formData.append('organizationUnit',`${activeBranch}`)
-    formData.append('objectStateDefinition',JSON.stringify(selectedStates))
-    formData.append('user',localStorage.getItem('code') as string)
-    formData.append('branch',JSON.stringify(branch?.map((branch:any)=>branch?.code)))
-    if(weight){
-      formData.append('physicalDimension',JSON.stringify({weight:weight}))
+    formData.append('code', itemCode)
+    formData.append('gslType', `${reference}`)
+    formData.append('description', name)
+    formData.append('preference', category?.code)
+    formData.append('uom', uom?.code)
+    formData.append('isActive', 'true')
+    formData.append('tax', tax?.code)
+    formData.append('organizationUnit', `${activeBranch}`)
+    formData.append('objectStateDefinition', JSON.stringify(selectedStates))
+    formData.append('user', localStorage.getItem('code') as string)
+    formData.append('branch', JSON.stringify(branch?.map((branch: any) => branch?.code)))
+    if (weight) {
+      formData.append('physicalDimension', JSON.stringify({ weight: weight }))
     }
-    if(selectedImages?.length > 0){
-      selectedImages?.forEach((image:any,index:number)=>{
-        formData.append('image',image?.file)
+    if (selectedImages?.length > 0) {
+      selectedImages?.forEach((image: any, index: number) => {
+        formData.append('image', image?.file)
       })
     }
-    if(formulationData.length > 0 && mode === 'CREATE') {
-      formData.append('formulation',JSON.stringify(formulationData?.map((fd)=>(
+    if (formulationData.length > 0 && mode === 'CREATE') {
+      formData.append('formulation', JSON.stringify(formulationData?.map((fd) => (
         {
-          description:fd?.description,
-          totalCost:fd?.totalCost,
-          portion:fd.portion,
-          item:fd?.rawMaterials?.map((rm)=>(
+          description: fd?.description,
+          totalCost: fd?.totalCost,
+          portion: fd.portion,
+          item: fd?.rawMaterials?.map((rm) => (
             {
-              article:rm.itemCode,
-              quantity:rm?.qty,
-              unitCost:rm?.unitCost,
-              totalCost:rm?.totalCost,
-              UOM:rm?.uomCode,
+              article: rm.itemCode,
+              quantity: rm?.qty,
+              unitCost: rm?.unitCost,
+              totalCost: rm?.totalCost,
+              UOM: rm?.uomCode,
             }
           ))
         }
       ))))
     }
-    if(defaultPrice){
-      const valueData = assignSelectedBranchesToValue ? 
-       branch.map((b:any)=>(
-        {
-          value:defaultPrice,
-          isDefault:true,
-          currency:'Curr000000001',
-          priority:1,
-          remark:'4loop price',
-          branch:b?.code,
-        }
-       ))
-       :
-       [
-        {
-          value:defaultPrice,
-          isDefault:true,
-          currency:'Curr000000001',
-          priority:1,
-          remark:'4loop price',
-          branch:null,
-        }
-       ]
-      formData.append('value',JSON.stringify(valueData))
+    if (defaultPrice) {
+      const valueData = assignSelectedBranchesToValue ?
+        branch.map((b: any) => (
+          {
+            value: defaultPrice,
+            isDefault: true,
+            currency: 'Curr000000001',
+            priority: 1,
+            remark: '4loop price',
+            branch: b?.code,
+          }
+        ))
+        :
+        [
+          {
+            value: defaultPrice,
+            isDefault: true,
+            currency: 'Curr000000001',
+            priority: 1,
+            remark: '4loop price',
+            branch: null,
+          }
+        ]
+      formData.append('value', JSON.stringify(valueData))
     }
-    if(lifeTime&&factor){
-      formData.append('life_time',JSON.stringify({
-        description:factorDescription,
+    if (lifeTime && factor) {
+      formData.append('life_time', JSON.stringify({
+        description: factorDescription,
         factor,
-        value:Number(lifeTime)
+        value: Number(lifeTime)
       }))
     }
-    if(selectedSerialDefValues?.length > 0){
-      formData.append('serial_definition',JSON.stringify(selectedSerialDefValues.map((row)=>(
+    if (selectedSerialDefValues?.length > 0) {
+      formData.append('serial_definition', JSON.stringify(selectedSerialDefValues.map((row) => (
         {
-          description:row.serialCode,
-          isMandantory:row.isMandatory === 'true' ? true : false
+          description: row.serialCode,
+          isMandantory: row.isMandatory === 'true' ? true : false
         }
       ))))
     }
-    if(stockLevelRow?.length > 0) {
-      const stockLevels = stockLevelRow?.filter((row)=>Number(row.maxValue) > 0 || Number(row.minValue) > 0)
-      formData.append('stock',JSON.stringify( stockLevels?.map((stockLevel)=>({
-        economicOrderQty:Number(stockLevel.eoq),
-        leadTime:Number(stockLevel.leadTime),
-        maxLevel:Number(stockLevel.maxValue),
-        minLevel:Number(stockLevel.minValue),
-        remark:"",
-        store:stockLevel.storeCode
-        }))))
+    if (stockLevelRow?.length > 0) {
+      const stockLevels = stockLevelRow?.filter((row) => Number(row.maxValue) > 0 || Number(row.minValue) > 0)
+      formData.append('stock', JSON.stringify(stockLevels?.map((stockLevel) => ({
+        economicOrderQty: Number(stockLevel.eoq),
+        leadTime: Number(stockLevel.leadTime),
+        maxLevel: Number(stockLevel.maxValue),
+        minLevel: Number(stockLevel.minValue),
+        remark: "",
+        store: stockLevel.storeCode
+      }))))
     }
-    if(inventoryInfo?.length > 0) {
-      const beginningValue = inventoryInfo?.filter((info)=>Number(info?.balance) > 0)
-      formData.append('beginning',JSON.stringify(
-        beginningValue?.map((beg)=>({
-          store:beg.storeCode,
-          quantity:Number(beg.balance),
-          period:beg?.period ? beg?.period : new Date().toISOString(),
-          value:beggningCost,
+    if (inventoryInfo?.length > 0) {
+      const beginningValue = inventoryInfo?.filter((info) => Number(info?.balance) > 0)
+      formData.append('beginning', JSON.stringify(
+        beginningValue?.map((beg) => ({
+          store: beg.storeCode,
+          quantity: Number(beg.balance),
+          period: beg?.period ? beg?.period : new Date().toISOString(),
+          value: beggningCost,
         }))
       ))
     }
-    if(conversionData?.length > 0){
-      formData.append('conversion_data',JSON.stringify(
-        conversionData?.map((data:any)=>({
-          fromUom:data?.fromUnit?.code, 
-          fromQty:data?.fromQty,
-          toUom:data?.toUnit?.code, 
-          toQty:data?.toQty,
-          index:data?.index
+    if (conversionData?.length > 0) {
+      formData.append('conversion_data', JSON.stringify(
+        conversionData?.map((data: any) => ({
+          fromUom: data?.fromUnit?.code,
+          fromQty: data?.fromQty,
+          toUom: data?.toUnit?.code,
+          toQty: data?.toQty,
+          index: data?.index
         }))
       ))
     }
     itemMutation.mutate(formData)
   }
- 
-  React.useEffect(()=>{
-    if(ItemDetail && mode === 'EDIT'){
+
+  React.useEffect(() => {
+    if (ItemDetail && mode === 'EDIT') {
       const itemBasicInfo = ItemDetail?.article_info
       const providedCode = itemBasicInfo?.code
       const providedName = itemBasicInfo?.name
-      const providedUom = uoms?.find((uom:any)=>uom?.code === itemBasicInfo?.uom)
-      const providedCategory = itemInfo?.Preference_by_compand_refer?.find((cat:any)=>cat?.code === itemBasicInfo?.preference)
-      const providedDefaultValue = ItemDetail?.value?.find((value:any)=>value?.isDefault)?.priceValue
-      const providedStates = ItemDetail?.object_state?.map((os:any)=>os?.objectStateDefinition)
-      const providedTax = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === itemBasicInfo?.taxCode)
-      const providedBranchCodes = ItemDetail?.org?.map((o:any)=>o?.organizationUnitDefinition)
-      const providedBranches = itemInfo?.branch?.filter((branch:any)=>providedBranchCodes?.includes(branch?.code))
+      const providedUom = uoms?.find((uom: any) => uom?.code === itemBasicInfo?.uom)
+      const providedCategory = itemInfo?.Preference_by_compand_refer?.find((cat: any) => cat?.code === itemBasicInfo?.preference)
+      const providedDefaultValue = ItemDetail?.value?.find((value: any) => value?.isDefault)?.priceValue
+      const providedStates = ItemDetail?.object_state?.map((os: any) => os?.objectStateDefinition)
+      const providedTax = itemInfo?.tax_by_catagory?.find((tax: any) => tax?.code === itemBasicInfo?.taxCode)
+      const providedBranchCodes = ItemDetail?.org?.map((o: any) => o?.organizationUnitDefinition)
+      const providedBranches = itemInfo?.branch?.filter((branch: any) => providedBranchCodes?.includes(branch?.code))
       const providedUomConversions = ItemDetail?.conversion_definition
       const providedStockLevels = ItemDetail?.stock_level
       const providedSerialDefs = ItemDetail?.serial_definition
       const providedTimeFactor = ItemDetail?.life_time?.at(0)
-      const providedDefaultPriceValue = ItemDetail?.value?.find((pv:any)=>pv?.isDefault)
+      const providedDefaultPriceValue = ItemDetail?.value?.find((pv: any) => pv?.isDefault)
       const providedWeight = ItemDetail?.physical_dimension?.weight
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       const providedFormulationData = ItemDetail?.formulation
-      if(Array.isArray(providedFormulationData) && providedFormulationData?.length > 0){
+      if (Array.isArray(providedFormulationData) && providedFormulationData?.length > 0) {
         setFormulationData(
-          providedFormulationData?.map((formula:any)=>(
+          providedFormulationData?.map((formula: any) => (
             {
-              id:formula?.formulationCode,
-              description:formula?.productDescription,
-              totalCost:formula?.prodctCost,
-              portion:formula?.portion||1,
-              rawMaterials:formula?.items?.map((rawMaterial:any)=>(
+              id: formula?.formulationCode,
+              description: formula?.productDescription,
+              totalCost: formula?.prodctCost,
+              portion: formula?.portion || 1,
+              rawMaterials: formula?.items?.map((rawMaterial: any) => (
                 {
-                  id:rawMaterial?.article,
-                  itemCode:rawMaterial?.article,
-                  itemName:rawMaterial?.articleName,
-                  qty:rawMaterial?.quantity,
-                  unitCost:rawMaterial?.unitCost,
-                  totalCost:rawMaterial?.unitCost * rawMaterial?.quantity,
-                  formulationCode:rawMaterial?.code, 
-                  uomCode:rawMaterial?.uom,
-                  uomDesc:rawMaterial?.uomDescription||'',
+                  id: rawMaterial?.article,
+                  itemCode: rawMaterial?.article,
+                  itemName: rawMaterial?.articleName,
+                  qty: rawMaterial?.quantity,
+                  unitCost: rawMaterial?.unitCost,
+                  totalCost: rawMaterial?.unitCost * rawMaterial?.quantity,
+                  formulationCode: rawMaterial?.code,
+                  uomCode: rawMaterial?.uom,
+                  uomDesc: rawMaterial?.uomDescription || '',
                 }
               ))
             }
           ))
         )
       }
-      if(providedDefaultPriceValue){
-        setDefaultPrice(providedDefaultPriceValue?.priceValue||'')
+      if (providedDefaultPriceValue) {
+        setDefaultPrice(providedDefaultPriceValue?.priceValue || '')
       }
-      if(providedWeight){
-        setWeight(providedWeight||'')
+      if (providedWeight) {
+        setWeight(providedWeight || '')
       }
-      if(providedCode){
+      if (providedCode) {
         setItemCode(providedCode)
       }
-      if(providedName){
+      if (providedName) {
         setName(providedName)
       }
-      if(providedUom){
+      if (providedUom) {
         setUom(providedUom)
       }
-      if(providedStates){
+      if (providedStates) {
         setSelctedStates(providedStates)
       }
-      if(providedTax){
+      if (providedTax) {
         setTax(providedTax)
       }
-      if(providedCategory){
+      if (providedCategory) {
         setCategory(providedCategory)
       }
-      if(providedBranches){
+      if (providedBranches) {
         setBranch(providedBranches)
       }
-      if(providedDefaultValue){
+      if (providedDefaultValue) {
         setPrice(providedDefaultValue)
       }
-      if( Array.isArray(providedUomConversions) && providedUomConversions?.length>0 ) {
-        const conversionData = providedUomConversions?.map((conversion:any,index:number)=>{
-          const fromUnit = uoms?.find((uom:any)=>uom?.code === conversion?.fromUOM)
-          const toUnit = uoms?.find((uom:any)=>uom?.code === conversion?.toUOM)
+      if (Array.isArray(providedUomConversions) && providedUomConversions?.length > 0) {
+        const conversionData = providedUomConversions?.map((conversion: any, index: number) => {
+          const fromUnit = uoms?.find((uom: any) => uom?.code === conversion?.fromUOM)
+          const toUnit = uoms?.find((uom: any) => uom?.code === conversion?.toUOM)
           return {
-            id:conversion?.code,
-            index:conversion?.index,
+            id: conversion?.code,
+            index: conversion?.index,
             fromUnit,
             toUnit,
-            fromQty:conversion?.fromQty,
-            toQty:conversion?.toQty
+            fromQty: conversion?.fromQty,
+            toQty: conversion?.toQty
           }
         })
         setEnableConversionDef(true)
         setConversionData(conversionData)
       }
-    if(Array.isArray(providedStockLevels) && providedStockLevels?.length > 0) {
-      setStockLevelRow(providedStockLevels?.map((stockLevel:any)=>(
-        {
-          id:randomId(),
-          storeCode:stockLevel?.orgCode,
-          storeName:stockLevel?.description,
-          minValue:stockLevel?.minLevel,
-          maxValue:stockLevel?.maxLevel,
-          eoq:stockLevel?.economicOrderQty,
-          leadTime:stockLevel?.leadTime
-        }
-      )))
-      setEnableStockLevel(true)
-    }
-    if(Array.isArray(providedBeggningBalance) && providedBeggningBalance?.length > 0) {
-      setInventoryInfo(providedBeggningBalance?.map((beggning:any)=>(
-        {
-          id:randomId(),
-          storeCode:beggning?.store,
-          storeName:beggning?.description,
-          balance:beggning?.quantity,
-          period:beggning?.period
-        }
-      )))
-      setEnableInventoryInfo(true)
-    }
-    if(providedBeggningCost?.value){
-      setBeggningCost(providedBeggningCost?.value)
-    }
-    if(Array.isArray(providedSerialDefs) && providedSerialDefs?.length > 0){
-     setSerialDefRows(providedSerialDefs?.map((sDef:any)=>{
-       return {
-        id:sDef?.id as string ,
-        serialCode:sDef?.description as string,
-        serialDescription:serialDefValues?.find((value)=>value?.value === sDef?.description)?.label as string,
-        isMandatory:sDef?.isMandantory ? 'true' :'false'
-     }
-     })) 
-     setEnableSerial(true)
-    }
-    if(providedTimeFactor){
-      setLifeTime(providedTimeFactor?.value)
-      setFactor(providedTimeFactor?.factor)
-    }
-    }
-  },[ItemDetail,mode,itemInfo,uoms])
-
-  React.useEffect(()=>{
-    if(Array.isArray(stores) && stores.length>0 ){
-      // const filteredStores = stores?.filter((store:any)=>store?.parentId === activeBranch)
-      if(mode === 'CREATE' || ItemDetail?.beginning_balance?.length === 0){
-        setInventoryInfo(stores?.map((store:any)=>(
+      if (Array.isArray(providedStockLevels) && providedStockLevels?.length > 0) {
+        setStockLevelRow(providedStockLevels?.map((stockLevel: any) => (
           {
-            id:randomId(),
-            storeCode:store?.code,
-            storeName:store?.description,
-            balance:'0',
+            id: randomId(),
+            storeCode: stockLevel?.orgCode,
+            storeName: stockLevel?.description,
+            minValue: stockLevel?.minLevel,
+            maxValue: stockLevel?.maxLevel,
+            eoq: stockLevel?.economicOrderQty,
+            leadTime: stockLevel?.leadTime
+          }
+        )))
+        setEnableStockLevel(true)
+      }
+      if (Array.isArray(providedBeggningBalance) && providedBeggningBalance?.length > 0) {
+        setInventoryInfo(providedBeggningBalance?.map((beggning: any) => (
+          {
+            id: randomId(),
+            storeCode: beggning?.store,
+            storeName: beggning?.description,
+            balance: beggning?.quantity,
+            period: beggning?.period
+          }
+        )))
+        setEnableInventoryInfo(true)
+      }
+      if (providedBeggningCost?.value) {
+        setBeggningCost(providedBeggningCost?.value)
+      }
+      if (Array.isArray(providedSerialDefs) && providedSerialDefs?.length > 0) {
+        setSerialDefRows(providedSerialDefs?.map((sDef: any) => {
+          return {
+            id: sDef?.id as string,
+            serialCode: sDef?.description as string,
+            serialDescription: serialDefValues?.find((value) => value?.value === sDef?.description)?.label as string,
+            isMandatory: sDef?.isMandantory ? 'true' : 'false'
+          }
+        }))
+        setEnableSerial(true)
+      }
+      if (providedTimeFactor) {
+        setLifeTime(providedTimeFactor?.value)
+        setFactor(providedTimeFactor?.factor)
+      }
+    }
+  }, [ItemDetail, mode, itemInfo, uoms])
+
+  React.useEffect(() => {
+    if (Array.isArray(stores) && stores.length > 0) {
+      // const filteredStores = stores?.filter((store:any)=>store?.parentId === activeBranch)
+      if (mode === 'CREATE' || ItemDetail?.beginning_balance?.length === 0) {
+        setInventoryInfo(stores?.map((store: any) => (
+          {
+            id: randomId(),
+            storeCode: store?.code,
+            storeName: store?.description,
+            balance: '0',
           }
         )))
       }
-     if(mode === 'CREATE'){
-      setStockLevelRow(stores?.map((store:any)=>(
-        {
-          id:randomId(),
-          storeCode:store?.code,
-          storeName:store?.description,
-          minValue:'0',
-          maxValue:'0',
-          eoq:'0',
-          leadTime:'0',
-        }
-      )))
-     }
-    }
-  },[stores,mode,ItemDetail])
-  React.useEffect(()=>{
-  const providedCode = itemInfo?.new_article_code
-  if(mode === 'CREATE'){
-    setItemCode(providedCode)
-  }
-  if(Array.isArray(itemInfo?.lookup_by_type) && itemInfo?.lookup_by_type?.length>0){
-    setUoms(itemInfo?.lookup_by_type)
-  }
-  },[itemInfo])
-  React.useEffect(()=>{
-    if(uom === null) {
-      setConversionData([])
-    }
-  },[uom])
-  React.useEffect(()=>{
-   if(mode === 'CREATE' && !uom) {
-    if(Array.isArray(uoms) && uoms.length > 0) {
-      const defaultUom = uoms.find((uom:any)=>uom.isDefault)
-      if(defaultUom){
-        setUom(defaultUom)
+      if (mode === 'CREATE') {
+        setStockLevelRow(stores?.map((store: any) => (
+          {
+            id: randomId(),
+            storeCode: store?.code,
+            storeName: store?.description,
+            minValue: '0',
+            maxValue: '0',
+            eoq: '0',
+            leadTime: '0',
+          }
+        )))
       }
     }
-   }
-  },[uoms,mode,uom])
-  React.useEffect(()=>{
-    if(mode === 'CREATE') {
-      if(Array.isArray(itemInfo?.tax_by_catagory) && itemInfo?.tax_by_catagory?.length > 0) {
-        const vat = itemInfo?.tax_by_catagory?.find((tax:any)=>tax?.code === 1)
-        if(vat && !tax){
+  }, [stores, mode, ItemDetail])
+  React.useEffect(() => {
+    const providedCode = itemInfo?.new_article_code
+    if (mode === 'CREATE') {
+      setItemCode(providedCode)
+    }
+    if (Array.isArray(itemInfo?.lookup_by_type) && itemInfo?.lookup_by_type?.length > 0) {
+      setUoms(itemInfo?.lookup_by_type)
+    }
+  }, [itemInfo])
+  React.useEffect(() => {
+    if (uom === null) {
+      setConversionData([])
+    }
+  }, [uom])
+  React.useEffect(() => {
+    if (mode === 'CREATE' && !uom) {
+      if (Array.isArray(uoms) && uoms.length > 0) {
+        const defaultUom = uoms.find((uom: any) => uom.isDefault)
+        if (defaultUom) {
+          setUom(defaultUom)
+        }
+      }
+    }
+  }, [uoms, mode, uom])
+  React.useEffect(() => {
+    if (mode === 'CREATE') {
+      if (Array.isArray(itemInfo?.tax_by_catagory) && itemInfo?.tax_by_catagory?.length > 0) {
+        const vat = itemInfo?.tax_by_catagory?.find((tax: any) => tax?.code === 1)
+        if (vat && !tax) {
           setTax(vat)
         }
       }
-      if(Array.isArray(itemInfo?.object_state_dfn_by_type) && itemInfo?.object_state_dfn_by_type?.length > 0) {
+      if (Array.isArray(itemInfo?.object_state_dfn_by_type) && itemInfo?.object_state_dfn_by_type?.length > 0) {
         const firstEl = itemInfo?.object_state_dfn_by_type?.at(0)
-        if(firstEl && !(selectedStates.length > 0)){
+        if (firstEl && !(selectedStates.length > 0)) {
           setSelctedStates([firstEl?.code])
         }
       }
-      if(Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
-        const selectedBranch = itemInfo?.branch?.find((branch:any)=>branch?.code === activeBranch)
-        if(selectedBranch){
+      if (Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
+        const selectedBranch = itemInfo?.branch?.find((branch: any) => branch?.code === activeBranch)
+        if (selectedBranch) {
           // setBranch([...branch,selectedBranch])
           setBranch(itemInfo?.branch)
         }
       }
     }
-  },[itemInfo])
-  React.useEffect(()=>{
-    if(Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
-      if(useOnlyActiveBranch) {
-        setBranch([itemInfo?.branch?.find((branch:any)=>branch?.code === activeBranch)])
+  }, [itemInfo])
+  React.useEffect(() => {
+    if (Array.isArray(itemInfo?.branch) && itemInfo?.branch?.length > 0) {
+      if (useOnlyActiveBranch) {
+        setBranch([itemInfo?.branch?.find((branch: any) => branch?.code === activeBranch)])
       }
       else {
         setBranch(itemInfo?.branch)
       }
     }
-  },[useOnlyActiveBranch,itemInfo])
-    return (
+  }, [useOnlyActiveBranch, itemInfo])
+  return (
     <Stack>
-       <Box
+      <Box
         sx={{
-          display:'flex',
-          flexDirection:'column',
-          mx:1,
+          display: 'flex',
+          flexDirection: 'column',
+          mx: 1,
         }}
-        >
-          {
-            itemInfoLoading || itemDetailLoading ? (
-                <Box
-                sx={{
-                  alignSelf:'center',
-                  mt:1,
-                }}
-                >
-                <FadingBalls color='black' />
-                </Box>
-            )
+      >
+        {
+          itemInfoLoading || itemDetailLoading ? (
+            <Box
+              sx={{
+                alignSelf: 'center',
+                mt: 1,
+              }}
+            >
+              <FadingBalls color='black' />
+            </Box>
+          )
             :
             (
               <Box
-              sx={{
-                display:'flex',
-                flexDirection:'column',
-                height:`calc(100vh - 124px)`,
-                overflowY:'auto',
-              }}
-              >
-          <Box 
-          sx={
-            {
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between',
-            p:1,
-            }}>
-                <Typography>
-                  {
-                
-                  mode ==='EDIT' ?  `Edit ${reference === 1 ? 'Item' : 'Product'}` :  `New ${reference === 1 ? 'Item' : 'Product'}`
-                  }
-                </Typography>
-                <IconButton
-                onClick={()=>{
-                  navigate(-1)
-                }}
-                >
-                  <CloseIcon color='error'/>
-                </IconButton>
-        </Box>
-         {
-          error ? (
-            <>
-            <Divider/>
-              <Box
-              sx={{alignSelf:'center'}}
-              >
-                <Alert severity="error">
-               {error?.toString()}
-              </Alert>
-              </Box>
-            </>
-          )
-          :
-          (
-           <>
-            <div
-            ref={errorBoxRef}
-            >
-             {
-              validationErrors.length>0&&showValidationErrors&&(
-                <>
-             <Divider/>
-          <Box
-          sx={{
-            p:1,
-            pl:2,
-            background:'#feedee',
-            borderRadius:'8px',
-            display:'flex',
-            alignItems:'center',
-            justifyContent:'space-between'
-          }}
-          >
-         <Stack spacing={.5}>
-            {
-              validationErrors?.map((validationError)=>(
-                <Typography key={validationError.name} variant='body2'>
-                <strong>&bull;</strong>  {validationError.errorDescription}
-              </Typography>
-              ))
-            }
-         </Stack>
-         <IconButton
-         onClick={()=>{
-          setShowValidationErrors(false)
-         }}
-         >
-          <CloseIcon fontSize='small' color='error'/>
-         </IconButton>
-          </Box>
-             </>
-              )
-             }
-            </div>
-             {
-              //  form for basic item info
-             }
-            <Stack
-              spacing={1}
-            >
-                <Stack
-               component={'form'}
-               onSubmit={(e)=>{
-                e.preventDefault();
-                handleItemSave();
-               }}
-               sx={{
-                p:2,
-                backgroundColor:'#f9f9fb',
-              }}
-             >
-             <Grid
-            container
-            spacing={1}
-            columnSpacing={8}
-            
-            >
-              <Grid
-              item
-              xs={12}
-              sm={7}
-              >
-               {/* basic info area */}
-               <Box
                 sx={{
-                  display:'flex',
-                  flexDirection:'column',
-                  gap:1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  height: `calc(100vh - 124px)`,
+                  overflowY: 'auto',
                 }}
-               >
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Code
-                    </Typography>
-                    <TextField 
-                    InputProps={{readOnly:true}}
-                    value={itemCode}
-                    onChange={(e)=>setItemCode(e.target.value)}
-                    required
-                    />
-                </Stack>
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Name
-                    </Typography>
-                    <TextField 
-                      fullWidth
-                      value={name}
-                      onChange={(e)=>setName(e.target.value)}
-                      required     
-                    />
-                </Stack>
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Unit
-                    </Typography>
-                    <Autocomplete
-                      value={uom}
-                      onChange={(event: any, newValue: any) => {
-                        setUom(newValue);
-                      }}
-                      inputValue={uomInputValue}
-                      onInputChange={(event, newInputValue) => {
-                        setUomInputValue(newInputValue);
-                      }}
-                      options={uoms ? uoms:[]}
-                      isOptionEqualToValue={(option,value)=> option.code === value.code}
-                      getOptionLabel={(option:any)=>option?.description}
-                      renderInput={(params) => <TextField {...params} required/>}
-                      renderOption={(props, option, { inputValue })=>{
-                      const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                      const descriptionParts = parse(option.description, descriptionMatches);
-                        return (
-                          <Box component='li' sx={{display:"flex"}} {...props} >
-                          <li style={{flexGrow:1}}>
-                            <div>
-                              {descriptionParts?.map((part:any, index:number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+              >
+                <Box
+                  sx={
+                    {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      p: 1,
+                    }}>
+                  <Typography>
+                    {
+
+                      mode === 'EDIT' ? `Edit ${reference === 1 ? 'Item' : 'Product'}` : `New ${reference === 1 ? 'Item' : 'Product'}`
+                    }
+                  </Typography>
+                  <IconButton
+                    onClick={() => {
+                      navigate(-1)
+                    }}
+                  >
+                    <CloseIcon color='error' />
+                  </IconButton>
+                </Box>
+                {
+                  error ? (
+                    <>
+                      <Divider />
+                      <Box
+                        sx={{ alignSelf: 'center' }}
+                      >
+                        <Alert severity="error">
+                          {error?.toString()}
+                        </Alert>
+                      </Box>
+                    </>
+                  )
+                    :
+                    (
+                      <>
+                        <div
+                          ref={errorBoxRef}
+                        >
+                          {
+                            validationErrors.length > 0 && showValidationErrors && (
+                              <>
+                                <Divider />
+                                <Box
+                                  sx={{
+                                    p: 1,
+                                    pl: 2,
+                                    background: '#feedee',
+                                    borderRadius: '8px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between'
                                   }}
                                 >
-                                  {part.text.toLowerCase()}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-                          </Box>
-                        );
-                      }}
-                          />
-                </Stack>
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Category
-                    </Typography>
-                    <Autocomplete
-                          options={
-                          itemInfo?
-                          constructCategory(filterItemData(itemInfo,'category'))?.sort((a:any,b:any)=> -b.parentDesc.localeCompare(a.parentDesc))
-                          :
-                          []
+                                  <Stack spacing={.5}>
+                                    {
+                                      validationErrors?.map((validationError) => (
+                                        <Typography key={validationError.name} variant='body2'>
+                                          <strong>&bull;</strong>  {validationError.errorDescription}
+                                        </Typography>
+                                      ))
+                                    }
+                                  </Stack>
+                                  <IconButton
+                                    onClick={() => {
+                                      setShowValidationErrors(false)
+                                    }}
+                                  >
+                                    <CloseIcon fontSize='small' color='error' />
+                                  </IconButton>
+                                </Box>
+                              </>
+                            )
+                          }
+                        </div>
+                        {
+                          //  form for basic item info
                         }
-                          groupBy={(option)=>option?.parentDesc}
-                          renderGroup={(params) => (
-                            <div key={params.key} style={{marginLeft:'8px'}}>
-                              <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
-                              <ul style={{ paddingLeft: '20px', margin: 0,listStyle:'none'}}>{params.children}</ul>
-                            </div>
-                          )}
-                          value={category}
-                          onChange={(event: any, newValue: any) => {
-                            setCategory(newValue);
-                          }}
-                          inputValue={categoryInputValue}
-                          onInputChange={(event, newInputValue) => {
-                            setCategoryInputValue(newInputValue);
-                          }}
-                          renderInput={(params) => <TextField {...params} required/>}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                             
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                      }}
-                                    >
-                                      {part.text.toLowerCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
-                              </Box>
-                             
-                            );
-                          }}
-                          />
-                </Stack>
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      State
-                    </Typography>
-                    <FormControl 
-                      fullWidth
-                      required
-                    >
-                      <Select
-                          labelId='statelabel'
-                          multiple
-                          onChange={handleStateChange}
-                          input={<OutlinedInput  name="itemState" id="item-state"/>}
-                          renderValue={(selected) => (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {selected.map((value) => {
-                                const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os:any)=>os.code === value)
-                                // console.log(selectedOne)
-                                    return (
-                                        <Chip sx={{color:`${selectedOne?.color}`}} key={selectedOne?.code} label={selectedOne?.description} />
-                                    )
-                              }
-                                
-                              )}
-                            </Box>
-                          )}
-                            MenuProps={MenuProps}
-                            value={selectedStates}
-                    >
-                          {itemInfo?.object_state_dfn_by_type?.map((state:any) => (
-                            <MenuItem key={state.code} value={state.code}>
-                            <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
-                            <ListItemText sx={{color:`${state.color?.toLowerCase()}`}} primary={state?.description} />
-                            </MenuItem>
-                        ))}
-                    </Select>
-                  </FormControl>
-                </Stack>
-               
-                <Stack
-                spacing={.5}
-                >
-                  <Typography
-                  variant='body2'
-                  >
-                    Branch
-                  </Typography>
-                    <Stack
-                      spacing={.5}
-                    >
-                    <Autocomplete
-                    multiple
-                    disableClearable
-                    disableCloseOnSelect
-                    value={branch}
-                    onChange={(event: any, newValue: any) => {
-                    setBranch(newValue);
-                    }}
-                    inputValue={branchInputValue}
-                    onInputChange={(event, newInputValue) => {
-                    setBranchInputValue(newInputValue);
-                    }}
-                    options={branches || []}
-                    getOptionLabel={(option:any)=>option?.description}
-                    renderInput={(params) => <TextField {...params} size='small'/>}
-                    renderOption={(props, option, { inputValue,selected })=>{
-                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                    const descriptionParts = parse(option.description, descriptionMatches);
-                    return (
-                    <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                    <div> 
-                      {descriptionParts?.map((part:any, index:number) => (
-                        <span
-                          key={index}
-                          style={{
-                            fontWeight: part.highlight ? 700 : 400,
-                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                          }}
+                        <Stack
+                          spacing={1}
                         >
-                          {part.text.toLowerCase()}
-                        </span>
-                      ))}
-                    </div>
-                    </li>
-                    </Box>
+                          <Stack
+                            component={'form'}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleItemSave();
+                            }}
+                            sx={{
+                              p: 2,
+                              backgroundColor: '#f9f9fb',
+                            }}
+                          >
+                            <Grid
+                              container
+                              spacing={1}
+                              columnSpacing={8}
 
-                    );
-                    }}
-                    />
-                    {
-                      itemInfo?.branch?.length > 0 && (
-                        <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox value={useOnlyActiveBranch} onChange={(e)=>setUseOnlyActiveBranch(e.target.checked)} size='small' />} label="Use only active branch"/>
-                      )
-                    }
-                    </Stack>
-                </Stack>
-                <Stack
-                spacing={.5}
-                >
-                   <Typography variant="body2" sx={{textTransform:'capitalize'}}>
-                      Tax
-                    </Typography>
-                    <Autocomplete
-                          options={itemInfo?itemInfo?.tax_by_catagory:[]}
-                          value={tax}
-                          onChange={(event: any, newValue: any) => {
-                            setTax(newValue)
-                          }}
-                          inputValue={taxInputValue}
-                          onInputChange={(event, newInputValue) => {
-                            setTaxInputValue(newInputValue);
-                          }}
-                          renderInput={(params) => <TextField {...params} required/>}
-                          getOptionLabel={(option:any)=>option?.description}
-                          renderOption={(props, option, { inputValue })=>{
-                            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.description, descriptionMatches);
-                            return (
-                              <Box component='li' sx={{display:"flex"}} {...props} >
-                                 <li style={{flexGrow:1}}>
-                                <div>
-                                  {descriptionParts?.map((part:any, index:number) => (
-                                    <span
-                                      key={index}
-                                      style={{
-                                        fontWeight: part.highlight ? 700 : 400,
-                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            >
+                              <Grid
+                                item
+                                xs={12}
+                                sm={7}
+                              >
+                                {/* basic info area */}
+                                <Box
+                                  sx={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 1,
+                                  }}
+                                >
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      Code
+                                    </Typography>
+                                    <TextField
+                                      InputProps={{ readOnly: true }}
+                                      value={itemCode}
+                                      onChange={(e) => setItemCode(e.target.value)}
+                                      required
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      Name
+                                    </Typography>
+                                    <TextField
+                                      fullWidth
+                                      value={name}
+                                      onChange={(e) => setName(e.target.value)}
+                                      required
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      Unit
+                                    </Typography>
+                                    <Autocomplete
+                                      value={uom}
+                                      onChange={(event: any, newValue: any) => {
+                                        setUom(newValue);
+                                      }}
+                                      inputValue={uomInputValue}
+                                      onInputChange={(event, newInputValue) => {
+                                        setUomInputValue(newInputValue);
+                                      }}
+                                      options={uoms ? uoms : []}
+                                      isOptionEqualToValue={(option, value) => option.code === value.code}
+                                      getOptionLabel={(option: any) => option?.description}
+                                      renderInput={(params) => <TextField {...params} required />}
+                                      renderOption={(props, option, { inputValue }) => {
+                                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                        const descriptionParts = parse(option.description, descriptionMatches);
+                                        return (
+                                          <Box component='li' sx={{ display: "flex" }} {...props} >
+                                            <li style={{ flexGrow: 1 }}>
+                                              <div>
+                                                {descriptionParts?.map((part: any, index: number) => (
+                                                  <span
+                                                    key={index}
+                                                    style={{
+                                                      fontWeight: part.highlight ? 700 : 400,
+                                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                    }}
+                                                  >
+                                                    {part.text.toLowerCase()}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            </li>
+                                          </Box>
+                                        );
+                                      }}
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      Category
+                                    </Typography>
+                                    <Autocomplete
+                                      options={
+                                        itemInfo ?
+                                          constructCategory(filterItemData(itemInfo, 'category'))?.sort((a: any, b: any) => -b.parentDesc.localeCompare(a.parentDesc))
+                                          :
+                                          []
+                                      }
+                                      groupBy={(option) => option?.parentDesc}
+                                      renderGroup={(params) => (
+                                        <div key={params.key} style={{ marginLeft: '8px' }}>
+                                          <div style={{ fontWeight: 'bold', padding: '5px' }}>{params.group}</div>
+                                          <ul style={{ paddingLeft: '20px', margin: 0, listStyle: 'none' }}>{params.children}</ul>
+                                        </div>
+                                      )}
+                                      value={category}
+                                      onChange={(event: any, newValue: any) => {
+                                        setCategory(newValue);
+                                      }}
+                                      inputValue={categoryInputValue}
+                                      onInputChange={(event, newInputValue) => {
+                                        setCategoryInputValue(newInputValue);
+                                      }}
+                                      renderInput={(params) => <TextField {...params} required />}
+                                      getOptionLabel={(option: any) => option?.description}
+                                      renderOption={(props, option, { inputValue }) => {
+                                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                        const descriptionParts = parse(option.description, descriptionMatches);
+                                        return (
+
+                                          <Box component='li' sx={{ display: "flex" }} {...props} >
+                                            <li style={{ flexGrow: 1 }}>
+                                              <div>
+                                                {descriptionParts?.map((part: any, index: number) => (
+                                                  <span
+                                                    key={index}
+                                                    style={{
+                                                      fontWeight: part.highlight ? 700 : 400,
+                                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                    }}
+                                                  >
+                                                    {part.text.toLowerCase()}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            </li>
+                                          </Box>
+
+                                        );
+                                      }}
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      State
+                                    </Typography>
+                                    <FormControl
+                                      fullWidth
+                                      required
+                                    >
+                                      <Select
+                                        labelId='statelabel'
+                                        multiple
+                                        onChange={handleStateChange}
+                                        input={<OutlinedInput name="itemState" id="item-state" />}
+                                        renderValue={(selected) => (
+                                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                            {selected.map((value) => {
+                                              const selectedOne = itemInfo?.object_state_dfn_by_type?.find((os: any) => os.code === value)
+                                              // console.log(selectedOne)
+                                              return (
+                                                <Chip sx={{ color: `${selectedOne?.color}` }} key={selectedOne?.code} label={selectedOne?.description} />
+                                              )
+                                            }
+
+                                            )}
+                                          </Box>
+                                        )}
+                                        MenuProps={MenuProps}
+                                        value={selectedStates}
+                                      >
+                                        {itemInfo?.object_state_dfn_by_type?.map((state: any) => (
+                                          <MenuItem key={state.code} value={state.code}>
+                                            <Checkbox checked={selectedStates.indexOf(state.code) > -1} />
+                                            <ListItemText sx={{ color: `${state.color?.toLowerCase()}` }} primary={state?.description} />
+                                          </MenuItem>
+                                        ))}
+                                      </Select>
+                                    </FormControl>
+                                  </Stack>
+
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography
+                                      variant='body2'
+                                    >
+                                      Branch
+                                    </Typography>
+                                    <Stack
+                                      spacing={.5}
+                                    >
+                                      <Autocomplete
+                                        multiple
+                                        disableClearable
+                                        disableCloseOnSelect
+                                        value={branch}
+                                        onChange={(event: any, newValue: any) => {
+                                          setBranch(newValue);
+                                        }}
+                                        inputValue={branchInputValue}
+                                        onInputChange={(event, newInputValue) => {
+                                          setBranchInputValue(newInputValue);
+                                        }}
+                                        options={branches || []}
+                                        getOptionLabel={(option: any) => option?.description}
+                                        renderInput={(params) => <TextField {...params} size='small' />}
+                                        renderOption={(props, option, { inputValue, selected }) => {
+                                          const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                          const descriptionParts = parse(option.description, descriptionMatches);
+                                          return (
+                                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                                              <li style={{ flexGrow: 1 }}>
+                                                <div>
+                                                  {descriptionParts?.map((part: any, index: number) => (
+                                                    <span
+                                                      key={index}
+                                                      style={{
+                                                        fontWeight: part.highlight ? 700 : 400,
+                                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                      }}
+                                                    >
+                                                      {part.text.toLowerCase()}
+                                                    </span>
+                                                  ))}
+                                                </div>
+                                              </li>
+                                            </Box>
+
+                                          );
+                                        }}
+                                      />
+                                      {
+                                        itemInfo?.branch?.length > 0 && (
+                                          <FormControlLabel sx={{ color: theme.palette.primary.main }} control={<Checkbox value={useOnlyActiveBranch} onChange={(e) => setUseOnlyActiveBranch(e.target.checked)} size='small' />} label="Use only active branch" />
+                                        )
+                                      }
+                                    </Stack>
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                                      Tax
+                                    </Typography>
+                                    <Autocomplete
+                                      options={itemInfo ? itemInfo?.tax_by_catagory : []}
+                                      value={tax}
+                                      onChange={(event: any, newValue: any) => {
+                                        setTax(newValue)
+                                      }}
+                                      inputValue={taxInputValue}
+                                      onInputChange={(event, newInputValue) => {
+                                        setTaxInputValue(newInputValue);
+                                      }}
+                                      renderInput={(params) => <TextField {...params} required />}
+                                      getOptionLabel={(option: any) => option?.description}
+                                      renderOption={(props, option, { inputValue }) => {
+                                        const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                        const descriptionParts = parse(option.description, descriptionMatches);
+                                        return (
+                                          <Box component='li' sx={{ display: "flex" }} {...props} >
+                                            <li style={{ flexGrow: 1 }}>
+                                              <div>
+                                                {descriptionParts?.map((part: any, index: number) => (
+                                                  <span
+                                                    key={index}
+                                                    style={{
+                                                      fontWeight: part.highlight ? 700 : 400,
+                                                      color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                    }}
+                                                  >
+                                                    {part.text.toUpperCase()}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            </li>
+                                          </Box>
+
+                                        );
+                                      }}
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Default Value
+                                    </Typography>
+                                    <TextField
+                                      value={defaultPrice}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setDefaultPrice(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                    <FormControlLabel sx={{ color: theme.palette.primary.main }} control={<Checkbox checked={assignSelectedBranchesToValue} value={assignSelectedBranchesToValue} onChange={(e) => setAssignSelectedBranchesToValue(e.target.checked)} size='small' />} label="Use the above value for selected branches" />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Weight
+                                    </Typography>
+                                    <TextField
+                                      value={weight}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setWeight(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                </Box>
+                              </Grid>
+                              <Grid
+                                item
+                                xs={12}
+                                sm={4}
+                              >
+                                <ImageUploader
+                                  selectedImages={selectedImages}
+                                  openImages={openImages}
+                                  activeImage={activeImage}
+                                  setActiveImage={setActiveImage}
+                                  removeImage={removeImage}
+                                  itemCode={mode === 'EDIT' && code ? code : undefined}
+                                />
+                              </Grid>
+                              <Grid
+                                item
+                                xs={12}
+                                sm={2}
+                              >
+
+                              </Grid>
+                            </Grid>
+                            <TrapFocus open disableAutoFocus disableEnforceFocus>
+                              <Fade appear={false} in={true}>
+                                <Paper
+                                  role="dialog"
+                                  aria-modal="false"
+                                  aria-label="Cookie banner"
+                                  square
+                                  variant="outlined"
+                                  tabIndex={-1}
+                                  sx={{
+                                    position: 'fixed',
+                                    bottom: 0,
+                                    left: navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
+                                    right: 0,
+                                    m: 0,
+                                    p: 2,
+                                    borderWidth: 0,
+                                    borderTopWidth: 1,
+                                    height: 60,
+                                  }}
+                                >
+                                  <Stack
+                                    direction={{ xs: 'column', sm: 'row' }}
+                                    justifyContent="space-between"
+                                    gap={2}
+                                  >
+
+                                    <Stack
+                                      gap={2}
+                                      direction={{
+                                        xs: 'row-reverse',
+                                        sm: 'row',
+                                      }}
+                                      sx={{
+                                        flexShrink: 0,
+                                        alignSelf: { xs: 'flex-end', sm: 'center' },
                                       }}
                                     >
-                                      {part.text.toUpperCase()}
-                                    </span>
-                                  ))}
-                                </div>
-                              </li>
+                                      <Button
+                                        size="small"
+                                        variant="contained"
+                                        type='submit'
+                                        sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                                      >
+                                        <Typography variant='body2'>
+                                          {
+                                            itemMutation.isPending ? 'Saving' : 'Save'
+                                          }
+                                        </Typography>
+                                        {
+                                          itemMutation.isPending && (<CircularProgress size={'1rem'} color='inherit' />)
+                                        }
+                                      </Button>
+                                      <Button
+                                        sx={{
+                                          color: 'black'
+                                        }}
+                                        variant="text" size="small"
+                                        onClick={() => navigate(-1)}
+                                      >
+                                        Cancel
+                                      </Button>
+                                    </Stack>
+
+                                  </Stack>
+                                </Paper>
+                              </Fade>
+                            </TrapFocus>
+                          </Stack>
+                          {
+                            true && (
+                              <CustomCollapse
+                                title='Setup Formulas for this item'
+                                defaultOpen={enableFormulation || formulationData.length > 0}
+                              >
+                                <FormulationList
+                                  formulationData={formulationData}
+                                  setFormulationData={setFormulationData}
+                                />
+                              </CustomCollapse>
+                            )
+                          }
+                          {
+                            true && (
+                              <CustomCollapse
+                                title='Setup Relations for this item'
+                                defaultOpen={enableRelation}
+                              >
+                                <RelationList />
+                              </CustomCollapse>
+                            )
+                          }
+                          {
+                            hasItemUomConversionAccess && (
+                              <CustomCollapse
+                                title='Enable UOM conversion for this item'
+                                defaultOpen={enableConversionDef}
+                              >
+                                <UomConversionList
+                                  conversionData={conversionData}
+                                  setConversionData={setConversionData}
+                                  defaultUom={uom}
+                                  itemFormMode={mode}
+                                  uoms={uoms}
+                                />
+                              </CustomCollapse>
+                            )
+                          }
+                          {
+                            hasItemBalanceAccess && (
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 1,
+                                  backgroundColor: '#f9f9fb',
+
+                                }}
+                              >
+                                <Stack
+                                  direction={'row'}
+                                  alignItems={'center'}
+                                  sx={{
+                                    gap: 2
+                                  }}
+
+                                >
+                                  <Typography variant='body1'>
+                                    {
+                                      'Add stock beginnings for this item'
+                                    }
+                                  </Typography>
+                                  <IconButton
+                                    aria-label="expand row"
+                                    // size="small"
+                                    onClick={() => setEnableInventoryInfo(!enableInventoryInfo)}
+                                  >
+                                    {enableInventoryInfo ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                                  </IconButton>
+                                </Stack>
+                                <Collapse
+                                  in={enableInventoryInfo}
+                                  unmountOnExit
+                                >
+                                  {
+                                    storesLoading ? (
+                                      <Typography variant='caption'>
+                                        Loading...
+                                      </Typography>
+                                    ) :
+                                      (
+                                        <Grid
+                                          container
+                                        >
+                                          <Grid
+                                            item
+                                            xs={12}
+                                            sm={12}
+                                          >
+                                            <StockBegnnings
+                                              inventoryInfo={inventoryInfo}
+                                              beggningCost={beggningCost}
+                                              setBeggningCost={setBeggningCost}
+                                              setInventoryInfo={setInventoryInfo}
+                                            />
+                                          </Grid>
+                                        </Grid>
+                                      )
+                                  }
+                                </Collapse>
                               </Box>
-                             
-                            );
-                          }}
-                          />
-                </Stack>
-                <Stack
-                 spacing={.5}
-                >
-                  <Typography variant='body2'>
-                     Default Value
-                  </Typography>
-                  <TextField
-                     value={defaultPrice}
-                     onChange={(e)=>{
-                      const value = e.target.value;
-                      const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
-                      setDefaultPrice(sanitizedValue)
-                     }}
-                     type="number"
-                          
-                  />
-                    <FormControlLabel sx={{color:theme.palette.primary.main}} control={<Checkbox checked={assignSelectedBranchesToValue} value={assignSelectedBranchesToValue} onChange={(e)=>setAssignSelectedBranchesToValue(e.target.checked)} size='small' />} label="Use the above value for selected branches"/>
-                </Stack>
-                <Stack
-                 spacing={.5}
-                >
-                  <Typography variant='body2'>
-                     Weight
-                  </Typography>
-                  <TextField
-                     value={weight}
-                     onChange={(e)=>{
-                      const value = e.target.value;
-                      const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
-                      setWeight(sanitizedValue)
-                     }}
-                     type="number"
-                          
-                  />
-                </Stack>
-               </Box>
-              </Grid>
-              <Grid
-               item
-               xs={12}
-               sm={4}
-              >
-              <ImageUploader
-              selectedImages={selectedImages}
-              openImages={openImages}
-              activeImage={activeImage}
-              setActiveImage={setActiveImage}
-              primaryImage={primaryImage}
-              setPrimaryImage={setPrimaryImage}
-              removeImage={removeImage}
-              itemCode={mode === 'EDIT' && code ? code : undefined}
-              />
-              </Grid>
-              <Grid
-               item
-               xs={12}
-               sm={2}
-              >
+                            )
+                          }
+                          {
+                            hasItemStockLevelAccess && (
+                              <Box
+                                sx={{
+                                  p: 1,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 1,
+                                  backgroundColor: '#f9f9fb',
 
-              </Grid>
-            </Grid>
-            <TrapFocus open disableAutoFocus disableEnforceFocus>
-        <Fade appear={false} in={true}>
-          <Paper
-            role="dialog"
-            aria-modal="false"
-            aria-label="Cookie banner"
-            square
-            variant="outlined"
-            tabIndex={-1}
-            sx={{
-              position: 'fixed',
-              bottom: 0,
-              left: navDrawerOpened?drawerWidth:`calc(${theme.spacing(7)} + 1px)`,
-              right: 0,
-              m: 0,
-              p: 2,
-              borderWidth: 0,
-              borderTopWidth: 1,
-              height:60,
-            }}
-          >
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              justifyContent="space-between"
-              gap={2}
-            >
-              
-              <Stack
-                gap={2}
-                direction={{
-                  xs: 'row-reverse',
-                  sm: 'row',
-                }}
-                sx={{
-                  flexShrink: 0,
-                  alignSelf: { xs: 'flex-end', sm: 'center' },
-                }}
-              >
-                <Button 
-                size="small"  
-                variant="contained"
-                type='submit'
-                sx={{display:'flex',alignItems:'center',gap:.5}}
-                >
-                  <Typography variant='body2'>
-                    {
-                      itemMutation.isPending?'Saving':'Save'
-                    }
-                  </Typography>
-                  {
-                    itemMutation.isPending && (<CircularProgress  size={'1rem'} color='inherit'/>)
-                  }
-                </Button>
-                <Button
-                sx={{
-                  color:'black'
-                }}
-                variant="text" size="small" 
-                onClick={()=>navigate(-1)}
-                >
-                  Cancel
-                </Button>
-              </Stack>
-             
-            </Stack>
-          </Paper>
-        </Fade>
-           </TrapFocus>
-             </Stack>
-            {
-              true && (
-                 <CustomCollapse
-                  title='Setup Formulas for this item'
-                  defaultOpen = {enableFormulation || formulationData.length > 0}
-                 >
-                    <FormulationList
-                        formulationData={formulationData}
-                        setFormulationData={setFormulationData}
-                      />
-                 </CustomCollapse>
-              )
-             }
-              {
-              true && (
-               <CustomCollapse
-                title='Setup Relations for this item'
-                defaultOpen = {enableRelation}
-               >
-                <RelationList/>
-               </CustomCollapse>
-              )
-             }
-              {
-                hasItemUomConversionAccess && (
-                   <CustomCollapse
-                    title='Enable UOM conversion for this item'
-                    defaultOpen = {enableConversionDef}
-                   >
-                  <UomConversionList
-                   conversionData={conversionData}
-                   setConversionData={setConversionData}
-                   defaultUom={uom}
-                   itemFormMode={mode}
-                   uoms={uoms}
-                   />
-                   </CustomCollapse>
-                )
-              }
-            {
-              hasItemBalanceAccess && (
-              <Box
-              sx={{
-                p:1,
-                display:'flex',
-                flexDirection:'column',
-                gap:1,
-                backgroundColor:'#f9f9fb',
-                
-                }}
-              >
-                  <Stack
-                direction={'row'}
-                alignItems={'center'}
-                sx={{
-                  gap:2
-                }}
-                
-                >
-                 <Typography variant='body1'>
-                   {
-                      'Add stock beginnings for this item'
-                   }
-                 </Typography>
-                 <IconButton
-               aria-label="expand row"
-               // size="small"
-               onClick={() => setEnableInventoryInfo(!enableInventoryInfo)}
-             >
-               {enableInventoryInfo ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-             </IconButton>
-                </Stack>
-                <Collapse
-                in = {enableInventoryInfo}
-                unmountOnExit
-                >
-                 {
-                  storesLoading ? (
-                    <Typography variant='caption'>
-                      Loading...
-                    </Typography>
-                  ):
-                  (
-                   <Grid
-                    container
-                   >
-                    <Grid
-                      item
-                      xs={12}
-                      sm={12}
-                    >
-                    <StockBegnnings
-                    inventoryInfo={inventoryInfo}
-                    beggningCost={beggningCost}
-                    setBeggningCost={setBeggningCost}
-                    setInventoryInfo={setInventoryInfo}
-                    />
-                    </Grid>
-                   </Grid>
-                  )
-                 }
-              </Collapse>
-              </Box>
-              )
-            }
-             {
-              hasItemStockLevelAccess && (
-              <Box
-              sx={{
-              p:1,
-              display:'flex',
-              flexDirection:'column',
-              gap:1,
-              backgroundColor:'#f9f9fb',
-              
-              }}
-               >
-                <Stack
-                direction={'row'}
-                alignItems={'center'}
-                sx={{
-                  gap:2
-                }}
-                
-                >
-                 <Typography variant='body1'>
-                   {
-                      'Set Stock levels for this item'
-                   }
-                 </Typography>
-                 <IconButton
-               aria-label="expand row"
-               // size="small"
-               onClick={() => setEnableStockLevel(!enableStockLevel)}
-             >
-               {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-             </IconButton>
-                </Stack>
-                <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
-                   {
-                    storesLoading ? (
-                      <Typography variant='caption'>
-                        Loading...
-                      </Typography>
-                    ):
-                    (
-                      <Grid
-                      container
-                      spacing={1}
-                      >
-                      <Grid
-                      item
-                      xs={12}
-                      sm={10}
-                      >
-                     <ItemStockLevel
-                     stockLevelRow={stockLevelRow}
-                     setStockLevelRow = {setStockLevelRow}
-                     />
-                      </Grid>
-                      </Grid>
+                                }}
+                              >
+                                <Stack
+                                  direction={'row'}
+                                  alignItems={'center'}
+                                  sx={{
+                                    gap: 2
+                                  }}
+
+                                >
+                                  <Typography variant='body1'>
+                                    {
+                                      'Set Stock levels for this item'
+                                    }
+                                  </Typography>
+                                  <IconButton
+                                    aria-label="expand row"
+                                    // size="small"
+                                    onClick={() => setEnableStockLevel(!enableStockLevel)}
+                                  >
+                                    {enableStockLevel ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                                  </IconButton>
+                                </Stack>
+                                <Collapse in={enableStockLevel} timeout="auto" unmountOnExit>
+                                  {
+                                    storesLoading ? (
+                                      <Typography variant='caption'>
+                                        Loading...
+                                      </Typography>
+                                    ) :
+                                      (
+                                        <Grid
+                                          container
+                                          spacing={1}
+                                        >
+                                          <Grid
+                                            item
+                                            xs={12}
+                                            sm={10}
+                                          >
+                                            <ItemStockLevel
+                                              stockLevelRow={stockLevelRow}
+                                              setStockLevelRow={setStockLevelRow}
+                                            />
+                                          </Grid>
+                                        </Grid>
+                                      )
+                                  }
+                                </Collapse>
+                              </Box>
+                            )
+                          }
+                          <Box
+                            sx={{
+                              p: 1,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              backgroundColor: '#f9f9fb',
+
+                            }}
+                          >
+                            <Stack
+                              direction={'row'}
+                              alignItems={'center'}
+                              sx={{
+                                gap: 2
+                              }}
+                            >
+                              <Typography variant='body1'>
+                                Add serial information for this item
+                              </Typography>
+                              <IconButton
+                                aria-label="expand row"
+                                // size="small"
+                                onClick={() => setEnableSerial(!enableSerial)}
+                              >
+                                {enableSerial ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                              </IconButton>
+                            </Stack>
+                            <Collapse in={enableSerial} timeout={'auto'} unmountOnExit>
+                              <ItemSerialInfo
+                                factor={factor}
+                                setFactor={setFactor}
+                                lifeTime={lifeTime}
+                                setLifeTime={setLifeTime}
+                                serialDefRows={serialDefRows}
+                                setSerialDefRows={setSerialDefRows}
+                              />
+                            </Collapse>
+                          </Box>
+                        </Stack>
+                      </>
                     )
-                   }
-                </Collapse>
-           </Box>
-              )
-             }
-            <Box
-            sx={{
-              p:1,
-              display:'flex',
-              flexDirection:'column',
-              backgroundColor:'#f9f9fb',
-
-            }}
-            >
-             <Stack
-             direction={'row'}
-             alignItems={'center'}
-             sx={{
-              gap:2
-             }}
-             >
-              <Typography variant='body1'>
-                Add serial information for this item
-              </Typography>
-              <IconButton
-            aria-label="expand row"
-            // size="small"
-            onClick={() => setEnableSerial(!enableSerial)}
-          >
-            {enableSerial ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
-          </IconButton>
-             </Stack>
-             <Collapse in={enableSerial} timeout={'auto'} unmountOnExit>
-                <ItemSerialInfo
-                  factor={factor}
-                  setFactor={setFactor}
-                  lifeTime={lifeTime}
-                  setLifeTime={setLifeTime}
-                  serialDefRows={serialDefRows}
-                  setSerialDefRows={setSerialDefRows}
-                />
-             </Collapse>
-            </Box>
-            </Stack>
-           </>
-          )
-         }
+                }
               </Box>
             )
-          }
-        </Box>
-      
-      { 
-         notificationSnackbarOpen&&(
+        }
+      </Box>
+
+      {
+        notificationSnackbarOpen && (
           <CustomAlert
-          open={notificationSnackbarOpen}
-          handleSnackBarClose = {handleNotificationSnackbarClose}
-          severity={notificationSeverity}
-          errorMessage={itemMutation.error?.message as string}
+            open={notificationSnackbarOpen}
+            handleSnackBarClose={handleNotificationSnackbarClose}
+            severity={notificationSeverity}
+            errorMessage={itemMutation.error?.message as string}
           />
-         ) 
+        )
       }
-        </Stack>
-    )
+    </Stack>
+  )
 }

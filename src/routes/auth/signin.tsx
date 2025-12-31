@@ -6,24 +6,24 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import {useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import loginUser from '../../api/User/loginUser';
 import CustomAlert from '../../components/common/alert';
-import {FadingBalls } from "react-cssfx-loading";
-import {useTheme } from '@mui/material/styles';
+import { FadingBalls } from "react-cssfx-loading";
+import { useTheme } from '@mui/material/styles';
 import Stack from '@mui/material/Stack';
 import { useNavigate, useLocation } from 'react-router-dom';
 function Copyright(props: any) {
   return (
-    <Typography variant="body2" sx={{color:'white'}} align="center" {...props}>
+    <Typography variant="body2" sx={{ color: 'white' }} align="center" {...props}>
       {'Copyright © '}
-      <Link 
-        color="inherit" 
+      <Link
+        color="inherit"
         href="https://www.4loopes.com"
         target="_blank"
         rel="noopener noreferrer"
         component={'a'}
-        >
+      >
         for loop ict solutions
       </Link>{' '}
       {new Date().getFullYear()}
@@ -33,167 +33,167 @@ function Copyright(props: any) {
 }
 
 export default function Signin() {
-const navigate = useNavigate();
-const location = useLocation();
-const [notificationSnackbarOpen,setNotificationSnackbarOpen] = React.useState(false)
-const [notificationSeverity,setNotficationSeverity] = React.useState<'error'|'success'|undefined>()
-const loginButtonRef = React.useRef(null)
-const theme = useTheme()
-const handleNotificationSnackbarClose = ()=>{
-  setNotificationSnackbarOpen(false)
-}
-  const [password,setPassword] = React.useState('')
-  const [userName,setUserName] = React.useState('')
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
+  const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
+  const loginButtonRef = React.useRef(null)
+  const theme = useTheme()
+  const handleNotificationSnackbarClose = () => {
+    setNotificationSnackbarOpen(false)
+  }
+  const [password, setPassword] = React.useState('')
+  const [userName, setUserName] = React.useState('')
   const mutation = useMutation({
-    mutationFn:loginUser,
+    mutationFn: loginUser,
     //networkMode:'always',
-    onSuccess:(response:any)=>{
-      localStorage.setItem('token',response?.data?.token)
-      localStorage.setItem('code',response?.data?.user?.code)
-      localStorage.setItem('userName',response?.data?.user?.userName)
-      localStorage.setItem('personCode',response?.data?.user?.person)
-      localStorage.setItem('access',JSON.stringify(response?.data?.user_accessmatrix))
-      localStorage.setItem('userDocuments',JSON.stringify(response?.data?.user_privilage))
+    onSuccess: (response: any) => {
+      localStorage.setItem('token', response?.data?.token)
+      localStorage.setItem('code', response?.data?.user?.code)
+      localStorage.setItem('userName', response?.data?.user?.userName)
+      localStorage.setItem('personCode', response?.data?.user?.person)
+      localStorage.setItem('access', JSON.stringify(response?.data?.user_accessmatrix))
+      localStorage.setItem('userDocuments', JSON.stringify(response?.data?.user_privilage))
       const params = new URLSearchParams(location.search)
       const redirect = params.get('redirect')
       window.location.href = redirect || '/'
       // navigate('/');
     },
-    onError:()=>{
+    onError: () => {
       setNotificationSnackbarOpen(true)
       setNotficationSeverity('error')
     },
-  
+
   })
-  const handleLogin = ()=>{
+  const handleLogin = () => {
     const loginData = {
       userName,
       password,
     }
-    if(mutation.isPending){
+    if (mutation.isPending) {
       return
     }
     mutation.mutate(loginData)
   }
   return (
-      <Stack
-       alignItems={'center'}
-       justifyContent={'center'}
-       sx={{
-        backgroundImage:`url('/loginBg.JPG')`,
-        height:'100vh',
-         backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-       }}
-      >
-      <Paper
+    <Stack
+      alignItems={'center'}
+      justifyContent={'center'}
       sx={{
-        p:2,
-        py:4,
-        // width:500,
-        maxHeight:'fit-content',
-        borderRadius:'8px'
+        backgroundImage: `url('/loginBg.JPG')`,
+        height: '100vh',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
       }}
-      component={'form'}
-      onSubmit={(e)=>{
-        e.preventDefault()
-        handleLogin()
-      }}
+    >
+      <Paper
+        sx={{
+          p: 2,
+          py: 4,
+          // width:500,
+          maxHeight: 'fit-content',
+          borderRadius: '8px'
+        }}
+        component={'form'}
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleLogin()
+        }}
       >
-          <Box
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Avatar
+            src='/logo_small2.png'
             sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
+              width: 100,
+              height: 100,
             }}
-          >
-           <Avatar
-           src='/logo_small2.png'
-           sx={{
-            width:100,
-            height:100,
-           }}
-           />
-            <Typography 
+          />
+          <Typography
             component="h1"
             variant="h5"
             sx={{
-              color:theme.palette.primary.main
+              color: theme.palette.primary.main
             }}
+          >
+            Hi, Welcome Back
+          </Typography>
+          <Typography>
+            Enter your credentials to continue
+          </Typography>
+          <Box sx={{ mt: 1, width: '100%' }}>
+
+            <TextField
+
+              margin="normal"
+              required
+              fullWidth
+              name="userName"
+              label="User Name"
+              type="text"
+              id="userName"
+              size='medium'
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+            />
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              name="password"
+              label="Password"
+              type="password"
+              id="password"
+              autoComplete="current-password"
+              size='medium'
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <Button
+              ref={loginButtonRef}
+              type="submit"
+              fullWidth
+              variant="contained"
+              sx={{
+                '&:hover': {
+                  background: theme.palette.primary.main
+                },
+                mt: 3, mb: 2,
+                // color:'#0174ad',background:'white'
+              }}
+              size='large'
             >
-              Hi, Welcome Back
-            </Typography>
-            <Typography>
-              Enter your credentials to continue
-            </Typography>
-            <Box sx={{ mt: 1, width:'100%'}}>
-             
-              <TextField
-               
-                margin="normal"
-                required
-                fullWidth
-                name="userName"
-                label="User Name"
-                type="text"
-                id="userName"
-                size='medium'
-                value={userName}
-                onChange={(e)=>setUserName(e.target.value)}
-              />
-              <TextField
-                margin="normal"
-                required
-                fullWidth
-                name="password"
-                label="Password"
-                type="password"
-                id="password"
-                autoComplete="current-password"
-                size='medium'
-                value={password}
-                onChange={(e)=>setPassword(e.target.value)}
-              />
-              <Button
-               ref={loginButtonRef}
-                type="submit"
-                fullWidth
-                variant="contained"
-                sx={{
-                  '&:hover':{
-                    background:theme.palette.primary.main
-                  },
-                   mt: 3, mb: 2,
-                  // color:'#0174ad',background:'white'
-                }}
-                size='large'
-              >
-               {
-                mutation.isPending?
-                <FadingBalls 
-                  color="white"  
-                  duration="1s"
-                  width={'40px'}
-                  height={'10px'}
-                  />:
-                ` Sign In`
-               }
-              </Button>
-              {/* <Copyright sx={{ mt: 5 }} /> */}
-            </Box>
+              {
+                mutation.isPending ?
+                  <FadingBalls
+                    color="white"
+                    duration="1s"
+                    width={'40px'}
+                    height={'10px'}
+                  /> :
+                  ` Sign In`
+              }
+            </Button>
+            {/* <Copyright sx={{ mt: 5 }} /> */}
           </Box>
+        </Box>
       </Paper>
-        {
-           notificationSnackbarOpen&&(
-            <CustomAlert
+      {
+        notificationSnackbarOpen && (
+          <CustomAlert
             open={notificationSnackbarOpen}
-            handleSnackBarClose = {handleNotificationSnackbarClose}
+            handleSnackBarClose={handleNotificationSnackbarClose}
             severity={notificationSeverity}
             errorMessage={mutation.error?.message}
-            />
-           )
-          }
-      </Stack>
+          />
+        )
+      }
+    </Stack>
   );
 }

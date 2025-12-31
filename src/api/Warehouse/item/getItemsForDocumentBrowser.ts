@@ -1,7 +1,7 @@
 import axios from '../../axios'
 import BASE_URL from '../../apiConfig'
 interface queryDataType {
-    gslType:number
+    gslType:number|string
     category?:string
     uom?:string,
     state?:string,
