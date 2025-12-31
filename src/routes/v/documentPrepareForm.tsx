@@ -80,7 +80,6 @@ import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../U
 import taxes from '../../Utils/taxes';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import Schedule from '../schedule';
-import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import ImagePreview from '../../components/image/imagePreview';
 import SetVariantSelector from './setVariantSelector';
 import groupByVariationDescription from '../../Utils/groupSeLineitemVariations';
@@ -393,7 +392,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()
-  const query = useReactRouterQuery()
   const title = providedDocumentTitle ? providedDocumentTitle : docTitle
   const query = useReactRouterQuery()
   const scheduleCode = query?.get('schedule');
@@ -5385,38 +5383,14 @@ export default function MainDocumentForm(props: DocumentProps) {
                                     spacing={1}
                                     sx={{ alignSelf: { sx: 'center', sm: 'flex-start' } }}
                                   >
-                                    <ButtonGroup size='large' color='inherit'>
-                                      <Button
-                                        onClick={handleLineItemAdd}
-                                        // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
-                                        disabled={referredQtyRule === 'Exceed' ? false : onReference || fixedDirectItemSelection || emptyRowsExist || (defaultBulkView && mode !== 'EDIT')}
-                                        disableRipple
-                                        sx={{
-                                          backgroundColor: '#f9f9fb',
-                                          color: '#212529',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          gap: .5,
-                                          '&:hover': {
-                                            backgroundColor: '#f9f9fb',
-                                            color: '#212529',
-                                          }
-                                        }}
-                                      >
-                                        <AddIcon color="primary" fontSize="small" />
-                                        <Typography variant="body2">
-                                          Add New Row
-                                        </Typography>
-                                      </Button>
-                                      {
-                                        (mode === 'CREATE' || !onReference || !defaultBulkView) && (
+                                    {
+                                      !scheduleCode && (
+                                        <ButtonGroup size='large' color='inherit'>
                                           <Button
+                                            onClick={handleLineItemAdd}
+                                            // disable button when items are being selected from reference , when setting is enforced to be reference only or if line item table has empty (not filled) rows
+                                            disabled={referredQtyRule === 'Exceed' ? false : onReference || fixedDirectItemSelection || emptyRowsExist || (defaultBulkView && mode !== 'EDIT')}
                                             disableRipple
-                                            id="addRowMenuOpen"
-                                            aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
-                                            aria-haspopup="true"
-                                            aria-expanded={openAddRowMenu ? 'true' : undefined}
-                                            onClick={handleAddRowMenuClick}
                                             sx={{
                                               backgroundColor: '#f9f9fb',
                                               color: '#212529',
@@ -5428,13 +5402,41 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 color: '#212529',
                                               }
                                             }}
-                                            size='small'
                                           >
-                                            <ArrowDropDownIcon fontSize='small' />
+                                            <AddIcon color="primary" fontSize="small" />
+                                            <Typography variant="body2">
+                                              Add New Row
+                                            </Typography>
                                           </Button>
-                                        )
-                                      }
-                                    </ButtonGroup>
+                                          {
+                                            (mode === 'CREATE' || !onReference || !defaultBulkView) && (
+                                              <Button
+                                                disableRipple
+                                                id="addRowMenuOpen"
+                                                aria-controls={openAddRowMenu ? 'item-row-menu' : undefined}
+                                                aria-haspopup="true"
+                                                aria-expanded={openAddRowMenu ? 'true' : undefined}
+                                                onClick={handleAddRowMenuClick}
+                                                sx={{
+                                                  backgroundColor: '#f9f9fb',
+                                                  color: '#212529',
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  gap: .5,
+                                                  '&:hover': {
+                                                    backgroundColor: '#f9f9fb',
+                                                    color: '#212529',
+                                                  }
+                                                }}
+                                                size='small'
+                                              >
+                                                <ArrowDropDownIcon fontSize='small' />
+                                              </Button>
+                                            )
+                                          }
+                                        </ButtonGroup>
+                                      )
+                                    }
                                     {
                                       enableShipmentDetail && documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Assign Shipment') && (
                                         <Button
