@@ -527,11 +527,11 @@ const DocumentPreview3 = (props: previewProps) => {
         referencedDocumentCode: null,
         voucherDefinition: documentAttachmentInfo?.voucher_data?.voucherDefinition,
         consignee: documentAttachmentInfo?.voucher_data?.consignee,
-        IssuedDate: dayjs().format('YYYY-MM-DD HH:mm:ss.SSS'),
+        IssuedDate: dayjs(documentAttachmentInfo?.voucher_data?.IssuedDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
         dueDate: null,
-        year: dayjs().get('year'),
-        month: dayjs().get('month') + 1,
-        date: dayjs().get('date'),
+        year: dayjs(documentAttachmentInfo?.voucher_data?.IssuedDate).get('year'),
+        month: dayjs(documentAttachmentInfo?.voucher_data?.IssuedDate).get('month') + 1,
+        date: dayjs(documentAttachmentInfo?.voucher_data?.IssuedDate).get('date'),
         IsVoid: 'False',
         period: null,
         remark: '',
@@ -885,7 +885,7 @@ const DocumentPreview3 = (props: previewProps) => {
         setUserHasViewWorkflow(true)
       }
       const activitiesToFilter = [
-        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print",
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment"
       ]
       const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
       setFilteredActiviteis(actionableActivities)
@@ -1637,7 +1637,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          (type === 'L' && enableShipmentDetail) && (
+                          (type === 'L' && enableShipmentDetail) && activities?.activity.find((ra: any) => ra?.ADdescription === 'Assign Shipment') && (
                             <>
                               <Divider orientation="vertical" variant="middle" flexItem />
                               <Button
@@ -1854,7 +1854,7 @@ const DocumentPreview3 = (props: previewProps) => {
         </Modal>
       </Box>
       {
-        referenceType === 'full' || referenceType === 'partial' && (
+        (referenceType && referenceType !== 'internal') && (
           <Dialog
             open={isDocumentFormOpen}
             onClose={handleDocumentFormClose}

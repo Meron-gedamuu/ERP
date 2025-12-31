@@ -301,7 +301,8 @@ export default function Root() {
   const isEmbasku = (
     activeBranch === 'OUD100007990' ||
     activeBranch === 'OUD100007984' ||
-    activeBranch === 'OUD100007985'
+    activeBranch === 'OUD100007985' ||
+    activeBranch === 'OUD100007836'
   ) && isEmbaskuDomain
 
   const { data: companyInfo, isLoading } = useQuery({
@@ -798,7 +799,7 @@ export default function Root() {
                     isLoading ?
                       <Skeleton animation="wave" width={isMobile ? 80 : 120} />
                       :
-                      isEmbasku ? 'Embasku Trading plc' : companyDetail?.name || ''
+                      isEmbasku ? 'Embaksu Trading Plc' : companyDetail?.name || ''
                   }
                 </Typography>
               </Box>

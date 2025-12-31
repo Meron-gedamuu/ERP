@@ -1383,6 +1383,14 @@ export default function MainDocumentForm(props: DocumentProps) {
   //     setShowAttachment(true);
   //   }
   // },[previewSuccess])
+  const handleDocumentPreviewClose = () => {
+    setDocumentToPreview('');
+    removePrams('detailOpen');
+    removePrams('selectedDocument')
+    if (mode !== 'CREATE') {
+      handleGoBack();
+    }
+  }
   React.useEffect(() => {
     if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0) {
       if (multipleItemDetails?.length === 1) {
@@ -2535,7 +2543,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       const proVIdedSourceStore = documentSettings?.source_store.find((ss: any) => ss?.store === documentInfo?.store_taransaction_data?.source)
       const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
       const prodIdedNote = documentInfo?.voucher_note_data?.note
-      const prodIdedIssueDate = dayjs.utc(documentInfo?.voucher_data?.IssuedDate)
+      const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
       const providedPaymentMethodDetail = documentInfo?.payment_info
       const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
       const providedReferredDocuments = Array.isArray(documentInfo?.referening) ? documentInfo?.referening?.map((refrring: any) => refrring?.code) : []
@@ -5419,7 +5427,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       }
                                     </ButtonGroup>
                                     {
-                                      enableShipmentDetail && (
+                                      enableShipmentDetail && documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'Assign Shipment') && (
                                         <Button
                                           size="small"
                                           variant={storeAssignments.length > 0 ? "contained" : "text"}
@@ -7013,14 +7021,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           <Drawer
             open={Boolean(documentToPreview)}
             anchor='right'
-            onClose={() => {
-              setDocumentToPreview('')
-              removePrams('detailOpen');
-              removePrams('selectedDocument')
-              if (mode !== 'CREATE') {
-                navigate(-1)
-              }
-            }}
+            onClose={handleDocumentPreviewClose}
           >
             <DrawerHeader />
             <Stack
@@ -7031,14 +7032,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               }}
             >
               <DocumentPreview3
-                handlePreviewClose={() => {
-                  setDocumentToPreview('');
-                  removePrams('detailOpen');
-                  removePrams('selectedDocument')
-                  if (mode !== 'CREATE') {
-                    handleGoBack();
-                  }
-                }}
+                handlePreviewClose={handleDocumentPreviewClose}
                 origin='documentCreation'
                 providedDocumentCode={documentToPreview}
                 providedDocumentDef={dId}
@@ -7278,10 +7272,12 @@ export default function MainDocumentForm(props: DocumentProps) {
       >
         <SetVariantSelector
           onClose={handleCloseSetVaritionSelector}
-          variantData={selectedLineItemVariants}
+          variantData={mode === 'EDIT' ? undefined : selectedLineItemVariants}
           providedSelectedVariants={selectedSetVariants?.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
           lineItemId={selectedSetLineitem}
           handleSetVariantItemSelection={handleSetVariantItemSelection}
+          itemCode={mode === 'EDIT' ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
+          dId={dId}
         />
       </Dialog>
       <Dialog

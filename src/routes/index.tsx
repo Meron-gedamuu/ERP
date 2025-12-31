@@ -156,6 +156,7 @@ export default function Index() {
   const salesByCategoryAccess = access?.find((acc: any) => acc.description === 'Sales By category')
   const grossProfitAccess = access?.find((acc: any) => acc.description === 'Gross Profit')
   const lowStockItemsAccess = access?.find((acc: any) => acc.description === 'Low Stock Items')
+  const salesByUsersAccess = access?.find((acc: any) => acc.description === 'User Sales')
   useEffect(() => {
     if (Array.isArray(stores) && stores?.length > 0) {
       const defaultStore = stores?.find((s: any) => s?.abbriviation === 'isDefault');
@@ -218,10 +219,14 @@ export default function Index() {
                 )
               }
               {/* User Sales Summary - New Dashboard Element */}
-              <UserSalesSummary
-                userSalesData={userSalesData}
-                isLoading={userSalesDataLoading}
-              />
+              {
+                salesByUsersAccess && (
+                  <UserSalesSummary
+                    userSalesData={userSalesData}
+                    isLoading={userSalesDataLoading}
+                  />
+                )
+              }
               {/* Sales vs Z-Report Comparison - New Dashboard Element */}
               <SalesVsZReport
                 startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}

@@ -461,7 +461,7 @@ export default function DocumentBrowser() {
   React.useEffect(() => {
     if (Array.isArray(activityPrevilages?.activity)) {
       const activitiesToFilter = [
-        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print",
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment"
       ]
       const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
       setFilteredActiviteis(actionableActivities)
@@ -601,24 +601,24 @@ export default function DocumentBrowser() {
                       </Button>
                     )
                   }
-                  {/* {
-              dId === '161' && (
-                <Button
-                sx={{
-                  display:'flex',
-                  alignItems:'center',
-                  gap:.5
-                }}
-                onClick={handleClickOpenManualConsumption}
-                size='small'
-                >
-                  <AddIcon fontSize='small'/>
-                  <Typography variant='body2'>
-                     Manual
-                  </Typography>
-                </Button>
-              )
-            } */}
+                  {
+                    dId === '161' && (
+                      <Button
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: .5
+                        }}
+                        onClick={handleClickOpenManualConsumption}
+                        size='small'
+                      >
+                        <AddIcon fontSize='small' />
+                        <Typography variant='body2'>
+                          Manual
+                        </Typography>
+                      </Button>
+                    )
+                  }
                 </Stack>
               </Paper>
               <Box>

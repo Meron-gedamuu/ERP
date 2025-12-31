@@ -121,7 +121,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const [showMoreReferedBy, setShowMoreReferredBy] = React.useState(false)
   const [showMoreReferences, setShowMoreReferences] = React.useState(false);
   React.useEffect(() => {
-    ``
     if (documentAttachment?.line_item_data?.length > 0) {
       const cats = documentAttachment?.line_item_data?.map((lineitem: any) => ({
         code: lineitem?.preference,
@@ -138,7 +137,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
       }
     }
   }, [documentAttachment])
-  console.log(groupLineItemDataByShippingPlace(documentAttachment?.line_item_data))
   return (
     <Box sx={{
       display: 'flex',
@@ -184,7 +182,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                   fontWeight={'bold'}
                 >
                   {
-                    isEmbasku ? 'Embasku Trading plc' : companyInfo?.name
+                    isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name
                   }
 
                 </Typography>
@@ -778,9 +776,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           {Array.isArray(lt?.referenced_info) &&
                                             lt.referenced_info.length > 0 ? (
                                             <Stack direction='row' alignItems='center' spacing={.5}>
-                                              {lt.referenced_info.filter((ref: any) => ref?.shippingBranch === group.code)?.map((ref: any) => (
+                                              {lt.referenced_info.filter((ref: any) => group.code ? ref?.shippingBranch === group.code : true)?.map((ref: any) => (
                                                 <Typography variant='caption' key={ref?.code}>
-                                                  {`${ref?.voucherDefName} [Consumed ${typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty}, Remaining ${(quantity - (typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty) >= 0) ? quantity - (typeof ref?.consumedShippingQuantity === 'number' ? ref?.consumedShippingQuantity : ref?.consumedQty) : '-'}]`}
+                                                  {`${ref?.voucherDefName} [Consumed ${ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty}, Remaining ${(quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) >= 0) ? quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) : '-'}]`}
                                                 </Typography>
                                               ))}
                                             </Stack>
