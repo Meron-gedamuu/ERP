@@ -1,17 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
 import React, { useMemo } from 'react';
 import getReadyMixBatchReport from '../../api/consumption/getReadyMixBatchReport';
-import { Box, Button, Stack,IconButton,Divider } from '@mui/material';
+import { Box, Button, Stack, IconButton, Divider, Typography } from '@mui/material';
 import { FadingBalls } from 'react-cssfx-loading';
-import { Print,Close } from '@mui/icons-material';
+import { Print, Close } from '@mui/icons-material';
 import { useReactToPrint } from 'react-to-print';
 // import { Printer, Download } from 'lucide-react';
 
 // --- Types & Interfaces ---
 interface BatchReportProps {
-  onClose:()=>void;
-  documentCode:string;
+  onClose: () => void;
+  documentCode: string;
 }
+interface HeaderData {
+  customer: string;
+  customerName: string;
+  Destination: string | null;
+  driver: string;
+  plateNumber: string;
+  recipe: string;
+  recipeName: string;
+  materialTiltle: string;
+  customerPhoneNumber: string;
+  deliverdQuantity: number;
+  orderdQaunityt: number;
+  producedQuantity: number;
+}
+
+interface BatchReportResponse {
+  header: HeaderData;
+  records: RawDataRecord[];
+}
+
 interface RawDataRecord {
   pk: string;
   pxxh: number;
@@ -100,31 +120,33 @@ interface ReportData {
 
 
 // Logic to Process Data
-const processReportData = (data: RawDataRecord[]): ReportData => {
-  // Static data
+const processReportData = (data: BatchReportResponse): ReportData => {
+  const { header: headerData, records: records } = data;
+
+  // Static data + Dynamic Header
   const header: HeaderInfo = {
     company: "Decent Ready Mix Concrete",
-    dateTime: "2025-10-14 10:49:44",
-    customer: "HK BUSINESS GROUP PLC"
+    dateTime: new Date().toISOString().slice(0, 19).replace('T', ' '), // Current print time or maybe from records?
+    customer: headerData.customerName || headerData.customer
   };
 
   const jobInfo: JobInfo = {
-    recipeNo: "C 30 Lemi OPC ERP 2",
-    intensity: "",
-    concreteGrade: "C30",
-    thisQty: "10",
-    projectName: "",
-    truck: "3-A34953",
-    driver: "Bekele",
-    planQty: "233",
-    destination: "AMCHE",
-    tel: "0904386167",
-    totalQuantity: "10",
-    remainQuantity: "223"
+    recipeNo: headerData.recipeName,
+    intensity: "", // Not provided in header
+    concreteGrade: headerData.recipeName.split(' ')[0] || "C30", // Infer or leave empty? Existing was "C30"
+    thisQty: headerData.deliverdQuantity?.toString() || "0",
+    projectName: "", // Not provided
+    truck: headerData.plateNumber,
+    driver: headerData.driver,
+    planQty: headerData.orderdQaunityt?.toString() || "0",
+    destination: headerData.Destination || "",
+    tel: headerData.customerPhoneNumber,
+    totalQuantity: headerData.producedQuantity?.toString() || "0",
+    remainQuantity: (headerData.orderdQaunityt - headerData.producedQuantity)?.toFixed(2) || "0"
   };
 
-  // Dynamic Columns
-  const uniqueMaterialTitles = [...new Set(data.map(item => item.Materialtitle))];
+  // Dynamic Columns from records
+  const uniqueMaterialTitles = [...new Set(records.map(item => item.Materialtitle))];
   uniqueMaterialTitles.sort();
 
   const tableColumns: TableColumn[] = uniqueMaterialTitles.map(title => {
@@ -150,7 +172,7 @@ const processReportData = (data: RawDataRecord[]): ReportData => {
     totalsTheor[key] = 0;
   });
 
-  data.forEach(record => {
+  records.forEach(record => {
     const colId = record.Materialtitle;
 
     if (targets1m3[colId] === undefined) targets1m3[colId] = record.qty_recipe;
@@ -162,9 +184,9 @@ const processReportData = (data: RawDataRecord[]): ReportData => {
     }
 
     batchesMap[batchId].values[colId] = [
-       record.qty_hope.toString(),
-       record.qty.toFixed(2),
-       "0.00"
+      record.qty_hope.toString(),
+      record.qty.toFixed(2),
+      "0.00"
     ];
 
     totalsActual[colId] += record.qty;
@@ -217,51 +239,52 @@ const processReportData = (data: RawDataRecord[]): ReportData => {
   };
 };
 
-function ReadyMixBatchReport(props:BatchReportProps){
-  const {onClose,documentCode} = props
-  const componentRef = React.useRef<null|HTMLDivElement>(null)
-  const {data:readyMixBatchData,isFetching} = useQuery({
-    queryKey:['readyMixBatchData',documentCode],
-    queryFn:async()=>getReadyMixBatchReport({documentCode})
+function ReadyMixBatchReport(props: BatchReportProps) {
+  const { onClose, documentCode } = props
+  const componentRef = React.useRef<null | HTMLDivElement>(null)
+  const { data: readyMixBatchData, isFetching } = useQuery({
+    queryKey: ['readyMixBatchData', documentCode],
+    queryFn: async () => getReadyMixBatchReport({ documentCode })
   })
   const reportData = useMemo(() => {
-    if(Array.isArray(readyMixBatchData) && readyMixBatchData.length > 0){
-      return processReportData(readyMixBatchData)
+    const data = readyMixBatchData as BatchReportResponse;
+    if (data && data.header && Array.isArray(data.records) && data.records.length > 0) {
+      return processReportData(data)
     }
     return null
   }, [readyMixBatchData]);
- const handlePrinting = useReactToPrint({
-    content:()=>componentRef.current,
-    copyStyles:true,
-    documentTitle:`${documentCode}`,
-     pageStyle: `
+  const handlePrinting = useReactToPrint({
+    content: () => componentRef.current,
+    copyStyles: true,
+    documentTitle: `${documentCode}`,
+    pageStyle: `
             @page { size: landscape; margin: 10mm;}
         `,
   })
   return (
-   <Stack spacing={1} sx={{p:1,}}>
-     {
-      isFetching ? (
-        <Box sx={{alignSelf:'center'}}>
-          <FadingBalls color="black"/>
-        </Box>
-      ):
-      (
-        <>
-        {
-      reportData ? (
-        <Stack spacing={1}>
-            <Stack direction={'row'} spacing={1} alignItems={"center"} sx={{alignSelf:'flex-end'}}>
-              <Button size='small' endIcon={<Print fontSize='small'/>} onClick={handlePrinting} >
-              Print
-              </Button>
-              <Divider orientation="vertical" flexItem/>
-              <IconButton size='small' onClick={onClose}>
-                <Close color='error'/>
-              </IconButton>
-            </Stack>
-         <div className="app-container" ref={componentRef}>
-      <style>{`
+    <Stack spacing={1} sx={{ p: 1, }}>
+      {
+        isFetching ? (
+          <Box sx={{ alignSelf: 'center' }}>
+            <FadingBalls color="black" />
+          </Box>
+        ) :
+          (
+            <>
+              {
+                reportData ? (
+                  <Stack spacing={1}>
+                    <Stack direction={'row'} spacing={1} alignItems={"center"} sx={{ alignSelf: 'flex-end' }}>
+                      <Button size='small' endIcon={<Print fontSize='small' />} onClick={handlePrinting} >
+                        Print
+                      </Button>
+                      <Divider orientation="vertical" flexItem />
+                      <IconButton size='small' onClick={onClose}>
+                        <Close color='error' />
+                      </IconButton>
+                    </Stack>
+                    <div className="app-container" ref={componentRef}>
+                      <style>{`
         /* Reset & Base */
         * { box-sizing: border-box; }
         body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #111827; }
@@ -386,9 +409,9 @@ function ReadyMixBatchReport(props:BatchReportProps){
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>
-      
-      {/* Toolbar */}
-      {/* <div className="toolbar">
+
+                      {/* Toolbar */}
+                      {/* <div className="toolbar">
         <h1 className="toolbar-title">Batch Report Preview</h1>
         <div className="toolbar-actions">
           <button onClick={() => window.print()} className="btn btn-primary">
@@ -398,225 +421,238 @@ function ReadyMixBatchReport(props:BatchReportProps){
         </div>
       </div> */}
 
-      {/* Main Paper Sheet */}
-      <div className="paper-sheet">
-        
-        {/* Header Section */}
-        <div className="header-section">
-          <h1 className="company-name">{reportData.header.company}</h1>
-          <div className="timestamp">
-            {reportData.header.dateTime}
-          </div>
-        </div>
-        
-        <div className="customer-row">
-          Customer: {reportData.header.customer}
-        </div>
+                      {/* Main Paper Sheet */}
+                      <div className="paper-sheet">
 
-        {/* Job Info Grid */}
-        <div className="bordered-grid grid-cols-12">
-          {/* Row 1 */}
-          <div className="grid-item col-span-4 bg-gray">Recipe No: {reportData.jobInfo.recipeNo}</div>
-          <div className="grid-item col-span-4">Intensity: {reportData.jobInfo.intensity}</div>
-          <div className="grid-item col-span-4" style={{ borderRight: 'none' }}>Concrete Grade: {reportData.jobInfo.concreteGrade}</div>
-          
-          {/* Row 2 */}
-          <div className="grid-item col-span-4 bg-gray">Project Name: {reportData.jobInfo.projectName}</div>
-          <div className="grid-item col-span-2">Truck:{reportData.jobInfo.truck}</div>
-          <div className="grid-item col-span-2">Driver:{reportData.jobInfo.driver}</div>
-          <div className="grid-item col-span-2">This Qty:{reportData.jobInfo.thisQty}</div>
-          <div className="grid-item col-span-2" style={{ borderRight: 'none' }}>Plan Qty:{reportData.jobInfo.planQty}</div>
+                        {/* Header Section */}
+                        <div className="header-section">
+                          <h1 className="company-name">{reportData.header.company}</h1>
+                          <div className="timestamp">
+                            {reportData.header.dateTime}
+                          </div>
+                        </div>
 
-          {/* Row 3 */}
-          <div className="grid-item col-span-4 bg-gray" style={{ borderBottom: 'none' }}>Destination:{reportData.jobInfo.destination}</div>
-          <div className="grid-item col-span-4" style={{ borderBottom: 'none' }}>Tel:{reportData.jobInfo.tel}</div>
-          <div className="grid-item col-span-2" style={{ borderBottom: 'none' }}>Total Quantity:{reportData.jobInfo.totalQuantity}</div>
-          <div className="grid-item col-span-2" style={{ borderRight: 'none', borderBottom: 'none' }}>Remain Quantity:{reportData.jobInfo.remainQuantity}</div>
-        </div>
+                        <div className="customer-row">
+                          Customer: {reportData.header.customer}
+                        </div>
 
-        {/* Batch Timing */}
-        <div className="bordered-grid grid-cols-2">
-          <div className="border-r">
-            <div className="timing-header">BATCH START</div>
-            <div className="timing-content">
-              <span>DATE: <span className="font-mono">{reportData.batchTiming.startDate}</span></span>
-              <span>TIME: <span className="font-mono">{reportData.batchTiming.startTime}</span></span>
-            </div>
-          </div>
-          <div>
-            <div className="timing-header">BATCH END</div>
-            <div className="timing-content">
-              <span>DATE: <span className="font-mono">{reportData.batchTiming.endDate}</span></span>
-              <span>TIME: <span className="font-mono">{reportData.batchTiming.endTime}</span></span>
-            </div>
-          </div>
-        </div>
+                        {/* Job Info Grid */}
+                        <div className="bordered-grid grid-cols-12">
+                          {/* Row 1 */}
+                          <div className="grid-item col-span-4 bg-gray">Recipe No: {reportData.jobInfo.recipeNo}</div>
+                          <div className="grid-item col-span-4">Intensity: {reportData.jobInfo.intensity}</div>
+                          <div className="grid-item col-span-4" style={{ borderRight: 'none' }}>Concrete Grade: {reportData.jobInfo.concreteGrade}</div>
 
-        {/* Detailed Table */}
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr className="bg-header">
-                <th style={{ width: '60px' }}>SILO</th>
-                {reportData.tableColumns.map((col) => (
-                  <th key={col.id} colSpan={col.subCols.length}>
-                    {col.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {/* SET 1m3 Row */}
-              <tr className="bg-subtle">
-                <td className="font-bold">SET 1m3</td>
-                {reportData.tableColumns.map((col) => (
-                  <td key={col.id} colSpan={col.subCols.length} style={{ paddingLeft: '0.5rem' }}>
-                    {reportData.targets.set1m3[col.id] || '0'}
-                  </td>
-                ))}
-              </tr>
+                          {/* Row 2 */}
+                          <div className="grid-item col-span-4 bg-gray">Project Name: {reportData.jobInfo.projectName}</div>
+                          <div className="grid-item col-span-2">Truck:{reportData.jobInfo.truck}</div>
+                          <div className="grid-item col-span-2">Driver:{reportData.jobInfo.driver}</div>
+                          <div className="grid-item col-span-2">This Qty:{reportData.jobInfo.thisQty}</div>
+                          <div className="grid-item col-span-2" style={{ borderRight: 'none' }}>Plan Qty:{reportData.jobInfo.planQty}</div>
 
-              {/* SET THEOR Row */}
-              <tr className="bg-subtle" style={{ borderBottom: '2px solid black' }}>
-                <td className="font-bold">SET THEOR.</td>
-                {reportData.tableColumns.map((col) => (
-                  <td key={col.id} colSpan={col.subCols.length} style={{ paddingLeft: '0.5rem' }}>
-                    {reportData.targets.setTheor[col.id] || '0'}
-                  </td>
-                ))}
-              </tr>
+                          {/* Row 3 */}
+                          <div className="grid-item col-span-4 bg-gray" style={{ borderBottom: 'none' }}>Destination:{reportData.jobInfo.destination}</div>
+                          <div className="grid-item col-span-4" style={{ borderBottom: 'none' }}>Tel:{reportData.jobInfo.tel}</div>
+                          <div className="grid-item col-span-2" style={{ borderBottom: 'none' }}>Total Quantity:{reportData.jobInfo.totalQuantity}</div>
+                          <div className="grid-item col-span-2" style={{ borderRight: 'none', borderBottom: 'none' }}>Remain Quantity:{reportData.jobInfo.remainQuantity}</div>
+                        </div>
 
-              {/* Sub-header for Batches */}
-              <tr className="bg-header" style={{ fontSize: '0.6rem' }}>
-                <th>BATCH NO.</th>
-                {reportData.tableColumns.map((col) => (
-                  <React.Fragment key={col.id}>
-                    {col.subCols.map((sub, idx) => (
-                      <th key={`${col.id}-${idx}`} className="text-center" style={{ width: '40px' }}>
-                        {sub}
-                      </th>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </tr>
+                        {/* Batch Timing */}
+                        <div className="bordered-grid grid-cols-2">
+                          <div className="border-r">
+                            <div className="timing-header">BATCH START</div>
+                            <div className="timing-content">
+                              <span>DATE: <span className="font-mono">{reportData.batchTiming.startDate}</span></span>
+                              <span>TIME: <span className="font-mono">{reportData.batchTiming.startTime}</span></span>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="timing-header">BATCH END</div>
+                            <div className="timing-content">
+                              <span>DATE: <span className="font-mono">{reportData.batchTiming.endDate}</span></span>
+                              <span>TIME: <span className="font-mono">{reportData.batchTiming.endTime}</span></span>
+                            </div>
+                          </div>
+                        </div>
 
-              {/* Batch Rows */}
-              {reportData.batches.map((batch) => (
-                <tr key={batch.id} className="hover-row">
-                  <td className="text-center font-bold">{batch.id}</td>
-                  {reportData.tableColumns.map((col) => {
-                    const vals = batch.values[col.id];
-                    if (vals) {
-                      return (
-                        <React.Fragment key={col.id}>
-                          {col.subCols.map((_, idx) => (
-                            <td key={idx} className="text-right">
-                              {vals[idx] || '0.0'}
-                            </td>
-                          ))}
-                        </React.Fragment>
-                      );
-                    } else {
-                      return (
-                        <React.Fragment key={col.id}>
-                          {col.subCols.map((_, idx) => (
-                            <td key={idx} className="text-right text-gray">
-                              0.0
-                            </td>
-                          ))}
-                        </React.Fragment>
-                      );
-                    }
-                  })}
-                </tr>
-              ))}
+                        {/* Detailed Table */}
+                        <div className="table-wrapper">
+                          <table className="data-table">
+                            <thead>
+                              <tr className="bg-header">
+                                <th style={{ width: '60px' }}>SILO</th>
+                                {reportData.tableColumns.map((col) => (
+                                  <th key={col.id} colSpan={col.subCols.length}>
+                                    {col.label}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {/* SET 1m3 Row */}
+                              <tr className="bg-subtle">
+                                <td className="font-bold">SET 1m3</td>
+                                {reportData.tableColumns.map((col) => (
+                                  <td key={col.id} colSpan={col.subCols.length} style={{ paddingLeft: '0.5rem' }}>
+                                    {reportData.targets.set1m3[col.id] || '0'}
+                                  </td>
+                                ))}
+                              </tr>
 
-              {/* Summary Rows */}
-              {/* TOTAL ACTUAL */}
-              <tr className="bg-subtle" style={{ borderTop: '2px solid black' }}>
-                <td className="font-bold">TOTAL ACTUAL</td>
-                {reportData.tableColumns.map((col) => {
-                  const val = reportData.summary.totalActual[col.id];
-                  return (
-                    <React.Fragment key={col.id}>
-                       <td className="text-right">{val || ''}</td>
-                       {col.subCols.slice(1).map((_, idx) => (
-                         <td key={idx} className="text-right">
-                           {val && idx === 0 && col.id === 'water' ? '0.0' : ''}
-                         </td>
-                       ))}
-                    </React.Fragment>
-                  )
-                })}
-              </tr>
-              
-               {/* DIFFERENCE */}
-               <tr>
-                <td className="font-bold">DIFFERENCE</td>
-                {reportData.tableColumns.map((col) => {
-                   const val = reportData.summary.difference[col.id];
-                   return (
-                    <React.Fragment key={col.id}>
-                       <td className="text-right">{val || ''}</td>
-                       {col.subCols.slice(1).map((_, idx) => <td key={idx}></td>)}
-                    </React.Fragment>
-                   )
-                })}
-              </tr>
+                              {/* SET THEOR Row */}
+                              <tr className="bg-subtle" style={{ borderBottom: '2px solid black' }}>
+                                <td className="font-bold">SET THEOR.</td>
+                                {reportData.tableColumns.map((col) => (
+                                  <td key={col.id} colSpan={col.subCols.length} style={{ paddingLeft: '0.5rem' }}>
+                                    {reportData.targets.setTheor[col.id] || '0'}
+                                  </td>
+                                ))}
+                              </tr>
 
-               {/* ERROR % */}
-               <tr>
-                <td className="font-bold">ERROR %</td>
-                {reportData.tableColumns.map((col) => {
-                   const val = reportData.summary.error[col.id];
-                   return (
-                    <React.Fragment key={col.id}>
-                       <td className="text-right">{val || ''}</td>
-                       {col.subCols.slice(1).map((_, idx) => <td key={idx}></td>)}
-                    </React.Fragment>
-                   )
-                })}
-              </tr>
+                              {/* Sub-header for Batches */}
+                              <tr className="bg-header" style={{ fontSize: '0.6rem' }}>
+                                <th>BATCH NO.</th>
+                                {reportData.tableColumns.map((col) => (
+                                  <React.Fragment key={col.id}>
+                                    {col.subCols.map((sub, idx) => (
+                                      <th key={`${col.id}-${idx}`} className="text-center" style={{ width: '40px' }}>
+                                        {sub}
+                                      </th>
+                                    ))}
+                                  </React.Fragment>
+                                ))}
+                              </tr>
 
-            </tbody>
-          </table>
-        </div>
+                              {/* Batch Rows */}
+                              {reportData.batches.map((batch) => (
+                                <tr key={batch.id} className="hover-row">
+                                  <td className="text-center font-bold">{batch.id}</td>
+                                  {reportData.tableColumns.map((col) => {
+                                    const vals = batch.values[col.id];
+                                    if (vals) {
+                                      return (
+                                        <React.Fragment key={col.id}>
+                                          {col.subCols.map((_, idx) => (
+                                            <td key={idx} className="text-right">
+                                              {vals[idx] || '0.0'}
+                                            </td>
+                                          ))}
+                                        </React.Fragment>
+                                      );
+                                    } else {
+                                      return (
+                                        <React.Fragment key={col.id}>
+                                          {col.subCols.map((_, idx) => (
+                                            <td key={idx} className="text-right text-gray">
+                                              0.0
+                                            </td>
+                                          ))}
+                                        </React.Fragment>
+                                      );
+                                    }
+                                  })}
+                                </tr>
+                              ))}
 
-        {/* Footer Signatures */}
-        <div className="footer-section">
-          <div className="sig-block">
-            <div className="sig-line">
-              <span className="font-bold">Operator</span> 
-              <span className="sig-placeholder">M.Cene</span>
-            </div>
-            <div className="sig-border">
-              Signature
-            </div>
-          </div>
+                              {/* Summary Rows */}
+                              {/* TOTAL ACTUAL */}
+                              <tr className="bg-subtle" style={{ borderTop: '2px solid black' }}>
+                                <td className="font-bold">TOTAL ACTUAL</td>
+                                {reportData.tableColumns.map((col) => {
+                                  const val = reportData.summary.totalActual[col.id];
+                                  return (
+                                    <React.Fragment key={col.id}>
+                                      <td className="text-right">{val || ''}</td>
+                                      {col.subCols.slice(1).map((_, idx) => (
+                                        <td key={idx} className="text-right">
+                                          {val && idx === 0 && col.id === 'water' ? '0.0' : ''}
+                                        </td>
+                                      ))}
+                                    </React.Fragment>
+                                  )
+                                })}
+                              </tr>
 
-          <div className="sig-block">
-             <div className="sig-line">Client Representative</div>
-            <div className="sig-border">
-              Signature <span>Date</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="watermark">
-          Generated by React Batch Report System
-        </div>
+                              {/* DIFFERENCE */}
+                              <tr>
+                                <td className="font-bold">DIFFERENCE</td>
+                                {reportData.tableColumns.map((col) => {
+                                  const val = reportData.summary.difference[col.id];
+                                  return (
+                                    <React.Fragment key={col.id}>
+                                      <td className="text-right">{val || ''}</td>
+                                      {col.subCols.slice(1).map((_, idx) => <td key={idx}></td>)}
+                                    </React.Fragment>
+                                  )
+                                })}
+                              </tr>
 
-      </div>
-         </div>
-        </Stack>
-      ) : (
-        <p>No data available</p>
-      )
-    }
-        </>
-      )
-     }
-   </Stack>
+                              {/* ERROR % */}
+                              <tr>
+                                <td className="font-bold">ERROR %</td>
+                                {reportData.tableColumns.map((col) => {
+                                  const val = reportData.summary.error[col.id];
+                                  return (
+                                    <React.Fragment key={col.id}>
+                                      <td className="text-right">{val || ''}</td>
+                                      {col.subCols.slice(1).map((_, idx) => <td key={idx}></td>)}
+                                    </React.Fragment>
+                                  )
+                                })}
+                              </tr>
+
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Footer Signatures */}
+                        <div className="footer-section">
+                          <div className="sig-block">
+                            <div className="sig-line">
+                              <span className="font-bold">Operator</span>
+                              {/* <span className="sig-placeholder">M.Cene</span> */}
+                            </div>
+                            <div className="sig-border">
+                              Signature
+                            </div>
+                          </div>
+
+                          <div className="sig-block">
+                            <div className="sig-line">Client Representative</div>
+                            <div className="sig-border">
+                              Signature <span>Date</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* {<div className="watermark">
+                        
+                          Generated by React Batch Report System
+                        </div>} */}
+
+                      </div>
+                    </div>
+                  </Stack>
+                ) : (
+                  <Stack sx={{ p: 3, alignItems: 'center', justifyContent: 'center', minHeight: '150px' }} spacing={2}>
+                    <Typography variant="h6" color="text.secondary">
+                      No data available
+                    </Typography>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={onClose}
+                      startIcon={<Close />}
+                    >
+                      Close
+                    </Button>
+                  </Stack>
+                )
+              }
+            </>
+          )
+      }
+    </Stack>
   );
 };
 

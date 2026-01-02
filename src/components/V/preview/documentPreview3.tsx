@@ -1687,7 +1687,7 @@ const DocumentPreview3 = (props: previewProps) => {
                     >
                       <Content>
                         {
-                          (isVoid || !isIssued) && (
+                          (isVoid || (!isIssued && false)) && (
                             <Box
                               sx={{
                                 position: 'absolute',
@@ -1695,7 +1695,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                 top: 0,
                                 p: .4,
                                 minWidth: 100,
-                                background: isVoid ? 'red' : (!isIssued) ? '#FC9534' : 'gray',
+                                background: isVoid ? 'red' : (!isIssued && false) ? '#FC9534' : 'gray',
                                 color: "white"
                               }}
                             >
@@ -1707,7 +1707,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                 }}
                               >
                                 {
-                                  isVoid ? 'Void' : !isIssued ? 'Invalid' : ''
+                                  isVoid ? 'Void' : (!isIssued && false) ? 'Invalid' : ''
                                 }
                               </Typography>
                             </Box>
