@@ -927,6 +927,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
+  console.log(lineItemRows)
   // Delivery details modal state
   const [deliveryDetailsOpen, setDeliveryDetailsOpen] = React.useState(false);
   const [shippingType, setShippingType] = React.useState<'from' | 'to'>('from');
@@ -2122,10 +2123,10 @@ export default function MainDocumentForm(props: DocumentProps) {
             prodDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.productionDate,
             expiryDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.expairyDate,
           } : null,
-          shipping_info: storeAssignments.length > 0 ?
+          shipping_info: (enableShipmentDetail && storeAssignments.length > 0) ?
             createLineitemShippingData(row?.id)
             : null,
-          package_detail: (row?.articleType && row?.articleType === 3 && row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
+          package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
           remark: enableLineitemExtenssion ? row?.description : '',
         }
       )),
@@ -2271,9 +2272,23 @@ export default function MainDocumentForm(props: DocumentProps) {
         if (providedSelectedVariants?.length > 0) {
           setSelectedSetVariants(providedSelectedVariants)
         }
+
         handleAddItemsFromReference(
           documentInfo?.voucher_data?.voucherDefinition as string,
           rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((selected: any) => {
+            const set = selected?.package;
+            let setBaseItems: SetBaseItem[] = [];
+            let setVariantItems: SetVariant[] = []
+            if (Array.isArray(set) && set?.length > 0) {
+              setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
+                code: pItem?.code,
+                name: pItem?.name,
+                quantity: pItem?.quantity,
+              }))
+            }
+            if (Array.isArray(set) && set?.length > 0) {
+              setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item))
+            }
             return {
               id: selected?.code || randomId(),
               Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
@@ -2290,6 +2305,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               imageUrl: selected?.url ? selected?.url : '',
               maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.dueShippingQuantity ?? selected?.qtyDue,
               itemSubs: selected?.replacements?.map((rep: any) => ({ code: rep?.code, name: rep?.name })),
+              setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
               serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
                 selected?.serial_definition?.map((s: any) => (
                   {
@@ -2672,7 +2688,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           })) : [],
         }
       ))
-      if (Array.isArray(providedShipments) && providedShipments?.length > 0 && providedShipments.some((ship: any) => ship?.assignments?.length > 0)) {
+      if (enableShipmentDetail && Array.isArray(providedShipments) && providedShipments?.length > 0 && providedShipments.some((ship: any) => ship?.assignments?.length > 0)) {
         setStoreAssignments(providedShipments);
       }
       if (Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode === 'CLONE')) {
@@ -4068,7 +4084,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                   </Tooltip>
                                                                 )}
                                                                 {
-                                                                  row?.articleType === 3 && row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                  row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
                                                                     <Tooltip
                                                                       title="Choose Variation items for this set"
                                                                     >
@@ -4642,7 +4658,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                               )
                                                                             }
                                                                             {
-                                                                              row?.articleType === 3 && row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                              row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
                                                                                 <Tooltip
                                                                                   title="Choose Variation items for this set"
                                                                                 >
@@ -7283,11 +7299,11 @@ export default function MainDocumentForm(props: DocumentProps) {
       >
         <SetVariantSelector
           onClose={handleCloseSetVaritionSelector}
-          variantData={mode === 'EDIT' ? undefined : selectedLineItemVariants}
+          variantData={(mode === 'EDIT' || mode === 'REFERENCE') ? undefined : selectedLineItemVariants}
           providedSelectedVariants={selectedSetVariants?.find((sV) => sV.lineItemId === selectedSetLineitem)?.variantData || []}
           lineItemId={selectedSetLineitem}
           handleSetVariantItemSelection={handleSetVariantItemSelection}
-          itemCode={mode === 'EDIT' ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
+          itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
         />
       </Dialog>
