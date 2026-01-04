@@ -12,6 +12,8 @@ import useDate from '../../Utils/useDate';
 import ArrowDropDownOutlinedIcon from '@mui/icons-material/ArrowDropDownOutlined';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import CloseIcon from '@mui/icons-material/Close'
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import * as XLSX from 'xlsx';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import dateCriteria from '../../Utils/dateCriteria';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -58,6 +60,29 @@ export default function ItemList(props: { reference: number }) {
   const [enablePriceUpdateOnRow, setEnablePriceUpdateRow] = useState(false)
   const [enableWeightUpdateOnRow, setEnableWeightUpdateOnRow] = useState(false)
   const [columns, setColumns] = React.useState<GridColDef[]>(initialColumns)
+  const [excelData, setExcelData] = useState<any[]>([])
+  const [excelModalOpen, setExcelModalOpen] = useState(false)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const excelColumns: GridColDef[] = [
+    { field: 'col1', headerName: 'Column 1', flex: 1 },
+    { field: 'col2', headerName: 'Column 2', flex: 1 },
+    { field: 'col3', headerName: 'Column 3', flex: 1 },
+    { field: 'col4', headerName: 'Column 4', flex: 1 },
+    { field: 'col5', headerName: 'Column 5', flex: 1 },
+    { field: 'col6', headerName: 'Column 6', flex: 1 },
+    { field: 'col7', headerName: 'Column 7', flex: 1 },
+    { field: 'col8', headerName: 'Column 8', flex: 1 },
+    {
+      field: 'errors',
+      headerName: 'Validation Errors',
+      flex: 2,
+      renderCell: (params) => (
+        <Typography variant='caption' color='error'>
+          {params.value}
+        </Typography>
+      )
+    },
+  ]
   const [state, setState] = React.useState('');
   const [code, setCode] = useState('');
   const query = useReactRouterQuery()
@@ -267,6 +292,111 @@ export default function ItemList(props: { reference: number }) {
   useEffect(() => {
     document.title = `Items`
   }, [])
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (evt) => {
+        const bstr = evt.target?.result
+        const wb = XLSX.read(bstr, { type: 'binary' })
+        const wsname = wb.SheetNames[0]
+        const ws = wb.Sheets[wsname]
+        const data = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 })
+        processExcelData(data)
+      }
+      reader.readAsBinaryString(file)
+      // Reset input so the same file can be uploaded again
+      e.target.value = ''
+    }
+  }
+
+  const processExcelData = (rows: any[]) => {
+    if (rows.length === 0) {
+      toast.error('The selected file is empty')
+      return
+    }
+
+    const formattedData = rows.map((row, index) => {
+      const errors: string[] = []
+
+      // Heuristic to skip header row: if first row and any numeric col is not a number
+      if (index === 0) {
+        const col2Val = Number(row[1]);
+        const col5Val = Number(row[4]);
+        const col6Val = Number(row[5]);
+        if (isNaN(col2Val) || isNaN(col5Val) || isNaN(col6Val)) {
+          return {
+            id: index,
+            col1: row[0],
+            col2: row[1],
+            col3: row[2],
+            col4: row[3],
+            col5: row[4],
+            col6: row[5],
+            col7: row[6],
+            col8: row[7],
+            errors: '',
+            isHeader: true
+          }
+        }
+      }
+
+      // Condition 1: 8 columns no more no less
+      if (row.length !== 8) {
+        errors.push(`Row has ${row.length} columns (expected 8)`)
+      }
+
+      // Condition 2: No empty values
+      for (let i = 0; i < 8; i++) {
+        const val = row[i]
+        if (val === undefined || val === null || String(val).trim() === '') {
+          errors.push(`Column ${i + 1} is empty`)
+        }
+      }
+
+      // Condition 3: values on second and sixth columns must be of integers
+      const col2 = row[1]
+      const col6 = row[5]
+      if (col2 !== undefined && col2 !== null && String(col2).trim() !== '') {
+        const n = Number(col2)
+        if (!Number.isInteger(n)) {
+          errors.push(`Column 2 must be an integer`)
+        }
+      }
+      if (col6 !== undefined && col6 !== null && String(col6).trim() !== '') {
+        const n = Number(col6)
+        if (!Number.isInteger(n)) {
+          errors.push(`Column 6 must be an integer`)
+        }
+      }
+
+      // Condition 4: values in the fifth column are for prices so they must be of a float
+      const col5 = row[4]
+      if (col5 !== undefined && col5 !== null && String(col5).trim() !== '') {
+        const n = Number(col5)
+        if (isNaN(n)) {
+          errors.push(`Column 5 must be a valid number (float)`)
+        }
+      }
+
+      return {
+        id: index,
+        col1: row[0],
+        col2: row[1],
+        col3: row[2],
+        col4: row[3],
+        col5: row[4],
+        col6: row[5],
+        col7: row[6],
+        col8: row[7],
+        errors: errors.join(', ')
+      }
+    })
+
+    setExcelData(formattedData)
+    setExcelModalOpen(true)
+  }
   return (
     <Box
       sx={{
@@ -468,6 +598,29 @@ export default function ItemList(props: { reference: number }) {
               Search Options
             </Typography>
           </Button>
+          <Button
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: .5,
+            }}
+            size='small'
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <CloudUploadIcon fontSize='small' />
+            <Typography
+              variant='body2'
+            >
+              Upload Excel
+            </Typography>
+          </Button>
+          <input
+            type="file"
+            hidden
+            ref={fileInputRef}
+            accept=".xlsx, .xls"
+            onChange={handleFileChange}
+          />
           {
             (reference === 1 ? canMantainItem : reference === 2 ? canMantainProduct : false) && (
               <Button
@@ -811,6 +964,83 @@ export default function ItemList(props: { reference: number }) {
                   variant='text'
                   sx={{ color: 'black' }}
                 >
+                  Cancel
+                </Button>
+              </Stack>
+            </Box>
+          </Modal>
+        )
+      }
+      {
+        excelModalOpen && (
+          <Modal
+            open={excelModalOpen}
+            onClose={() => setExcelModalOpen(false)}
+          >
+            <Box
+              sx={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                width: '95%',
+                height: '85%',
+                bgcolor: 'background.paper',
+                boxShadow: 24,
+                p: 3,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                borderRadius: 2,
+              }}
+            >
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="h6">Excel Data Preview</Typography>
+                <IconButton onClick={() => setExcelModalOpen(false)}>
+                  <CloseIcon color="error" />
+                </IconButton>
+              </Stack>
+              <Divider />
+              <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
+                <StyledDataGrid
+                  rows={excelData}
+                  columns={excelColumns}
+                  density="compact"
+                  getRowClassName={(params) => {
+                    if (params.row.isHeader) return 'row-header';
+                    if (params.row.errors) return 'row-error';
+                    return '';
+                  }}
+                  sx={{
+                    '& .row-error': {
+                      backgroundColor: '#ffebee',
+                      '&:hover': {
+                        backgroundColor: '#ffcdd2',
+                      },
+                    },
+                    '& .row-header': {
+                      backgroundColor: '#f5f5f5',
+                      fontWeight: 'bold',
+                      '&:hover': {
+                        backgroundColor: '#eeeeee',
+                      },
+                    },
+                  }}
+                />
+              </Box>
+              <Divider />
+              <Stack direction="row" spacing={2} justifyContent="flex-end">
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setExcelModalOpen(false)
+                    toast.success('Data is valid! Save functionality will be implemented later.')
+                  }}
+                  disabled={excelData.some(row => row.errors.length > 0)}
+                >
+                  Save
+                </Button>
+                <Button variant="outlined" color="inherit" onClick={() => setExcelModalOpen(false)}>
                   Cancel
                 </Button>
               </Stack>

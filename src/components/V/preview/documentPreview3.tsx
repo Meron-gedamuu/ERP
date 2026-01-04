@@ -171,6 +171,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const enableDirectReferencing = configuration?.find((conf: any) => conf?.attribute == 'Print Journal')?.currentValue === 'True'
   const hideVatColumn = configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const showReferenceColumn = configuration?.find((conf: any) => conf?.attribute == 'Capture Value Tag')?.currentValue === 'True'
+  const showAncestorReference = configuration?.find((conf: any) => conf?.attribute == 'Enable Transaction Type')?.currentValue === 'True'
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
   const [openShipment, setOpenShipment] = React.useState(false)
@@ -1729,6 +1730,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           type={type}
                           hasReferenceColumn={showReferenceColumn && Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0}
                           shipmentGroupedLineitemDisplay={enableShipmentDetail}
+                          showAncestorReference={showAncestorReference}
                         />
                       </Content>
                       <PrintFooter>

@@ -8,11 +8,11 @@ import TextField from "@mui/material/TextField";
 import { Box, Button, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography, useMediaQuery } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
-import {useTheme} from '@mui/material'
+import { useTheme } from '@mui/material'
 import getPeriodByType from "../../api/common/getPeriodByType";
 import dayjs, { Dayjs } from "dayjs";
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import { DataGrid,GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar,} from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar, } from '@mui/x-data-grid';
 import Alert, { AlertProps } from '@mui/material/Alert';
 import getBalanceInfo from "../../api/count/getBalanceInfo";
 import axios from '../../api/axios'
@@ -36,11 +36,11 @@ import SalesExtenssion from "./salesExtInfn";
 import { DatePicker } from "@mui/x-date-pickers";
 import utc from 'dayjs/plugin/utc'
 import getConfiguration from "../../api/common/getConfigurationSetting";
-import {useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import type { Column } from "react-data-grid";
 import GslTypeSelect from "../../components/report/gslTypeSelect";
-import { drawerStateContext} from "../root";
+import { drawerStateContext } from "../root";
 import { AnimatePresence, motion } from "motion/react";
 import { FilterAlt, FilterAltOff, GridOn, TableChart, TableRows, ViewList, ViewModule } from "@mui/icons-material";
 import getCategories from "../../api/Warehouse/category/getCategories";
@@ -54,886 +54,882 @@ const Transition = forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
-    border: 0,
-    color:theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.85)',
-    fontFamily: [
-      '-apple-system',
-      'BlinkMacSystemFont',
-      '"Segoe UI"',
-      'Roboto',
-      '"Helvetica Neue"', 
-      'Arial',
-      'sans-serif',
-      '"Apple Color Emoji"',
-      '"Segoe UI Emoji"',
-      '"Segoe UI Symbol"',
-    ].join(','),
-    WebkitFontSmoothing: 'auto',
-    letterSpacing: 'normal',
-    '& .MuiDataGrid-columnsContainer': {
-      backgroundColor: theme.palette.mode === 'light' ? '#fafafa' : '#1d1d1d',
-    },
- 
-    '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
-      borderRight: `1px solid ${
-        theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-      borderLeft: `1px solid ${
-        theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-      borderTop: `1px solid ${
-        theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-    },
-    '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
-      borderBottom: `1px solid ${
-        theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-      borderTop: `1px solid ${
-        theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-    },
+  border: 0,
+  color: theme.palette.mode === 'light' ? 'rgba(0,0,0,.85)' : 'rgba(255,255,255,0.85)',
+  fontFamily: [
+    '-apple-system',
+    'BlinkMacSystemFont',
+    '"Segoe UI"',
+    'Roboto',
+    '"Helvetica Neue"',
+    'Arial',
+    'sans-serif',
+    '"Apple Color Emoji"',
+    '"Segoe UI Emoji"',
+    '"Segoe UI Symbol"',
+  ].join(','),
+  WebkitFontSmoothing: 'auto',
+  letterSpacing: 'normal',
+  '& .MuiDataGrid-columnsContainer': {
+    backgroundColor: theme.palette.mode === 'light' ? '#fafafa' : '#1d1d1d',
+  },
 
-    '& .row-style--CLOSED': {
-      color:'red',
-    },
-    '& .row-style--OPEN': {
-      color:'green',
-    },
+  '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
+    borderRight: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
+      }`,
+    borderLeft: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
+      }`,
+    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
+      }`,
+  },
+  '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
+    borderBottom: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
+      }`,
+    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
+      }`,
+  },
 
-  }));
-export default function InventoryCount(){
-    const [store,setStore] = useState<any>(null)
-    const [period,setPeriod] = useState<any>(null)
-    const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
-    const navigate = useNavigate();
-    const [hideFilter,setHideFilter] = useState(false)
-    const [type,setType] = useState<1|2>(1)
-    const [openPeriod,setOpenPeriod] = useState(false)
-    const [openModal,setOPenModal] = useState(true)
-    const [openSalesExt,setOpenSalesExt] = useState(false)
-    const handleOpenSalesExt = ()=>setOpenSalesExt(true)
-    const handleCloseSalesExt = ()=>setOpenSalesExt(false)
-    const [priceType,setPriceType] = useState<any>(null)
-    const [priceTypeInputValue,setPriceTypeInputValue] = useState('')
-    const defaultDate = dayjs()
-    const [date,setDate] = useState<Dayjs|null>(defaultDate)
-      const handleClose = () => {
-        setOPenModal(false);
-        
-      };
-    const [category,setcategory] = useState<any>(null)
-    const [categoryInputValue,setcategoryInputValue] = useState('')
-    const handlecategoryChange = (event: any, newValue: any) => {
-              setcategory(newValue)
-            }
-      const handlecategoryInputValueChange = (event:any, newInputValue:any) => {
-          setcategoryInputValue(newInputValue);
-      }
-        const {data:categories} = useQuery({
-          queryKey:['category',type],
-          queryFn:()=>getCategories( {component:'CoMP000000060',reference:String(type)}),
-          enabled:Boolean(type)
-        })
-    const userAllowedCountActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
-    const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
-    const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
-    const userHasRemoveCountPrevilage = userAllowedCountActivites?.includes("OSD000000049")  
-    const userAllowedSalesActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '106')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
-    const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")  
-    const userAllowedSalesReturnActivites = userDocuments?.find((ud:any)=>ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad:any)=>ad?.objectstateCode)
-    const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")  
-    const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
-    const [salesType,setSalesType] = useState<'sales'|'return'>('return')
-    const [includeCost,setIncludeCost] = useState(false)
-    const initialColumns:GridColDef[] = useMemo(() => [
-            {
-                field: 'article',
-                headerName: 'Item Code',
-                width:150,
-            },
-            {
-                field: 'name',
-                headerName: 'Item Name',
-                flex:1,
-                
-            },
-            {
-              field: 'categoryName',
-              headerName: 'Category',
-              flex:1,
-              
-          },
-            {
-              field: 'uomDescription',
-              headerName: 'UOM',
-              width:150,
-          },
-            {
-                field: 'balance',
-                headerName: 'Balance',
-                type:'number',
-                width:150
-            },
-            {
-                field: 'count',
-                headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
-                type:'number',
-                editable:true,
-                width:150,
-                valueGetter:(_,row)=>{
-                    return row.count?.at(0)?.quantity
-                },
-            },
-            {
-                field: 'diffrence',
-                headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
-                width:150,
-                valueGetter:(_,row)=>{
-                    return  salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
-                },
-            },
-            {
-                field: 'wac',
-                headerName: salesMode ? 'Price' : 'Cost',
-                editable:true,
-                width:150,
-                type:'number',
-            },
-            {
-                field: 'batch',
-                headerName: 'Status',
-                editable:false,
-                width:150,
-                valueGetter:(_,row)=>{
-                    return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
-                },
-            },
-        ], [salesMode, salesType])
-        const columns2:Column<any>[] = 
-        [
-            {
-                key: 'article',
-                name: 'Item Code',
+  '& .row-style--CLOSED': {
+    color: 'red',
+  },
+  '& .row-style--OPEN': {
+    color: 'green',
+  },
 
-                
-            },
-            {
-                key: 'name',
-                name: 'Item Name',
-                
-            },
-            {
-                key: 'balance',
-                name: 'Balance',
-            },
-            {
-                key: 'count',
-                name:'Count',
-                editable:true,
-               renderCell:({row})=>{
-                return(
-                    <div>
-                    {
-                        row.count?.at(0)?.quantity
-                    }
-                    </div>
-                )
-               }
-            },
-            {
-                key: 'diffrence',
-                name: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
-                
-                renderCell:({row})=>{
-                    return  (
-                        <div>
-                            {
-                                salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
-                            }
-                        </div>
-                    )
-                },
-            },
-            {
-                key: 'wac',
-                name: salesMode ? 'Price' : 'Cost',
-            },
-            {
-                key: 'batch',
-                name: 'Status',
-                renderCell:({row})=>{
-                    return (
-                        <div>
-                            {
-                                row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
-                            }
-                        </div>
-                    )
-                },
-            },
-        ]
-   
-    const [columns,setColumns] = useState<GridColDef[]>(initialColumns)
-    const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
-    const handleRowSelection = (newRowSelectionModel:GridRowSelectionModel)=>{
-        setRowSelectionModel(newRowSelectionModel)
-    }
-    const [periodInputValue,setPeriodInputValue] = useState('')
-    const [storeInputValue,setStoreInputValue] = useState('')
-    const queryClient = useQueryClient()
-    const theme = useTheme()
-    const {activeBranch} = useContext(BranchContext)
-    const {data:stores,isLoading:storesLoading} = useQuery({
-        queryFn:()=>getStores(activeBranch),
-        queryKey:['store',activeBranch],
-      })
-      const {data:periods,isLoading:periodLoading} = useQuery({
-        queryFn:getPeriodByType,
-        queryKey:['period'],
-        enabled:openPeriod
-      })
-      const {data:configuration} = useQuery({
-        queryKey:['configuration_settings'],
-        queryFn:()=>getConfiguration({reference:'106',attribute:'With holding Type'}),
-        enabled:Boolean(activeBranch)
-       })
-    const withHoldingType:'NotApplicable'|'Payable'|'Receivable' = configuration?.at(0)?.currentValue
-    const {data:balanceInfo,refetch,isFetching} = useQuery({
-        queryKey:['balanceInfo',salesMode],
-        queryFn:()=>getBalanceInfo({
-            period:dayjs.utc(date).format('YYYY-MM-DD'),
-            store:store?.code,
-            salesMode:salesMode as boolean,
-            priceType:priceType?.storeSpecialization || undefined,
-            wac:includeCost,
-            gslType:type,
-            category:category?.code
-        }),
-        enabled:false
-    })
-    const [snackbar, setSnackbar] = useState<Pick<
+}));
+export default function InventoryCount() {
+  const [store, setStore] = useState<any>(null)
+  const [period, setPeriod] = useState<any>(null)
+  const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+  const navigate = useNavigate();
+  const [hideFilter, setHideFilter] = useState(false)
+  const [type, setType] = useState<1 | 2>(1)
+  const [openPeriod, setOpenPeriod] = useState(false)
+  const [openModal, setOPenModal] = useState(true)
+  const [openSalesExt, setOpenSalesExt] = useState(false)
+  const handleOpenSalesExt = () => setOpenSalesExt(true)
+  const handleCloseSalesExt = () => setOpenSalesExt(false)
+  const [priceType, setPriceType] = useState<any>(null)
+  const [priceTypeInputValue, setPriceTypeInputValue] = useState('')
+  const defaultDate = dayjs()
+  const [date, setDate] = useState<Dayjs | null>(defaultDate)
+  const handleClose = () => {
+    setOPenModal(false);
+
+  };
+  const [category, setcategory] = useState<any>(null)
+  const [categoryInputValue, setcategoryInputValue] = useState('')
+  const handlecategoryChange = (event: any, newValue: any) => {
+    setcategory(newValue)
+  }
+  const handlecategoryInputValueChange = (event: any, newInputValue: any) => {
+    setcategoryInputValue(newInputValue);
+  }
+  const { data: categories } = useQuery({
+    queryKey: ['category', type],
+    queryFn: () => getCategories({ component: 'CoMP000000060', reference: String(type) }),
+    enabled: Boolean(type)
+  })
+  const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
+  const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
+  const userHasRemoveCountPrevilage = userAllowedCountActivites?.includes("OSD000000049")
+  const userAllowedSalesActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '106')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")
+  const userAllowedSalesReturnActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")
+  const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
+  const [salesType, setSalesType] = useState<'sales' | 'return'>('return')
+  const [includeCost, setIncludeCost] = useState(false)
+  const initialColumns: GridColDef[] = useMemo(() => [
+    {
+      field: 'article',
+      headerName: 'Item Code',
+      width: 150,
+    },
+    {
+      field: 'name',
+      headerName: 'Item Name',
+      flex: 1,
+
+    },
+    {
+      field: 'categoryName',
+      headerName: 'Category',
+      flex: 1,
+
+    },
+    {
+      field: 'uomDescription',
+      headerName: 'UOM',
+      width: 150,
+    },
+    {
+      field: 'balance',
+      headerName: 'Balance',
+      type: 'number',
+      width: 150
+    },
+    {
+      field: 'count',
+      headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
+      type: 'number',
+      editable: true,
+      width: 150,
+      valueGetter: (_, row) => {
+        return row.count?.at(0)?.quantity
+      },
+    },
+    {
+      field: 'diffrence',
+      headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
+      width: 150,
+      valueGetter: (_, row) => {
+        return salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+      },
+    },
+    {
+      field: 'wac',
+      headerName: salesMode ? 'Price' : 'Cost',
+      editable: true,
+      width: 150,
+      type: 'number',
+    },
+    {
+      field: 'batch',
+      headerName: 'Status',
+      editable: false,
+      width: 150,
+      valueGetter: (_, row) => {
+        return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
+      },
+    },
+  ], [salesMode, salesType])
+  const columns2: Column<any>[] =
+    [
+      {
+        key: 'article',
+        name: 'Item Code',
+
+
+      },
+      {
+        key: 'name',
+        name: 'Item Name',
+
+      },
+      {
+        key: 'balance',
+        name: 'Balance',
+      },
+      {
+        key: 'count',
+        name: 'Count',
+        editable: true,
+        renderCell: ({ row }) => {
+          return (
+            <div>
+              {
+                row.count?.at(0)?.quantity
+              }
+            </div>
+          )
+        }
+      },
+      {
+        key: 'diffrence',
+        name: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
+
+        renderCell: ({ row }) => {
+          return (
+            <div>
+              {
+                salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+              }
+            </div>
+          )
+        },
+      },
+      {
+        key: 'wac',
+        name: salesMode ? 'Price' : 'Cost',
+      },
+      {
+        key: 'batch',
+        name: 'Status',
+        renderCell: ({ row }) => {
+          return (
+            <div>
+              {
+                row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
+              }
+            </div>
+          )
+        },
+      },
+    ]
+
+  const [columns, setColumns] = useState<GridColDef[]>(initialColumns)
+  const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
+  const handleRowSelection = (newRowSelectionModel: GridRowSelectionModel) => {
+    setRowSelectionModel(newRowSelectionModel)
+  }
+  const [periodInputValue, setPeriodInputValue] = useState('')
+  const [storeInputValue, setStoreInputValue] = useState('')
+  const queryClient = useQueryClient()
+  const theme = useTheme()
+  const { activeBranch } = useContext(BranchContext)
+  const { data: stores, isLoading: storesLoading } = useQuery({
+    queryFn: () => getStores(activeBranch),
+    queryKey: ['store', activeBranch],
+  })
+  const { data: periods, isLoading: periodLoading } = useQuery({
+    queryFn: getPeriodByType,
+    queryKey: ['period'],
+    enabled: openPeriod
+  })
+  const { data: configuration } = useQuery({
+    queryKey: ['configuration_settings'],
+    queryFn: () => getConfiguration({ reference: '106', attribute: 'With holding Type' }),
+    enabled: Boolean(activeBranch)
+  })
+  const withHoldingType: 'NotApplicable' | 'Payable' | 'Receivable' = configuration?.at(0)?.currentValue
+  const { data: balanceInfo, refetch, isFetching } = useQuery({
+    queryKey: ['balanceInfo', salesMode],
+    queryFn: () => getBalanceInfo({
+      period: dayjs.utc(date).format('YYYY-MM-DD'),
+      store: store?.code,
+      salesMode: salesMode as boolean,
+      priceType: priceType?.storeSpecialization || undefined,
+      wac: includeCost,
+      gslType: type,
+      category: `${category?.code}`,
+    }),
+    enabled: false
+  })
+  const [snackbar, setSnackbar] = useState<Pick<
     AlertProps,
     'children' | 'severity'
   > | null>(null);
   const handleCloseSnackbar = () => setSnackbar(null);
-    const processRowUpdate = useCallback(
-        async (newRow: GridRowModel) => {
-        if((Number(newRow?.count) > Number(newRow?.balance)) && salesMode){
-             throw {
-                response:{
-                    data:{
-                        message:'Invalid entry'
-                    }
-                }
+  const processRowUpdate = useCallback(
+    async (newRow: GridRowModel) => {
+      if ((Number(newRow?.count) > Number(newRow?.balance)) && salesMode) {
+        throw {
+          response: {
+            data: {
+              message: 'Invalid entry'
             }
+          }
         }
-        const data:any = {
-            ...newRow,
-            store:store?.code,
-            period:dayjs.utc(date).format('YYYY-MM-DD'),
-            count:[{quantity:Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count,uom:newRow?.uom}]}
-        // if(priceType){
-        //     data.type = priceType.storeSpecialization
-        // }
-        await axios.put(`${BASE_URL}article/inventorycount`,data);
-          setSnackbar({ children: 'successfully saved', severity: 'success' });
-          queryClient.invalidateQueries({queryKey:['balanceInfo']})
-          return data;  
-        },
-        [date,store,salesMode],
-      );
-      const handleProcessRowUpdateError = useCallback((error: any) => {
-        setSnackbar({ children: error.response.data.message, severity: 'error' });
-      }, [date,store]);
-  const [notificationSnackbarOpen,setNotificationSnackbarOpen] =useState(false)
-  const [notificationSeverity,setNotficationSeverity] = useState<'error'|'success'|undefined>()
-  const {smallScreen,mediumScreen} = useSmallScreen();
-  const [viewMode,setViewMode] = useState<'card'|'table'>(smallScreen || mediumScreen ? 'card' : 'table')
-  const handleNotificationSnackbarClose = ()=>{
+      }
+      const data: any = {
+        ...newRow,
+        store: store?.code,
+        period: dayjs.utc(date).format('YYYY-MM-DD'),
+        count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }]
+      }
+      // if(priceType){
+      //     data.type = priceType.storeSpecialization
+      // }
+      await axios.put(`${BASE_URL}article/inventorycount`, data);
+      setSnackbar({ children: 'successfully saved', severity: 'success' });
+      queryClient.invalidateQueries({ queryKey: ['balanceInfo'] })
+      return data;
+    },
+    [date, store, salesMode],
+  );
+  const handleProcessRowUpdateError = useCallback((error: any) => {
+    setSnackbar({ children: error.response.data.message, severity: 'error' });
+  }, [date, store]);
+  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = useState(false)
+  const [notificationSeverity, setNotficationSeverity] = useState<'error' | 'success' | undefined>()
+  const { smallScreen, mediumScreen } = useSmallScreen();
+  const [viewMode, setViewMode] = useState<'card' | 'table'>(smallScreen || mediumScreen ? 'card' : 'table')
+  const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
-  const [removeNotificationSnackbarOpen,setRemoveNotificationSnackbarOpen] =useState(false)
-  const [removeNotificationSeverity,setRemoveNotficationSeverity] = useState<'error'|'success'|undefined>()
-  const handleRemoveNotificationSnackbarClose = ()=>{
+  const [removeNotificationSnackbarOpen, setRemoveNotificationSnackbarOpen] = useState(false)
+  const [removeNotificationSeverity, setRemoveNotficationSeverity] = useState<'error' | 'success' | undefined>()
+  const handleRemoveNotificationSnackbarClose = () => {
     setRemoveNotificationSnackbarOpen(false)
   }
-    const {mutate:commit,error:commitError,isPending:commitPending} = useMutation({
-        mutationFn:commitCount,
-        mutationKey:['commit_count'],
-        onSuccess:()=>{
-            setNotficationSeverity('success')
-            setRowSelectionModel([])
-            queryClient.invalidateQueries({queryKey:['balanceInfo'],type:'all'})
-            handleCloseSalesExt();
-        },
-        onError:()=>{
-            setNotficationSeverity('error')
-        },
-        onSettled:()=>{
-         setNotificationSnackbarOpen(true)
-        }
-    })
-    const {mutate:remove,error:removeError,isPending:removePending} = useMutation({
-        mutationFn:deleteCount,
-        mutationKey:['remove_count'],
-        onSuccess:()=>{
-            setRemoveNotficationSeverity('success')
-            setRowSelectionModel([])
-            queryClient.invalidateQueries({queryKey:['balanceInfo'],type:'all'})
-            refetch();
-        },
-        onError:()=>{
-            setRemoveNotficationSeverity('error')
-        },
-        onSettled:()=>{
-         setRemoveNotificationSnackbarOpen(true)
-        }
-    })
-    const handleCommit = (priceType?:string,extenssion?:any[],withholdingAmount?:number)=>{
-        const payload:any = {
-            orgUnitDef:activeBranch,
-            // period:period?.code,
-            period:dayjs.utc(date).format('YYYY-MM-DD'),
-            store:store?.code,
-            userId:localStorage.getItem('code'),
-            count:!salesMode,
-            type:'LKUP000000783',
-        }
-      
-        if(!salesMode){
-            payload.article = rowSelectionModel
-        }
-        if(salesMode && (priceType && extenssion)){
-            payload.type = priceType
-            payload.voucher_extension = extenssion
-            payload.sales = salesType === 'return' ? false : true
-        }
-        if(salesMode && typeof withholdingAmount === 'number' && withHoldingType !== 'NotApplicable'){
-            payload.witholding = withholdingAmount
-            payload.withHoldingType = withHoldingType
-        }
-        if(commitPending){
-            return;
-        }
+  const { mutate: commit, error: commitError, isPending: commitPending } = useMutation({
+    mutationFn: commitCount,
+    mutationKey: ['commit_count'],
+    onSuccess: () => {
+      setNotficationSeverity('success')
+      setRowSelectionModel([])
+      queryClient.invalidateQueries({ queryKey: ['balanceInfo'], type: 'all' })
+      handleCloseSalesExt();
+    },
+    onError: () => {
+      setNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setNotificationSnackbarOpen(true)
+    }
+  })
+  const { mutate: remove, error: removeError, isPending: removePending } = useMutation({
+    mutationFn: deleteCount,
+    mutationKey: ['remove_count'],
+    onSuccess: () => {
+      setRemoveNotficationSeverity('success')
+      setRowSelectionModel([])
+      queryClient.invalidateQueries({ queryKey: ['balanceInfo'], type: 'all' })
+      refetch();
+    },
+    onError: () => {
+      setRemoveNotficationSeverity('error')
+    },
+    onSettled: () => {
+      setRemoveNotificationSnackbarOpen(true)
+    }
+  })
+  const handleCommit = (priceType?: string, extenssion?: any[], withholdingAmount?: number) => {
+    const payload: any = {
+      orgUnitDef: activeBranch,
+      // period:period?.code,
+      period: dayjs.utc(date).format('YYYY-MM-DD'),
+      store: store?.code,
+      userId: localStorage.getItem('code'),
+      count: !salesMode,
+      type: 'LKUP000000783',
+    }
+
+    if (!salesMode) {
+      payload.article = rowSelectionModel
+    }
+    if (salesMode && (priceType && extenssion)) {
+      payload.type = priceType
+      payload.voucher_extension = extenssion
+      payload.sales = salesType === 'return' ? false : true
+    }
+    if (salesMode && typeof withholdingAmount === 'number' && withHoldingType !== 'NotApplicable') {
+      payload.witholding = withholdingAmount
+      payload.withHoldingType = withHoldingType
+    }
+    if (commitPending) {
+      return;
+    }
     commit(payload)
+  }
+  const handleRemove = () => {
+    const removePayload = {
+      article: rowSelectionModel,
+      orgUnitDef: activeBranch,
+      // period:period?.code,
+      period: dayjs.utc(date).format('YYYY-MM-DD'),
+      store: store?.code,
+      userId: localStorage.getItem('code')
     }
-    const handleRemove = ()=>{
-        const removePayload = {
-            article:rowSelectionModel,
-            orgUnitDef:activeBranch,
-            // period:period?.code,
-            period:dayjs.utc(date).format('YYYY-MM-DD'),
-            store:store?.code,
-            userId:localStorage.getItem('code')
-        }
-        if(removePending){
-            return;
-        }
+    if (removePending) {
+      return;
+    }
     remove(removePayload)
-    }
-    useEffect(()=>{
-    if(Array.isArray(stores) && stores.length > 0){
-    const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault')
-    if(defaultStore){
+  }
+  useEffect(() => {
+    if (Array.isArray(stores) && stores.length > 0) {
+      const defaultStore = stores?.find((s: any) => s?.abbriviation === 'isDefault')
+      if (defaultStore) {
         setStore(defaultStore)
         return;
-    }
+      }
     }
     setStore(null)
-    },[stores])
-    useEffect(()=>{
-    if(Array.isArray(balanceInfo) && balanceInfo?.length > 0){
-        const b = balanceInfo[0] as any
-        const store = b?.store
-        const storeDetail = stores?.find((s:any)=>s?.code === store)
-        if(store?.code !== storeDetail?.code){
-            setStore(storeDetail)
-        }
+  }, [stores])
+  useEffect(() => {
+    if (Array.isArray(balanceInfo) && balanceInfo?.length > 0) {
+      const b = balanceInfo[0] as any
+      const store = b?.store
+      const storeDetail = stores?.find((s: any) => s?.code === store)
+      if (store?.code !== storeDetail?.code) {
+        setStore(storeDetail)
+      }
     }
-    },[balanceInfo,stores])
-    useEffect(()=>{
-     const storeSpecialization = store?.specializationType
-     const defaultSpecialization = storeSpecialization?.find((s:any)=>s?.isDefault)
-     if(defaultSpecialization){
-        setPriceType(defaultSpecialization)
-        return;
-     }
-     setPriceType(null)
-    },[store])
-    useEffect(()=>{
-        if(!includeCost){
-        setColumns((columns)=>columns?.filter((col)=>col?.field !== 'wac'));
-        return;
-        }
-        setColumns(initialColumns)
-    },[includeCost,initialColumns])
-    return (
-       <>
-       {
-        openModal && (userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? 
-        (
+  }, [balanceInfo, stores])
+  useEffect(() => {
+    const storeSpecialization = store?.specializationType
+    const defaultSpecialization = storeSpecialization?.find((s: any) => s?.isDefault)
+    if (defaultSpecialization) {
+      setPriceType(defaultSpecialization)
+      return;
+    }
+    setPriceType(null)
+  }, [store])
+  useEffect(() => {
+    if (!includeCost) {
+      setColumns((columns) => columns?.filter((col) => col?.field !== 'wac'));
+      return;
+    }
+    setColumns(initialColumns)
+  }, [includeCost, initialColumns])
+  return (
+    <>
+      {
+        openModal && (userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ?
+          (
             <Dialog
-            open={openModal}
-            TransitionComponent={Transition}
-            keepMounted
-            onClose={()=>{
+              open={openModal}
+              TransitionComponent={Transition}
+              keepMounted
+              onClose={() => {
                 setOPenModal(false)
                 navigate(-1)
-            }}
-            aria-describedby="count-dialog"
-          >
-            <DialogTitle>{"Select Your Action"}</DialogTitle>
-            <DialogContent>
-              <DialogContentText id="count-dialog">
-               Please choose an action to proceed: You can either perform an inventory count or generate sales from sales return data
-               </DialogContentText>
-            </DialogContent>
-            <DialogActions>
-              <Button 
-              onClick={()=>{
-                setSalesMode(false)
-                handleClose();
               }}
-              >
-                Count
-             </Button>
-              <Button 
-              onClick={()=>{
-                setSalesMode(true)
-                handleClose();
-              }}
-              >
-                Sales
-                </Button>
-            </DialogActions>
-          </Dialog>
-        ):
-        (
-            <>
-            <Stack
-            sx={{
-             p:1,
-             background:'#ebedef',
-             height:'calc(100vh - 65px)',
-             overflow:'hidden',
-            }}
-            spacing={1} 
+              aria-describedby="count-dialog"
             >
-            <Paper
-              sx={{
-                p:1,
-                display:'flex',
-                alignItems:'center',
-                justifyContent:'space-between',
-              }}
-              variant='outlined'
-            >
-                 <Typography>
-             {
-                salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Inventory Count'
-             }
-            </Typography>
-              <Stack
-                direction={'row'}
-                alignItems={'center'}
-                spacing={2}
-              >
-              <Typography>
-                {
-                    salesMode ? 'Sales Mode' : 'Count Mode'
-                }
-             </Typography>
-                {
-                    salesMode && (
-                        <Switch
-                        checked={salesType==='sales'}
-                        onChange={()=>{
-                           if(salesType==='sales'){
-                               setSalesType('return')
-                               return;
-                           }
-                           setSalesType('sales')
-                        }}
-                        size="small"
-                      />
-                    )
-                }
-              </Stack>
-            </Paper>
-            
-          <Paper
-             sx={{
-                p:hideFilter ? 2:1,
-                position:'relative'
-              }}
-              variant="outlined"
-          >
-            <AnimatePresence>
-                 {
-              !hideFilter && (
-               <motion.div
-                 initial={{ opacity: 0, y: 30 }}
-                 animate={{ opacity: 1, y: 0 }}
-                 exit={{ opacity: 0, y: -30 }}
-                 transition={{ duration: 0.4, ease: "easeOut" }}
-                 key={'box'}
-               >
-
-                 <Stack
-                  spacing={1}
-                >
-                <Grid
-                container
-                spacing={1}
-                >
-                <Grid 
-                item 
-                xs={12} 
-                sm={4}
-                md={3}
-                >
-            <Autocomplete
-            options={stores ? stores?.filter((s:any)=>s.parentId === activeBranch):[]}
-            value={store}
-            loading = {storesLoading}
-            onChange={(_,newValue:any)=>setStore(newValue)}
-            inputValue={storeInputValue}
-            onInputChange={(_,newValue:string)=>setStoreInputValue(newValue)}
-            renderInput={(params) => <TextField {...params} label="Store" />}
-            getOptionLabel={(option:any)=>option?.description}
-            renderOption={(props, option, { inputValue })=>{
-            const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-            const descriptionParts = parse(option.description, descriptionMatches);
-            return (
-                <Box component='li' sx={{display:"flex"}} {...props} >
-                    <li style={{flexGrow:1}}>
-                <div>
-                    {descriptionParts?.map((part:any, index:number) => (
-                    <span
-                        key={index}
-                        style={{
-                        fontWeight: part.highlight ? 700 : 400,
-                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                        }}
-                    >
-                        {part.text.toUpperCase()}
-                    </span>
-                    ))}
-                </div>
-                </li>
-                </Box>
-            );
-            }}
-            />
-
-                </Grid>
-                <Grid
-                  item
-                  xs={12}
-                  sm={4}
-                  md={3}
-                >
-                  <GslTypeSelect type={type} onChange={(e)=>setType(e.target.value as 1|2)}/>
-                </Grid>
-                {
-               salesMode && (
-                <Grid item xs={12} sm={4} md={3}>
-                <Autocomplete
-                    value={priceType}
-                    onChange = {(e,newValue:any)=>setPriceType(newValue)}
-                    inputValue = {priceTypeInputValue}
-                    onInputChange={(e,newValue:string)=>setPriceTypeInputValue(newValue)}
-                    options={store ? store?.specializationType : []}
-                    getOptionLabel={(option:any)=>option?.storeSpecializationDescription}
-                    renderInput={(params) => <TextField {...params} label="Price Type" />}
-                    disabled = {store?.specializationType?.length === 1}
-                />
-                </Grid>
-                   )
-                  }
-                  <Grid item xs={12} sm={4} md={3}>
-                     <Autocomplete
-                                options={categories?categories:[]}
-                                value={category}
-                                onChange={handlecategoryChange}
-                                inputValue={categoryInputValue}
-                                onInputChange={handlecategoryInputValueChange}
-                                renderInput={(params) => <TextField {...params} label="Category" />}
-                                getOptionLabel={(option:any)=>option?.description}
-                                renderOption={(props, option, { inputValue })=>{
-                                  const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                  const descriptionParts = parse(option.description, descriptionMatches);
-                                  return (
-                                    
-                                    <Box component='li' sx={{display:"flex"}} {...props} >
-                                        <li style={{flexGrow:1}}>
-                                      <div>
-                                        {descriptionParts?.map((part:any, index:number) => (
-                                          <span
-                                            key={index}
-                                            style={{
-                                              fontWeight: part.highlight ? 700 : 400,
-                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                            }}
-                                          >
-                                            {part.text.toUpperCase()}
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </li>
-                                    </Box>
-                                    
-                                  );
-                                }}
-                                />
-                  </Grid>
-                  <Grid item xs={12} sm={4} md={3}>
-                 <Autocomplete
-                sx={{width:'100%'}}
-                value={period}
-                open={openPeriod}
-                loading={periodLoading}
-                onClose={()=>setOpenPeriod(false)}
-                onOpen={()=>setOpenPeriod(true)}
-                onChange = {(e,newValue:any)=>{
-                    setPeriod(newValue)
-                    setDate(dayjs.utc(newValue?.end))
-                }}
-                // filterOptions={periodFilterOptions}
-                inputValue = {periodInputValue}
-                onInputChange={(e,newValue:string)=>setPeriodInputValue(newValue)}
-                options={
-                    periods?periods?.filter((obj:any, index:any, self:any) =>
-                    index === self.findIndex((t:any) => t.periodName === obj.periodName))
-                    : []
-                }
-                getOptionLabel={(option:any)=>option?.periodName}
-                renderInput={(params) => <TextField {...params} label="Period" />}
-                renderOption={(props, option, { inputValue })=>{
-                    const startMatches = match(option.start, inputValue, { insideWords: true });
-                    const startParts = parse(option.start, startMatches);
-                    const endMatches = match(option.end, inputValue, { insideWords: true });
-                    const endParts = parse(option.end, endMatches);
-                    const nameMatches = match(option.periodName, inputValue, { insideWords: true });
-                    const nameParts = parse(option.periodName, nameMatches);
-                    return (
-                        <Box component='li' sx={{display:"flex"}} {...props} >
-                         <li style={{flexGrow:1}}>
-                        <div>
-                        {nameParts.map((part:any, index:number) => (
-                            <span
-                            key={index}
-                            style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                            }}
-                            >
-                             {part.text}
-                            </span>
-                        ))}
-                        </div>
-                    </li>
-                    </Box>
-          
-                    );
-                }}
-                />
-        </Grid>
-        <Grid item xs={12} sm={4} md={3}>
-           <DatePicker
-           value={date}
-           onChange={(value)=>setDate(value)}
-           sx={{
-            width:'100%'
-           }}
-           />
-        </Grid>
-         </Grid>
-         <Divider/>
-           <Grid
-            container
-            spacing={.5}
-           >
-         <Grid item xs={12} sm={6}>
-            <Stack spacing={2} direction={'row'} alignItems={'center'}>
-            <FormControlLabel
-                    control={
-                        <Switch
-                        checked={includeCost}
-                        onChange={(e)=>setIncludeCost(e.target.checked)}
-                        size="small"
-                      />
-                    }
-                    labelPlacement="start"
-                    label={ `Include ${salesMode ? 'Price' : 'Cost'} ?`}
-                    
-                  
-                  />
-                  <Divider orientation="vertical" flexItem />
+              <DialogTitle>{"Select Your Action"}</DialogTitle>
+              <DialogContent>
+                <DialogContentText id="count-dialog">
+                  Please choose an action to proceed: You can either perform an inventory count or generate sales from sales return data
+                </DialogContentText>
+              </DialogContent>
+              <DialogActions>
                 <Button
-                size="small"
-                onClick={()=>refetch()}
-                sx={{display:'flex',alignItems:'center',gap:1}}>
-                    <Typography variant="body1">
-                        Show
-                    </Typography>
-                    <VisibilityIcon fontSize="small"/>
+                  onClick={() => {
+                    setSalesMode(false)
+                    handleClose();
+                  }}
+                >
+                  Count
                 </Button>
-                <Divider orientation="vertical" flexItem />
-                <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                  <IconButton
-                 onClick={()=>setViewMode('table')}
-                 color={viewMode === 'table' ? 'primary' : 'default'}
-                 >
-                  {
-                    <GridOn/>
-                  }
-                 </IconButton>
-                  <IconButton
-                 onClick={()=>setViewMode('card')}
-                 color={viewMode === 'card' ? 'primary' : 'default'}
-                 >
-                  {
-                    <ViewList/>
-                  }
-                 </IconButton>
-                </Stack>
-                {
-                  rowSelectionModel?.length>0 && (
-                <Divider orientation="vertical" flexItem />
-                  )
-                }
-                {
-                    rowSelectionModel?.length > 0 && (
-                        <Stack
-                        spacing={1}
-                        direction={'row'}
-                        alignItems={'center'}
-                        >
-                           {
-                            userHasCommitPrevilage &&
-                           ( 
-                           <Button
-                        disabled={commitPending}
-                        onClick={()=>handleCommit()}
-                        size="small"
-                        sx={{display:'flex',alignItems:'center',gap:1}}>
-                            <Typography variant="body2">
-                                Commit
-                            </Typography>
-                            <CommitIcon fontSize="small" />
-                        </Button>
-                        )
-                        
-                        }
-                  <Divider orientation="vertical" flexItem />
+                <Button
+                  onClick={() => {
+                    setSalesMode(true)
+                    handleClose();
+                  }}
+                >
+                  Sales
+                </Button>
+              </DialogActions>
+            </Dialog>
+          ) :
+          (
+            <>
+              <Stack
+                sx={{
+                  p: 1,
+                  background: '#ebedef',
+                  height: 'calc(100vh - 65px)',
+                  overflow: 'hidden',
+                }}
+                spacing={1}
+              >
+                <Paper
+                  sx={{
+                    p: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                  variant='outlined'
+                >
+                  <Typography>
+                    {
+                      salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Inventory Count'
+                    }
+                  </Typography>
+                  <Stack
+                    direction={'row'}
+                    alignItems={'center'}
+                    spacing={2}
+                  >
+                    <Typography>
+                      {
+                        salesMode ? 'Sales Mode' : 'Count Mode'
+                      }
+                    </Typography>
+                    {
+                      salesMode && (
+                        <Switch
+                          checked={salesType === 'sales'}
+                          onChange={() => {
+                            if (salesType === 'sales') {
+                              setSalesType('return')
+                              return;
+                            }
+                            setSalesType('sales')
+                          }}
+                          size="small"
+                        />
+                      )
+                    }
+                  </Stack>
+                </Paper>
 
-                         {
-                            userHasRemoveCountPrevilage && (
-                                <Button
-                                disabled={removePending}
-                                onClick={handleRemove}
-                                color="error"
-                                size="small"
-                                sx={{display:'flex',alignItems:'center',gap:.5}}
-                                >
-                            <Typography variant="body2">
-                                Remove
-                            </Typography>
-                            <RemoveIcon fontSize="small"/>
-                        </Button>
-                            )
-                         }
-                        </Stack>
-                    )
-                }
-                {
-                    salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length>0 && (
-                        <Button
-                        disabled={commitPending}
-                        // onClick={handleCommit}
-                        onClick={handleOpenSalesExt}
-                        sx={{display:'flex',alignItems:'center',gap:.5}}
+                <Paper
+                  sx={{
+                    p: hideFilter ? 2 : 1,
+                    position: 'relative'
+                  }}
+                  variant="outlined"
+                >
+                  <AnimatePresence>
+                    {
+                      !hideFilter && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 30 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -30 }}
+                          transition={{ duration: 0.4, ease: "easeOut" }}
+                          key={'box'}
                         >
-                            <Typography variant="body2">
-                                Create Sales
-                            </Typography>
-                            <MonetizationOnIcon fontSize="small"/>
-                        </Button>
-                    )
-                }
-               
-            </Stack>
-        </Grid>
-           </Grid>
-                </Stack> 
-               </motion.div>
-              )
-             }
-            </AnimatePresence>
-            <IconButton
-            sx={{
-              position:'absolute',
-              bottom:0,
-              right:0,
-            }}
-            onClick={()=>setHideFilter(!hideFilter)}
-            size="small"
-            >
-           {
-            hideFilter ? <FilterAltOff fontSize="small"/> : <FilterAlt fontSize="small"/>
-           }
-          </IconButton>
-          </Paper>
-          <Paper 
-      sx={{ 
-        height: salesMode ? `calc(100vh - ${hideFilter ? '328px':'200px'})` : `calc(100vh - 185px)`,
-        width:'100%'
-        }}
-        variant="outlined"
-        >
-       <StyledDataGrid
-        density="compact"
-        disableColumnFilter
-        disableColumnSelector
-        disableDensitySelector
-        disableRowSelectionOnClick   
-        rowSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-        checkboxSelection = {!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-        rows={balanceInfo && store && date
-        ?
-        balanceInfo as any
-        :
-        []
-    }
-       loading={isFetching}
-       columns={columns}
-       getRowId={(row)=>row?.article}
-       processRowUpdate={processRowUpdate}
-       onProcessRowUpdateError={handleProcessRowUpdateError}
-       slots={{ toolbar: GridToolbar }}
-       rowSelectionModel={rowSelectionModel}
-       onRowSelectionModelChange={handleRowSelection}
-       slotProps={{
-           toolbar:{
-               showQuickFilter:true,
-               printOptions:{
-                   disableToolbarButton:true
-               },
-               csvOptions:{
-                   utf8WithBom:true,
-                   fileName:`${period?period?.periodName:"today's"} count`
-               }
-           
-           }
-       }}
-       isRowSelectable={(params)=>params.row?.batch !== 'CLOSED' && Boolean(params.row?.remark)}
-       isCellEditable={(params)=>params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
-       getRowClassName={(params) =>  `row-style--${params?.row.batch === 'CLOSED' ? params?.row.batch : params?.row.remark ? 'OPEN' : '-'}`} 
-       
-     />
-     {/* <ReactDataGrid
+
+                          <Stack
+                            spacing={1}
+                          >
+                            <Grid
+                              container
+                              spacing={1}
+                            >
+                              <Grid
+                                item
+                                xs={12}
+                                sm={4}
+                                md={3}
+                              >
+                                <Autocomplete
+                                  options={stores ? stores?.filter((s: any) => s.parentId === activeBranch) : []}
+                                  value={store}
+                                  loading={storesLoading}
+                                  onChange={(_, newValue: any) => setStore(newValue)}
+                                  inputValue={storeInputValue}
+                                  onInputChange={(_, newValue: string) => setStoreInputValue(newValue)}
+                                  renderInput={(params) => <TextField {...params} label="Store" />}
+                                  getOptionLabel={(option: any) => option?.description}
+                                  renderOption={(props, option, { inputValue }) => {
+                                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                    const descriptionParts = parse(option.description, descriptionMatches);
+                                    return (
+                                      <Box component='li' sx={{ display: "flex" }} {...props} >
+                                        <li style={{ flexGrow: 1 }}>
+                                          <div>
+                                            {descriptionParts?.map((part: any, index: number) => (
+                                              <span
+                                                key={index}
+                                                style={{
+                                                  fontWeight: part.highlight ? 700 : 400,
+                                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                }}
+                                              >
+                                                {part.text.toUpperCase()}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        </li>
+                                      </Box>
+                                    );
+                                  }}
+                                />
+
+                              </Grid>
+                              <Grid
+                                item
+                                xs={12}
+                                sm={4}
+                                md={3}
+                              >
+                                <GslTypeSelect type={type} onChange={(e) => setType(e.target.value as 1 | 2)} />
+                              </Grid>
+                              {
+                                salesMode && (
+                                  <Grid item xs={12} sm={4} md={3}>
+                                    <Autocomplete
+                                      value={priceType}
+                                      onChange={(e, newValue: any) => setPriceType(newValue)}
+                                      inputValue={priceTypeInputValue}
+                                      onInputChange={(e, newValue: string) => setPriceTypeInputValue(newValue)}
+                                      options={store ? store?.specializationType : []}
+                                      getOptionLabel={(option: any) => option?.storeSpecializationDescription}
+                                      renderInput={(params) => <TextField {...params} label="Price Type" />}
+                                      disabled={store?.specializationType?.length === 1}
+                                    />
+                                  </Grid>
+                                )
+                              }
+                              <Grid item xs={12} sm={4} md={3}>
+                                <Autocomplete
+                                  options={categories ? categories : []}
+                                  value={category}
+                                  onChange={handlecategoryChange}
+                                  inputValue={categoryInputValue}
+                                  onInputChange={handlecategoryInputValueChange}
+                                  renderInput={(params) => <TextField {...params} label="Category" />}
+                                  getOptionLabel={(option: any) => option?.description}
+                                  renderOption={(props, option, { inputValue }) => {
+                                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                    const descriptionParts = parse(option.description, descriptionMatches);
+                                    return (
+
+                                      <Box component='li' sx={{ display: "flex" }} {...props} >
+                                        <li style={{ flexGrow: 1 }}>
+                                          <div>
+                                            {descriptionParts?.map((part: any, index: number) => (
+                                              <span
+                                                key={index}
+                                                style={{
+                                                  fontWeight: part.highlight ? 700 : 400,
+                                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                }}
+                                              >
+                                                {part.text.toUpperCase()}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        </li>
+                                      </Box>
+
+                                    );
+                                  }}
+                                />
+                              </Grid>
+                              <Grid item xs={12} sm={4} md={3}>
+                                <Autocomplete
+                                  sx={{ width: '100%' }}
+                                  value={period}
+                                  open={openPeriod}
+                                  loading={periodLoading}
+                                  onClose={() => setOpenPeriod(false)}
+                                  onOpen={() => setOpenPeriod(true)}
+                                  onChange={(e, newValue: any) => {
+                                    setPeriod(newValue)
+                                    setDate(dayjs.utc(newValue?.end))
+                                  }}
+                                  // filterOptions={periodFilterOptions}
+                                  inputValue={periodInputValue}
+                                  onInputChange={(e, newValue: string) => setPeriodInputValue(newValue)}
+                                  options={
+                                    periods ? periods?.filter((obj: any, index: any, self: any) =>
+                                      index === self.findIndex((t: any) => t.periodName === obj.periodName))
+                                      : []
+                                  }
+                                  getOptionLabel={(option: any) => option?.periodName}
+                                  renderInput={(params) => <TextField {...params} label="Period" />}
+                                  renderOption={(props, option, { inputValue }) => {
+                                    const startMatches = match(option.start, inputValue, { insideWords: true });
+                                    const startParts = parse(option.start, startMatches);
+                                    const endMatches = match(option.end, inputValue, { insideWords: true });
+                                    const endParts = parse(option.end, endMatches);
+                                    const nameMatches = match(option.periodName, inputValue, { insideWords: true });
+                                    const nameParts = parse(option.periodName, nameMatches);
+                                    return (
+                                      <Box component='li' sx={{ display: "flex" }} {...props} >
+                                        <li style={{ flexGrow: 1 }}>
+                                          <div>
+                                            {nameParts.map((part: any, index: number) => (
+                                              <span
+                                                key={index}
+                                                style={{
+                                                  fontWeight: part.highlight ? 700 : 400,
+                                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                }}
+                                              >
+                                                {part.text}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        </li>
+                                      </Box>
+
+                                    );
+                                  }}
+                                />
+                              </Grid>
+                              <Grid item xs={12} sm={4} md={3}>
+                                <DatePicker
+                                  value={date}
+                                  onChange={(value) => setDate(value)}
+                                  sx={{
+                                    width: '100%'
+                                  }}
+                                />
+                              </Grid>
+                            </Grid>
+                            <Divider />
+                            <Grid
+                              container
+                              spacing={.5}
+                            >
+                              <Grid item xs={12} sm={6}>
+                                <Stack spacing={2} direction={'row'} alignItems={'center'}>
+                                  <FormControlLabel
+                                    control={
+                                      <Switch
+                                        checked={includeCost}
+                                        onChange={(e) => setIncludeCost(e.target.checked)}
+                                        size="small"
+                                      />
+                                    }
+                                    labelPlacement="start"
+                                    label={`Include ${salesMode ? 'Price' : 'Cost'} ?`}
+
+
+                                  />
+                                  <Divider orientation="vertical" flexItem />
+                                  <Button
+                                    size="small"
+                                    onClick={() => refetch()}
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <Typography variant="body1">
+                                      Show
+                                    </Typography>
+                                    <VisibilityIcon fontSize="small" />
+                                  </Button>
+                                  <Divider orientation="vertical" flexItem />
+                                  <Stack spacing={.5} direction={'row'} alignItems={'center'}>
+                                    <IconButton
+                                      onClick={() => setViewMode('table')}
+                                      color={viewMode === 'table' ? 'primary' : 'default'}
+                                    >
+                                      {
+                                        <GridOn />
+                                      }
+                                    </IconButton>
+                                    <IconButton
+                                      onClick={() => setViewMode('card')}
+                                      color={viewMode === 'card' ? 'primary' : 'default'}
+                                    >
+                                      {
+                                        <ViewList />
+                                      }
+                                    </IconButton>
+                                  </Stack>
+                                  {
+                                    rowSelectionModel?.length > 0 && (
+                                      <Divider orientation="vertical" flexItem />
+                                    )
+                                  }
+                                  {
+                                    rowSelectionModel?.length > 0 && (
+                                      <Stack
+                                        spacing={1}
+                                        direction={'row'}
+                                        alignItems={'center'}
+                                      >
+                                        {
+                                          userHasCommitPrevilage &&
+                                          (
+                                            <Button
+                                              disabled={commitPending}
+                                              onClick={() => handleCommit()}
+                                              size="small"
+                                              sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                              <Typography variant="body2">
+                                                Commit
+                                              </Typography>
+                                              <CommitIcon fontSize="small" />
+                                            </Button>
+                                          )
+
+                                        }
+                                        <Divider orientation="vertical" flexItem />
+
+                                        {
+                                          userHasRemoveCountPrevilage && (
+                                            <Button
+                                              disabled={removePending}
+                                              onClick={handleRemove}
+                                              color="error"
+                                              size="small"
+                                              sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                                            >
+                                              <Typography variant="body2">
+                                                Remove
+                                              </Typography>
+                                              <RemoveIcon fontSize="small" />
+                                            </Button>
+                                          )
+                                        }
+                                      </Stack>
+                                    )
+                                  }
+                                  {
+                                    salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length > 0 && (
+                                      <Button
+                                        disabled={commitPending}
+                                        // onClick={handleCommit}
+                                        onClick={handleOpenSalesExt}
+                                        sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                                      >
+                                        <Typography variant="body2">
+                                          Create Sales
+                                        </Typography>
+                                        <MonetizationOnIcon fontSize="small" />
+                                      </Button>
+                                    )
+                                  }
+
+                                </Stack>
+                              </Grid>
+                            </Grid>
+                          </Stack>
+                        </motion.div>
+                      )
+                    }
+                  </AnimatePresence>
+                  <IconButton
+                    sx={{
+                      position: 'absolute',
+                      bottom: 0,
+                      right: 0,
+                    }}
+                    onClick={() => setHideFilter(!hideFilter)}
+                    size="small"
+                  >
+                    {
+                      hideFilter ? <FilterAltOff fontSize="small" /> : <FilterAlt fontSize="small" />
+                    }
+                  </IconButton>
+                </Paper>
+                <Paper
+                  sx={{
+                    height: salesMode ? `calc(100vh - ${hideFilter ? '328px' : '200px'})` : `calc(100vh - 185px)`,
+                    width: '100%'
+                  }}
+                  variant="outlined"
+                >
+                  <StyledDataGrid
+                    density="compact"
+                    disableColumnFilter
+                    disableColumnSelector
+                    disableDensitySelector
+                    disableRowSelectionOnClick
+                    rowSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+                    checkboxSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+                    rows={balanceInfo && store && date
+                      ?
+                      balanceInfo as any
+                      :
+                      []
+                    }
+                    loading={isFetching}
+                    columns={columns}
+                    getRowId={(row) => row?.article}
+                    processRowUpdate={processRowUpdate}
+                    onProcessRowUpdateError={handleProcessRowUpdateError}
+                    slots={{ toolbar: GridToolbar }}
+                    rowSelectionModel={rowSelectionModel}
+                    onRowSelectionModelChange={handleRowSelection}
+                    slotProps={{
+                      toolbar: {
+                        showQuickFilter: true,
+                        printOptions: {
+                          disableToolbarButton: true
+                        },
+                        csvOptions: {
+                          utf8WithBom: true,
+                          fileName: `${period ? period?.periodName : "today's"} count`
+                        }
+
+                      }
+                    }}
+                    isRowSelectable={(params) => params.row?.batch !== 'CLOSED' && Boolean(params.row?.remark)}
+                    isCellEditable={(params) => params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
+                    getRowClassName={(params) => `row-style--${params?.row.batch === 'CLOSED' ? params?.row.batch : params?.row.remark ? 'OPEN' : '-'}`}
+
+                  />
+                  {/* <ReactDataGrid
        columns={columns2}
        rows={balanceInfo && store && date
         ?
@@ -944,75 +940,75 @@ export default function InventoryCount(){
       rowKeyGetter={(row:any)=>row?.article}
       
      /> */}
-        </Paper>
-            </Stack>
-  
-    {!!snackbar && (
-        <Snackbar
-          open
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-          onClose={handleCloseSnackbar}
-          autoHideDuration={6000}
-        >
-          <Alert {...snackbar} onClose={handleCloseSnackbar} />
-        </Snackbar>
-      )}
-       { 
-         notificationSnackbarOpen&&(
-          <CustomAlert
-          open={notificationSnackbarOpen}
-          handleSnackBarClose = {handleNotificationSnackbarClose}
-          severity={notificationSeverity}
-          errorMessage={commitError?.message}
-          successMessage="Successfuly commited"
-          />
-         ) 
+                </Paper>
+              </Stack>
+
+              {!!snackbar && (
+                <Snackbar
+                  open
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                  onClose={handleCloseSnackbar}
+                  autoHideDuration={6000}
+                >
+                  <Alert {...snackbar} onClose={handleCloseSnackbar} />
+                </Snackbar>
+              )}
+              {
+                notificationSnackbarOpen && (
+                  <CustomAlert
+                    open={notificationSnackbarOpen}
+                    handleSnackBarClose={handleNotificationSnackbarClose}
+                    severity={notificationSeverity}
+                    errorMessage={commitError?.message}
+                    successMessage="Successfuly commited"
+                  />
+                )
+              }
+              {
+                removeNotificationSnackbarOpen && (
+                  <CustomAlert
+                    open={removeNotificationSnackbarOpen}
+                    handleSnackBarClose={handleRemoveNotificationSnackbarClose}
+                    severity={removeNotificationSeverity}
+                    errorMessage={removeError?.message}
+                    successMessage="Successfuly Removed"
+                  />
+                )
+              }
+            </>
+
+          )
       }
-       { 
-         removeNotificationSnackbarOpen&&(
-          <CustomAlert
-          open={removeNotificationSnackbarOpen}
-          handleSnackBarClose = {handleRemoveNotificationSnackbarClose}
-          severity={removeNotificationSeverity}
-          errorMessage={removeError?.message}
-          successMessage="Successfuly Removed"
-          />
-         ) 
-      }
-         </>
-     
-        )
-       }
       {
         openSalesExt && (
-            <Modal
+          <Modal
             open={openSalesExt}
+          >
+            <Box
+              sx={{
+                position: 'absolute',
+                left: smallScreen ? 2 : 200,
+                width: smallScreen ? '100%' : '60%',
+                bgcolor: 'background.paper',
+                p: 2,
+                pl: 3,
+                pr: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1,
+              }}
             >
-                <Box
-                sx={{
-                    position: 'absolute',
-                    left: smallScreen ? 2 : 200,
-                    width: smallScreen ? '100%' : '60%',
-                    bgcolor: 'background.paper',
-                    p: 2,
-                    pl:3,
-                    pr:8,
-                    display:'flex',
-                    flexDirection:'column',
-                    gap:1,
-                    }}
-                >
-                <SalesExtenssion 
+              <SalesExtenssion
                 handleClose={handleCloseSalesExt}
-                priceTypes = {store ? store?.specializationType : []}
+                priceTypes={store ? store?.specializationType : []}
                 onSave={handleCommit}
                 savePending={commitPending}
                 withholdingType={withHoldingType}
-                />
-                </Box>
-            </Modal>
+              />
+            </Box>
+          </Modal>
         )
       }
-       </>
-    )
+    </>
+  )
 }
