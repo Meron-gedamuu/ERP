@@ -1397,7 +1397,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') && isEmbaskuDomain && (
+                          (isEmbaskuDomain ? activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') : true) && (
                             <>
                               <Divider orientation="vertical" variant="middle" flexItem />
                               <ButtonGroup>

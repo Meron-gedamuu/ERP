@@ -781,11 +781,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                               {lt.referenced_info.filter((ref: any) => group.code ? ref?.shippingBranch === group.code : true)?.map((ref: any) => (
                                                 <Typography variant='caption' key={ref?.code}>
                                                   {ref?.voucherDefName} [
-                                                  <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
+                                                  <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
                                                     Consumed {ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty}
                                                   </Typography>
                                                   ,{' '}
-                                                  <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
+                                                  <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
                                                     Remaining {(quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) >= 0) ? quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) : '-'}
                                                   </Typography>
                                                   ]
@@ -966,11 +966,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                     // </Typography>
                                                     <Typography variant='caption' key={ref?.code}>
                                                       {ref?.voucherDefName} [
-                                                      <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
+                                                      <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
                                                         Consumed {ref?.consumedQty}
                                                       </Typography>
                                                       ,{' '}
-                                                      <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
+                                                      <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
                                                         Remaining {(lt?.quantity - (ref?.consumedQty || 0) >= 0) ? lt?.quantity - (ref?.consumedQty || 0) : '-'}
                                                       </Typography>
                                                       ]

@@ -780,7 +780,7 @@ export default function DocumentBrowser() {
                   loading={isLoading || isRefetching || stateUpdateMutation.isPending}
                   getRowId={(row: any) => row?.voucherCode}
                   isRowSelectable={(params) => params.row?.LastObjectStateDesc !== 'VOID'}
-                  getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc}`}
+                  getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc?.replace(/\s+/g, '')}`}
                 />
               </Box>
               <Menu
