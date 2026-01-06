@@ -12,7 +12,7 @@ import {
 import { createEventsServicePlugin } from '@schedule-x/events-service'
 import '@schedule-x/theme-default/dist/index.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarMonthOutlined, Check, Close, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
+import { CalendarMonthOutlined, Check, Close, ContentCut, Delete, Edit, EventAvailable, List, NoteAdd, SwapVert, Visibility } from "@mui/icons-material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
@@ -26,6 +26,7 @@ import { IFormulationData } from "../item/itemForm";
 import { randomId } from "@mui/x-data-grid-generator";
 import FormulationToPrint from "../item/formulationToPrint";
 import updateSchedule from "../../api/schedule/updateSchedule";
+import React from "react";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit {
@@ -77,6 +78,9 @@ export default function ScheduleList(props: IScheduleListProps) {
     setOpenEditForm(true)
   }
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
+  const selectedRowsDetail = React.useMemo(() => {
+    return schedules?.filter((item: any) => rowSelectionModel?.includes(item?.id))
+  }, [rowSelectionModel])
   const deleteScheduleMutation = useMutation({
     mutationKey: ['delete Schedule'],
     mutationFn: deleteSchedule,
@@ -326,6 +330,29 @@ export default function ScheduleList(props: IScheduleListProps) {
             showInMenu
           />,
           <GridActionsCellItem
+            icon={<ContentCut fontSize="small" />}
+            label="Cut Off"
+            // onClick={() => {
+            //   const row = params.row
+            //   const producedQty = row?.producedQuantity || 0;
+            //   const quantity = row?.quantity || 0;
+            //   const remainingQty = Number(quantity) - Number(producedQty)
+            //   handleScheduleChangePlant({
+            //     productCode: row?.productCode,
+            //     productName: row?.name,
+            //     qty: row?.quantity,
+            //     startDate: dayjs(row?.startTime),
+            //     endDate: dayjs(row?.endTime),
+            //     machine: row?.machineId,
+            //     code: row?.code,
+            //     formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
+            //     remainingQty,
+            //   })
+            // }}
+            disabled={updateScheduleMutation.isPending || params.row?.status !== 'in_progress'}
+            showInMenu
+          />,
+          <GridActionsCellItem
             icon={<Visibility fontSize="small" />}
             label="View mix design"
             onClick={() => {
@@ -509,7 +536,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                   alignItems={'center'}
                   justifyContent={'space-between'}
                 >
-                  <Button size="small" variant="contained" disabled={rowSelectionModel.length === 0}>
+                  <Button size="small" variant="contained" disabled={rowSelectionModel.length <= 1}>
                     Merge Schedules
                   </Button>
                   <Stack
@@ -558,8 +585,20 @@ export default function ScheduleList(props: IScheduleListProps) {
                         }}
                         rowSelectionModel={rowSelectionModel}
                         isRowSelectable={(params: GridRowParams) => params.row.status !== 'completed'}
-                        onRowSelectionModelChange={(newSelectionModel) => {
-                          setRowSelectionModel(newSelectionModel);
+                        onRowSelectionModelChange={(newRowSelectionModel) => {
+                          if (newRowSelectionModel?.length <= 1) {
+                            setRowSelectionModel(newRowSelectionModel)
+                            return;
+                          }
+                          const lastSelected = newRowSelectionModel?.at(-1);
+                          const lastSelectedDetail = schedules?.find((sch: any) => sch?.id === lastSelected)
+                          const rowWithTheSameItemExists = selectedRowsDetail?.some((item: any) => item?.productCode === lastSelectedDetail?.productCode)
+                          if (rowWithTheSameItemExists) {
+                            setRowSelectionModel(newRowSelectionModel);
+                          }
+                          else {
+                            setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
+                          }
                         }}
                       />
                     ) :
