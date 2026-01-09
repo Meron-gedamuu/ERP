@@ -2245,7 +2245,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [rferedLineItemDetails, lineItemRows])
   React.useEffect(() => {
-    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
+    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0 && documentSettingSuccess && !documentSettingFetching) {
       if (mode === 'REFERENCE') {
         const referedItemsSubtotal = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.totalAmount, 0)
         const referedItemsTaxAmount = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.taxAmount, 0)
@@ -2260,7 +2260,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               groupDescription: vItem?.variation_description,
               itemCode: vItem?.code,
               itemName: vItem?.name,
-              quantity: vItem?.quantity
+              quantity: ltData?.quantity / vItem?.quantity
             }))
           }
         ))
@@ -2311,14 +2311,14 @@ export default function MainDocumentForm(props: DocumentProps) {
             setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
               code: pItem?.code,
               name: pItem?.name,
-              quantity: pItem?.quantity,
+              quantity: selected?.quantity / pItem?.quantity,
             }))
           }
           if (Array.isArray(set) && set?.length > 0) {
-            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item))
+            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item).map((vItem: any) => ({ ...vItem, quantity: selected?.quantity / vItem?.quantity, })))
           }
           return {
-            id: selected?.code || randomId(),
+            id: spreadSetItemsOnReference ? randomId() : selected?.code || randomId(),
             Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
             description: selected?.name,
             unitAmnt: selected?.unitAmt,
@@ -2358,7 +2358,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       }
     }
-  }, [rferedLineItemDetails, mode, documentCode, documentInfo])
+  }, [rferedLineItemDetails, mode, documentCode, documentInfo, documentSettingFetching, documentSettingSuccess])
   // Optimized validation logic with useMemo and useCallback
   // Improvements: 
   // - Fixed typos (zeroPircedItemIndex -> zeroPricedItemIndex, insuffcient -> insufficient)
