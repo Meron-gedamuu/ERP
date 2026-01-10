@@ -66,6 +66,8 @@ export default function ScheduleList(props: IScheduleListProps) {
     setOpenDeleteConfirmation(true);
   }
   const [openMixDesign, setOpenMixDesign] = useState(false);
+  const [openCutOffConfirmation, setOpenCutOffConfirmation] = useState(false);
+  const [scheduleToCutOff, setScheduleToCutOff] = useState<any>(null);
   const [scheduleEditMode, setScheduleEditMode] = useState<'EDIT' | 'CHANGE_PLANT'>('EDIT');
   const handleScheduleEdit = (scheduleEditData: IScheduleToEdit) => {
     setScheduleEditMode('EDIT')
@@ -332,23 +334,16 @@ export default function ScheduleList(props: IScheduleListProps) {
           <GridActionsCellItem
             icon={<ContentCut fontSize="small" />}
             label="Cut Off"
-            // onClick={() => {
-            //   const row = params.row
-            //   const producedQty = row?.producedQuantity || 0;
-            //   const quantity = row?.quantity || 0;
-            //   const remainingQty = Number(quantity) - Number(producedQty)
-            //   handleScheduleChangePlant({
-            //     productCode: row?.productCode,
-            //     productName: row?.name,
-            //     qty: row?.quantity,
-            //     startDate: dayjs(row?.startTime),
-            //     endDate: dayjs(row?.endTime),
-            //     machine: row?.machineId,
-            //     code: row?.code,
-            //     formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
-            //     remainingQty,
-            //   })
-            // }}
+            onClick={() => {
+              const row = params.row
+              const producedQty = row?.producedQuantity || 0;
+              const quantity = row?.quantity || 0;
+              const remainingQty = Number(quantity) - Number(producedQty)
+              if (remainingQty > 0) {
+                setScheduleToCutOff(row)
+                setOpenCutOffConfirmation(true)
+              }
+            }}
             disabled={updateScheduleMutation.isPending || params.row?.status !== 'in_progress'}
             showInMenu
           />,
@@ -662,6 +657,50 @@ export default function ScheduleList(props: IScheduleListProps) {
             disabled={deleteScheduleMutation.isPending}
           >
             Ok
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        sx={{ '& .MuiDialog-paper': { width: '80%', maxHeight: 435 } }}
+        maxWidth="xs"
+        open={openCutOffConfirmation}
+      >
+        <DialogContent dividers>
+          <Typography>
+            Remaining quantity is {Number(scheduleToCutOff?.quantity) - Number(scheduleToCutOff?.producedQuantity)}. Do you want to create a new schedule with the remaining qty?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            autoFocus
+            size="small"
+            onClick={() => setOpenCutOffConfirmation(false)}
+          >
+            No
+          </Button>
+          <Button
+            size="small"
+            color="primary"
+            onClick={() => {
+              const row = scheduleToCutOff;
+              const producedQty = row?.producedQuantity || 0;
+              const quantity = row?.quantity || 0;
+              const remainingQty = Number(quantity) - Number(producedQty)
+              // handleScheduleChangePlant({
+              //   productCode: row?.productCode,
+              //   productName: row?.name,
+              //   qty: row?.quantity,
+              //   startDate: dayjs(row?.startTime),
+              //   endDate: dayjs(row?.endTime),
+              //   machine: row?.machineId,
+              //   code: row?.code,
+              //   formulation: Array.isArray(row?.formulation) ? row?.formulation?.at(0)?.code : row?.formulation?.code,
+              //   remainingQty,
+              // })
+              setOpenCutOffConfirmation(false);
+            }}
+          >
+            Yes
           </Button>
         </DialogActions>
       </Dialog>
