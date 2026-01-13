@@ -43,6 +43,7 @@ import { userAcceses } from './Utils/sideNavigations'
 import Error from './components/common/error';
 import BatchReport from './components/common/readyMixBatchReport';
 import { theme } from './theme';
+import OrderMgmt from './routes/schedule/orderMgmt';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -234,6 +235,10 @@ const router = createBrowserRouter(
         {
           path: 'schedule',
           element: <AuthLayout><Schedule showHeader /></AuthLayout>
+        },
+        {
+          path: 'schedule/orderMgmt',
+          element: <AuthLayout><OrderMgmt /></AuthLayout>
         },
 
         {
