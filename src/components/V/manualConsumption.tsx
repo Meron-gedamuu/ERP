@@ -96,7 +96,8 @@ export default function ManualConsumption(props: IManualConsumptionProps) {
     const formData = new FormData()
     formData.append('branch', branch?.code)
     formData.append('date', selectedDate?.format('YYYY-MM-DD'));
-    formData.append('csvFileReport', csvData)
+    const csvBlob = new Blob([csvData], { type: 'text/csv' });
+    formData.append('csvFileReport', csvBlob, 'consumption_report.csv')
     const activity_data = {
       orgUnitDef: branch?.code,
       device: null,

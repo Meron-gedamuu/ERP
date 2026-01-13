@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -264,6 +264,33 @@ const sideNavs = [
                         hidden: !hasAttendanceAnalysisSummaryAccess,
                         // hidden:false,
                         dataToPass: null,
+                    },
+                    {
+                        description: "Leave",
+                        icon: <Tooltip placement='right' title="Leave"><WavingHand fontSize='small' color='inherit' /></Tooltip>,
+                        path: '*',
+                        name: 'leave',
+                        hidden: false,
+                        dataToPass: null,
+                        children: [
+                            {
+                                description: "Leave Definition",
+                                icon: <Tooltip placement='right' title="Leave Definition"><Article fontSize='small' color='inherit' /></Tooltip>,
+                                path: "/hr/attendance/leave/leaveDefinition",
+                                name: "leave definition",
+                                hidden: false,
+                                dataToPass: null,
+                            },
+                            {
+                                description: "Leave Request",
+                                icon: <Tooltip placement='right' title="Leave Request"><Article fontSize='small' color='inherit' /></Tooltip>,
+                                path: "/hr/attendance/leave/leaveRequest",
+                                name: "leave request",
+                                hidden: false,
+                                dataToPass: null,
+                            },
+
+                        ]
                     },
                     {
                         description: "Overtime",

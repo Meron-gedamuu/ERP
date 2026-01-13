@@ -72,6 +72,7 @@ const AttendanceAnalysisSummary = React.lazy(() => import('./routes/hr/attendanc
 const OT = React.lazy(() => import('./routes/hr/attendanceSheet/ot'))
 const OvertTimeReport = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otReport'))
 const OTApproval = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otApproval'))
+const LeaveDefinitionForm = React.lazy(() => import('./routes/hr/attendanceSheet/leave/leaveDefinitionForm'))
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
@@ -272,6 +273,10 @@ const router = createBrowserRouter(
         {
           path: 'hr/attendance/ot/report',
           element: <AuthLayout ><OvertTimeReport /></AuthLayout>
+        },
+        {
+          path: 'hr/attendance/leave/leaveDefinition',
+          element: <AuthLayout ><LeaveDefinitionForm /></AuthLayout>
         },
         {
           path: '/hr/hrRules',
