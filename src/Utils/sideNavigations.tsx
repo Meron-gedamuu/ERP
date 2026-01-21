@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3 } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -200,6 +200,15 @@ const sideNavs = [
         hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
         // hiddend:false,
         children: [
+            {
+                description: "Hr Items",
+                icon: <Tooltip placement='right' title="Hr Items"><Diversity3 fontSize='small' color='inherit' /></Tooltip>,
+                path: '/hr/hrItems',
+                name: 'hr_items',
+                dataToPass: null,
+                hidden: false,
+                // hidden:false,
+            },
             {
                 description: "Session",
                 icon: <Tooltip placement='right' title="Session"><PunchClock fontSize='small' color='inherit' /></Tooltip>,
@@ -409,7 +418,7 @@ const sideNavs = [
         path: '/weightBridge',
         name: "Weigh Bridge",
         children: [],
-        hidden: false,
+        hidden: true,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },

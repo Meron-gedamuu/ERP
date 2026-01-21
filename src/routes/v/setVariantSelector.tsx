@@ -11,6 +11,7 @@ interface SetVariantSelectorProps {
   onClose: () => void;
   dId?: string;
   itemCode?: string;
+  variantSelectionMandatory?: boolean;
   variantData?: {
     id: number;
     description: string;
@@ -40,7 +41,7 @@ interface SetVariantSelectorProps {
 }
 
 export default function SetVariantSelector(props: SetVariantSelectorProps) {
-  const { onClose, lineItemId, variantData, handleSetVariantItemSelection, providedSelectedVariants, itemCode, dId } = props;
+  const { onClose, lineItemId, variantData, handleSetVariantItemSelection, providedSelectedVariants, itemCode, dId, variantSelectionMandatory } = props;
   const [itemVariants, setItemVariants] = useState<{
     id: number;
     description: string;
@@ -52,7 +53,6 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
       quantity: number;
     }[]
   }[]>([])
-  console.log(itemVariants)
   const theme = useTheme();
   const { smallScreen } = useSmallScreen();
   const { data: itemDetails, isLoading } = useQuery({
@@ -70,7 +70,6 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
     itemName: string,
     quantity: number
   }[]>([])
-  console.log(selectedVariants)
   const handleVariantItemSelection = (groupId: string, itemCode: string, quantity: number, groupDescription: string, itemName: string) => {
     const existingGroup = selectedVariants.find((selectedVariants) => selectedVariants.groupId === groupId)
     if (existingGroup) {
@@ -94,7 +93,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
   }
   const onSave = () => {
     if (selectedVariants.length > 0) {
-      if (selectedVariants.length !== itemVariants.length) {
+      if (selectedVariants.length !== itemVariants.length && variantSelectionMandatory) {
         const selectedGroupIds = selectedVariants.map((sVar) => sVar?.groupId)
         const unSelectedGroup = itemVariants.filter(varD => !selectedGroupIds.includes(`${varD.id}`))
         toast.error(`No items in ${unSelectedGroup.map(unselected => unselected.description).join(',')} Selected`);

@@ -86,7 +86,7 @@ export const EmployeeIDCard = React.forwardRef<HTMLDivElement, EmployeeIDCardPro
                             fontSize: '0.9rem'
                         }}
                     >
-                        {employee.firstName} {employee.lastName}
+                        {employee.firstName} {employee.middleName} {employee.lastName}
                     </Typography>
 
                     <Typography

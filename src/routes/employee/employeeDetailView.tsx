@@ -75,6 +75,7 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
     const theme = useTheme();
     const [openIDPreview, setOpenIDPreview] = React.useState(false);
     const [profileImage, setProfileImage] = React.useState<File | null>(null);
+    const [profileImageFromDb, setProfileImageFromDb] = React.useState<{ url: string, key: string } | null>(null);
     const idCardRef = React.useRef<HTMLDivElement>(null);
     const detailContentRef = React.useRef<HTMLDivElement>(null);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -96,9 +97,32 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
             saveProfileImage(file);
         }
     };
+    const deleteAttachmentMutation = useMutation({
+        mutationFn: deleteAttachment,
+        mutationKey: ['delete_employee_profile_pic'],
+        onSuccess: () => {
+            toast.success('Image Deleted Successfully')
+            if (profileImage) {
+                setProfileImage(null)
+            }
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        },
+        onError: (e) => {
+            toast.error(e.message);
+        },
 
+    })
     const handleRemoveImage = (e: React.MouseEvent) => {
         e.stopPropagation();
+        if (profileImageFromDb && profileImageFromDb.key) {
+            deleteAttachmentMutation.mutate({
+                code: employee?.personcode,
+                key: profileImageFromDb.key
+            })
+            return;
+        }
         setProfileImage(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
@@ -111,21 +135,16 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
         formData.append('code', employee?.personcode);
         imageUploadMutation.mutate(formData)
     };
-    const deleteAttachmentMutation = useMutation({
-        mutationFn: deleteAttachment,
-        mutationKey: ['delete_employee_profile_pic'],
-        onSuccess: () => {
-            if (profileImage) {
-                setProfileImage(null)
-            }
-        },
-        onError: (e) => {
-            toast.error(e.message);
-        },
 
-    })
     React.useEffect(() => {
-        setProfileImage(employee?.profileImage || null);
+        const attachment = employee?.attachment
+        if (Array.isArray(attachment) && attachment.length > 0) {
+            const firstAttachment = attachment[0];
+            setProfileImageFromDb({
+                url: firstAttachment?.url,
+                key: firstAttachment?.key
+            })
+        }
     }, [employee]);
 
     const handlePrint = useReactToPrint({
@@ -181,7 +200,7 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
                     <Stack direction="row" spacing={3} alignItems="center" sx={{ mt: 1 }}>
                         <Box sx={{ position: 'relative' }}>
                             <Avatar
-                                src={profileImage ? URL.createObjectURL(profileImage) : ''}
+                                src={profileImageFromDb?.url ? profileImageFromDb?.url : profileImage ? URL.createObjectURL(profileImage) : ''}
                                 sx={{
                                     width: 80,
                                     height: 80,
@@ -224,6 +243,7 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
                                 <IconButton
                                     size="small"
                                     onClick={handleRemoveImage}
+                                    disabled={deleteAttachmentMutation.isPending}
                                     sx={{
                                         position: 'absolute',
                                         top: -4,
@@ -241,7 +261,7 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
                             )}
                         </Box>
                         <Box>
-                            <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                            <Typography sx={{ fontWeight: 800 }}>
                                 {employee.firstName} {employee.middleName} {employee.lastName}
                             </Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
@@ -386,7 +406,7 @@ export default function EmployeeDetailView({ employee, onClose }: EmployeeDetail
                     }}>
                         <Typography variant="h6" sx={{ mb: 3, fontWeight: 700 }}>ID Card Preview</Typography>
 
-                        <EmployeeIDCard ref={idCardRef} employee={employee} />
+                        <EmployeeIDCard ref={idCardRef} employee={{ ...employee, profileImage: profileImageFromDb?.url ? profileImageFromDb?.url : profileImage ? URL.createObjectURL(profileImage) : '' }} />
 
                         <Stack direction="row" spacing={2} sx={{ mt: 4, width: '100%' }}>
                             <Button

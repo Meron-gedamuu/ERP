@@ -492,6 +492,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const enableShipmentDetail = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True'
   const enableItemSubstitution = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Interface').currentValue === 'True'
   const spreadSetItemsOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Protect Bottom Margin').currentValue === 'True'
+  const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const componentRef = React.useRef<null | HTMLElement>(null)
   const handlePrinting = useReactToPrint({
     content: () => componentRef.current,
@@ -2067,6 +2068,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       return acc + Number(cv?.taxAmount)
     }, 0)
     const lineItemTotal = lineItemSubTotal + lineItemTaxAmnt
+    const computedIssueDate = (mode !== 'EDIT' && dayjs(issueDate).isSame(dayjs(), 'day')) ? dayjs() : dayjs(issueDate);
     const vData: any = {
       branch: activeBranch,
       voucher_data: {
@@ -2075,11 +2077,11 @@ export default function MainDocumentForm(props: DocumentProps) {
         referencedDocumentCode: internalRefDocument ? [internalRefDocument] : referencedDocuments?.length > 0 ? referencedDocuments : referredDocuments.length > 0 ? referredDocuments : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
-        IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+        IssuedDate: computedIssueDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
         dueDate: enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null,
-        year: dayjs(issueDate).get('year'),
-        month: dayjs(issueDate).get('month') + 1,
-        date: dayjs(issueDate).get('date'),
+        year: computedIssueDate.get('year'),
+        month: computedIssueDate.get('month') + 1,
+        date: computedIssueDate.get('date'),
         IsIssued: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.hasIssuingEffect ? 'True' : "False",
         IsVoid: 'False',
         grandTotal: total,
@@ -2578,7 +2580,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     const setLineitemsWithNoSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => !selectedSetVariantsIds.includes(sliv.id))
     const setLineitemsWithSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => selectedSetVariantsIds.includes(sliv.id))
     const setLineitemsWithSelectedVariantsIds = setLineitemsWithSelectedVariants.map((sliv) => sliv.id)
-    if (setLineitemsWithNoSelectedVariants.length > 0) {
+    if (setLineitemsWithNoSelectedVariants.length > 0 && setVariantSelectionMandatory) {
       setSetVariationNotSelectedError(setLineitemsWithNoSelectedVariants.map((sliv) => {
         return {
           setLineitemId: sliv.id,
@@ -2599,6 +2601,12 @@ export default function MainDocumentForm(props: DocumentProps) {
       const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
       const prodIdedNote = documentInfo?.voucher_note_data?.note
       const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+      if (Array.isArray(documentInfo?.date_extension) && documentInfo?.date_extension?.length > 0) {
+        const paymentDate = documentInfo?.date_extension?.find((de: any) => de?.description === 'Payment Date')
+        if (paymentDate) {
+          setPaymentDate(dayjs(paymentDate?.date))
+        }
+      }
       const providedPaymentMethodDetail = documentInfo?.payment_info
       const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
       const providedReferredDocuments = Array.isArray(documentInfo?.referening) ? documentInfo?.referening?.map((refrring: any) => refrring?.code) : []
@@ -2752,6 +2760,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           amount: paymentDetail?.amount,
           referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
           description: paymentDetail?.description,
+          value: paymentDetail?.value || '',
           remark: '',
         })))
       }
@@ -7333,6 +7342,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           handleSetVariantItemSelection={handleSetVariantItemSelection}
           itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
+          variantSelectionMandatory={setVariantSelectionMandatory}
         />
       </Dialog>
       <Dialog

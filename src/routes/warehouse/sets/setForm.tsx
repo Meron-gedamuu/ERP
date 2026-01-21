@@ -246,7 +246,7 @@ export default function SetsForm(props: ItemFormProps) {
             const providedCode = itemBasicInfo?.code
             const providedName = itemBasicInfo?.name
             const providedUom = uoms?.find((uom: any) => uom?.code === itemBasicInfo?.uom)
-            const providedCategory = itemInfo?.Preference_by_compand_refer?.find((cat: any) => cat?.code === itemBasicInfo?.preference)
+            const providedCategory = categories?.find((cat: any) => cat?.code === itemBasicInfo?.preference)
             const providedDefaultValue = SetDetail?.value?.find((value: any) => value?.isDefault)?.priceValue
             const providedStates = SetDetail?.object_state?.map((os: any) => os?.objectStateDefinition)
             const providedTax = itemInfo?.tax_by_catagory?.find((tax: any) => tax?.code === itemBasicInfo?.taxCode)

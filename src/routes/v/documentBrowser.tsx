@@ -2,7 +2,7 @@ import * as React from 'react';
 import { GridRowSelectionModel, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select, { SelectChangeEvent } from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText } from '@mui/material';
+import { Autocomplete, FormControl, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
@@ -291,6 +291,16 @@ export default function DocumentBrowser() {
     addSearchParam('dateCriteria', e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(100)
+  const handlePaginationChange = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPage(value);
+    addSearchParam('page', value.toString())
+  };
+  const handlePageSizeChange = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPageSize(value);
+    addSearchParam('pageSize', value.toString())
+  };
   const [selectedDocumentsDiscountSum, setSelectedDocumentsDiscountSum] = React.useState(0);
   const { data: documentReferenceInfo, isFetching: documentReferenceInfoLoading } = useQuery({
     queryKey: ['reference_info', openReference],
@@ -373,7 +383,7 @@ export default function DocumentBrowser() {
     enabled: Boolean(dId)
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['document_list', dId, activeBranch],
+    queryKey: ['document_list', dId, activeBranch, page, pageSize],
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
@@ -385,6 +395,8 @@ export default function DocumentBrowser() {
       ObjectStateDescription: state?.objectstateDefCode,
       consignee: consignee?.code,
       branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
+      pageSize: pageSize,
+      page: query.get('page') ? Number(query.get('page')) : page,
       // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
     }),
     // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
@@ -407,7 +419,7 @@ export default function DocumentBrowser() {
     }
     addSearchParam('toDate', dayjs(toDate).format('YYYY-MM-DD'))
   }, [toDate])
-  const selectedDocument = documents?.find((document: any) => document?.voucherCode === selectedRow)
+  const selectedDocument = documents?.data?.find((document: any) => document?.voucherCode === selectedRow)
   React.useEffect(() => {
     if (Array.isArray(fieldFormat) && fieldFormat?.length > 0) {
       const cols: GridColDef[] = fieldFormat?.map((format: any) => ({
@@ -448,12 +460,12 @@ export default function DocumentBrowser() {
     }
   }, [query])
   React.useEffect(() => {
-    if (Array.isArray(documents) && documents?.length > 0) {
+    if (Array.isArray(documents?.data) && documents?.data?.length > 0) {
       if (rowSelectionModel?.length === 0) {
         setSelectedDocumentsDiscountSum(0)
         return;
       }
-      const selectedDocuments = documents?.filter((document: any) => rowSelectionModel?.includes(document?.voucherCode))
+      const selectedDocuments = documents?.data?.filter((document: any) => rowSelectionModel?.includes(document?.voucherCode))
       const selectedDocumentsDiscountSum = selectedDocuments?.reduce((acc: number, cv: any) => acc + cv?.discount, 0)
       setSelectedDocumentsDiscountSum(selectedDocumentsDiscountSum)
     }
@@ -729,7 +741,7 @@ export default function DocumentBrowser() {
               </Box>
               <Box
                 sx={{
-                  height: 'calc(100vh - 144px)',
+                  height: 'calc(100vh - 195px)',
                   background: 'white'
                 }}
               >
@@ -740,6 +752,7 @@ export default function DocumentBrowser() {
                   disableRowSelectionOnClick
                   checkboxSelection
                   density='compact'
+                  hideFooter
                   onRowSelectionModelChange={(newRowSelectionModel) => {
                     setRowSelectionModel(newRowSelectionModel);
                   }}
@@ -775,7 +788,7 @@ export default function DocumentBrowser() {
                   }
                   slots={{ toolbar: GridToolbar }}
                   rowSelectionModel={rowSelectionModel}
-                  rows={documents ? documents : []}
+                  rows={Array.isArray(documents?.data) ? documents?.data : []}
                   columns={columns}
                   loading={isLoading || isRefetching || stateUpdateMutation.isPending}
                   getRowId={(row: any) => row?.voucherCode}
@@ -783,6 +796,13 @@ export default function DocumentBrowser() {
                   getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc?.replace(/\s+/g, '')}`}
                 />
               </Box>
+              <Paper variant='outlined' sx={{ p: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {
+                  Array.isArray(documents?.data) && documents?.data?.length > 0 && (
+                    <Pagination sx={{ alignSelf: 'center' }} count={Math.ceil(Number(documents?.totalCount) / pageSize)} page={page} onChange={handlePaginationChange} />
+                  )
+                }
+              </Paper>
               <Menu
                 open={contextMenu !== null}
                 onClose={handleContextMenuClose}

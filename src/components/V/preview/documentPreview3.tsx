@@ -160,6 +160,7 @@ const DocumentPreview3 = (props: previewProps) => {
   })
   const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = configuration?.find((conf: any) => conf?.attribute === 'Print Values')?.currentValue
   const valueIsTaxInclusive = configuration?.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
+  const showTotalNumberOfItems = configuration?.find((conf: any) => conf?.attribute == 'Calculate Cost At Real Time')?.currentValue === 'True'
   const valueType = configuration?.find((conf: any) => conf?.attribute == 'Value Type')?.currentValue
   const enableFlexibleTax = configuration?.find((conf: any) => conf?.attribute == 'Enable Flexible Tax')?.currentValue === 'True'
   const enableUomConversion = configuration?.find((conf: any) => conf?.attribute == 'Enable Qty Conversion')?.currentValue === 'True'
@@ -1738,7 +1739,9 @@ const DocumentPreview3 = (props: previewProps) => {
                           activity_data={documentAttachmentInfo?.activity_data}
                           documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
                           ref={footerRef}
-                          totalItems={documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0)}
+                          totalItems={
+                            showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                          }
                         />
                       </PrintFooter>
                     </PrintContainer>

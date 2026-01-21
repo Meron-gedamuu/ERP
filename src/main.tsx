@@ -73,6 +73,7 @@ const OT = React.lazy(() => import('./routes/hr/attendanceSheet/ot'))
 const OvertTimeReport = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otReport'))
 const OTApproval = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otApproval'))
 const LeaveDefinitionForm = React.lazy(() => import('./routes/hr/attendanceSheet/leave/leaveDefinitionForm'))
+const HrItemsList = React.lazy(() => import('./routes/hr/hrItems'))
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error) => {
@@ -225,6 +226,10 @@ const router = createBrowserRouter(
         {
           path: 'products/editProduct/:code',
           element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2} /></AuthLayout>
+        },
+        {
+          path: 'hr/hrItems',
+          element: <AuthLayout routeGuard={false}><HrItemsList /></AuthLayout>
         },
         {
           path: 'hr/session',

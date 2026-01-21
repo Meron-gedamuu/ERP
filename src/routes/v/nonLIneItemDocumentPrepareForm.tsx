@@ -792,6 +792,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         })
       }
     }
+    const computedIssueDate = (mode !== 'EDIT' && dayjs(issueDate).isSame(dayjs(), 'day')) ? dayjs() : dayjs(issueDate);
     const vData: any = {
       branch: activeBranch,
       voucher_data: {
@@ -800,11 +801,11 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         referencedDocumentCode: internalRefDocument ? [internalRefDocument] : nonLineItemReference?.length > 0 ? nonLineItemReference.map((ref) => ref?.code) : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
-        IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+        IssuedDate: computedIssueDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
         dueDate: enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null,
-        year: dayjs(issueDate).get('year'),
-        month: dayjs(issueDate).get('month') + 1,
-        date: dayjs(issueDate).get('date'),
+        year: computedIssueDate.get('year'),
+        month: computedIssueDate.get('month') + 1,
+        date: computedIssueDate.get('date'),
         IsIssued: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.hasIssuingEffect ? 'True' : "False",
         IsVoid: 'False',
         // grandTotal:(mode !== 'REFERENCE' && nonLineItemReference?.length > 0) ? nonLineItemReference.reduce((acc:number,cv)=>cv?.amount + acc,0) : amount,

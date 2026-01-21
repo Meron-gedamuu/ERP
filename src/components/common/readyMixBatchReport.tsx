@@ -5,6 +5,9 @@ import { Box, Button, Stack, IconButton, Divider, Typography } from '@mui/materi
 import { FadingBalls } from 'react-cssfx-loading';
 import { Print, Close } from '@mui/icons-material';
 import { useReactToPrint } from 'react-to-print';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+dayjs.extend(utc);
 // import { Printer, Download } from 'lucide-react';
 
 // --- Types & Interfaces ---
@@ -126,7 +129,7 @@ const processReportData = (data: BatchReportResponse): ReportData => {
   // Static data + Dynamic Header
   const header: HeaderInfo = {
     company: "Decent Ready Mix Concrete",
-    dateTime: new Date().toISOString().slice(0, 19).replace('T', ' '), // Current print time or maybe from records?
+    dateTime: dayjs.utc().format('YYYY-MM-DD HH:mm:ss'), // Current print time in UTC
     customer: headerData.customerName || headerData.customer
   };
 
@@ -164,8 +167,8 @@ const processReportData = (data: BatchReportResponse): ReportData => {
   const targetsTheor: TargetValues = {};
   const totalsActual: { [key: string]: number } = {};
   const totalsTheor: { [key: string]: number } = {};
-  let minDate: Date | null = null;
-  let maxDate: Date | null = null;
+  let minDate: dayjs.Dayjs | null = null;
+  let maxDate: dayjs.Dayjs | null = null;
 
   uniqueMaterialTitles.forEach(key => {
     totalsActual[key] = 0;
@@ -192,9 +195,9 @@ const processReportData = (data: BatchReportResponse): ReportData => {
     totalsActual[colId] += record.qty;
     totalsTheor[colId] += record.qty_hope;
 
-    const dateObj = new Date(record.oper_date);
-    if (!minDate || dateObj < minDate) minDate = dateObj;
-    if (!maxDate || dateObj > maxDate) maxDate = dateObj;
+    const dateObj = dayjs.utc(record.oper_date);
+    if (!minDate || dateObj.isBefore(minDate)) minDate = dateObj;
+    if (!maxDate || dateObj.isAfter(maxDate)) maxDate = dateObj;
   });
 
   const batches = Object.values(batchesMap).sort((a, b) => a.id - b.id);
@@ -213,8 +216,8 @@ const processReportData = (data: BatchReportResponse): ReportData => {
     summaryError[key] = theoretical > 0 ? err.toFixed(2) : "";
   });
 
-  const formatDate = (d: Date | null) => d ? d.toISOString().split('T')[0] : "";
-  const formatTime = (d: Date | null) => d ? d.toTimeString().split(' ')[0] : "";
+  const formatDate = (d: dayjs.Dayjs | null) => d ? d.format('YYYY-MM-DD') : "";
+  const formatTime = (d: dayjs.Dayjs | null) => d ? d.format('HH:mm:ss') : "";
 
   return {
     header,
@@ -344,7 +347,6 @@ function ReadyMixBatchReport(props: BatchReportProps) {
           .company-name { font-size: 1.875rem; }
         }
         .timestamp { position: absolute; top: 0; right: 0; font-size: 0.75rem; font-family: monospace; color: #4b5563; display: none; }
-        @media (min-width: 768px) { .timestamp { display: block; } }
         
         .customer-row {
           margin-bottom: 1rem;
@@ -406,6 +408,7 @@ function ReadyMixBatchReport(props: BatchReportProps) {
           .app-container { padding: 0; background: white; }
           .toolbar, .watermark { display: none; }
           .paper-sheet { box-shadow: none; border: none; padding: 0; max-width: none; width: 100%; }
+          .timestamp { display: block !important; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
       `}</style>

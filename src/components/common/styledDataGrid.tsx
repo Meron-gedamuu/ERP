@@ -35,6 +35,15 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
     borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
       }`,
   },
+  '& .MuiDataGrid-row:hover': {
+    backgroundColor: theme.palette.mode === 'light' ? '#eeeae5' : '#333333',
+  },
+  '& .MuiDataGrid-row:nth-of-type(even)': {
+    backgroundColor: theme.palette.mode === 'light' ? '#f7f7f7' : '#1e1e1e',
+    '&:hover': {
+      backgroundColor: theme.palette.mode === 'light' ? '#eeeae5' : '#333333',
+    },
+  },
 
   '& .row-style--PREPARED': {
     color: 'blue',
