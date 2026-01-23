@@ -1,9 +1,11 @@
 import { Close, FilterAlt, ExpandMore } from "@mui/icons-material";
-import { Box, Divider, IconButton, Stack, Typography, Paper, Modal, Button, Grid, Autocomplete, TextField, createFilterOptions, useTheme, Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
+import { Box, Divider, IconButton, Stack, Typography, Paper, Modal, Button, Grid, Autocomplete, TextField, createFilterOptions, useTheme, Accordion, AccordionSummary, AccordionDetails, Alert } from "@mui/material";
+import { FadingBalls } from "react-cssfx-loading";
+
 import { GridColDef } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useContext, useState } from "react";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import match from "autosuggest-highlight/match";
@@ -15,246 +17,80 @@ import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesF
 import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
 import { Dayjs } from "dayjs";
 import React from "react";
+import getOrderMgmtReport from "../../api/schedule/getOrderMgmtReport";
+import useReactRouterQuery from "../../Utils/hooks/useQuery";
 interface OrderMgmtProps {
     handleClose?: () => void
 }
-interface Order {
-    id: string | number
-    OrderNumber: string
-    Customer: string
-    project?: string,
-    site?: string,
-    product: string,
-    batchStartTime: string
-    batchEndTime: string
-    orderQuantity: number,
-    thisQuantity: number,
-    remainingQuantity: number,
-    plant: string
-    vehiclePlateNumber: string
-    driverName?: string
+interface ApiDelivery {
+    order: string | null;
+    customer: string;
+    customerName: string;
+    project: string | null;
+    site: string | null;
+    product: string | null;
+    productName: string | null;
+    batchStart: string | null;
+    batchEnd: string | null;
+    plateNumber: string | null;
+    customerPhoneNumber: string | null;
+    orderedQuantity: number;
+    deliveredQuantity: number;
+    producedQuantity: number;
+    remainingQuantity: number;
+    plant: string | null;
+    driver: string | null;
 }
 
-const sampleOrders: Order[] = [
-    {
-        id: 1,
-        OrderNumber: "ORD-001",
-        Customer: "Abyssinia Construction",
-        project: "Bridge Project B1",
-        site: "Site A",
-        product: "C-25 Concrete",
-        batchStartTime: "2026-01-13 08:00",
-        batchEndTime: "2026-01-13 10:00",
-        orderQuantity: 100,
-        thisQuantity: 20,
-        remainingQuantity: 80,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-12345",
-        driverName: "Abebe Kebede"
-    },
-    {
-        id: 2,
-        OrderNumber: "ORD-002",
-        Customer: "Sunshine Real Estate",
-        project: "Apartment complex",
-        site: "Site C",
-        product: "C-30 Concrete",
-        batchStartTime: "2026-01-13 09:30",
-        batchEndTime: "2026-01-13 11:30",
-        orderQuantity: 50,
-        thisQuantity: 15,
-        remainingQuantity: 35,
-        plant: "Plant 02",
-        vehiclePlateNumber: "ETH-67890",
-        driverName: "Mulugeta Tesfaye"
-    },
-    {
-        id: 3,
-        OrderNumber: "ORD-003",
-        Customer: "Federal Roads Authority",
-        project: "Highway Expansion",
-        site: "KM 45",
-        product: "C-20 Concrete",
-        batchStartTime: "2026-01-13 13:00",
-        batchEndTime: "2026-01-13 15:00",
-        orderQuantity: 200,
-        thisQuantity: 50,
-        remainingQuantity: 150,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-54321",
-        driverName: "Tewodros Kassahun"
-    },
-    {
-        id: 4,
-        OrderNumber: "ORD-004",
-        Customer: "Sunshine Real Estate",
-        project: "Villas at CMC",
-        site: "Block 5",
-        product: "C-25 Concrete",
-        batchStartTime: "2026-01-13 14:00",
-        batchEndTime: "2026-01-13 16:00",
-        orderQuantity: 80,
-        thisQuantity: 30,
-        remainingQuantity: 50,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-99887",
-        driverName: "Kassahun Desta"
-    },
-    {
-        id: 5,
-        OrderNumber: "ORD-005",
-        Customer: "Abyssinia Construction",
-        project: "Warehouse Addis",
-        site: "Kality",
-        product: "C-30 Concrete",
-        batchStartTime: "2026-01-13 15:30",
-        batchEndTime: "2026-01-13 17:30",
-        orderQuantity: 120,
-        thisQuantity: 40,
-        remainingQuantity: 80,
-        plant: "Plant 02",
-        vehiclePlateNumber: "ETH-77665",
-        driverName: "Selamawit Tadesse"
-    },
-    {
-        id: 6,
-        OrderNumber: "ORD-006",
-        Customer: "Midroc Construction",
-        project: "HQ Tower",
-        site: "Mexico",
-        product: "C-35 Concrete",
-        batchStartTime: "2026-01-13 08:30",
-        batchEndTime: "2026-01-13 10:30",
-        orderQuantity: 300,
-        thisQuantity: 60,
-        remainingQuantity: 240,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-22334",
-        driverName: "Yonas Mekonnen"
-    },
-    {
-        id: 7,
-        OrderNumber: "ORD-007",
-        Customer: "Yotek Construction",
-        project: "Road Resurfacing",
-        site: "Bole",
-        product: "C-20 Concrete",
-        batchStartTime: "2026-01-13 10:00",
-        batchEndTime: "2026-01-13 12:00",
-        orderQuantity: 150,
-        thisQuantity: 45,
-        remainingQuantity: 105,
-        plant: "Plant 02",
-        vehiclePlateNumber: "ETH-44556",
-        driverName: "Berhanu Girma"
-    },
-    {
-        id: 8,
-        OrderNumber: "ORD-008",
-        Customer: "Midroc Construction",
-        project: "HQ Tower",
-        site: "Mexico",
-        product: "C-35 Concrete",
-        batchStartTime: "2026-01-13 11:00",
-        batchEndTime: "2026-01-13 13:00",
-        orderQuantity: 300,
-        thisQuantity: 50,
-        remainingQuantity: 190,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-55667",
-        driverName: "Samuel Alemu"
-    },
-    {
-        id: 9,
-        OrderNumber: "ORD-009",
-        Customer: "Sunshine Real Estate",
-        project: "Apartment complex",
-        site: "Site C",
-        product: "C-30 Concrete",
-        batchStartTime: "2026-01-13 13:30",
-        batchEndTime: "2026-01-13 15:30",
-        orderQuantity: 50,
-        thisQuantity: 10,
-        remainingQuantity: 25,
-        plant: "Plant 02",
-        vehiclePlateNumber: "ETH-66778",
-        driverName: "Daniel Teshome"
-    },
-    {
-        id: 10,
-        OrderNumber: "ORD-010",
-        Customer: "Abyssinia Construction",
-        project: "Bridge Project B1",
-        site: "Site A",
-        product: "C-25 Concrete",
-        batchStartTime: "2026-01-13 16:00",
-        batchEndTime: "2026-01-13 18:00",
-        orderQuantity: 100,
-        thisQuantity: 15,
-        remainingQuantity: 65,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-88990",
-        driverName: "Elias Haile"
-    },
-    {
-        id: 11,
-        OrderNumber: "ORD-011",
-        Customer: "Yotek Construction",
-        project: "Road Resurfacing",
-        site: "Bole",
-        product: "C-20 Concrete",
-        batchStartTime: "2026-01-13 14:30",
-        batchEndTime: "2026-01-13 16:30",
-        orderQuantity: 150,
-        thisQuantity: 30,
-        remainingQuantity: 75,
-        plant: "Plant 02",
-        vehiclePlateNumber: "ETH-11223",
-        driverName: "Fitsum Gebre"
-    },
-    {
-        id: 12,
-        OrderNumber: "ORD-012",
-        Customer: "Federal Roads Authority",
-        project: "Highway Expansion",
-        site: "KM 45",
-        product: "C-20 Concrete",
-        batchStartTime: "2026-01-13 17:00",
-        batchEndTime: "2026-01-13 19:00",
-        orderQuantity: 200,
-        thisQuantity: 40,
-        remainingQuantity: 110,
-        plant: "Plant 01",
-        vehiclePlateNumber: "ETH-33445",
-        driverName: "Habtamu Zeleke"
-    }
-];
+interface ApiOrder {
+    orderNumber: string | null;
+    totalOrderedQuantity: number;
+    totalProducedQuantity: number;
+    totalDeliveredQuantity: number;
+    remainingQuantity: number;
+    completionPercentage: number;
+    deliveryCount: number;
+    data: ApiDelivery[];
+}
+
+interface ApiCustomerRecord {
+    customer: string;
+    customerName: string;
+    totalOrderedQuantity: number;
+    totalProducedQuantity: number;
+    totalDeliveredQuantity: number;
+    totalRemainingQuantity: number;
+    completionPercentage: number;
+    orderCount: number;
+    deliveryCount: number;
+    orders: ApiOrder[];
+}
+
+
+
+
 
 const columns: GridColDef[] = [
-    { field: 'OrderNumber', headerName: 'Order #', width: 100 },
-    { field: 'Customer', headerName: 'Customer', flex: 1, },
-    { field: 'project', headerName: 'Project', flex: .5 },
-    { field: 'site', headerName: 'Site', flex: .5 },
-    { field: 'product', headerName: 'Product', flex: 1 },
-    { field: 'batchStartTime', headerName: 'Batch Start', flex: 1 },
-    { field: 'batchEndTime', headerName: 'Batch End', flex: 1 },
-    { field: 'orderQuantity', headerName: 'Order Qty', width: 100, type: 'number' },
-    { field: 'thisQuantity', headerName: 'This Qty', width: 100, type: 'number' },
-    { field: 'remainingQuantity', headerName: 'Remaining Qty', width: 100, type: 'number' },
-    { field: 'plant', headerName: 'Plant', flex: .5 },
-    { field: 'vehiclePlateNumber', headerName: 'Plate #', flex: 1, },
-    { field: 'driverName', headerName: 'Driver', flex: .5 },
+    { field: 'order', headerName: 'Order #', width: 100, valueFormatter: (value) => value || 'N/A' },
+    { field: 'customerName', headerName: 'Customer', flex: 1, },
+    { field: 'project', headerName: 'Project', flex: .5, valueFormatter: (value) => value || 'N/A' },
+    { field: 'site', headerName: 'Site', flex: .5, valueFormatter: (value) => value || 'N/A' },
+    { field: 'productName', headerName: 'Product', flex: 1, valueFormatter: (value) => value || 'N/A' },
+    { field: 'batchStart', headerName: 'Batch Start', flex: 1, valueFormatter: (value) => value || 'N/A' },
+    { field: 'batchEnd', headerName: 'Batch End', flex: 1, valueFormatter: (value) => value || 'N/A' },
+    { field: 'orderedQuantity', headerName: 'Order Qty', width: 100, type: 'number' },
+    { field: 'deliveredQuantity', headerName: 'Delivered Qty', width: 110, type: 'number' },
+    { field: 'producedQuantity', headerName: 'Produced Qty', width: 110, type: 'number' },
+    { field: 'remainingQuantity', headerName: 'Remaining Qty', width: 120, type: 'number' },
+    { field: 'plant', headerName: 'Plant', flex: .5, valueFormatter: (value) => value || 'N/A' },
+    { field: 'plateNumber', headerName: 'Plate #', flex: 1, valueFormatter: (value) => value || 'N/A' },
+    { field: 'driver', headerName: 'Driver', flex: .5, valueFormatter: (value) => value || 'N/A' },
 ];
 
+
 export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
-    // Group orders by customer
-    const groupedOrders = sampleOrders.reduce((acc, order) => {
-        if (!acc[order.Customer]) {
-            acc[order.Customer] = [];
-        }
-        acc[order.Customer].push(order);
-        return acc;
-    }, {} as Record<string, Order[]>);
+    const query = useReactRouterQuery();
+    const providedCustomer = query.get('customer')
     const { smallScreen } = useSmallScreen()
     const navigate = useNavigate()
     const [openFilter, setOpenFilter] = useState(false)
@@ -303,6 +139,16 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     const handleEndTimeChange = (newValue: Dayjs | null) => {
         setEndTime(newValue)
     }
+    const [searchParams, setSearchParams] = useSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
+    const addSearchParam = (name: string, value: string) => {
+        params.set(name, value);
+        setSearchParams(params);
+    };
+    const removePrams = (name: string,) => {
+        params.delete(name);
+        setSearchParams(params);
+    };
     const { data: products, isLoading: productsLoading } = useQuery({
         queryKey: ['get_Products', activeBranch],
         queryFn: () => getItems({ branch: activeBranch, type: 2 }),
@@ -319,6 +165,17 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
         queryKey: ['get_production_machines'],
         queryFn: () => getActiveProductionMachines(),
     })
+    const { data: getOrderMgmtReportData, isLoading: getOrderMgmtReportLoading, isError: getOrderMgmtReportError, error: getOrderMgmtReportErrorInfo, refetch } = useQuery({
+        queryKey: ['get_order_mgmt_report', query],
+        queryFn: () => getOrderMgmtReport({
+            customer: providedCustomer ? providedCustomer : customer ? customer?.OrganizationCode : undefined,
+        }),
+    })
+
+    const handleFilterChange = () => {
+        refetch()
+        setOpenFilter(false)
+    }
     return (
         <>
             <Stack spacing={1} sx={{ p: 1, height: 'calc(100vh - 80px)', backgroundColor: 'white', m: 1, }}>
@@ -350,70 +207,101 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                 </Stack>
                 <Divider />
                 <Box sx={{ flex: 1, overflowY: 'auto', mt: 1 }}>
-                    <Stack spacing={1}>
-                        {Object.entries(groupedOrders).map(([customer, orders]) => (
-                            <Accordion
-                                key={customer}
-                                elevation={0}
-                                sx={{
-                                    border: '1px solid #e0e0e0',
-                                    '&:before': { display: 'none' },
-                                    mb: 1
-                                }}
-                            >
-                                <AccordionSummary
-                                    expandIcon={<ExpandMore />}
-                                    sx={{
-                                        bgcolor: '#f5f5f5',
-                                        borderLeft: '5px solid #1976d2',
-                                        '& .MuiAccordionSummary-content': {
-                                            alignItems: 'center'
-                                        }
-                                    }}
-                                >
-                                    <Typography variant="subtitle1" fontWeight="bold" color="primary">
-                                        {customer}
-                                    </Typography>
-                                    <Typography variant="caption" sx={{ ml: 2, color: 'text.secondary' }}>
-                                        ({orders.length} {orders.length === 1 ? 'Order' : 'Orders'})
-                                    </Typography>
-                                </AccordionSummary>
-                                <AccordionDetails sx={{ p: 0 }}>
-                                    <Box sx={{ width: '100%' }}>
-                                        <StyledDataGrid
-                                            rows={orders}
-                                            columns={columns}
-                                            density="compact"
-                                            disableRowSelectionOnClick
-                                            hideFooter
-                                            autoHeight
-                                            initialState={{
-                                                columns: {
-                                                    columnVisibilityModel: {
-                                                        id: smallScreen ? false : true,
-                                                        OrderNumber: smallScreen ? false : true,
-                                                        Customer: true,
-                                                        project: smallScreen ? false : true,
-                                                        site: smallScreen ? false : true,
-                                                        product: true,
-                                                        batchStartTime: smallScreen ? false : true,
-                                                        batchEndTime: smallScreen ? false : true,
-                                                        orderQuantity: smallScreen ? false : true,
-                                                        thisQuantity: true,
-                                                        remainingQuantity: smallScreen ? false : true,
-                                                        plant: smallScreen ? false : true,
-                                                        vehiclePlateNumber: true,
-                                                        driverName: smallScreen ? false : true
-                                                    }
+                    {getOrderMgmtReportLoading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+                            <FadingBalls color={theme.palette.primary.main} />
+                        </Box>
+                    ) : getOrderMgmtReportError ? (
+                        <Box sx={{ p: 2 }}>
+                            <Alert severity="error">
+                                {(getOrderMgmtReportErrorInfo as any)?.message || "Failed to load order management report"}
+                            </Alert>
+                        </Box>
+                    ) : getOrderMgmtReportData?.length === 0 ? (
+                        <Box sx={{ p: 2 }}>
+                            <Alert severity="info" variant="outlined">
+                                No orders or deliveries found for the selected criteria.
+                            </Alert>
+                        </Box>
+                    ) : (
+                        <Stack spacing={1}>
+
+                            {((getOrderMgmtReportData && Array.isArray(getOrderMgmtReportData)) ? (getOrderMgmtReportData as ApiCustomerRecord[]) : []).map((customerRecord) => {
+                                const flattenedDeliveries = customerRecord.orders.flatMap((order, orderIdx) =>
+                                    order.data.map((delivery, deliveryIdx) => ({
+                                        ...delivery,
+                                        id: `${customerRecord.customer}-${orderIdx}-${deliveryIdx}`
+                                    }))
+                                );
+
+                                return (
+                                    <Accordion
+                                        key={customerRecord.customer}
+                                        elevation={0}
+                                        sx={{
+                                            border: '1px solid #e0e0e0',
+                                            '&:before': { display: 'none' },
+                                            mb: 1
+                                        }}
+                                    >
+                                        <AccordionSummary
+                                            expandIcon={<ExpandMore />}
+                                            sx={{
+                                                bgcolor: '#f5f5f5',
+                                                borderLeft: '5px solid #1976d2',
+                                                '& .MuiAccordionSummary-content': {
+                                                    alignItems: 'center'
                                                 }
                                             }}
-                                        />
-                                    </Box>
-                                </AccordionDetails>
-                            </Accordion>
-                        ))}
-                    </Stack>
+                                        >
+                                            <Typography variant="subtitle1" fontWeight="bold" color="primary">
+                                                {customerRecord.customerName}
+                                            </Typography>
+                                            <Typography variant="caption" sx={{ ml: 2, color: 'text.secondary' }}>
+                                                ({customerRecord.orderCount} {customerRecord.orderCount === 1 ? 'Order' : 'Orders'}, {customerRecord.deliveryCount} Deliveries)
+                                            </Typography>
+                                        </AccordionSummary>
+                                        <AccordionDetails sx={{ p: 0 }}>
+                                            <Box sx={{ width: '100%' }}>
+                                                <StyledDataGrid
+                                                    rows={flattenedDeliveries}
+                                                    columns={columns}
+                                                    density="compact"
+                                                    disableRowSelectionOnClick
+                                                    hideFooter
+                                                    autoHeight
+                                                    initialState={{
+                                                        columns: {
+                                                            columnVisibilityModel: {
+                                                                id: false,
+                                                                order: smallScreen ? false : true,
+                                                                customerName: false,
+                                                                project: smallScreen ? false : true,
+                                                                site: smallScreen ? false : true,
+                                                                productName: true,
+                                                                batchStart: smallScreen ? false : true,
+                                                                batchEnd: smallScreen ? false : true,
+                                                                orderedQuantity: smallScreen ? false : true,
+                                                                deliveredQuantity: true,
+                                                                producedQuantity: smallScreen ? false : true,
+                                                                remainingQuantity: smallScreen ? false : true,
+                                                                plant: smallScreen ? false : true,
+                                                                plateNumber: true,
+                                                                driver: smallScreen ? false : true
+                                                            }
+                                                        }
+                                                    }}
+                                                />
+                                            </Box>
+                                        </AccordionDetails>
+                                    </Accordion>
+                                )
+                            })}
+                        </Stack>
+                    )}
                 </Box>
+
+
             </Stack>
             <Modal open={openFilter} onClose={() => setOpenFilter(false)}>
                 <Box
@@ -550,6 +438,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                     }}
                                     filterOptions={customerFilterOptions}
                                     onChange={(event, newValue) => {
+                                        removePrams('customer')
                                         handleCustomerChagne(newValue)
                                     }}
                                     getOptionLabel={(option: any) => `${option.OrganizationCode}`}
@@ -669,7 +558,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                             <Button
                                 size="small"
                                 onClick={() => {
-                                    setOpenFilter(false)
+                                    handleFilterChange()
                                 }}
                             >
                                 Search
