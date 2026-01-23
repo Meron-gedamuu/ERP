@@ -65,11 +65,6 @@ interface ApiCustomerRecord {
     deliveryCount: number;
     orders: ApiOrder[];
 }
-
-
-
-
-
 const columns: GridColDef[] = [
     { field: 'order', headerName: 'Order #', width: 100, valueFormatter: (value) => value || 'N/A' },
     { field: 'customerName', headerName: 'Customer', flex: 1, },
@@ -91,6 +86,7 @@ const columns: GridColDef[] = [
 export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     const query = useReactRouterQuery();
     const providedCustomer = query.get('customer')
+    const providedSchedule = query.get('schedule')
     const { smallScreen } = useSmallScreen()
     const navigate = useNavigate()
     const [openFilter, setOpenFilter] = useState(false)
@@ -113,6 +109,17 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     const [endTime, setEndTime] = React.useState<Dayjs | null>(null)
     const [plateNumber, setPlateNumber] = React.useState('')
     const [orderNumber, setOrderNumber] = React.useState('')
+    const [expanded, setExpanded] = React.useState<string | false>(providedCustomer || false)
+
+    React.useEffect(() => {
+        if (providedCustomer) {
+            setExpanded(providedCustomer)
+        }
+    }, [providedCustomer])
+
+    const handleAccordionChange = (panel: string) => (_: React.SyntheticEvent, isExpanded: boolean) => {
+        setExpanded(isExpanded ? panel : false);
+    };
     const handleProductChagne = (newValue: any) => {
         setProduct(newValue)
     }
@@ -122,6 +129,9 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     }
     const handleCustomerChagne = (newValue: any) => {
         setCustomer(newValue)
+        if (newValue?.OrganizationCode) {
+            setExpanded(newValue.OrganizationCode)
+        }
     }
     const handleCustomerInputChagne = (newValue: string) => {
         setCustomerInputValue(newValue)
@@ -238,6 +248,8 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                     <Accordion
                                         key={customerRecord.customer}
                                         elevation={0}
+                                        expanded={expanded === customerRecord.customer}
+                                        onChange={handleAccordionChange(customerRecord.customer)}
                                         sx={{
                                             border: '1px solid #e0e0e0',
                                             '&:before': { display: 'none' },
@@ -266,6 +278,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                 <StyledDataGrid
                                                     rows={flattenedDeliveries}
                                                     columns={columns}
+                                                    getRowClassName={(params) => params.row.order === providedSchedule ? 'row-style--highlighted' : ''}
                                                     density="compact"
                                                     disableRowSelectionOnClick
                                                     hideFooter

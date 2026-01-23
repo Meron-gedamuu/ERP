@@ -164,7 +164,7 @@ export default function Schedule(props: IScheduleProps) {
                     <Divider flexItem orientation='vertical' />
                   )
                 }
-                <Button
+                {/* <Button
                   onClick={() => navigate('/schedule/orderMgmt')}
                   sx={{
                     display: 'flex',
@@ -178,7 +178,7 @@ export default function Schedule(props: IScheduleProps) {
                   <Typography variant='body2'>
                     Order Management
                   </Typography>
-                </Button>
+                </Button> */}
               </Stack>
             </Paper>
           )

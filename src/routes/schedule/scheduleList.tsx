@@ -580,7 +580,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                         }}
                         onRowDoubleClick={(params) => {
                           const customerCode = params.row.consignee
-                          navigate(`/schedule/orderMgmt?customer=${customerCode}`)
+                          navigate(`/schedule/orderMgmt?customer=${customerCode}&schedule=${params.row.code}`)
                         }}
                         rowSelectionModel={rowSelectionModel}
                         isRowSelectable={(params: GridRowParams) => params.row.status !== 'completed'}
