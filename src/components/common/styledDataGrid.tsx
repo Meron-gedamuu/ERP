@@ -22,18 +22,13 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   },
 
   '& .MuiDataGrid-columnHeader, .MuiDataGrid-cell': {
-    borderRight: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-    borderLeft: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
+    borderRight: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'}`,
+    borderLeft: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'}`,
+    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'}`,
   },
   '& .MuiDataGrid-columnsContainer, .MuiDataGrid-cell': {
-    borderBottom: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
-    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'
-      }`,
+    borderBottom: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'}`,
+    borderTop: `1px solid ${theme.palette.mode === 'light' ? '#cbcbca' : '#303030'}`,
   },
 
   '& .row-style--PREPARED': {

@@ -497,6 +497,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const enableCompletionDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Note').currentValue === 'True'
   const enableShipmentDetail = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True'
   const enableItemSubstitution = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Interface').currentValue === 'True'
+  const spreadSetItemsOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Protect Bottom Margin').currentValue === 'True'
+  const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const componentRef = React.useRef<null | HTMLElement>(null)
   const handlePrinting = useReactToPrint({
     content: () => componentRef.current,
@@ -2072,6 +2074,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       return acc + Number(cv?.taxAmount)
     }, 0)
     const lineItemTotal = lineItemSubTotal + lineItemTaxAmnt
+    const computedIssueDate = (mode !== 'EDIT' && dayjs(issueDate).isSame(dayjs(), 'day')) ? dayjs() : dayjs(issueDate);
     const vData: any = {
       branch: activeBranch,
       voucher_data: {
@@ -2080,11 +2083,11 @@ export default function MainDocumentForm(props: DocumentProps) {
         referencedDocumentCode: internalRefDocument ? [internalRefDocument] : referencedDocuments?.length > 0 ? referencedDocuments : referredDocuments.length > 0 ? referredDocuments : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
-        IssuedDate: dayjs(issueDate).format('YYYY-MM-DD HH:mm:ss.SSS'),
+        IssuedDate: computedIssueDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
         dueDate: enableCreditAccount ? dayjs(dueDate).format('YYYY-MM-DD') : null,
-        year: dayjs(issueDate).get('year'),
-        month: dayjs(issueDate).get('month') + 1,
-        date: dayjs(issueDate).get('date'),
+        year: computedIssueDate.get('year'),
+        month: computedIssueDate.get('month') + 1,
+        date: computedIssueDate.get('date'),
         IsIssued: documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.hasIssuingEffect ? 'True' : "False",
         IsVoid: 'False',
         grandTotal: total,
@@ -2250,7 +2253,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [rferedLineItemDetails, lineItemRows])
   React.useEffect(() => {
-    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0) {
+    if (Array.isArray(rferedLineItemDetails) && rferedLineItemDetails?.length > 0 && documentSettingSuccess && !documentSettingFetching) {
       if (mode === 'REFERENCE') {
         const referedItemsSubtotal = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.totalAmount, 0)
         const referedItemsTaxAmount = rferedLineItemDetails?.filter((s: any) => s?.has_access)?.reduce((acc: any, cv: any) => acc + cv?.taxAmount, 0)
@@ -2265,67 +2268,105 @@ export default function MainDocumentForm(props: DocumentProps) {
               groupDescription: vItem?.variation_description,
               itemCode: vItem?.code,
               itemName: vItem?.name,
-              quantity: vItem?.quantity
+              quantity: ltData?.quantity / vItem?.quantity
             }))
           }
         ))
         if (providedSelectedVariants?.length > 0) {
           setSelectedSetVariants(providedSelectedVariants)
         }
+        let setBaseAndVariantItems: any[] = []
+        // if (spreadSetItemsOnReference) {
+        //   rferedLineItemDetails?.forEach((lt: any) => {
+        //     if (Array.isArray(lt?.package) && lt?.package?.length > 0) {
+        //       setBaseAndVariantItems = [
+        //         ...setBaseAndVariantItems,
+        //         ...lt?.package.map((pack: any) => ({
+        //           ...pack, voucher: lt?.voucher,
+        //           tax: lt?.tax,
+        //           lineitemCode: lt?.code,
+        //           quantity: lt?.dueShippingQuantity ? pack?.quantity - Number(lt?.dueShippingQuantity) : pack?.quantity
+        //         }))]
+        //     }
+        //   })
+        // }
+        // const referenceSetBaseAndVariantItems = setBaseAndVariantItems.map((bv: any) => (
+        //   {
+        //     id: randomId(),
+        //     Qty: bv?.quantity,
+        //     description: bv?.name,
+        //     unitAmnt: bv?.unitAmt || 0,
+        //     itemCategory: bv?.category || '',
+        //     itemCode: bv?.code,
+        //     uomCode: bv?.uom,
+        //     uomDesc: bv?.uomDescription,
+        //     referencedLineitem: bv?.lineitemCode || '',
+        //     // referringLineitemCode:selected?.referringLineitemCode,
+        //     referencedDocumentCode: bv?.voucher,
+        //     taxId: `${bv?.tax}`,
+        //     imageUrl: bv?.url ? bv?.url : '',
+        //     maxQty: bv?.quantity,
+        //     itemSubs: undefined,
+        //     setInfo: undefined,
+        //     serialData: null,
+        //   }
+        // ))
+        const referenceLineitems = rferedLineItemDetails?.filter((s: any) => s?.has_access && (spreadSetItemsOnReference ? !s?.package : true))?.map((selected: any) => {
+          const set = selected?.package;
+          let setBaseItems: SetBaseItem[] = [];
+          let setVariantItems: SetVariant[] = []
+          if (Array.isArray(set) && set?.length > 0) {
+            setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
+              code: pItem?.code,
+              name: pItem?.name,
+              quantity: selected?.quantity / pItem?.quantity,
+            }))
+          }
+          if (Array.isArray(set) && set?.length > 0) {
+            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item).map((vItem: any) => ({ ...vItem, quantity: selected?.quantity / vItem?.quantity, })))
+          }
+          return {
+            id: spreadSetItemsOnReference ? randomId() : selected?.code || randomId(),
+            Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
+            description: selected?.name,
+            unitAmnt: selected?.unitAmt,
+            itemCategory: selected?.category,
+            itemCode: selected?.article,
+            uomCode: selected?.uomCode,
+            uomDesc: selected?.uom,
+            referencedLineitem: selected?.code,
+            // referringLineitemCode:selected?.referringLineitemCode,
+            referencedDocumentCode: selected?.voucher,
+            taxId: `${selected?.tax}`,
+            imageUrl: selected?.url ? selected?.url : '',
+            maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.dueShippingQuantity ?? selected?.qtyDue,
+            itemSubs: selected?.replacements?.map((rep: any) => ({ code: rep?.code, name: rep?.name })),
+            setInfo: spreadSetItemsOnReference ? undefined : { baseItems: setBaseItems, variantItems: setVariantItems },
+            serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
+              selected?.serial_definition?.map((s: any) => (
+                {
+                  id: randomId(),
+                  serialDefCode: s?.serialDefinition,
+                  isMandatory: s?.isMandantory,
+                  description: s?.description,
+                  serialNumber: s?.number,
+                  remark: s?.remark || ''
+                }
+              ))
+              :
+              null
+          }
+        }
+        )
 
         handleAddItemsFromReference(
           documentInfo?.voucher_data?.voucherDefinition as string,
-          rferedLineItemDetails?.filter((s: any) => s?.has_access)?.map((selected: any) => {
-            const set = selected?.package;
-            let setBaseItems: SetBaseItem[] = [];
-            let setVariantItems: SetVariant[] = []
-            if (Array.isArray(set) && set?.length > 0) {
-              setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
-                code: pItem?.code,
-                name: pItem?.name,
-                quantity: pItem?.quantity,
-              }))
-            }
-            if (Array.isArray(set) && set?.length > 0) {
-              setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item))
-            }
-            return {
-              id: selected?.code || randomId(),
-              Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
-              description: selected?.name,
-              unitAmnt: selected?.unitAmt,
-              itemCategory: selected?.category,
-              itemCode: selected?.article,
-              uomCode: selected?.uomCode,
-              uomDesc: selected?.uom,
-              referencedLineitem: selected?.code,
-              // referringLineitemCode:selected?.referringLineitemCode,
-              referencedDocumentCode: selected?.voucher,
-              taxId: `${selected?.tax}`,
-              imageUrl: selected?.url ? selected?.url : '',
-              maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.dueShippingQuantity ?? selected?.qtyDue,
-              itemSubs: selected?.replacements?.map((rep: any) => ({ code: rep?.code, name: rep?.name })),
-              setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
-              serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
-                selected?.serial_definition?.map((s: any) => (
-                  {
-                    id: randomId(),
-                    serialDefCode: s?.serialDefinition,
-                    isMandatory: s?.isMandantory,
-                    description: s?.description,
-                    serialNumber: s?.number,
-                    remark: s?.remark || ''
-                  }
-                ))
-                :
-                null
-            }
-          }
-          )
+          referenceLineitems,
+          // referenceLineitems.concat(referenceSetBaseAndVariantItems)
         )
       }
     }
-  }, [rferedLineItemDetails, mode, documentCode, documentInfo])
+  }, [rferedLineItemDetails, mode, documentCode, documentInfo, documentSettingFetching, documentSettingSuccess])
   // Optimized validation logic with useMemo and useCallback
   // Improvements: 
   // - Fixed typos (zeroPircedItemIndex -> zeroPricedItemIndex, insuffcient -> insufficient)
@@ -2545,7 +2586,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     const setLineitemsWithNoSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => !selectedSetVariantsIds.includes(sliv.id))
     const setLineitemsWithSelectedVariants = setLineitemsWithVariantDef.filter((sliv) => selectedSetVariantsIds.includes(sliv.id))
     const setLineitemsWithSelectedVariantsIds = setLineitemsWithSelectedVariants.map((sliv) => sliv.id)
-    if (setLineitemsWithNoSelectedVariants.length > 0) {
+    if (setLineitemsWithNoSelectedVariants.length > 0 && setVariantSelectionMandatory) {
       setSetVariationNotSelectedError(setLineitemsWithNoSelectedVariants.map((sliv) => {
         return {
           setLineitemId: sliv.id,
@@ -2566,6 +2607,12 @@ export default function MainDocumentForm(props: DocumentProps) {
       const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
       const prodIdedNote = documentInfo?.voucher_note_data?.note
       const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
+      if (Array.isArray(documentInfo?.date_extension) && documentInfo?.date_extension?.length > 0) {
+        const paymentDate = documentInfo?.date_extension?.find((de: any) => de?.description === 'Payment Date')
+        if (paymentDate) {
+          setPaymentDate(dayjs(paymentDate?.date))
+        }
+      }
       const providedPaymentMethodDetail = documentInfo?.payment_info
       const providedReferedDocumentDef = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
       const providedReferredDocuments = Array.isArray(documentInfo?.referening) ? documentInfo?.referening?.map((refrring: any) => refrring?.code) : []
@@ -2719,6 +2766,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           amount: paymentDetail?.amount,
           referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
           description: paymentDetail?.description,
+          value: paymentDetail?.value || '',
           remark: '',
         })))
       }
@@ -7305,6 +7353,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           handleSetVariantItemSelection={handleSetVariantItemSelection}
           itemCode={(mode === 'EDIT' || mode === 'REFERENCE') ? lineItemRows.find((row) => row.id === selectedSetLineitem)?.itemCode : undefined}
           dId={dId}
+          variantSelectionMandatory={setVariantSelectionMandatory}
         />
       </Dialog>
       <Dialog

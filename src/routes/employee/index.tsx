@@ -21,6 +21,8 @@ import Close from '@mui/icons-material/Close';
 import { FadingBalls } from 'react-cssfx-loading';
 import employeeBulkUpdate from '../../api/User/employeeBulkUpdate';
 import { useQueryClient } from '@tanstack/react-query';
+import EmployeeDetailView from './employeeDetailView';
+import { DrawerHeader } from '../root';
 export default function Employees() {
   const { activeBranch } = React.useContext(BranchContext)
   const navigate = useNavigate()
@@ -72,6 +74,13 @@ export default function Employees() {
   };
   const handleBulkActionClose = () => {
     setBulkActionAnchorEl(null);
+  };
+  const [openDetailView, setOpenDetailView] = React.useState(false);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<any>(null);
+
+  const handleRowDoubleClick = (params: any) => {
+    setSelectedEmployee(params.row);
+    setOpenDetailView(true);
   };
   // const [dateCriterion,setDateCriterion]=React.useState<string>('showall')
   // const handleDateCriterialChange = (e:SelectChangeEvent)=>{
@@ -426,6 +435,7 @@ export default function Employees() {
             onRowSelectionModelChange={(newRowSelectionModel) => {
               setRowSelectionModel(newRowSelectionModel);
             }}
+            onRowDoubleClick={handleRowDoubleClick}
           />
           {
             openDrawer && (
@@ -502,6 +512,20 @@ export default function Employees() {
               </Button>
             </MenuItem>
           </Menu>
+          <Drawer
+            anchor="right"
+            open={openDetailView}
+            onClose={() => setOpenDetailView(false)}
+            PaperProps={{
+              sx: { width: { xs: '100%', sm: 500 }, borderRadius: '16px 0 0 16px' }
+            }}
+          >
+            <DrawerHeader />
+            <EmployeeDetailView
+              employee={selectedEmployee}
+              onClose={() => setOpenDetailView(false)}
+            />
+          </Drawer>
         </Box>
 
       </Stack>

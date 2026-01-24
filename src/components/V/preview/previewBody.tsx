@@ -20,7 +20,7 @@ import { BranchContext } from '../../context/branchContext';
 import styled from '@emotion/styled';
 import groupByName from '../../../Utils/groupDocumentExtns';
 import groupLineItemDataByShippingPlace from '../../../Utils/groupLineitemsByShippingPlace';
-import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
+// import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
 import uniqueBy from '../../../Utils/uniqueBy';
 dayjs.extend(relativeTime)
 const CategoryFilter = styled.footer`
@@ -62,7 +62,8 @@ interface IPreviewBodyProps {
   setCategory: React.Dispatch<React.SetStateAction<any[]>>
   type: 'L' | 'NL' // lineitem or non lineitem,
   hasReferenceColumn?: boolean,
-  shipmentGroupedLineitemDisplay?: boolean
+  shipmentGroupedLineitemDisplay?: boolean,
+  showAncestorReference?: boolean,
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -78,7 +79,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     setCategory,
     type,
     hasReferenceColumn,
-    shipmentGroupedLineitemDisplay
+    shipmentGroupedLineitemDisplay,
+    showAncestorReference
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -457,7 +459,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                               }
                             </Typography>
                             {
-                              Array.isArray(ref?.ancestors) && ref?.ancestors.length > 0 && (
+                              showAncestorReference && Array.isArray(ref?.ancestors) && ref?.ancestors.length > 0 && (
                                 <>
                                   {
                                     ref?.ancestors.map((ancestor: any, index: number) => (
@@ -777,7 +779,15 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             <Stack direction='row' alignItems='center' spacing={.5}>
                                               {lt.referenced_info.filter((ref: any) => group.code ? ref?.shippingBranch === group.code : true)?.map((ref: any) => (
                                                 <Typography variant='caption' key={ref?.code}>
-                                                  {`${ref?.voucherDefName} [Consumed ${ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty}, Remaining ${(quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) >= 0) ? quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) : '-'}]`}
+                                                  {ref?.voucherDefName} [
+                                                  <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
+                                                    Consumed {ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty}
+                                                  </Typography>
+                                                  ,{' '}
+                                                  <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
+                                                    Remaining {(quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) >= 0) ? quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) : '-'}
+                                                  </Typography>
+                                                  ]
                                                 </Typography>
                                               ))}
                                             </Stack>
@@ -947,11 +957,22 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length > 0 ? (
                                               <Stack direction={'row'} alignItems={'center'} spacing={.5}>
                                                 {
-                                                  uniqueBy(lt?.referenced_info, (referenced: any) => referenced?.voucherDefCode)?.map((referenced: any) => (
-                                                    <Typography variant='caption'>
-                                                      {
-                                                        `${referenced?.voucherDefName} [Consumed - ${referenced?.consumedQty}, Remaining - ${lt?.quantity - referenced?.consumedQty}]`
-                                                      }
+                                                  uniqueBy(lt?.referenced_info, (referenced: any) => referenced?.voucherDefCode)?.map((ref: any) => (
+                                                    // <Typography variant='caption'>
+                                                    //   {
+                                                    //     `${referenced?.voucherDefName} [Consumed - ${referenced?.consumedQty}, Remaining - ${lt?.quantity - referenced?.consumedQty}]`
+                                                    //   }
+                                                    // </Typography>
+                                                    <Typography variant='caption' key={ref?.code}>
+                                                      {ref?.voucherDefName} [
+                                                      <Typography component="span" variant="caption" sx={{ color: 'success.main' }}>
+                                                        Consumed {ref?.consumedQty}
+                                                      </Typography>
+                                                      ,{' '}
+                                                      <Typography component="span" variant="caption" sx={{ color: 'error.main' }}>
+                                                        Remaining {(lt?.quantity - (ref?.consumedQty || 0) >= 0) ? lt?.quantity - (ref?.consumedQty || 0) : '-'}
+                                                      </Typography>
+                                                      ]
                                                     </Typography>
                                                   ))
                                                 }

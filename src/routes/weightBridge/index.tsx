@@ -63,8 +63,18 @@ function RowActions({ row }: { row: WeighbridgeRow }) {
 }
 const columns: GridColDef[] = [
   {
+    field: 'id',
+    headerName: 'ID',
+    width: 50,
+  },
+  {
+    field: 'vehicleType',
+    headerName: 'Type',
+    flex: 1,
+  },
+  {
     field: 'plateNumber',
-    headerName: 'Plate Number',
+    headerName: 'Plate#',
     flex: 1
   },
   {
@@ -73,15 +83,32 @@ const columns: GridColDef[] = [
     flex: 1
   },
   {
+    field: 'store',
+    headerName: 'Store',
+    flex: 1,
+  },
+  {
     field: 'supplierName',
     headerName: 'Supplier',
     width: 150,
   },
   {
     field: 'createdAt',
-    headerName: 'Date',
+    headerName: 'G.W Measurment time',
     width: 150,
-    valueFormatter: (value) => dayjs(value).format('DD/MM/YYYY')
+    valueFormatter: (value) =>
+      dayjs(value).isSame(dayjs(), 'day')
+        ? dayjs(value).format('HH:mm')
+        : dayjs(value).format('DD/MM/YYYY HH:mm'),
+  },
+  {
+    field: 'updatedAt',
+    headerName: 'T.W Measurment time',
+    width: 150,
+    valueFormatter: (value) =>
+      dayjs(value).isSame(dayjs(), 'day')
+        ? dayjs(value).format('HH:mm')
+        : dayjs(value).format('DD/MM/YYYY HH:mm'),
   },
   {
     field: 'firstWeight',
@@ -104,6 +131,12 @@ const columns: GridColDef[] = [
   {
     field: 'status',
     headerName: 'Status',
+    width: 100,
+
+  },
+  {
+    field: 'grn',
+    headerName: 'GRN#',
     width: 100,
 
   },
@@ -289,6 +322,28 @@ export default function WeightBridge() {
                 setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
               }
             }}
+            columnGroupingModel={[{
+              groupId: 'Weight',
+              headerAlign: 'center',
+              children: [
+                { field: 'firstWeight' },
+                { field: 'lastWeight' },
+                { field: 'netWeight' },
+              ],
+            },
+            {
+              groupId: 'Vehicle',
+              headerAlign: 'center',
+              children: [
+                {
+                  field: 'vehicleType'
+                },
+                {
+                  field: 'plateNumber'
+                }
+              ]
+            }
+            ]}
           />
         </Paper>
       </Stack>

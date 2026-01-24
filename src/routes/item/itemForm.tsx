@@ -190,7 +190,6 @@ export default function ItemForm(props: ItemFormProps) {
   const [beggningCost, setBeggningCost] = React.useState('0')
   const [useOnlyActiveBranch, setUseOnlyActiveBranch] = React.useState(false)
   const [assignSelectedBranchesToValue, setAssignSelectedBranchesToValue] = React.useState(isEmbaskuDomain ? false : true)
-  console.log(assignSelectedBranchesToValue)
   const [lifeTime, setLifeTime] = React.useState<string>('')
   const [price, setPrice] = React.useState<string>('')
   const handleStateChange = (event: SelectChangeEvent<typeof selectedStates>) => {

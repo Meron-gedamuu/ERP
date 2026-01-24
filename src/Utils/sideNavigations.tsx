@@ -17,7 +17,7 @@ import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import FactoryIcon from '@mui/icons-material/Factory';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale, Newspaper, Receipt, LocalShipping, Summarize, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, Fingerprint, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Person as PersonIcon, Public, Scale, Newspaper, Receipt, LocalShipping, Summarize, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3 } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -204,6 +204,15 @@ const sideNavs = [
         // hiddend:false,
         children: [
             {
+                description: "Hr Items",
+                icon: <Tooltip placement='right' title="Hr Items"><Diversity3 fontSize='small' color='inherit' /></Tooltip>,
+                path: '/hr/hrItems',
+                name: 'hr_items',
+                dataToPass: null,
+                hidden: false,
+                // hidden:false,
+            },
+            {
                 description: "Session",
                 icon: <Tooltip placement='right' title="Session"><PunchClock fontSize='small' color='inherit' /></Tooltip>,
                 path: '/hr/session',
@@ -267,6 +276,33 @@ const sideNavs = [
                         hidden: !hasAttendanceAnalysisSummaryAccess,
                         // hidden:false,
                         dataToPass: null,
+                    },
+                    {
+                        description: "Leave",
+                        icon: <Tooltip placement='right' title="Leave"><WavingHand fontSize='small' color='inherit' /></Tooltip>,
+                        path: '*',
+                        name: 'leave',
+                        hidden: false,
+                        dataToPass: null,
+                        children: [
+                            {
+                                description: "Leave Definition",
+                                icon: <Tooltip placement='right' title="Leave Definition"><Article fontSize='small' color='inherit' /></Tooltip>,
+                                path: "/hr/attendance/leave/leaveDefinition",
+                                name: "leave definition",
+                                hidden: false,
+                                dataToPass: null,
+                            },
+                            {
+                                description: "Leave Request",
+                                icon: <Tooltip placement='right' title="Leave Request"><Article fontSize='small' color='inherit' /></Tooltip>,
+                                path: "/hr/attendance/leave/leaveRequest",
+                                name: "leave request",
+                                hidden: false,
+                                dataToPass: null,
+                            },
+
+                        ]
                     },
                     {
                         description: "Overtime",
@@ -385,7 +421,7 @@ const sideNavs = [
         path: '/weightBridge',
         name: "Weigh Bridge",
         children: [],
-        hidden: false,
+        hidden: true,
         hasNewPrevilage: false
         // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
