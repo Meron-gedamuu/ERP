@@ -5286,7 +5286,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                       cursor: 'pointer'
                                                                     }}
                                                                     onClick={() => {
-                                                                      if (itemsAreFromReference) {
+                                                                      if (itemsAreFromReference && !enableFlexibleTaxOnReference) {
                                                                         return;
                                                                       }
                                                                       setRowItemDetail(
