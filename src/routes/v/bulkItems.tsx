@@ -339,6 +339,7 @@ export default function BulkItems(props: BulkItemsProps) {
     ),
     enabled: Boolean(category),
   })
+  //console.log('itemDetails', itemDetails)
   const onContinueClick = () => {
     if (selectedItems.length > 0 && handleAddItemsInbulk) {
       handleAddItemsInbulk(
@@ -370,6 +371,8 @@ export default function BulkItems(props: BulkItemsProps) {
     // new insertion to selected items
     if (selectedItems.length === 0) {
       const selectedItemDetails = itemDetails?.filter((item: any) => rowSelectionModel?.includes(item?.article_info?.code))
+      console.log('rowSelectionModel', rowSelectionModel)
+      console.log('selectedItemDetails', selectedItemDetails)
       setSelectedItems(selectedItemDetails?.map((item: any) => {
         const substitutes = item?.article_info?.replacement
         let itemSubs: any[] = []
@@ -518,19 +521,68 @@ export default function BulkItems(props: BulkItemsProps) {
     // add new items to selected items
     const selectedItemCodes = selectedItems.map((selected: any) => selected?.ArticleCode)
     const newIds = rowSelectionModel.filter((id: any) => !selectedItemCodes.includes(id)) // fiter items that are not selected already
-    const newItemDetails = itemDetails?.filter((item: any) => newIds?.includes(item?.article_info?.code))?.map((item: any) => ({
-      ArticleCode: item?.article_info?.code,
-      ArticleName: item?.article_info?.name,
-      qty: 1,
-      basePrice: item?.article_info?.value,
-      defaultPriceValue: item?.article_info?.value,
-      uomCode: item?.article_info?.uom,
-      uomDesc: item?.article_info?.description,
-      taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
-      taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
-      taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
-      preferenceDesc: item?.article_info?.prefdescription,
-    }))
+    const newItemDetails = itemDetails?.filter((item: any) => newIds?.includes(item?.article_info?.code))?.map((item: any) => {
+      const substitutes = item?.article_info?.replacement
+      let itemSubs: any[] = []
+      if (Array.isArray(substitutes) && substitutes?.length > 0) {
+        itemSubs = substitutes?.map((sub: any) => ({
+          code: sub?.code,
+          name: sub?.name,
+          id: randomId(),
+        }))
+      }
+      const set = item?.article_info?.package
+      let setBaseItems: SetBaseItem[] = [];
+      let setVariantItems: SetVariant[] = []
+      if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
+        setBaseItems = set?.package_item?.map((pItem: any) => ({
+          code: pItem?.code,
+          name: pItem?.name,
+          quantity: pItem?.quantity,
+        }))
+      }
+      if (Array.isArray(set?.variation) && set?.variation?.length > 0) {
+        setVariantItems = set?.variation?.map((v: any) => (
+          {
+            id: v?.id,
+            description: v?.description,
+            items: v?.items?.map((vItem: any) => ({
+              id: randomId(),
+              code: vItem?.code,
+              name: vItem?.name,
+              uom: vItem?.uomDescription,
+              quantity: vItem?.quantity
+            }))
+          }
+        ))
+      }
+      const images = item?.article_info?.attachment
+      let itemImages: string[] = []
+      if (Array.isArray(images) && images?.length > 0) {
+        itemImages = images?.map((sub: any) => sub?.url)
+      }
+      const articleType = item?.article_info?.gslType
+      return {
+        ArticleCode: item?.article_info?.code,
+        ArticleName: item?.article_info?.name,
+        qty: 1,
+        basePrice: item?.article_info?.value,
+        defaultPriceValue: item?.article_info?.value,
+        uomCode: item?.article_info?.uom,
+        uomDesc: item?.article_info?.description,
+        taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
+        taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
+        taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
+        preferenceDesc: item?.article_info?.prefdescription,
+        articleType,
+        itemSubs,
+        setInfo: {
+          baseItems: setBaseItems,
+          variantItems: setVariantItems,
+        },
+        itemImages,
+      }
+    })
     setSelectedItems([...selectedItems, ...newItemDetails])
     if (addLineItemWithValues && newItemDetails?.length > 0) {
       const values = newItemDetails?.map((itemDetail: any) => {
@@ -556,6 +608,9 @@ export default function BulkItems(props: BulkItemsProps) {
           unitPrice: calculatedUnitPrice,
           defaultUomCode: itemDetail?.uomCode,
           description: itemDetail?.ArticleName,
+          itemSubs: itemDetail?.itemSubs,
+          setInfo: itemDetail?.setInfo,
+          articleType: itemDetail?.articleType,
         }
       })
       addLineItemWithValues(values, true)

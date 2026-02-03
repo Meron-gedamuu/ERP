@@ -104,7 +104,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
     }
   }
   useEffect(() => {
-    if (providedSelectedVariants && providedSelectedVariants.length > 0) {
+    if (providedSelectedVariants && providedSelectedVariants.length >0) {
       setSelectedVariants(providedSelectedVariants)
     }
   }, [providedSelectedVariants])
