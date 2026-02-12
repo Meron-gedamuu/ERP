@@ -39,8 +39,8 @@ async function getDocuments(queryData: queryDataType) {
     if (Destination) url = `${url}&Destination=${Destination}`
     if (consignee) url = `${url}&consignee=${consignee}`
     if (branch) url = `${url}&branch=${branch}`
-    if (pageSize) url = `${url}&pageSize=${pageSize}`
-    if (page) url = `${url}&page=${page}`
+    //if (pageSize) url = `${url}&pageSize=${pageSize}`
+    //if (page) url = `${url}&page=${page}`
     try {
         const { data } = await axios.get(
             url
