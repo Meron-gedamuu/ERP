@@ -40,6 +40,8 @@ import WeightBridge from './routes/weightBridge';
 import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
 import { userAcceses } from './Utils/sideNavigations'
 import Error from './components/common/error';
+import EInvoiceSample from './components/V/preview/einvoiceSample';
+import SalesReceiptEinvoiceSample from './components/V/preview/salesReceiptEinvoiceSample';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -349,10 +351,14 @@ const router = createBrowserRouter(
           path: 'weightBridge/form',
           element: <AuthLayout><WeightBridgeForm mode='IN' /></AuthLayout>
         },
-        //    {
-        //   path:'batchReport',
-        //   element:<AuthLayout><BatchReport/></AuthLayout>
-        // },
+        {
+          path: 'einvoiceSample',
+          element: <AuthLayout><EInvoiceSample /></AuthLayout>
+        },
+        {
+          path: 'einvoiceReceiptSample',
+          element: <AuthLayout><SalesReceiptEinvoiceSample /></AuthLayout>
+        },
       ]
 
     },
