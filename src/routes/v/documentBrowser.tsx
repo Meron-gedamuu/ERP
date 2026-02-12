@@ -51,10 +51,53 @@ const Transition = React.forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 // Grid columns
-import { GridToolbar } from "@mui/x-data-grid";
+import { GridToolbar, GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport, GridToolbarColumnsButton, GridToolbarFilterButton, GridToolbarDensitySelector } from "@mui/x-data-grid";
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import MainDocumentForm from './documentPrepareForm';
 import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
+import SearchIcon from '@mui/icons-material/Search';
+// Custom Toolbar Component
+function CustomToolbar({ codeSearchValue, onCodeSearchChange, onCodeSearch }: { codeSearchValue: string, onCodeSearchChange: (value: string) => void, onCodeSearch: () => void }) {
+  return (
+    <GridToolbarContainer sx={{ p: 1, display: 'flex', gap: 1, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', gap: 0.5 }}>
+        <GridToolbarColumnsButton />
+        <GridToolbarFilterButton />
+        <GridToolbarDensitySelector />
+        <GridToolbarExport
+          printOptions={{ disableToolbarButton: true }}
+          csvOptions={{
+            utf8WithBom: true,
+            fileName: 'document-list'
+          }}
+        />
+      </Box>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-end' }}>
+        <TextField
+          size="small"
+          placeholder="Search by code..."
+          value={codeSearchValue}
+          onChange={(e) => onCodeSearchChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              onCodeSearch();
+            }
+          }}
+          InputProps={{
+            startAdornment: <SearchIcon fontSize="small" sx={{ mr: 0.5, color: 'action.active' }} />,
+          }}
+          sx={{ minWidth: 200 }}
+        />
+        <GridToolbarQuickFilter
+          quickFilterParser={(searchInput: string) => searchInput.split(',').map((value) => value.trim())}
+          debounceMs={200}
+          placeholder="Search across all columns"
+        />
+      </Box>
+    </GridToolbarContainer>
+  );
+}
+
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
@@ -187,6 +230,7 @@ export default function DocumentBrowser() {
   const userAllowedActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code, setCode] = React.useState('')
+  const [codeSearchInput, setCodeSearchInput] = React.useState('')
   const [openAdvancedFilter, setOpenAdvancedFilter] = React.useState(false)
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -293,6 +337,7 @@ export default function DocumentBrowser() {
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(100)
+  const [hasNonDateFilters, setHasNonDateFilters] = React.useState(false);
   const handlePaginationChange = (event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
     addSearchParam('page', value.toString())
@@ -383,7 +428,7 @@ export default function DocumentBrowser() {
     enabled: Boolean(dId)
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['document_list', dId, activeBranch, page, pageSize],
+    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters],
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
@@ -395,8 +440,8 @@ export default function DocumentBrowser() {
       ObjectStateDescription: state?.objectstateDefCode,
       consignee: consignee?.code,
       branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
-      pageSize: pageSize,
-      page: query.get('page') ? Number(query.get('page')) : page,
+      pageSize: hasNonDateFilters ? undefined : pageSize,
+      page: hasNonDateFilters ? undefined : (query.get('page') ? Number(query.get('page')) : page),
       // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
     }),
     // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
@@ -774,19 +819,54 @@ export default function DocumentBrowser() {
                         },
                       },
                       toolbar: {
-                        showQuickFilter: true,
-                        printOptions: {
-                          disableToolbarButton: true
-                        },
-                        csvOptions: {
-                          utf8WithBom: true,
-                          fileName: `${title?.replace(/-/g, ' ')} list`
-                        }
+                        codeSearchValue: codeSearchInput,
+                        onCodeSearchChange: (value: string) => {
+                          setCodeSearchInput(value);
+                          // If user clears the search field, reset the code filter and refetch
+                          if (value === '' && code !== '') {
+                            setCode('');
+                            // Check if any other non-date filters are active
+                            const hasFilters = Boolean(
+                              consignee ||
+                              sourceStore ||
+                              destinationStore ||
+                              user ||
+                              state
+                            );
+                            setHasNonDateFilters(hasFilters);
 
+                            // Reset page to 1 when clearing filter
+                            if (!hasFilters) {
+                              setPage(1);
+                              removePrams('page');
+                            }
+                            refetch();
+                          }
+                        },
+                        onCodeSearch: () => {
+                          setCode(codeSearchInput);
+                          // Check if any non-date filters are active
+                          const hasFilters = Boolean(
+                            codeSearchInput ||
+                            consignee ||
+                            sourceStore ||
+                            destinationStore ||
+                            user ||
+                            state
+                          );
+                          setHasNonDateFilters(hasFilters);
+
+                          // Reset page to 1 when applying filters
+                          if (hasFilters) {
+                            setPage(1);
+                            removePrams('page');
+                          }
+                          refetch();
+                        }
                       }
                     }
                   }
-                  slots={{ toolbar: GridToolbar }}
+                  slots={{ toolbar: CustomToolbar }}
                   rowSelectionModel={rowSelectionModel}
                   rows={Array.isArray(documents?.data) ? documents?.data : []}
                   columns={columns}
@@ -1204,6 +1284,23 @@ export default function DocumentBrowser() {
                   <Stack direction={'row'} gap={1} sx={{ alignSelf: 'center', mb: 2 }}>
                     <Button
                       onClick={() => {
+                        // Check if any non-date filters are active
+                        const hasFilters = Boolean(
+                          code ||
+                          consignee ||
+                          sourceStore ||
+                          destinationStore ||
+                          user ||
+                          state
+                        );
+                        setHasNonDateFilters(hasFilters);
+
+                        // Reset page to 1 when applying filters
+                        if (hasFilters) {
+                          setPage(1);
+                          removePrams('page');
+                        }
+
                         refetch()
                         setOpenAdvancedFilter(false)
                       }}
