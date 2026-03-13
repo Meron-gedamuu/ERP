@@ -9,7 +9,6 @@ import { useReactToPrint } from "react-to-print";
 import * as React from 'react'
 import * as XLSX from 'xlsx'
 import { BranchContext } from "../context/branchContext";
-
 interface IUserSalesDetailReport {
     onClose: () => void,
     user?: string,
@@ -56,39 +55,39 @@ export default function UserSalesDetailReport(props: IUserSalesDetailReport) {
                 sx={{
                     // alignSelf: 'flex-end',
                     display: 'flex',
-                    flexDirection:'column',
+                    flexDirection: 'column',
                     position: 'sticky',
                     top: 0,
                     zIndex: 1000,
                     backgroundColor: 'white', // Ensure it has a background when sticky
                     p: 1, // Add padding to match the overall padding of the stack
-                    width:'100%',
+                    width: '100%',
                 }}
             >
-              <Stack direction={'row'} alignItems={'center'} spacing={1} alignSelf={'flex-end'}>
-              <Button
-                    size='small'
-                    onClick={handlePrint}
-                >
-                    Print
-                </Button>
-                <Button
-                    size='small'
-                    onClick={() => {
-                        exportTableToExcel('user-tableId', `Categorized and summerized by item From ${reportData?.filter?.startDateTime || '-'} To ${reportData?.filter?.endDateTime || '-'} By ${userName || 'Sales Person'}.xlsx`)
-                    }}
-                >
-                    Export
-                </Button>
-                <IconButton
-                    onClick={onClose}
-                    sx={{
-                        alignSelf: 'flex-end',
-                    }}
-                >
-                    <Close color="error" />
-                </IconButton>
-              </Stack>
+                <Stack direction={'row'} alignItems={'center'} spacing={1} alignSelf={'flex-end'}>
+                    <Button
+                        size='small'
+                        onClick={handlePrint}
+                    >
+                        Print
+                    </Button>
+                    <Button
+                        size='small'
+                        onClick={() => {
+                            exportTableToExcel('user-tableId', `Categorized and summerized by item From ${reportData?.filter?.startDateTime || '-'} To ${reportData?.filter?.endDateTime || '-'} By ${userName || 'Sales Person'}.xlsx`)
+                        }}
+                    >
+                        Export
+                    </Button>
+                    <IconButton
+                        onClick={onClose}
+                        sx={{
+                            alignSelf: 'flex-end',
+                        }}
+                    >
+                        <Close color="error" />
+                    </IconButton>
+                </Stack>
             </Box>
             {isFetching ? (
                 <Box sx={{ alignSelf: 'center' }}>
@@ -153,7 +152,7 @@ export default function UserSalesDetailReport(props: IUserSalesDetailReport) {
                                     )
                                 }
                             </Stack>
-                            <CategorizedAndSummrizedByItem data={reportData?.result} tableId={'user-tableId'} />
+                            <CategorizedAndSummrizedByItem data={reportData?.result} tableId={'user-tableId'} additionalInfo={reportData?.additionalInfo} />
                         </Stack>
                     ) : (
                         <NoReportDataFound />

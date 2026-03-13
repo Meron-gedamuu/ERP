@@ -163,6 +163,7 @@ export default function ItemList(props: { reference: number }) {
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'test.4loopes.com',
+    'endurance.technotrendset.net',
     'localhost'
   ].includes(window.location.hostname);
   const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);

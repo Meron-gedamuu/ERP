@@ -17,7 +17,12 @@ const size = {
 };
 
 // Chart colors constant to avoid recreation
-const CHART_COLORS = ['#02b2af', '#2e96ff', '#b800d8', '#60009b', '#2731c8', '#03008d'];
+const CHART_COLORS = [
+  '#02b2af', '#2e96ff', '#b800d8', '#60009b', '#2731c8', '#03008d',
+  '#ff9800', '#f44336', '#4caf50', '#00bcd4', '#9c27b0', '#795548',
+  '#607d8b', '#e91e63', '#9e9e9e', '#8bc34a', '#ffc107', '#3f51b5',
+  '#009688', '#ff5722'
+];
 
 const StyledText = styled('text')(({ theme }) => ({
   fill: theme.palette.text.primary,
@@ -102,11 +107,10 @@ export default function PaymentInfo(props: PaymentProps) {
                       <Box sx={{ display: 'flex', flexDirection: { sm: 'row', xs: 'column' }, alignItems: 'center', width: '100%', gap: 1, justifyContent: 'space-between' }}>
                         <Box >
                           <PieChart
+                            colors={CHART_COLORS}
                             series={[{
                               data,
                               innerRadius: 80,
-                              // paddingAngle: 2,
-                              // cornerRadius: 4
                             }]}
                             {...size}
                             hideLegend
@@ -137,7 +141,7 @@ export default function PaymentInfo(props: PaymentProps) {
                                 width: 12,
                                 height: 12,
                                 borderRadius: '50%',
-                                bgcolor: CHART_COLORS[index % 6],
+                                bgcolor: CHART_COLORS[index % CHART_COLORS.length],
                                 mr: 1,
                                 flexShrink: 0,
                               }} />

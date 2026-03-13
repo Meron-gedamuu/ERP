@@ -61,6 +61,12 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .row-style--QuickEdit': {
     color: '#F54927',
   },
+  '& .row-style--FullyPaid': {
+    color: '#84fa16e6',
+  },
+  '& .row-style--PartiallyPaid': {
+    color: '#16FAE3',
+  },
   '& .MuiPaginationItem-root': {
     borderRadius: 0,
   },

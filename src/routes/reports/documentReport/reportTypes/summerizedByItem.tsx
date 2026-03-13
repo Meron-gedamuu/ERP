@@ -17,7 +17,7 @@ const TotalWrapper = styled.div`
   page-break-before: 'always',
 }
 `
-export default function SummerizedByItem({ data, tableId }: { data: any, tableId: string }) {
+export default function SummerizedByItem({ data, tableId, additionalInfo }: { data: any, tableId: string, additionalInfo: any }) {
 
   return (
     <>
@@ -79,19 +79,41 @@ export default function SummerizedByItem({ data, tableId }: { data: any, tableId
               </TableRow>
               <TableRow>
                 <TableCell sx={{ border: 'none' }} colSpan={3} />
-                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Total Discount</TableCell>
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Grand Total</TableCell>
                 <TableCell sx={{ border: '1px solid black' }}>
                   {
-                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalDiscount, 0))
+                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0))
                   }
                 </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell sx={{ border: 'none' }} colSpan={3} />
-                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Grand Total</TableCell>
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Total Discount</TableCell>
                 <TableCell sx={{ border: '1px solid black' }}>
                   {
-                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0))
+                    formatToBirr(additionalInfo?.totalDiscount || 0)
+                  }
+                </TableCell>
+              </TableRow>
+              {
+                additionalInfo?.totalWitholding > 0 && (
+                  <TableRow>
+                    <TableCell sx={{ border: 'none' }} colSpan={3} />
+                    <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Total Witholding</TableCell>
+                    <TableCell sx={{ border: '1px solid black' }}>
+                      {
+                        formatToBirr(additionalInfo?.totalWitholding || 0)
+                      }
+                    </TableCell>
+                  </TableRow>
+                )
+              }
+              <TableRow>
+                <TableCell sx={{ border: 'none' }} colSpan={3} />
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Ne Total</TableCell>
+                <TableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr((data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0)) - (additionalInfo?.totalDiscount || 0) - (additionalInfo?.totalWitholding || 0))
                   }
                 </TableCell>
               </TableRow>

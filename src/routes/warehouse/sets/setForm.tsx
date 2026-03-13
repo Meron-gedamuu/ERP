@@ -55,6 +55,7 @@ export default function SetsForm(props: ItemFormProps) {
     const navigate = useNavigate();
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
         'endurance.4loopes.com',
+        'endurance.technotrendset.net',
         'test.4loopes.com',
         'localhost'
     ].includes(window.location.hostname);

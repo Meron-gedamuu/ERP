@@ -28,6 +28,8 @@
     "@schedule-x/react": "^2.35.0",
     "@schedule-x/theme-default": "^2.35.0",
     "@tanstack/react-query": "^5.28.8",
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.13.18",
     "autosuggest-highlight": "^3.3.4",
     "axios": "^1.4.0",
     "dayjs": "^1.11.8",

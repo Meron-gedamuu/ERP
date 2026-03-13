@@ -303,7 +303,7 @@ export default function InventoryCount() {
       priceType: priceType?.storeSpecialization || undefined,
       wac: includeCost,
       gslType: type,
-      category: `${category?.code}`,
+      category: category?.code ? `${category?.code}` : undefined,
     }),
     enabled: false
   })

@@ -286,6 +286,13 @@ export default function ConsigneeForm(props: formProps) {
       }))
       setAddress(addressList)
     }
+    if (Array.isArray(consigneeInfo?.tax_by_catagory) && consigneeInfo?.tax_by_catagory.length > 0) {
+      const vat = consigneeInfo?.tax_by_catagory.find((tax: any) => tax?.code === 1)
+      console.log(vat, 'vat')
+      if (vat) {
+        setTax(vat)
+      }
+    }
   }, [consigneeInfo])
   React.useEffect(() => {
     if (relationToEdit) {

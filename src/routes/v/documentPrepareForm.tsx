@@ -73,10 +73,11 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import { useReactToPrint } from 'react-to-print';
-import { ArrowBack, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, SwapVerticalCircle } from '@mui/icons-material';
+import { Add, ArrowBack, CameraAlt, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
+import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
-import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
+import { BOA_RECEIPT_URL, CBE_RECEIPT_URL, SIINQEE_RECEIPT_URL, TELE_BIRR_RECEIPT_URL } from '../../Utils/const/receiptUrls';
 import taxes from '../../Utils/taxes';
 import ImagePreview from '../../components/image/imagePreview';
 import SetVariantSelector from './setVariantSelector';
@@ -152,10 +153,12 @@ export interface ROW {
   taxDescription?: string
   source?: 'reference' | 'bulk' | 'fromItems' | 'newRow',
   lineitemCodeToEdit?: string,
-  defaultValue?: number
+  // defaultValue?: number
   articleType?: number
   setInfo?: LineitemSet
   itemSubs?: Substitutes[]
+  discountedAmnt?: number  // amount subtracted from the original unit price
+  addedAmnt?: number       // amount added to the original unit price
 }
 export interface BatchRow {
   id: string;
@@ -444,10 +447,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     queryFn: () => getDocumentReference(String(dId)),
   })
   const [useCurrentUserAsConsignee, setUseCurrentUserAsConsignee] = React.useState(false);
-
-  const handleUseConsigneeAsCurrentUserChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setUseCurrentUserAsConsignee(event.target.checked);
-  };
+  const [userHasPriceUpdatePrevilage, setUserHasPriceUpdaePrevilage] = React.useState(false);
   // document settings   
   const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
   const enableDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
@@ -474,6 +474,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const fixedDirectItemSelection = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
   const useAutomaticLifeSpan = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
   const referredQtyRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Quantity Rule')?.currentValue // Fixed or Flexible
+  console.log(referredQtyRule, 'referred qty rule')
   const referredPriceRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Price Rule')
   const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Values')?.currentValue
   const enableLineitemExtenssion = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
@@ -493,11 +494,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const enableItemSubstitution = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Interface').currentValue === 'True'
   const spreadSetItemsOnReference = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Protect Bottom Margin').currentValue === 'True'
   const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
-  const componentRef = React.useRef<null | HTMLElement>(null)
-  const handlePrinting = useReactToPrint({
-    content: () => componentRef.current,
-    pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
-  })
+  const applyDiscountOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Apply Discount on unit price').currentValue === 'True'
+  const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -522,12 +520,19 @@ export default function MainDocumentForm(props: DocumentProps) {
       value: '',
     }
   ])
+  console.log('payment rows', paymentRows)
   const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
   const [imageModalOpen, setImageModalOpen] = React.useState(false);
   const [verificationImage, setVerificationImage] = React.useState<string>('');
   const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
   const [receiptUrl, setReceiptUrl] = React.useState<string>('');
   const [iframeError, setIframeError] = React.useState(false);
+  const ocrFileUploadRef = React.useRef<HTMLInputElement | null>(null);
+  const [currentOcrRowId, setCurrentOcrRowId] = React.useState<string | null>(null);
+  const [ocrPreviewImage, setOcrPreviewImage] = React.useState<string | null>(null);
+  const [ocrPreviewOpen, setOcrPreviewOpen] = React.useState(false);
+  const [selectedOcrFile, setSelectedOcrFile] = React.useState<File | null>(null);
+  const [currentOcrProvider, setCurrentOcrProvider] = React.useState<string>('CBE');
   const openAttachments = (acceptedImages: any) => {
     const newFiles = acceptedImages.map((file: any, index: number) => file);
     setAttachmentFiles((prevFiles: any) => [...prevFiles, ...newFiles]);
@@ -625,9 +630,13 @@ export default function MainDocumentForm(props: DocumentProps) {
       onClose(false)
       return
     }
-    const path = `/document/${title?.replace(/\s/g, '-')}/view${documentViewState}`
+    //const path = `/document/${title?.replace(/\s/g, '-')}/view${documentViewState}`
     // navigate(`/document/${documentDetail.name.replace(/\s/g, '-')}/view?dateCriteria=atdo&fromDate=${issueDate}&toDate=${issueDate}&detailOpen=true&selectedDocument=${documentCode}&type=${documentDetail?.isLineitem ? 'L' : 'NL'}`)
-    navigate(path)
+    //navigate(path)
+    const doc = sampleDocuments.find((sampleDoc: any) => sampleDoc?.voucherDef === dId as string)
+    const documentType = doc?.isLineitem ? 'L' : 'NL'
+    const documentDateCriteria = doc?.documentFilterCriteria?.toLowerCase()
+    navigate(`/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=${documentDateCriteria || 'showall'}&type=${documentType || 'L'}`)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
   const [openNewConsigneeFromAutoComp, setOpenNewConsigneeFromAutoComp] = React.useState(false)
@@ -780,6 +789,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedLineitemSubstitute([])
   }
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
+  console.log('selected variant', selectedSetVariants)
   const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number }[]) => {
     const existingSetVariantItems = selectedSetVariants.find((selectedVariants) => selectedVariants.lineItemId === lineItemId)
     if (existingSetVariantItems) {
@@ -1138,6 +1148,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       return {
         ...item,
         source: 'reference',
+        defaultPrice: item?.unitAmnt,
         taxDescription: taxDescription || '',
         placeHolder: 'click to select an item',
         unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
@@ -1202,6 +1213,15 @@ export default function MainDocumentForm(props: DocumentProps) {
   const unitAdjTypes = ['Amount', '%']
   const [selectedUnitAdjType, setSelectedUnitAdjType] = React.useState<'Amount' | '%'>('%')
   const [unitAmountToAdd, setUnitAmountToAdd] = React.useState('0')
+  const [adjustmentMode, setAdjustmentMode] = React.useState<'Addition' | 'Subtraction'>('Addition')
+  React.useEffect(() => {
+    if (applyDiscountOnUnitPrice && !applyAdditionOnUnitPrice) {
+      setAdjustmentMode('Subtraction')
+    } else if (applyAdditionOnUnitPrice && !applyDiscountOnUnitPrice) {
+      setAdjustmentMode('Addition')
+    }
+    // if both are true, keep current state (user chooses)
+  }, [applyDiscountOnUnitPrice, applyAdditionOnUnitPrice])
   const [unitAdjBackup, setUnitAdjBackup] = React.useState<any[] | null>(null)
   const [unitAdjSignal, setUnitAdjSignal] = React.useState(0)
   const [unitAdjClearSignal, setUnitAdjClearSignal] = React.useState(0)
@@ -1219,6 +1239,23 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (!Array.isArray(lineItemRows) || lineItemRows.length === 0) {
       return;
     }
+    // Block conflicting adjustments: discount and addition cannot coexist
+    const hasDiscount = lineItemRows.some((row) => row?.itemCode && row?.discountedAmnt)
+    const hasAddition = lineItemRows.some((row) => row?.itemCode && row?.addedAmnt)
+    if (adjustmentMode === 'Addition' && hasDiscount) {
+      toast.error('Cannot apply addition while a discount is already applied. Clear the discount first.')
+      return;
+    }
+    if (adjustmentMode === 'Subtraction' && hasAddition) {
+      toast.error('Cannot apply discount while an addition is already applied. Clear the addition first.')
+      return;
+    }
+    // Block if any row's unit price differs from its default price
+    const hasPriceMismatch = lineItemRows.some((row) => row?.itemCode && row?.defaultPrice != null && Number(row?.unitAmnt) !== Number(row?.defaultPrice))
+    if (hasPriceMismatch) {
+      toast.error('Cannot apply adjustment: some items have a custom unit price different from the default. Reset prices first.')
+      return;
+    }
     // keep a snapshot to allow clearing
     setUnitAdjBackup(lineItemRows)
     const addValue = Number(unitAmountToAdd) || 0
@@ -1226,10 +1263,11 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (!row?.itemCode) {
         return row
       }
-      // const baseUnitAmnt = Number(row?.unitAmnt) || 0
-      const baseUnitAmnt = mode === 'CREATE' ? Number(row?.defaultPrice) || 0 : Number(row?.unitAmnt) || 0
+      // Always use the displayed unit amount as the base for adjustments
+      const baseUnitAmnt = Number(row?.unitAmnt) || 0
       const delta = selectedUnitAdjType === 'Amount' ? addValue : (baseUnitAmnt * (addValue / 100))
-      const newUnitAmntNum = baseUnitAmnt + delta
+      // const newUnitAmntNum = baseUnitAmnt + delta
+      const newUnitAmntNum = adjustmentMode === 'Addition' ? (baseUnitAmnt + delta) : (baseUnitAmnt - delta)
       const qtyNum = Number(row?.Qty) || 0
       const taxVal = Number(row?.taxValue) || 0
       const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newUnitAmntNum) / (1 + taxVal / 100)) : Number(newUnitAmntNum)
@@ -1239,13 +1277,17 @@ export default function MainDocumentForm(props: DocumentProps) {
           :
           (taxVal / 100) * (qtyNum * Number(newUnitAmntNum))
       const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (qtyNum * Number(newUnitAmntNum)) / (1 + (taxVal / 100)) : (qtyNum * Number(newUnitAmntNum))
+      const discountedAmnt = adjustmentMode === 'Subtraction' ? parseFloat(delta.toFixed(3)) : undefined
+      const addedAmnt = adjustmentMode === 'Addition' ? parseFloat(delta.toFixed(3)) : undefined
       return {
         ...row,
         unitAmnt: String(newUnitAmntNum),
         unitPrice: calculatedUnitPrice,
         taxAmount: parseFloat(Number(taxAmount).toFixed(3)),
         totalAmount: parseFloat(Number(totalAmount).toFixed(3)),
-        taxableAmount: parseFloat(Number(totalAmount).toFixed(3))
+        taxableAmount: parseFloat(Number(totalAmount).toFixed(3)),
+        discountedAmnt,
+        addedAmnt,
       }
     })
     setLineItemRows(updated)
@@ -1390,6 +1432,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setDocumentToPreview('');
     removePrams('detailOpen');
     removePrams('selectedDocument')
+    removePrams('type')
     if (mode !== 'CREATE') {
       handleGoBack();
     }
@@ -1466,10 +1509,11 @@ export default function MainDocumentForm(props: DocumentProps) {
         ))
         const itemUoms = [...conversionUomsDetail, defaultUomDetail]
         const conversionUomCodes1 = itemDetail?.conversion_definition?.map((conversion: any) => conversion.fromUOM) || []
+        const defaultUOMFromConversion = itemDetail?.conversion_definition?.find((conversion: any) => conversion.remark === 'default')
         const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1, defaultItemUomCode] : []
-        const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
-        const defaultUomDescription = enableUomConversion && itemDetail?.conversion_definition?.at(0)?.description ? itemDetail?.conversion_definition?.at(0)?.description : defaultItemUomDescription
-
+        // const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode
+        const defaultUomCode = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.fromUOM : defaultItemUomCode : defaultItemUomCode
+        const defaultUomDescription = enableUomConversion ? defaultUOMFromConversion ? defaultUOMFromConversion?.description : defaultItemUomDescription : defaultItemUomDescription
         setRowItemDetail(
           lineitemId,
           { name: 'unitAmnt', value: (existinUnitAmnt && Number(existinUnitAmnt) > 0) ? existinUnitAmnt : itemValue },
@@ -1487,10 +1531,9 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'conversionFactor', value: conversionFactor },
           { name: 'uoms', value: itemUoms },
           { name: 'articleType', value: articleType },
-          { name: 'defaultValue', value: itemDetail?.article_info?.value },
+          { name: 'defaultPrice', value: itemDetail?.article_info?.value },
           { name: 'setInfo', value: { baseItems: setBaseItems, variantItems: setVariantItems } },
           { name: 'itemSubs', value: itemSubs }
-
         )
         return;
       }
@@ -1580,7 +1623,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             uomDesc: defaultUomDescription,
             uomCode: defaultUomCode,
             uoms: itemUoms,
-            defaultValue: itemDetail?.article_info?.value,
+            defaultPrice: itemDetail?.article_info?.value,
             articleType,
           })
           return
@@ -1605,7 +1648,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           taxValue: existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
           conversionFactor: conversionFactor,
           uoms: itemUoms,
-          defaultValue: itemDetail?.article_info?.value,
+          defaultPrice: itemDetail?.article_info?.value,
           articleType,
           setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
           itemSubs: itemSubs
@@ -1617,7 +1660,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [multipleItemDetails])
   React.useEffect(() => {
-    if (!isQuickEdit) {
+    if (!isQuickEdit && mode !== 'EDIT') {
       if (paymentRows?.length === 1) {
         const stateCopy = [...paymentRows]
         const firstEl = stateCopy[0]
@@ -1626,7 +1669,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         setPaymentRows(stateCopy)
       }
     }
-  }, [total, withHoldAmnt])
+  }, [total, withHoldAmnt, mode])
   const getDetailOfItem = (itemCode: string) => {
     if (multipleItemDetailsLoading) {
       return;
@@ -1748,8 +1791,9 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (enableAttachment) {
         setDocumentToPreview(documentCode)
         addSearchParam('detailOpen', `${true}`)
+        addSearchParam('type', `L`)
         if (providedDocumentId) {
-          // addSearchParam('selectedDocument', documentCode)
+          addSearchParam('selectedDocument', documentCode)
         }
       }
       if (customSuccessCallback) {
@@ -1789,44 +1833,80 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   });
 
+  const ocrMutation = useMutation({
+    mutationFn: processReceipt,
+    onSuccess: (response) => {
+      const { amount, reference } = response.data;
+      console.log('refe', reference)
+      if (currentOcrRowId) {
+        setPaymentRowDetail(currentOcrRowId,
+          { name: 'amount', value: amount },
+          { name: 'referenceNumber', value: reference }
+        );
+        // Only add the image to attachments on success
+        if (selectedOcrFile) {
+          setAttachmentFiles((prevFiles) => [...prevFiles, selectedOcrFile]);
+          setSelectedOcrFile(null);
+        }
+        toast.success('Receipt processed successfully');
+      }
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to process receipt');
+    }
+  });
+
+  const handleOcrUpload = (rowId: string, provider?: string) => {
+    setCurrentOcrRowId(rowId);
+    if (provider) {
+      setCurrentOcrProvider(provider);
+    }
+    if (ocrFileUploadRef.current) {
+      ocrFileUploadRef.current.click();
+    }
+  };
+
+  const onOcrFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && currentOcrRowId) {
+      const imageUrl = URL.createObjectURL(file);
+      setOcrPreviewImage(imageUrl);
+      setOcrPreviewOpen(true);
+      setSelectedOcrFile(file);
+    }
+    if (event.target) {
+      event.target.value = '';
+    }
+  };
+
+  const handleConfirmOcr = () => {
+    if (selectedOcrFile && currentOcrRowId) {
+      const formData = new FormData();
+      formData.append('file', selectedOcrFile);
+      formData.append('provider', currentOcrProvider);
+      ocrMutation.mutate(formData);
+      setOcrPreviewOpen(false);
+    }
+  };
+
+  const handleExtractFromReceipt = async () => {
+    if (!receiptUrl || !currentOcrRowId) return;
+    try {
+      const response = await fetch(receiptUrl);
+      const blob = await response.blob();
+      const formData = new FormData();
+      formData.append('file', blob, 'receipt');
+      formData.append('provider', currentOcrProvider);
+      ocrMutation.mutate(formData);
+    } catch {
+      toast.error('Failed to extract content from receipt');
+    }
+  };
+
   const [pdfUrl, setPdfUrl] = React.useState<string | null>(null); // for automatic print preview
   const mainContentRef = React.useRef<null | HTMLElement>(null)
   const footerRef = React.useRef<null | HTMLElement>(null)
   const [generatingPdf, setGeneratingPdf] = React.useState(false)
-  // const generatePDF = async () => {
-  //   // Capture component content with html2canvas
-  //   setGeneratingPdf(true)
-  //   const canvas = await html2canvas(mainContentRef.current as HTMLElement,{scale:3});
-  //   const imgData = canvas.toDataURL("image/png");
-  //   const doc = new jsPDF("p", "mm", paperSize);
-  //   const pageHeight = doc.internal.pageSize.height;
-  //   const pageWidth = doc.internal.pageSize.width;
-
-  //   const imageHeight = (canvas.height * pageWidth) / canvas.width;
-  //   // Capture the footer as an image
-  //   const footerCanvas = await html2canvas(footerRef.current as HTMLElement,{scale:3});
-  //   const footerImgData = footerCanvas.toDataURL("image/png");
-  //   const footerHeight = (footerCanvas.height * pageWidth) / footerCanvas.width;
-  //   // Add content and footer to each page
-  //   let yOffset = 1; // Initial Y offset after header
-  //   let pageNumber = 1;
-  //   // addHeader();
-  //   doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight,undefined, 'SLOW');
-  //   doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight,undefined, 'SLOW');
-  //   // Add pages if needed
-  //   while (yOffset + imageHeight > pageHeight) {
-  //     doc.addPage();
-  //     pageNumber += 1;
-  //     yOffset = 15;
-  //     // addHeader();
-  //     doc.addImage(imgData, "PNG", 10, yOffset, pageWidth - 20, imageHeight);
-  //     doc.addImage(footerImgData, "PNG", 10, pageHeight - footerHeight - 10, pageWidth - 20, footerHeight);
-  //   }
-  //     const pdfBlob = doc.output("blob");
-  //     const pdfUrl = URL.createObjectURL(pdfBlob);
-  //     setPdfUrl(pdfUrl);
-  //     setGeneratingPdf(false)
-  // };
   const closeModal = () => {
     setPdfUrl(null);
     URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
@@ -2074,7 +2154,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       voucher_data: {
         code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentCode,
         referredVoucherDefn: internalRefDocumentDef ? internalRefDocumentDef : referedDocumentDef ? referedDocumentDef : null,
-        referencedDocumentCode: internalRefDocument ? [internalRefDocument] : referencedDocuments?.length > 0 ? referencedDocuments : referredDocuments.length > 0 ? referredDocuments : null,
+        referencedDocumentCode: (internalRefDocument && !(referencedDocuments?.length > 0 || referredDocuments.length > 0)) ? [internalRefDocument] : referencedDocuments?.length > 0 ? internalRefDocument ? [...referencedDocuments, internalRefDocument] : referencedDocuments : referredDocuments.length > 0 ? internalRefDocument ? [...referredDocuments, internalRefDocument] : referredDocuments : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
         IssuedDate: computedIssueDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -2120,10 +2200,26 @@ export default function MainDocumentForm(props: DocumentProps) {
             prodDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.productionDate,
             expiryDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.expairyDate,
           } : null,
-          shipping_info: (enableShipmentDetail && storeAssignments.length > 0) ?
-            createLineitemShippingData(row?.id)
+          shipping_info: enableShipmentDetail ?
+            storeAssignments.length > 0 ?
+              createLineitemShippingData(row?.id)
+              :
+              [
+                {
+                  quantity: row.Qty,
+                  branch: activeBranch,
+                  type: shippingType,
+                  id: null,
+                }
+              ]
             : null,
           package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
+          lineitem_value_factor: valueType !== 'NotApplicable' && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
+            amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)),
+            isDiscount: (Number(row?.unitAmnt) < Number(row?.defaultPrice)),
+            basePrice: row?.defaultPrice,
+            isUnitAdjustment: Boolean(row?.addedAmnt) || Boolean(row?.discountedAmnt),
+          } : null,
           remark: enableLineitemExtenssion ? row?.description : '',
         }
       )),
@@ -2138,7 +2234,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'PREPARED')?.activityDefinition
       },
       voucher_value_data: {
-        discount: lineItemTotal - total,
+        discount: lineItemRows.some((lt) => lt?.discountedAmnt) ? lineItemRows.reduce((acc, cv) => (acc + (cv?.discountedAmnt || 0)), 0) : lineItemTotal - total,
         subTotal: subTotal,
         additionalCharge: unitAmountToAdd ? Number(unitAmountToAdd) : 0,
         remark: unitAmountToAdd ? selectedUnitAdjType : null,
@@ -2194,6 +2290,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (mode === 'EDIT') {
       setChangesWereMade(false)
     }
+    // console.log('reference info', (internalRefDocument && !(referencedDocuments?.length > 0 || referredDocuments.length > 0)) ? [internalRefDocument] : referencedDocuments?.length > 0 ? internalRefDocument ? [...referencedDocuments, internalRefDocument] : referencedDocuments : referredDocuments.length > 0 ? internalRefDocument ? [...referredDocuments, internalRefDocument] : referredDocuments : null,)
     addDocumentMutation.mutate(vData)
   }
   React.useEffect(() => {
@@ -2262,49 +2359,13 @@ export default function MainDocumentForm(props: DocumentProps) {
               groupDescription: vItem?.variation_description,
               itemCode: vItem?.code,
               itemName: vItem?.name,
-              quantity: ltData?.quantity / vItem?.quantity
+              quantity: vItem?.quantity / ltData?.quantity
             }))
           }
         ))
         if (providedSelectedVariants?.length > 0) {
           setSelectedSetVariants(providedSelectedVariants)
         }
-        let setBaseAndVariantItems: any[] = []
-        // if (spreadSetItemsOnReference) {
-        //   rferedLineItemDetails?.forEach((lt: any) => {
-        //     if (Array.isArray(lt?.package) && lt?.package?.length > 0) {
-        //       setBaseAndVariantItems = [
-        //         ...setBaseAndVariantItems,
-        //         ...lt?.package.map((pack: any) => ({
-        //           ...pack, voucher: lt?.voucher,
-        //           tax: lt?.tax,
-        //           lineitemCode: lt?.code,
-        //           quantity: lt?.dueShippingQuantity ? pack?.quantity - Number(lt?.dueShippingQuantity) : pack?.quantity
-        //         }))]
-        //     }
-        //   })
-        // }
-        // const referenceSetBaseAndVariantItems = setBaseAndVariantItems.map((bv: any) => (
-        //   {
-        //     id: randomId(),
-        //     Qty: bv?.quantity,
-        //     description: bv?.name,
-        //     unitAmnt: bv?.unitAmt || 0,
-        //     itemCategory: bv?.category || '',
-        //     itemCode: bv?.code,
-        //     uomCode: bv?.uom,
-        //     uomDesc: bv?.uomDescription,
-        //     referencedLineitem: bv?.lineitemCode || '',
-        //     // referringLineitemCode:selected?.referringLineitemCode,
-        //     referencedDocumentCode: bv?.voucher,
-        //     taxId: `${bv?.tax}`,
-        //     imageUrl: bv?.url ? bv?.url : '',
-        //     maxQty: bv?.quantity,
-        //     itemSubs: undefined,
-        //     setInfo: undefined,
-        //     serialData: null,
-        //   }
-        // ))
         const referenceLineitems = rferedLineItemDetails?.filter((s: any) => s?.has_access && (spreadSetItemsOnReference ? !s?.package : true))?.map((selected: any) => {
           const set = selected?.package;
           let setBaseItems: SetBaseItem[] = [];
@@ -2313,11 +2374,11 @@ export default function MainDocumentForm(props: DocumentProps) {
             setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
               code: pItem?.code,
               name: pItem?.name,
-              quantity: selected?.quantity / pItem?.quantity,
+              quantity: pItem?.quantity / selected?.quantity,
             }))
           }
           if (Array.isArray(set) && set?.length > 0) {
-            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item).map((vItem: any) => ({ ...vItem, quantity: selected?.quantity / vItem?.quantity, })))
+            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item).map((vItem: any) => ({ ...vItem, quantity: vItem?.quantity / selected?.quantity, })))
           }
           return {
             id: spreadSetItemsOnReference ? randomId() : selected?.code || randomId(),
@@ -2360,7 +2421,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         )
       }
     }
-  }, [rferedLineItemDetails, mode, documentCode, documentInfo, documentSettingFetching, documentSettingSuccess])
+  }, [rferedLineItemDetails, mode, documentCode, documentInfo, documentSettingFetching, documentSettingSuccess, referredQtyRule])
   // Optimized validation logic with useMemo and useCallback
   // Improvements: 
   // - Fixed typos (zeroPircedItemIndex -> zeroPricedItemIndex, insuffcient -> insufficient)
@@ -2641,12 +2702,11 @@ export default function MainDocumentForm(props: DocumentProps) {
           setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
             code: pItem?.code,
             name: pItem?.name,
-            quantity: pItem?.quantity,
+            quantity: pItem?.quantity / ltData?.quantity,
           }))
-
         }
         if (Array.isArray(set) && set?.length > 0) {
-          setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item))
+          setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item)).map((sv: any) => ({ ...sv, items: sv?.items?.map((svI: any) => ({ ...svI, quantity: svI?.quantity / ltData?.quantity })) }))
         }
         return (
           {
@@ -2671,7 +2731,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             balanceOnSourceStore: 0,
             source: 'newRow',
             maxQty: referredQtyRule === 'Exceed' ? undefined :
-              (mode === 'EDIT' && ltData?.referencedDocumentCode?.qtyDue) ?
+              (mode === 'EDIT' && typeof ltData?.referencedDocumentCode?.qtyDue === 'number') ?
                 ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue : 0) + Number(ltData?.quantity)) :
                 undefined,
             imageUrl: Array.isArray(ltData?.images) && ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
@@ -2707,7 +2767,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             groupDescription: vItem?.variation_description,
             itemCode: vItem?.code,
             itemName: vItem?.name,
-            quantity: vItem?.quantity
+            quantity: vItem?.quantity / ltData?.quantity
           }))
         }
       ))
@@ -2830,7 +2890,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         }), {})
       )
     }
-  }, [documentCode, documentInfo, documentSettings, mode])
+  }, [documentCode, documentInfo, documentSettings, mode, referredQtyRule])
   React.useEffect(() => {
     const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
     const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
@@ -2861,6 +2921,16 @@ export default function MainDocumentForm(props: DocumentProps) {
   //       }
   //     }
   // },[paymentRows,total,withHoldAmnt])
+  React.useEffect(() => {
+    if (documentSettings) {
+      if (Array.isArray(documentSettings?.role_activity_privillage) && documentSettings?.role_activity_privillage?.length > 0) {
+        const priceUpatePrevilage = documentSettings?.role_activity_privillage?.find((privillage: any) => privillage?.ADdescription === 'UPDATE FIXED PRICE')
+        if (priceUpatePrevilage) {
+          setUserHasPriceUpdaePrevilage(true)
+        }
+      }
+    }
+  }, [documentSettings])
   React.useEffect(() => {
     if (location?.state?.items) {
       setLineItemRows(location?.state?.items?.map((item: any) => ({
@@ -3892,83 +3962,99 @@ export default function MainDocumentForm(props: DocumentProps) {
                                       smallScreen ? "Item List" : "Item Table"
                                     }
                                   </Typography>
-                                  <Stack direction={'row'} alignItems={'center'} spacing={1}>
-                                    <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p: .2 }}>
-                                      <Stack
-                                        direction={'row'}
-                                        alignItems={'center'}
-                                      >
-                                        <InputBase
-                                          sx={{ ml: 1, flex: 1, minWidth: { xs: 100, sm: 140 } }}
-                                          placeholder="Unit adjustment"
-                                          inputProps={{ 'aria-label': 'unit amount adjustment' }}
-                                          disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
-                                          onChange={(e) => {
-                                            const value = e.target.value
-                                            const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                            setUnitAmountToAdd(sanitizedValue)
-                                          }}
-                                          value={unitAmountToAdd}
-                                        />
-                                        <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-                                        <Stack direction={'row'} alignItems={'center'}>
-                                          <Typography variant='body2'>
-                                            {`${selectedUnitAdjType}`}
-                                          </Typography>
-                                          <IconButton
-                                            size='small'
-                                            sx={{ p: .5 }}
-                                            aria-label="choose unit adjustment type"
-                                            aria-describedby={unitAdjPopoverId}
-                                            onClick={handleUnitAdjClick}
-                                            disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                  {
+                                    (applyAdditionOnUnitPrice || applyDiscountOnUnitPrice) && (
+                                      <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                                        <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p: .2 }}>
+                                          <Stack
+                                            direction={'row'}
+                                            alignItems={'center'}
                                           >
-                                            <KeyboardArrowDown fontSize='small' />
-                                          </IconButton>
-                                          <Popover
-                                            id={unitAdjPopoverId}
-                                            open={unitAdjOpen}
-                                            anchorEl={unitAdjAnchorEl}
-                                            onClose={handleUnitAdjClose}
-                                            anchorOrigin={{
-                                              vertical: 'bottom',
-                                              horizontal: 'left',
-                                            }}
-                                          >
-                                            <List>
-                                              {
-                                                unitAdjTypes?.map((value) => (
-                                                  <ListItem disablePadding key={value}>
-                                                    <ListItemButton
-                                                      selected={value === selectedUnitAdjType}
-                                                      sx={{
-                                                        '&.Mui-selected': {
-                                                          color: 'white',
-                                                          background: theme.palette.primary.main,
-                                                          '&:hover': { color: 'white', background: theme.palette.primary.main }
-                                                        },
-                                                      }}
-                                                      onClick={() => {
-                                                        setSelectedUnitAdjType(value as 'Amount' | '%')
-                                                        handleUnitAdjClose();
-                                                      }}
-                                                    >
-                                                      {`${value}`}
-                                                    </ListItemButton>
-                                                  </ListItem>
-                                                ))
-                                              }
-                                            </List>
-                                          </Popover>
-                                        </Stack>
+                                            <InputBase
+                                              sx={{ ml: 1, flex: 1, minWidth: { xs: 100, sm: 140 } }}
+                                              placeholder="Unit adjustment"
+                                              inputProps={{ 'aria-label': 'unit amount adjustment' }}
+                                              disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                              onChange={(e) => {
+                                                const value = e.target.value
+                                                const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                setUnitAmountToAdd(sanitizedValue)
+                                              }}
+                                              value={unitAmountToAdd}
+                                            />
+                                            <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                            <Tooltip title={adjustmentMode === 'Addition' ? 'Add to price' : 'Discount from price'}>
+                                              <span>
+                                                <IconButton
+                                                  size='small'
+                                                  onClick={() => setAdjustmentMode(prev => prev === 'Addition' ? 'Subtraction' : 'Addition')}
+                                                  disabled={!(applyDiscountOnUnitPrice && applyAdditionOnUnitPrice) || (lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                                >
+                                                  {adjustmentMode === 'Addition' ? <Add fontSize='small' color='primary' /> : <Remove fontSize='small' color='error' />}
+                                                </IconButton>
+                                              </span>
+                                            </Tooltip>
+                                            <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                            <Stack direction={'row'} alignItems={'center'}>
+                                              <Typography variant='body2'>
+                                                {`${selectedUnitAdjType}`}
+                                              </Typography>
+                                              <IconButton
+                                                size='small'
+                                                sx={{ p: .5 }}
+                                                aria-label="choose unit adjustment type"
+                                                aria-describedby={unitAdjPopoverId}
+                                                onClick={handleUnitAdjClick}
+                                                disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                              >
+                                                <KeyboardArrowDown fontSize='small' />
+                                              </IconButton>
+                                              <Popover
+                                                id={unitAdjPopoverId}
+                                                open={unitAdjOpen}
+                                                anchorEl={unitAdjAnchorEl}
+                                                onClose={handleUnitAdjClose}
+                                                anchorOrigin={{
+                                                  vertical: 'bottom',
+                                                  horizontal: 'left',
+                                                }}
+                                              >
+                                                <List>
+                                                  {
+                                                    unitAdjTypes?.map((value) => (
+                                                      <ListItem disablePadding key={value}>
+                                                        <ListItemButton
+                                                          selected={value === selectedUnitAdjType}
+                                                          sx={{
+                                                            '&.Mui-selected': {
+                                                              color: 'white',
+                                                              background: theme.palette.primary.main,
+                                                              '&:hover': { color: 'white', background: theme.palette.primary.main }
+                                                            },
+                                                          }}
+                                                          onClick={() => {
+                                                            setSelectedUnitAdjType(value as 'Amount' | '%')
+                                                            handleUnitAdjClose();
+                                                          }}
+                                                        >
+                                                          {`${value}`}
+                                                        </ListItemButton>
+                                                      </ListItem>
+                                                    ))
+                                                  }
+                                                </List>
+                                              </Popover>
+                                            </Stack>
+                                          </Stack>
+                                          <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
+                                          <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
+                                            <Button size="small" variant="contained" disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (Number(unitAmountToAdd) === 0) || (adjustmentMode === 'Addition' && lineItemRows.some((r) => r?.itemCode && r?.discountedAmnt)) || (adjustmentMode === 'Subtraction' && lineItemRows.some((r) => r?.itemCode && r?.addedAmnt)) || lineItemRows.some((r) => r?.itemCode && r?.defaultPrice != null && Number(r?.unitAmnt) !== Number(r?.defaultPrice))} onClick={(e) => { e.preventDefault(); handleApplyUnitAmountAdjustment(); }}>Apply</Button>
+                                            <Button size="small" variant="outlined" color="secondary" disabled={!unitAdjBackup} onClick={(e) => { e.preventDefault(); handleClearUnitAmountAdjustment(); }}>Clear</Button>
+                                          </Stack>
+                                        </Paper>
                                       </Stack>
-                                      <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-                                      <Stack direction={'row'} spacing={1} sx={{ ml: .5 }}>
-                                        <Button size="small" variant="contained" disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (Number(unitAmountToAdd) === 0)} onClick={(e) => { e.preventDefault(); handleApplyUnitAmountAdjustment(); }}>Apply</Button>
-                                        <Button size="small" variant="outlined" color="secondary" disabled={!unitAdjBackup} onClick={(e) => { e.preventDefault(); handleClearUnitAmountAdjustment(); }}>Clear</Button>
-                                      </Stack>
-                                    </Paper>
-                                  </Stack>
+                                    )
+                                  }
                                 </Box>
                               </Paper>
                               <Box sx={{ backgroundColor: 'white', p: 1, display: 'flex', flexDirection: 'column' }}>
@@ -3980,10 +4066,12 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           <BulkItems
                                             setRowItemDetail={setRowItemDetail}
                                             viewMode='inPage'
-                                            handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk}
+                                            handleClose={() => setOpenBulkItem(false)}
+                                            handleAddItemsInbulk={handleAddItemsInbulk}
                                             documentDef={dId}
                                             unitAdjType={selectedUnitAdjType}
                                             unitAdjValue={Number(unitAmountToAdd) || 0}
+                                            unitAdjMode={adjustmentMode}
                                             unitAdjSignal={unitAdjSignal}
                                             unitAdjClearSignal={unitAdjClearSignal}
                                             enableUomConversion={enableUomConversion}
@@ -4021,6 +4109,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             handleSetVariantItemSelection={handleSetVariantItemSelection}
                                             selectedSetVariants={selectedSetVariants}
                                             enableItemSubstitution={enableItemSubstitution}
+                                            valueRuleFixed={valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false}
                                           />
                                         ) :
                                           (
@@ -4125,7 +4214,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                   </Tooltip>
                                                                 )}
                                                                 {
-                                                                  row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                  row?.setInfo && (mode !== 'CREATE' ? row?.setInfo?.baseItems?.length > 0 : row?.setInfo?.variantItems?.length > 0) && (
                                                                     <Tooltip
                                                                       title="Choose Variation items for this set"
                                                                     >
@@ -4328,7 +4417,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 defaultValue={row?.uoms?.find((uom) => uom?.value === row?.uomCode)}
                                                                 disableClearable
                                                                 onChange={(e, newValue: any) => {
-                                                                  const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                                                  const itemValue = row?.defaultPrice ? (Number(row?.defaultPrice) * newValue?.conversionFactor) : row?.unitAmnt
                                                                   const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + row?.taxValue / 100)) || 0 : Number(itemValue) || 0
                                                                   const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (row?.taxValue / 100))) * Number(row?.Qty) : Number(itemValue) * Number(row?.Qty)
                                                                   const taxAmount = valueType === 'NotApplicable' ? 0 :
@@ -4465,7 +4554,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                         value={row?.unitAmnt}
                                                         type="number"
                                                         inputProps={{ min: 0 }}
-                                                        InputProps={{ readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                        InputProps={{ readOnly: (valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
                                                       />
                                                     )}
 
@@ -4699,7 +4788,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                               )
                                                                             }
                                                                             {
-                                                                              row?.setInfo && row?.setInfo?.variantItems?.length > 0 && (
+                                                                              row?.setInfo && (mode !== 'CREATE' ? row?.setInfo?.baseItems?.length > 0 : row?.setInfo?.variantItems?.length > 0) && (
                                                                                 <Tooltip
                                                                                   title="Choose Variation items for this set"
                                                                                 >
@@ -5076,7 +5165,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                             defaultValue={row?.uoms?.find((uom) => uom?.value === row?.uomCode)}
                                                                             disableClearable
                                                                             onChange={(e, newValue: any) => {
-                                                                              const itemValue = row?.defaultValue ? (row?.defaultValue * newValue?.conversionFactor) : row?.unitAmnt
+                                                                              const itemValue = row?.defaultPrice ? (Number(row?.defaultPrice) * newValue?.conversionFactor) : row?.unitAmnt
                                                                               const calculatedUnitPrice = valueIsTaxInclusive ? (Number(itemValue) / (1 + row?.taxValue / 100)) || 0 : Number(itemValue) || 0
                                                                               const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? ((Number(itemValue)) / (1 + (row?.taxValue / 100))) * Number(row?.Qty) : Number(itemValue) * Number(row?.Qty)
                                                                               const taxAmount = valueType === 'NotApplicable' ? 0 :
@@ -5351,7 +5440,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                       inputProps={{
                                                                         min: 0
                                                                       }}
-                                                                      InputProps={{ readOnly: valueRule === 'Fixed' || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                                      InputProps={{ readOnly: (valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
                                                                       onBlur={() => {
                                                                         setShowUnitPrice({
                                                                           status: true,
@@ -5960,7 +6049,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                     />
                                                   </Stack>
                                                   <Stack spacing={.5} direction={'row'} alignItems={'center'}>
-                                                    {Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                    {Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr') || paymentRow?.description?.includes('Sinqe')) && (
                                                       <Tooltip title={'Verify Amount'} arrow={false} placement="bottom">
                                                         <IconButton
                                                           onClick={() => {
@@ -5976,19 +6065,42 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 .then(blob => {
                                                                   const pdfUrl = URL.createObjectURL(blob);
                                                                   setReceiptUrl(pdfUrl);
+                                                                  setCurrentOcrRowId(paymentRow.id);
                                                                   setReceiptModalOpen(true);
                                                                 })
                                                                 .catch(error => {
                                                                   toast.error('Error fetching PDF:', error);
                                                                 });
-                                                            } else if (paymentRow?.description?.includes('Tele Birr')) {
+                                                            }
+                                                            else if (paymentRow?.description?.includes('Sinqe')) {
+                                                              const url = `${SIINQEE_RECEIPT_URL}${paymentRow?.referenceNumber?.toUpperCase()}`;
+                                                              fetch(url)
+                                                                .then(response => {
+                                                                  if (response.ok) {
+                                                                    return response.blob();
+                                                                  }
+                                                                  throw new Error('Failed to fetch PDF');
+                                                                })
+                                                                .then(blob => {
+                                                                  const pdfUrl = URL.createObjectURL(blob);
+                                                                  setReceiptUrl(pdfUrl);
+                                                                  setCurrentOcrRowId(paymentRow.id);
+                                                                  setReceiptModalOpen(true);
+                                                                })
+                                                                .catch(error => {
+                                                                  toast.error('Error fetching PDF:', error);
+                                                                });
+                                                            }
+                                                            else if (paymentRow?.description?.includes('Tele Birr')) {
                                                               const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
                                                               setReceiptUrl(url);
+                                                              setCurrentOcrRowId(paymentRow.id);
                                                               setIframeError(false);
                                                               setReceiptModalOpen(true);
                                                             } else if (paymentRow?.description?.includes('BOA')) {
                                                               const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
                                                               setReceiptUrl(url);
+                                                              setCurrentOcrRowId(paymentRow.id);
                                                               setIframeError(false);
                                                               setReceiptModalOpen(true);
                                                             }
@@ -5996,6 +6108,16 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                           disabled={!paymentRow?.referenceNumber}
                                                         >
                                                           <PriceCheckOutlined color="primary" />
+                                                        </IconButton>
+                                                      </Tooltip>
+                                                    )}
+                                                    {(paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                      <Tooltip title={'Upload Receipt'} arrow={false} placement="bottom">
+                                                        <IconButton
+                                                          onClick={() => handleOcrUpload(paymentRow.id)}
+                                                          disabled={ocrMutation.isPending}
+                                                        >
+                                                          {ocrMutation.isPending && currentOcrRowId === paymentRow.id ? <CircularProgress size={20} /> : <CameraAlt color="primary" />}
                                                         </IconButton>
                                                       </Tooltip>
                                                     )}
@@ -6158,7 +6280,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                   <TableCell>
                                                     <Stack spacing={.5} direction={'row'} alignItems={'center'}>
                                                       {
-                                                        Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                        Number(paymentRow?.amount) > 0 && (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr') || paymentRow?.description?.includes('Sinqe')) && (
                                                           <Tooltip
                                                             title={'Verify Amount'}
                                                             arrow={false}
@@ -6178,6 +6300,27 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     .then(blob => {
                                                                       const pdfUrl = URL.createObjectURL(blob);
                                                                       setReceiptUrl(pdfUrl);
+                                                                      setCurrentOcrRowId(paymentRow.id);
+                                                                      setReceiptModalOpen(true);
+                                                                    })
+                                                                    .catch(error => {
+                                                                      toast.error('Error fetching PDF:', error);
+                                                                    });
+                                                                }
+                                                                else if (paymentRow?.description?.includes('Sinqe')) {
+                                                                  const url = `${SIINQEE_RECEIPT_URL}${paymentRow?.referenceNumber?.toUpperCase()}`;
+                                                                  fetch(url)
+                                                                    .then(response => {
+                                                                      if (response.ok) {
+                                                                        console.log(response);
+                                                                        return response.blob();
+                                                                      }
+                                                                      throw new Error('Failed to fetch PDF');
+                                                                    })
+                                                                    .then(blob => {
+                                                                      const pdfUrl = URL.createObjectURL(blob);
+                                                                      setReceiptUrl(pdfUrl);
+                                                                      setCurrentOcrRowId(paymentRow.id);
                                                                       setReceiptModalOpen(true);
                                                                     })
                                                                     .catch(error => {
@@ -6187,12 +6330,14 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 else if (paymentRow?.description?.includes('Tele Birr')) {
                                                                   const url = TELE_BIRR_RECEIPT_URL + paymentRow?.referenceNumber?.toUpperCase();
                                                                   setReceiptUrl(url);
+                                                                  setCurrentOcrRowId(paymentRow.id);
                                                                   setIframeError(false);
                                                                   setReceiptModalOpen(true);
                                                                 }
                                                                 else if (paymentRow?.description?.includes('BOA')) {
                                                                   const url = `${BOA_RECEIPT_URL}?trx=${paymentRow?.referenceNumber?.toUpperCase()}${paymentRow?.value?.slice(-8) || ''}`;
                                                                   setReceiptUrl(url);
+                                                                  setCurrentOcrRowId(paymentRow.id);
                                                                   setIframeError(false);
                                                                   setReceiptModalOpen(true);
                                                                 }
@@ -6200,6 +6345,25 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                               disabled={!paymentRow?.referenceNumber}
                                                             >
                                                               <PriceCheckOutlined color="primary" />
+                                                            </IconButton>
+                                                          </Tooltip>
+                                                        )
+                                                      }
+                                                      {
+                                                        (paymentRow?.description?.includes('CBE') || paymentRow?.description?.includes('Tele Birr')) && (
+                                                          <Tooltip
+                                                            title={'Upload Receipt'}
+                                                            arrow={false}
+                                                            placement="bottom"
+                                                          >
+                                                            <IconButton
+                                                              onClick={() => {
+                                                                const provider = paymentRow?.description?.includes('Tele Birr') ? 'Tele Birr' : 'CBE';
+                                                                handleOcrUpload(paymentRow.id, provider);
+                                                              }}
+                                                              disabled={ocrMutation.isPending}
+                                                            >
+                                                              {ocrMutation.isPending && currentOcrRowId === paymentRow.id ? <CircularProgress size={20} /> : <CameraAlt color="primary" />}
                                                             </IconButton>
                                                           </Tooltip>
                                                         )
@@ -6776,30 +6940,49 @@ export default function MainDocumentForm(props: DocumentProps) {
       {
         <Modal
           open={openBulkItem}>
-          <Box sx={{
-            position: 'absolute',
-            left: smallScreen ? 1 : 100,
-            width: smallScreen ? '100%' : '85%',
-            bgcolor: 'background.paper',
-            p: 2,
-            // height: '98vh'
-          }}>
-            <BulkItems valueType={valueType} valueIsTaxInclusive={valueIsTaxInclusive} viewMode='modal' handleClose={() => setOpenBulkItem(false)} handleAddItemsInbulk={handleAddItemsInbulk} documentDef={dId} articleType={filterDuplicateArticleGslRequirments(documentSettings?.item_required_gsl)?.map((a) => `${a?.gslType}`).join(',')} />
+          <Box
+            sx={{
+              position: 'absolute',
+              left: smallScreen ? 1 : 100,
+              width: smallScreen ? '100%' : '85%',
+              bgcolor: 'background.paper',
+              p: 2,
+            }}
+          >
+            <BulkItems
+              valueType={valueType}
+              valueIsTaxInclusive={valueIsTaxInclusive}
+              viewMode='modal'
+              handleClose={() => setOpenBulkItem(false)}
+              handleAddItemsInbulk={handleAddItemsInbulk}
+              documentDef={dId}
+              articleType={filterDuplicateArticleGslRequirments(documentSettings?.item_required_gsl)?.map((a) => `${a?.gslType}`).join(',')}
+              valueRuleFixed={valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false}
+            />
           </Box>
         </Modal>
       }
 
-      <Drawer
+      <Modal
         open={openReference}
         onClose={() => setOpenReference(false)}
-        anchor='top'
+      // anchor='top'
       >
-        <DrawerHeader />
+        {/* <DrawerHeader /> */}
         <Box
           sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '100vw',
+            height: '100vh',
+            bgcolor: 'background.paper',
+            boxShadow: 24,
             p: 2,
-            pt: 1,
-          }}>
+            overflowY: 'auto'
+          }}
+        >
           <ItemsFromReferenced
             handleAddItems={handleAddItemsFromReference}
             referingDocumentCode={dId!}
@@ -6812,7 +6995,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             dId={dId}
           />
         </Box>
-      </Drawer>
+      </Modal>
 
       {
         <Menu
@@ -7106,6 +7289,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                       setDocumentToPreview('')
                       removePrams('detailOpen')
                       removePrams('selectedDocument')
+                      removePrams('type')
                       if (mode === 'EDIT') {
                         const params = new URLSearchParams(window.location.search);
                         params.set('isPostApproval', String(data?.isPostApproval));
@@ -7182,6 +7366,66 @@ export default function MainDocumentForm(props: DocumentProps) {
       </Modal>
 
       {/* Receipt Modal for CBE/Tele Birr */}
+      {/* <Modal
+        open={receiptModalOpen}
+        onClose={() => {
+          setReceiptModalOpen(false);
+          if (receiptUrl && receiptUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(receiptUrl);
+          }
+          setReceiptUrl('');
+          setIframeError(false);
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: 'auto',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
+            bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Stack direction="row" justifyContent="space-between" alignItems="center" width="100%" mb={2}>
+            <Typography variant="h6">Receipt</Typography>
+            <IconButton onClick={() => setReceiptModalOpen(false)}>
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          <Box sx={{ width: '100%', height: '70vh', overflow: 'auto' }}>
+            {receiptUrl && (
+              receiptUrl.endsWith('.pdf') || receiptUrl.startsWith('blob:') ? (
+                <iframe
+                  src={receiptUrl}
+                  title="Receipt PDF"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 'none' }}
+                  onError={() => setIframeError(true)}
+                />
+              ) : (
+                <img
+                  src={receiptUrl}
+                  alt="Receipt"
+                  style={{ maxWidth: '100%', height: 'auto' }}
+                />
+              )
+            )}
+            {iframeError && (
+              <Typography color="error">Failed to load PDF. Please try again later.</Typography>
+            )}
+          </Box>
+        </Box>
+      </Modal> */}
       <Modal
         open={receiptModalOpen}
         onClose={() => {
@@ -7211,14 +7455,25 @@ export default function MainDocumentForm(props: DocumentProps) {
         >
           <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
             <Typography variant="h6">Payment Receipt</Typography>
-            <IconButton
-              onClick={() => {
-                setReceiptModalOpen(false);
-                setReceiptUrl('');
-              }}
-            >
-              <CloseIcon />
-            </IconButton>
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <Button
+                variant="contained"
+                size="small"
+                onClick={handleExtractFromReceipt}
+                disabled={ocrMutation.isPending}
+                startIcon={ocrMutation.isPending ? <CircularProgress size={14} color="inherit" /> : undefined}
+              >
+                Extract Amount
+              </Button>
+              <IconButton
+                onClick={() => {
+                  setReceiptModalOpen(false);
+                  setReceiptUrl('');
+                }}
+              >
+                <CloseIcon />
+              </IconButton>
+            </Stack>
           </Stack>
           {receiptUrl && (
             <Box sx={{ flex: 1, border: '1px solid #ccc' }}>
@@ -7238,15 +7493,11 @@ export default function MainDocumentForm(props: DocumentProps) {
                   console.log('Receipt loaded successfully');
                 }}
               />
-              <Box sx={{ p: 2, textAlign: 'center', borderTop: '1px solid #ccc' }}>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  If the receipt doesn't load, you can:
-                </Typography>
+              <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', borderTop: '1px solid #ccc', gap: 1 }}>
                 <Button
                   variant="outlined"
                   size="small"
                   onClick={() => window.open(receiptUrl, '_blank')}
-                  sx={{ mr: 1 }}
                 >
                   Open in New Tab
                 </Button>
@@ -7265,6 +7516,111 @@ export default function MainDocumentForm(props: DocumentProps) {
           )}
         </Box>
       </Modal>
+      {/* OCR Image Preview Modal */}
+      <Modal
+        open={ocrPreviewOpen}
+        onClose={() => {
+          setOcrPreviewOpen(false);
+          if (ocrPreviewImage) {
+            URL.revokeObjectURL(ocrPreviewImage);
+          }
+          setOcrPreviewImage(null);
+          setSelectedOcrFile(null);
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: 'auto',
+            maxWidth: '90vw',
+            maxHeight: '90vh',
+            bgcolor: 'background.paper',
+            border: '2px solid #000',
+            boxShadow: 24,
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Stack direction="row" justifyContent="space-between" alignItems="center" width="100%" mb={2}>
+            <Typography variant="h6">Receipt Preview</Typography>
+            <IconButton
+              onClick={() => {
+                setOcrPreviewOpen(false);
+                if (ocrPreviewImage) {
+                  URL.revokeObjectURL(ocrPreviewImage);
+                }
+                setOcrPreviewImage(null);
+                setSelectedOcrFile(null);
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Stack>
+          {ocrPreviewImage && selectedOcrFile && (
+            <Box sx={{ width: '100%', height: '60vh', mb: 2 }}>
+              {selectedOcrFile.type.startsWith('image/') ? (
+                <img
+                  src={ocrPreviewImage}
+                  alt="OCR Preview"
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    objectFit: 'contain',
+                    display: 'block',
+                    margin: '0 auto'
+                  }}
+                />
+              ) : selectedOcrFile.type === 'application/pdf' ? (
+                <iframe
+                  src={ocrPreviewImage}
+                  title="OCR PDF Preview"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 'none' }}
+                />
+              ) : (
+                <Typography color="error">Unsupported file type for preview</Typography>
+              )}
+            </Box>
+          )}
+          <Stack direction="row" spacing={2} width="100%" justifyContent="center">
+            <Button
+              variant="contained"
+              onClick={handleConfirmOcr}
+              disabled={ocrMutation.isPending}
+            >
+              Confirm and Process
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => {
+                setOcrPreviewOpen(false);
+                if (ocrPreviewImage) {
+                  URL.revokeObjectURL(ocrPreviewImage);
+                }
+                setOcrPreviewImage(null);
+                setSelectedOcrFile(null);
+              }}
+            >
+              Cancel
+            </Button>
+          </Stack>
+        </Box>
+      </Modal>
+
+      <input
+        type="file"
+        ref={ocrFileUploadRef}
+        style={{ display: 'none' }}
+        accept="image/*,application/pdf"
+        capture="environment"
+        onChange={onOcrFileChange}
+      />
       <Dialog open={openNewConsigneeFromAutoComp} onClose={handleClose}>
         <form
           onSubmit={(e) => {
@@ -7385,6 +7741,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         activeBranch={''}
       />
       <Toaster />
-    </Box>
+    </Box >
   )
 }

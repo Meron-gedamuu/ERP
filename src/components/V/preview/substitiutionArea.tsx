@@ -159,6 +159,7 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
       setSubstitutionNotificationSnackbarOpen(true)
     }
   })
+
   const handleItemSubstitiution = (lineitems: ComputedLineItem[]) => {
     const subs = lineitems.map((litem) => {
       if (litem.replacement) {
@@ -169,6 +170,7 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
     const checkIfItemIsinSubs = (code: string) => {
       return filteredSubs.find((fSub) => fSub?.replacedLineitem === code)
     }
+
     const vData = getDocumentDetails()
     if (lineitems.length > 0 && Boolean(vData)) {
       const validItems = lineitems.filter((lItem) => lItem?.code ? (checkIfItemIsinSubs(lItem?.code) ? lItem.qtyToEdit! !== Number(lItem?.qtyToReplace) : true) : true)
@@ -177,6 +179,35 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
       const subTotal = validQtyItems?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0)
       vData.voucher_data.grandTotal = totalTaxAmount + subTotal
       vData.voucher_value_data.subTotal = subTotal
+      const createLineitemSetDetail = (lineItemId: string) => {
+        const lineItemQty = validQtyItems.find((row) => row.id === lineItemId)?.Qty
+        const lineItemSetDetail = validQtyItems.find((row) => row.id === lineItemId)?.setInfo
+        let baseItems: any[] = []
+        let variantItems: any[] = []
+        if (lineItemSetDetail?.baseItems) {
+          baseItems = lineItemSetDetail?.baseItems.map((item) => {
+            return {
+              code: item?.code,
+              is_base_item: true,
+              quantity: item?.quantity * Number(lineItemQty),
+              variation_description: '',
+            }
+          })
+        }
+        if (lineItemSetDetail?.variantItems && lineItemSetDetail?.variantItems?.length > 0) {
+          variantItems = lineItemSetDetail?.variantItems.map((vItem) => {
+            return vItem.items.map((vi) => {
+              return {
+                code: vi?.code,
+                is_base_item: false,
+                quantity: vi?.quantity * Number(lineItemQty),
+                variation_description: vItem?.description,
+              }
+            })
+          }).flat()
+        }
+        return [...baseItems, ...variantItems]
+      }
       const dateExtension: {
         type: string,
         date: string,
@@ -226,6 +257,7 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
               expiryDate: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718')?.expairyDate,
             } : null,
             remark: enableLineitemExtenssion ? row?.description : '',
+            package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
             replacement: row?.replacement ? [{ ...row?.replacement, quantity: lineitems.find((item) => item?.code === row?.replacement?.replacedLineitem)?.qtyToReplace || row?.replacement.quantity }] : null,
           }
         ))

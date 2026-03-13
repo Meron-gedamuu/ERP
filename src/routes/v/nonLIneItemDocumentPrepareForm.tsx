@@ -305,6 +305,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const handleReferedDocumentChange = (event: SelectChangeEvent) => {
     setReferedDocumentDefn(event.target.value as string);
   };
+  const [referencedDocCode, setReferencedDocCode] = React.useState('')
   const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
   const [referenceDocBranch, setReferenceDocBranch] = React.useState<any | null>([])
   const [referenceDocBranchInputValue, setReferenceDocBranchInputValue] = React.useState('')
@@ -445,8 +446,10 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       onClose(false)
       return
     }
-    const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
-    navigate(path)
+    const doc = sampleDocuments.find((sampleDoc: any) => sampleDoc?.voucherDef === dId as string)
+    const documentType = doc?.isLineitem ? 'L' : 'NL'
+    const documentDateCriteria = doc?.documentFilterCriteria?.toLowerCase()
+    navigate(`/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=${documentDateCriteria || 'showall'}&type=${documentType || 'L'}`)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
   const [secondConsignee, setSecondConsignee] = React.useState<any>(null)
@@ -478,7 +481,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       // consignee:consignee?.code,
       branch: referenceDocBranch?.map((b: any) => b?.code)?.join(','),
       referringVoucherDefn: Number(dId),
-      code: mode === 'REFERENCE' ? documentCode : undefined
+      code: mode === 'REFERENCE' ? documentCode : referencedDocCode
     }),
     enabled: Boolean(referedDocumentDefn) && Boolean(referenceDocBranch),
     refetchOnWindowFocus: false,
@@ -645,6 +648,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       }
       if (enableAttachment) {
         setDocumentToPreview(documentCode)
+        addSearchParam('type', `NL`)
         addSearchParam('detailOpen', `${true}`)
         if (providedDocumentId) {
           addSearchParam('selectedDocument', documentCode)
@@ -1153,8 +1157,9 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   React.useEffect(() => {
     if (mode !== 'REFERENCE') {
       const remainingAmountSum = selectedDocumentDetail?.reduce((acc: number, cv) => acc + cv.amount, 0);
-      console.log('remaining amount', remainingAmountSum)
-      setAmount(remainingAmountSum?.toFixed(3));
+      if (selectedDocumentDetail.length > 0) {
+        setAmount(remainingAmountSum?.toFixed(3));
+      }
     }
   }, [selectedDocumentDetail, mode])
   React.useEffect(() => {
@@ -2030,51 +2035,71 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                           </Stack>
                                         </Stack>
                                         <Stack
-                                          spacing={.5}
+                                          direction={'row'}
+                                          alignItems={'center'}
+                                          justifyContent={'space-between'}
+                                          spacing={1}
                                         >
-                                          <Typography variant='caption'>
-                                            Branch
-                                          </Typography>
-                                          <Autocomplete
-                                            multiple
-                                            disabled={branchSelectionOff}
-                                            value={referenceDocBranch}
-                                            onChange={(event: any, newValue: any) => {
-                                              setReferenceDocBranch(newValue);
-                                            }}
-                                            inputValue={referenceDocBranchInputValue}
-                                            onInputChange={(event, newInputValue) => {
-                                              setReferenceDocBranchInputValue(newInputValue);
-                                            }}
-                                            options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
-                                            getOptionLabel={(option: any) => option?.branchdesc}
-                                            renderInput={(params) => <TextField {...params} size='small' />}
-                                            renderOption={(props, option, { inputValue }) => {
-                                              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                                              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                                              return (
-                                                <Box component='li' sx={{ display: "flex" }} {...props} >
-                                                  <li style={{ flexGrow: 1 }}>
-                                                    <div>
-                                                      {descriptionParts?.map((part: any, index: number) => (
-                                                        <Typography
-                                                          key={index}
-                                                          style={{
-                                                            fontWeight: part.highlight ? 700 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                          }}
-                                                          variant='body2'
-                                                        >
-                                                          {part.text.toLowerCase()}
-                                                        </Typography>
-                                                      ))}
-                                                    </div>
-                                                  </li>
-                                                </Box>
+                                          <Stack
+                                            spacing={.5}
+                                          >
+                                            <Typography variant='caption'>
+                                              Branch
+                                            </Typography>
+                                            <Autocomplete
+                                              multiple
+                                              disabled={branchSelectionOff}
+                                              value={referenceDocBranch}
+                                              onChange={(event: any, newValue: any) => {
+                                                setReferenceDocBranch(newValue);
+                                              }}
+                                              inputValue={referenceDocBranchInputValue}
+                                              onInputChange={(event, newInputValue) => {
+                                                setReferenceDocBranchInputValue(newInputValue);
+                                              }}
+                                              options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                                              getOptionLabel={(option: any) => option?.branchdesc}
+                                              renderInput={(params) => <TextField {...params} size='small' />}
+                                              renderOption={(props, option, { inputValue }) => {
+                                                const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                                                const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                                                return (
+                                                  <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                    <li style={{ flexGrow: 1 }}>
+                                                      <div>
+                                                        {descriptionParts?.map((part: any, index: number) => (
+                                                          <Typography
+                                                            key={index}
+                                                            style={{
+                                                              fontWeight: part.highlight ? 700 : 400,
+                                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                            }}
+                                                            variant='body2'
+                                                          >
+                                                            {part.text.toLowerCase()}
+                                                          </Typography>
+                                                        ))}
+                                                      </div>
+                                                    </li>
+                                                  </Box>
 
-                                              );
-                                            }}
-                                          />
+                                                );
+                                              }}
+                                            />
+                                          </Stack>
+                                          <Stack
+                                            spacing={.5}
+                                          >
+                                            <Typography variant='caption'>
+                                              Code
+                                            </Typography>
+                                            <TextField
+                                              placeholder='Search by document code'
+                                              name='code'
+                                              value={referencedDocCode}
+                                              onChange={(e) => setReferencedDocCode(e.target.value)}
+                                            />
+                                          </Stack>
                                         </Stack>
                                         <Divider />
                                         <Stack
@@ -2976,6 +3001,9 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
             anchor='right'
             onClose={() => {
               setDocumentToPreview('')
+              removePrams('type')
+              removePrams('selectedDocument')
+              removePrams('detailOpen')
               if (mode !== 'CREATE') {
                 navigate(-1)
               }
@@ -2993,6 +3021,8 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                 handlePreviewClose={() => {
                   setDocumentToPreview('');
                   removePrams('detailOpen');
+                  removePrams('selectedDocument');
+                  removePrams('type');
                   if (mode !== 'CREATE') {
                     handleGoBack();
                   }
@@ -3003,6 +3033,8 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                 customEditHandler={() => {
                   setDocumentToPreview('')
                   removePrams('detailOpen')
+                  removePrams('selectedDocument')
+                  removePrams('type')
                   if (mode === 'EDIT') {
                     window.location.reload();
                   }

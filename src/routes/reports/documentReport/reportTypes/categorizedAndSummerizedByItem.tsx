@@ -10,7 +10,7 @@ import ProcessData from '../../../../Utils/processReportData';
 import { StyledTableCell, NotBoldRow } from '../../../../components/common/tableRowAndCell';
 import ReportTitle from '../reportTitle';
 import { formatNumber } from '../../../../Utils/formatNumber';
-export default function CategorizedAndSummrizedByItem({ data, tableId }: { data: any, tableId: string }) {
+export default function CategorizedAndSummrizedByItem({ data, tableId, additionalInfo }: { data: any, tableId: string, additionalInfo: any }) {
   return (
     <>
       <ReportTitle title='Categorized And Summerized By Item' />
@@ -49,7 +49,7 @@ export default function CategorizedAndSummrizedByItem({ data, tableId }: { data:
                         <>
                           <NotBoldRow>
                             <TableCell sx={{ border: 'none' }}></TableCell>
-                            <StyledTableCell sx={{backgroundColor: '#E5E7E9' }}>{item?.childCategory ? item?.childCategory : '-'}</StyledTableCell>
+                            <StyledTableCell sx={{ backgroundColor: '#E5E7E9' }}>{item?.childCategory ? item?.childCategory : '-'}</StyledTableCell>
                             <StyledTableCell sx={{ backgroundColor: '#E5E7E9' }}></StyledTableCell>
                             <StyledTableCell sx={{ backgroundColor: '#E5E7E9' }}></StyledTableCell>
                             <StyledTableCell sx={{ backgroundColor: '#E5E7E9' }}></StyledTableCell>
@@ -142,15 +142,6 @@ export default function CategorizedAndSummrizedByItem({ data, tableId }: { data:
               </TableRow>
               <TableRow>
                 <TableCell colSpan={5} sx={{ border: 'none' }}></TableCell>
-                <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold' }}>Discount</StyledTableCell>
-                <StyledTableCell sx={{ border: '1px solid black' }}>
-                  {
-                    formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalDiscount, 0))
-                  }
-                </StyledTableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell colSpan={5} sx={{ border: 'none' }}></TableCell>
                 <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold' }}>Total Tax</StyledTableCell>
                 <StyledTableCell sx={{ border: '1px solid black' }}>
                   {
@@ -164,6 +155,37 @@ export default function CategorizedAndSummrizedByItem({ data, tableId }: { data:
                 <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold', backgroundColor: '#f0f0f0' }}>
                   {
                     formatToBirr(data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0))
+                  }
+                </StyledTableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell colSpan={5} sx={{ border: 'none' }}></TableCell>
+                <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold' }}>Total Discount</StyledTableCell>
+                <StyledTableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr(additionalInfo?.totalDiscount || 0)
+                  }
+                </StyledTableCell>
+              </TableRow>
+              {
+                additionalInfo?.totalWitholding > 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} sx={{ border: 'none' }}></TableCell>
+                    <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold' }}>Total Witholding</StyledTableCell>
+                    <StyledTableCell sx={{ border: '1px solid black' }}>
+                      {
+                        formatToBirr(additionalInfo?.totalWitholding || 0)
+                      }
+                    </StyledTableCell>
+                  </TableRow>
+                )
+              }
+              <TableRow>
+                <TableCell colSpan={5} sx={{ border: 'none' }}></TableCell>
+                <StyledTableCell sx={{ border: '1px solid black', fontWeight: 'bold' }}>Net Total</StyledTableCell>
+                <StyledTableCell sx={{ border: '1px solid black' }}>
+                  {
+                    formatToBirr((data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0)) - (additionalInfo?.totalDiscount || 0) - (additionalInfo?.totalWitholding || 0))
                   }
                 </StyledTableCell>
               </TableRow>

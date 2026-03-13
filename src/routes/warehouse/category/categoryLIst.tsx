@@ -27,6 +27,7 @@ export default function CategoryList(props: { reference: number, onEditCategory?
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'test.4loopes.com',
+    'endurance.technotrendset.net',
     'localhost'
   ].includes(window.location.hostname);
   const queryClient = useQueryClient();

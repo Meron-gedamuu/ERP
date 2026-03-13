@@ -27,7 +27,7 @@ import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
 import saveDocument from '../../../api/document/saveDocument';
-import MainDocumentForm, { groupByTaxId, PaymentRow, StyledTableCell, StyledTableRow, TableTextField } from '../../../routes/v/documentPrepareForm';
+import MainDocumentForm, { groupByTaxId, PaymentRow, SetBaseItem, SetVariant, StyledTableCell, StyledTableRow, TableTextField } from '../../../routes/v/documentPrepareForm';
 import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
@@ -49,6 +49,7 @@ import { TransitionProps } from '@mui/material/transitions';
 import { motion, AnimatePresence } from 'framer-motion'
 import DeliveryDetailsModal, { StoreAssignment } from '../../DeliveryDetailsModal';
 import { i } from 'framer-motion/dist/types.d-BJcRxCew';
+import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
 const Transition = React.forwardRef(function Transition(
   props: TransitionProps & {
     children: React.ReactElement<unknown>;
@@ -96,7 +97,7 @@ const DocumentPreview3 = (props: previewProps) => {
     providedDocumentDef,
     providedDocumentCode,
     customEditHandler,
-    type,
+    type: providedType,
     origin,
   } = props
   const theme = useTheme()
@@ -116,14 +117,16 @@ const DocumentPreview3 = (props: previewProps) => {
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'test.4loopes.com',
+    'endurance.technotrendset.net',
     'localhost'
   ].includes(window.location.hostname);
   const location = useLocation()
   const query = useReactRouterQuery()
+  const type = (query.get('type') || providedType) as 'L' | 'NL'
   const [documentCode, setDocumentCode] = useState('');
   const [sourceStoreCode, setSourceStoreCode] = useState('')
   const [lineItems, setLineitems] = React.useState<SubsitutionRow[]>([])
-  const dId = providedDocumentDef ? providedDocumentDef : sampleDocuments?.find((sample: any) => sample.name === documentTitle!.replace(/-/g, ' '))?.voucherDef
+  const [dId, setDId] = useState<string>('')
   const { activeBranch, companyDetail } = React.useContext(BranchContext)
   const [openDocumentHistory, setOpenDocumentHistory] = useState(false)
   const [documentDefTobeRefered, setDocumentDefTobeRefered] = useState<number | undefined>();
@@ -341,8 +344,7 @@ const DocumentPreview3 = (props: previewProps) => {
     removePrams('detailOpen')
     removePrams('selectedDocument')
     const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
-    navigate(`/document/${documentToNavigateTo?.name}/${documentCode}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L`, isPostApproval } })
-    // navigate(`/document/${documentTitle}/${documentCode}/edit`,{state:{documentViewState:location?.search}})
+    navigate(`/document/${documentToNavigateTo?.name}/${documentCode}/${type === 'L' ? 'edit' : 'editNL'}`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=${type}`, isPostApproval } })
   }
 
   const componentRef = React.useRef<null | HTMLDivElement>(null)
@@ -491,6 +493,7 @@ const DocumentPreview3 = (props: previewProps) => {
     enabled: Boolean(activeBranch) && isDocumentFormOpen && Boolean(documentDefTobeRefered) && referenceType !== 'internal'
   })
   const paymentOptionForFull = configuration?.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
+  const enableLineitemRemoval = configuration?.find((conf: any) => conf?.attribute == 'Preview Label Before Print')?.currentValue === 'True'
   const enableShipmentDetail = configuration?.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True' // if it is true refered tax value can be changed
   const [paymentDate, setPaymentDate] = React.useState(dayjs())
   const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
@@ -831,6 +834,19 @@ const DocumentPreview3 = (props: previewProps) => {
           const defaultUomCode = ltData?.conversion ? ltData?.conversion.defaultUom : ltData?.UOM
           const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
           const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
+          const set = ltData?.package_info;
+          let setBaseItems: SetBaseItem[] = [];
+          let setVariantItems: SetVariant[] = []
+          if (Array.isArray(set) && set?.length > 0) {
+            setBaseItems = set?.filter((set: any) => set?.is_base_item)?.map((pItem: any) => ({
+              code: pItem?.code,
+              name: pItem?.name,
+              quantity: pItem?.quantity / ltData?.quantity,
+            }))
+          }
+          if (Array.isArray(set) && set?.length > 0) {
+            setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item)).map((sv: any) => ({ ...sv, items: sv?.items?.map((svI: any) => ({ ...svI, quantity: svI?.quantity / ltData?.quantity })) }))
+          }
           return (
             {
               id: randomId(),
@@ -854,6 +870,7 @@ const DocumentPreview3 = (props: previewProps) => {
               taxDescription: ltData?.taxType,
               balanceOnSourceStore: 0,
               maxQty: undefined,
+              setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
               imageUrl: Array.isArray(ltData?.images) && ltData?.images?.length > 0 ? ltData?.images?.at(0) : '',
               serialData: (ltData?.serial_definition && ltData?.serial_definition?.length > 0) ? ltData?.serial_definition?.map((s: any) => (
                 {
@@ -887,7 +904,7 @@ const DocumentPreview3 = (props: previewProps) => {
         setUserHasViewWorkflow(true)
       }
       const activitiesToFilter = [
-        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment"
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE"
       ]
       const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
       setFilteredActiviteis(actionableActivities)
@@ -898,9 +915,10 @@ const DocumentPreview3 = (props: previewProps) => {
     if (Array.isArray(documentReferenceInfo)) {
       const allowedReferences = documentReferenceInfo?.filter((refInfo: any) => userDocumentDefs?.includes(refInfo?.voucherDefinition))
       const directReferenceEligiable = allowedReferences?.filter((info: any) => info?.isFullyConsumed === 'false')
-      const uniqueDirectReferenceEligiable = Array.from(
-        new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
-        .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
+      // const uniqueDirectReferenceEligiable = Array.from(
+      //   new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
+      //   .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
+      const uniqueDirectReferenceEligiable = directReferenceEligiable
       if (directReferenceEligiable?.length > 0) {
         setDirectReferenceEligiableDocuments(
           uniqueDirectReferenceEligiable?.map((directReference: any) => (
@@ -999,6 +1017,23 @@ const DocumentPreview3 = (props: previewProps) => {
       }
     }
   }, [documentAttachmentInfo])
+  useEffect(() => {
+    if (providedDocumentCode) {
+      setDId(providedDocumentCode)
+      return;
+    }
+    if (documentTitle) {
+      const def = sampleDocuments?.find((sample: any) => sample.name === documentTitle.replace(/-/g, ' '))?.voucherDef
+      if (def) {
+        setDId(String(def))
+      }
+      return;
+    }
+    if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
+      setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
+    }
+
+  }, [providedDocumentCode, documentAttachmentInfo])
   return (
     <>
       <Box
@@ -1732,6 +1767,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           hasReferenceColumn={showReferenceColumn && Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0}
                           shipmentGroupedLineitemDisplay={enableShipmentDetail}
                           showAncestorReference={showAncestorReference}
+                          enableLineitemRemoval={enableLineitemRemoval}
                         />
                       </Content>
                       <PrintFooter>

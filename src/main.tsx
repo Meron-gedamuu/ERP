@@ -42,6 +42,7 @@ import { userAcceses } from './Utils/sideNavigations'
 import Error from './components/common/error';
 import EInvoiceSample from './components/V/preview/einvoiceSample';
 import SalesReceiptEinvoiceSample from './components/V/preview/salesReceiptEinvoiceSample';
+import DatagridTestPage from './routes/test/datagridTest';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -126,6 +127,10 @@ const router = createBrowserRouter(
         {
           path: 'pdfTest',
           element: <AuthLayout><MyPrintableComponent /></AuthLayout>
+        },
+        {
+          path: 'datagridTest',
+          element: <AuthLayout><DatagridTestPage /></AuthLayout>
         },
         {
           path: 'document/:docTitle/new',
