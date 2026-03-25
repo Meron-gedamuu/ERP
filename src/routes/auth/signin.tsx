@@ -177,7 +177,7 @@ export default function Signin() {
                   ` Sign In`
               }
             </Button>
-            <Copyright sx={{ mt: 5 }} />
+            {/* <Copyright sx={{ mt: 5 }} /> */}
           </Box>
         </Box>
       </Paper>

@@ -197,7 +197,7 @@ const sideNavs = [
         path: '*',
         name: 'hr_setup',
         dataToPass: null,
-        hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
+        hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess || hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisAccess),
         // hiddend:false,
         children: [
             {

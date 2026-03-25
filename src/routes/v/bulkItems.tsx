@@ -1,4 +1,5 @@
 import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
+import toast from "react-hot-toast";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -106,6 +107,9 @@ interface BulkItemsProps {
   }[]) => void
   enableItemSubstitution?: boolean;
   valueRuleFixed: boolean,
+  userHasDiscountOnLineitemPrevillage?: boolean;
+  userHasAdditionOnLineitemPrevillage?: boolean;
+  userHasPriceUpdatePrevilage?: boolean;
 }
 const columns: GridColDef[] = [
   // { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -123,7 +127,10 @@ export default function BulkItems(props: BulkItemsProps) {
     unitAdjValue, unitAdjSignal, unitAdjClearSignal, unitAdjMode, articleType, selectedSetVariants,
     handleSetVariantItemSelection,
     enableItemSubstitution,
-    valueRuleFixed
+    valueRuleFixed,
+    userHasDiscountOnLineitemPrevillage,
+    userHasAdditionOnLineitemPrevillage,
+    userHasPriceUpdatePrevilage
   } = props
   console.log('enableUomConversion', enableUomConversion)
   const theme = useTheme()
@@ -163,6 +170,21 @@ export default function BulkItems(props: BulkItemsProps) {
   console.log('selectedItems', selectedItems)
   const [selectedItemsBackup, setSelectedItemsBackup] = useState<any[] | null>(null)
   const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+    if (newRow.defaultPriceValue !== oldRow.defaultPriceValue) {
+      const newValue = Number(newRow.defaultPriceValue)
+      const basePrice = Number(oldRow.basePrice) || 0
+
+      if (!userHasPriceUpdatePrevilage) {
+        if (newValue > basePrice && !userHasAdditionOnLineitemPrevillage) {
+          toast.error('You do not have permission to increase price')
+          return oldRow
+        }
+        if (newValue < basePrice && !userHasDiscountOnLineitemPrevillage) {
+          toast.error('You do not have permission to decrease price')
+          return oldRow
+        }
+      }
+    }
     // Update the rows state with the new data
     const updatedData = selectedItems.map((row) => {
       if (row.ArticleCode === newRow.ArticleCode) {
@@ -221,6 +243,14 @@ export default function BulkItems(props: BulkItemsProps) {
     }
     if (selectedItems.length === 0) {
       return;
+    }
+    if (unitAdjMode === 'Addition' && !userHasAdditionOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply addition to price')
+      return
+    }
+    if (unitAdjMode === 'Subtraction' && !userHasDiscountOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply discount to price')
+      return
     }
     // backup once on first apply in a series
     setSelectedItemsBackup(selectedItems)
@@ -304,7 +334,7 @@ export default function BulkItems(props: BulkItemsProps) {
       )
     },
     { field: 'qty', headerName: 'Qty', flex: smallScreen ? 1 : 0.5, type: 'number', editable: true, },
-    { field: 'defaultPriceValue', headerName: 'Price', flex: smallScreen ? 1 : 0.5, editable: !valueRuleFixed },
+    { field: 'defaultPriceValue', headerName: 'Price', flex: smallScreen ? 1 : 0.5, editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) },
     {
       field: 'actions',
       type: 'actions',

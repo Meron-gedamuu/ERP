@@ -72,7 +72,6 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { useReactToPrint } from 'react-to-print';
 import { Add, ArrowBack, CameraAlt, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
@@ -389,6 +388,7 @@ export const documentExpirationValueFactorList = [
 ]
 export default function MainDocumentForm(props: DocumentProps) {
   const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount, providedDocumentTitle, hideLineitems = false, customSuccessCallback, isQuickEdit, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
+  console.log(mode, 'mode', isQuickEdit, 'isQuickEdit')
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()
@@ -439,7 +439,12 @@ export default function MainDocumentForm(props: DocumentProps) {
   });
   const { data: documentSettings, error, isFetching: documentSettingFetching, isError, isSuccess: documentSettingSuccess } = useQuery({
     queryKey: ['document_settings_for_initialization', dId, activeBranch],
-    queryFn: () => InitializeDocument({ voucherDef: String(dId), loggedInUserCode: loggedinUserCode as string, branch: activeBranch }),
+    queryFn: () => InitializeDocument({
+      voucherDef: String(dId),
+      loggedInUserCode: loggedinUserCode as string,
+      branch: activeBranch,
+      stateDesc: mode === 'EDIT' ? isQuickEdit ? 'QUICK EDIT' : 'EDITED' : 'PREPARED'
+    }),
     enabled: Boolean(activeBranch)
   })
   const { data: documentReferences } = useQuery({
@@ -448,6 +453,11 @@ export default function MainDocumentForm(props: DocumentProps) {
   })
   const [useCurrentUserAsConsignee, setUseCurrentUserAsConsignee] = React.useState(false);
   const [userHasPriceUpdatePrevilage, setUserHasPriceUpdaePrevilage] = React.useState(false);
+  const [userHasDiscountOnLineitemPrevillage, setUserHasDiscountOnLineitemPrevillage] = React.useState(false);
+  const [userHasAdditionOnLineitemPrevillage, setUserHasAdditionOnLineitemPrevillage] = React.useState(false);
+  console.log('user has price update previlage', userHasPriceUpdatePrevilage)
+  console.log('user has discount on lineitem previlage', userHasDiscountOnLineitemPrevillage)
+  console.log('user has addition on lineitem previlage', userHasAdditionOnLineitemPrevillage)
   // document settings   
   const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
   const enableDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
@@ -474,7 +484,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const fixedDirectItemSelection = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Fixed Direct Article Selection')?.currentValue === 'True'
   const useAutomaticLifeSpan = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Automatic Life span')?.currentValue === 'True'
   const referredQtyRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Quantity Rule')?.currentValue // Fixed or Flexible
-  console.log(referredQtyRule, 'referred qty rule')
   const referredPriceRule = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Referred Price Rule')
   const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Values')?.currentValue
   const enableLineitemExtenssion = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable LineItem Extension')?.currentValue === 'True'
@@ -496,6 +505,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const applyDiscountOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Apply Discount on unit price').currentValue === 'True'
   const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
+  console.log('sup with it', ((applyAdditionOnUnitPrice && userHasAdditionOnLineitemPrevillage) || (applyDiscountOnUnitPrice && userHasDiscountOnLineitemPrevillage)))
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -1219,9 +1229,15 @@ export default function MainDocumentForm(props: DocumentProps) {
       setAdjustmentMode('Subtraction')
     } else if (applyAdditionOnUnitPrice && !applyDiscountOnUnitPrice) {
       setAdjustmentMode('Addition')
+    } else if (applyDiscountOnUnitPrice && applyAdditionOnUnitPrice && !userHasPriceUpdatePrevilage) {
+      if (userHasDiscountOnLineitemPrevillage && !userHasAdditionOnLineitemPrevillage) {
+        setAdjustmentMode('Subtraction')
+      } else if (userHasAdditionOnLineitemPrevillage && !userHasDiscountOnLineitemPrevillage) {
+        setAdjustmentMode('Addition')
+      }
     }
     // if both are true, keep current state (user chooses)
-  }, [applyDiscountOnUnitPrice, applyAdditionOnUnitPrice])
+  }, [applyDiscountOnUnitPrice, applyAdditionOnUnitPrice, userHasDiscountOnLineitemPrevillage, userHasAdditionOnLineitemPrevillage, userHasPriceUpdatePrevilage])
   const [unitAdjBackup, setUnitAdjBackup] = React.useState<any[] | null>(null)
   const [unitAdjSignal, setUnitAdjSignal] = React.useState(0)
   const [unitAdjClearSignal, setUnitAdjClearSignal] = React.useState(0)
@@ -1255,6 +1271,15 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (hasPriceMismatch) {
       toast.error('Cannot apply adjustment: some items have a custom unit price different from the default. Reset prices first.')
       return;
+    }
+
+    if (adjustmentMode === 'Addition' && !userHasAdditionOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply addition to price')
+      return
+    }
+    if (adjustmentMode === 'Subtraction' && !userHasDiscountOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply discount to price')
+      return
     }
     // keep a snapshot to allow clearing
     setUnitAdjBackup(lineItemRows)
@@ -1318,6 +1343,20 @@ export default function MainDocumentForm(props: DocumentProps) {
     const rowIndexToUpdate = lineItemRows?.findIndex((row) => row?.id === rowId)
     const rowToUpdate = lineItemRows?.find((row) => row?.id === rowId) as ROW
     if (name === 'unitAmnt') {
+      const newValue = Number(value)
+      const basePrice = Number(rowToUpdate?.defaultPrice) || 0
+
+      if (!userHasPriceUpdatePrevilage) {
+        if (newValue > basePrice && !userHasAdditionOnLineitemPrevillage) {
+          toast.error('You do not have permission to increase price')
+          return
+        }
+        if (newValue < basePrice && !userHasDiscountOnLineitemPrevillage) {
+          toast.error('You do not have permission to decrease price')
+          return
+        }
+      }
+
       unitAmnt = value
       quantity = rowToUpdate?.Qty as string
     }
@@ -1437,6 +1476,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       handleGoBack();
     }
   }
+
   React.useEffect(() => {
     if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0) {
       if (multipleItemDetails?.length === 1) {
@@ -2214,8 +2254,8 @@ export default function MainDocumentForm(props: DocumentProps) {
               ]
             : null,
           package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
-          lineitem_value_factor: valueType !== 'NotApplicable' && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
-            amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)),
+          lineitem_value_factor: valueType !== 'NotApplicable' && row?.defaultPrice && (Number(row?.unitAmnt) !== Number(row?.defaultPrice)) ? {
+            amount: Math.abs(Number(row?.unitAmnt) - Number(row?.defaultPrice)).toFixed(3),
             isDiscount: (Number(row?.unitAmnt) < Number(row?.defaultPrice)),
             basePrice: row?.defaultPrice,
             isUnitAdjustment: Boolean(row?.addedAmnt) || Boolean(row?.discountedAmnt),
@@ -2730,6 +2770,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             taxDescription: ltData?.taxType,
             balanceOnSourceStore: 0,
             source: 'newRow',
+            defaultPrice: ltData?.lineitem_value_fatocr?.basePrice,
             maxQty: referredQtyRule === 'Exceed' ? undefined :
               (mode === 'EDIT' && typeof ltData?.referencedDocumentCode?.qtyDue === 'number') ?
                 ((ltData?.referencedDocumentCode?.qtyDue ? ltData?.referencedDocumentCode?.qtyDue : 0) + Number(ltData?.quantity)) :
@@ -2922,13 +2963,17 @@ export default function MainDocumentForm(props: DocumentProps) {
   //     }
   // },[paymentRows,total,withHoldAmnt])
   React.useEffect(() => {
-    if (documentSettings) {
-      if (Array.isArray(documentSettings?.role_activity_privillage) && documentSettings?.role_activity_privillage?.length > 0) {
-        const priceUpatePrevilage = documentSettings?.role_activity_privillage?.find((privillage: any) => privillage?.ADdescription === 'UPDATE FIXED PRICE')
-        if (priceUpatePrevilage) {
-          setUserHasPriceUpdaePrevilage(true)
-        }
-      }
+    if (documentSettings?.role_activity_privillage) {
+      const priceUpatePrevilage = documentSettings?.role_activity_privillage?.find((privillage: any) => privillage?.ADdescription === 'UPDATE FIXED PRICE')
+      const discountOnLineitemPrevilage = documentSettings?.role_activity_privillage?.find((privillage: any) => privillage?.ADdescription === 'Discount On Lineitem')
+      const additionOnLineitemPrevilage = documentSettings?.role_activity_privillage?.find((privillage: any) => privillage?.ADdescription === 'Addition On Lineitem')
+      setUserHasPriceUpdaePrevilage(!!priceUpatePrevilage)
+      setUserHasDiscountOnLineitemPrevillage(!!discountOnLineitemPrevilage)
+      setUserHasAdditionOnLineitemPrevillage(!!additionOnLineitemPrevilage)
+    } else {
+      setUserHasPriceUpdaePrevilage(false)
+      setUserHasDiscountOnLineitemPrevillage(false)
+      setUserHasAdditionOnLineitemPrevillage(false)
     }
   }, [documentSettings])
   React.useEffect(() => {
@@ -3963,7 +4008,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                     }
                                   </Typography>
                                   {
-                                    (applyAdditionOnUnitPrice || applyDiscountOnUnitPrice) && (
+                                    ((applyAdditionOnUnitPrice && userHasAdditionOnLineitemPrevillage) || (applyDiscountOnUnitPrice && userHasDiscountOnLineitemPrevillage)) && (
                                       <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                         <Paper component="form" sx={{ display: 'flex', alignItems: 'center', p: .2 }}>
                                           <Stack
@@ -3988,7 +4033,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 <IconButton
                                                   size='small'
                                                   onClick={() => setAdjustmentMode(prev => prev === 'Addition' ? 'Subtraction' : 'Addition')}
-                                                  disabled={!(applyDiscountOnUnitPrice && applyAdditionOnUnitPrice) || (lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
+                                                  disabled={!(applyDiscountOnUnitPrice && applyAdditionOnUnitPrice && (userHasPriceUpdatePrevilage || (userHasAdditionOnLineitemPrevillage && userHasDiscountOnLineitemPrevillage))) || (lineItemRows?.filter((lt) => lt?.itemCode).length === 0)}
                                                 >
                                                   {adjustmentMode === 'Addition' ? <Add fontSize='small' color='primary' /> : <Remove fontSize='small' color='error' />}
                                                 </IconButton>
@@ -4109,7 +4154,10 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             handleSetVariantItemSelection={handleSetVariantItemSelection}
                                             selectedSetVariants={selectedSetVariants}
                                             enableItemSubstitution={enableItemSubstitution}
-                                            valueRuleFixed={valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false}
+                                            valueRuleFixed={valueRule === 'Fixed' ? !(userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) : false}
+                                            userHasDiscountOnLineitemPrevillage={userHasDiscountOnLineitemPrevillage}
+                                            userHasAdditionOnLineitemPrevillage={userHasAdditionOnLineitemPrevillage}
+                                            userHasPriceUpdatePrevilage={userHasPriceUpdatePrevilage}
                                           />
                                         ) :
                                           (
@@ -4445,11 +4493,17 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                                                                   const descriptionParts = parse(option.description, descriptionMatches);
                                                                   return (
-                                                                    <Box component='li' sx={{ display: 'flex' }} {...props}>
+                                                                    <Box component='li' sx={{ display: "flex" }} {...props}>
                                                                       <li style={{ flexGrow: 1 }}>
                                                                         <div>
                                                                           {descriptionParts?.map((part: any, index: number) => (
-                                                                            <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                            <span
+                                                                              key={index}
+                                                                              style={{
+                                                                                fontWeight: part.highlight ? 700 : 400,
+                                                                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                              }}
+                                                                            >
                                                                               {part.text.toLowerCase()}
                                                                             </span>
                                                                           ))}
@@ -4522,11 +4576,17 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                                                                   const descriptionParts = parse(option.description, descriptionMatches);
                                                                   return (
-                                                                    <Box component='li' sx={{ display: 'flex' }} {...props} >
+                                                                    <Box component='li' sx={{ display: "flex" }} {...props} >
                                                                       <li style={{ flexGrow: 1 }}>
                                                                         <div>
                                                                           {descriptionParts?.map((part: any, index: number) => (
-                                                                            <span key={index} style={{ fontWeight: part.highlight ? 700 : 400, color: part.highlight ? theme.palette.primary.main : 'inherit' }}>
+                                                                            <span
+                                                                              key={index}
+                                                                              style={{
+                                                                                fontWeight: part.highlight ? 700 : 400,
+                                                                                color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                              }}
+                                                                            >
                                                                               {part.text.toLowerCase()}
                                                                             </span>
                                                                           ))}
@@ -4554,10 +4614,9 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                         value={row?.unitAmnt}
                                                         type="number"
                                                         inputProps={{ min: 0 }}
-                                                        InputProps={{ readOnly: (valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                        InputProps={{ readOnly: (valueRule === 'Fixed' ? !(userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
                                                       />
                                                     )}
-
                                                     {/* Totals and Remove */}
                                                     <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
                                                       {valueType !== 'NotApplicable' && (
@@ -5146,8 +5205,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                           //           <span
                                                                           //             key={index}
                                                                           //             style={{
-                                                                          //               fontWeight: part.highlight ? 700 : 400,
-                                                                          //               color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                          //             fontWeight: part.highlight ? 700 : 400,
+                                                                          //             color: part.highlight ? theme.palette.primary.main : 'inherit',
                                                                           //             }}
                                                                           //           >
                                                                           //             {part.text.toLowerCase()}
@@ -5440,7 +5499,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                       inputProps={{
                                                                         min: 0
                                                                       }}
-                                                                      InputProps={{ readOnly: (valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
+                                                                      InputProps={{ readOnly: (valueRule === 'Fixed' ? !(userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) : false) || (itemsAreFromReference && referredPriceRule === 'Fixed') }}
                                                                       onBlur={() => {
                                                                         setShowUnitPrice({
                                                                           status: true,
@@ -6957,7 +7016,10 @@ export default function MainDocumentForm(props: DocumentProps) {
               handleAddItemsInbulk={handleAddItemsInbulk}
               documentDef={dId}
               articleType={filterDuplicateArticleGslRequirments(documentSettings?.item_required_gsl)?.map((a) => `${a?.gslType}`).join(',')}
-              valueRuleFixed={valueRule === 'Fixed' ? !userHasPriceUpdatePrevilage : false}
+              valueRuleFixed={valueRule === 'Fixed' ? !(userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) : false}
+              userHasDiscountOnLineitemPrevillage={userHasDiscountOnLineitemPrevillage}
+              userHasAdditionOnLineitemPrevillage={userHasAdditionOnLineitemPrevillage}
+              userHasPriceUpdatePrevilage={userHasPriceUpdatePrevilage}
             />
           </Box>
         </Modal>

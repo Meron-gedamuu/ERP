@@ -835,6 +835,7 @@ const DocumentPreview3 = (props: previewProps) => {
           const conversionUomCodes1 = Array.isArray(ltData?.conversion_definition) && ltData?.conversion_definition?.length > 0 ? ltData?.conversion_definition?.map((cd: any) => cd?.fromUOM) : []
           const conversionUomCodes = conversionUomCodes1?.length > 0 ? [...conversionUomCodes1, defaultUomCode] : []
           const set = ltData?.package_info;
+          const shipmentInfo = ltData?.shipped_from;
           let setBaseItems: SetBaseItem[] = [];
           let setVariantItems: SetVariant[] = []
           if (Array.isArray(set) && set?.length > 0) {
@@ -847,6 +848,7 @@ const DocumentPreview3 = (props: previewProps) => {
           if (Array.isArray(set) && set?.length > 0) {
             setVariantItems = groupByVariationDescription(set?.filter((s: any) => !s?.is_base_item)).map((sv: any) => ({ ...sv, items: sv?.items?.map((svI: any) => ({ ...svI, quantity: svI?.quantity / ltData?.quantity })) }))
           }
+
           return (
             {
               id: randomId(),
@@ -890,6 +892,12 @@ const DocumentPreview3 = (props: previewProps) => {
               referringLineitemCode: ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
               defaultUomCode,
               conversionUomCodes,
+              shippmentInfo: shipmentInfo?.length > 0 ? shipmentInfo?.map((s: any) => ({
+                id: s?.id,
+                code: s?.code,
+                quantity: s?.quantity,
+                type: s?.type
+              })) : null
             }
           )
         })
@@ -1501,7 +1509,7 @@ const DocumentPreview3 = (props: previewProps) => {
                         <Divider orientation="vertical" variant="middle" flexItem />
                         {
                           activities?.activity.find((ra: any) => ra?.ADdescription === 'Substitute')
-                          && (
+                          && !isVoid && (
                             <>
                               <Tooltip title="Substitute items">
                                 <IconButton
@@ -1515,7 +1523,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          (directReferenceEligiableDocuments?.length > 0) && enableDirectReferencing && (
+                          (directReferenceEligiableDocuments?.length > 0) && enableDirectReferencing && !isVoid && (
                             <>
                               {
                                 (addDocumentMutation.isPending || documentReferenceInfoLoading) ? (
@@ -1654,7 +1662,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          type === 'L' && (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000112')) &&
+                          type === 'L' && !isVoid && (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000112')) &&
                           (
                             <>
                               <Divider orientation="vertical" variant="middle" flexItem />
@@ -1674,7 +1682,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           )
                         }
                         {
-                          (type === 'L' && enableShipmentDetail) && activities?.activity.find((ra: any) => ra?.ADdescription === 'Assign Shipment') && (
+                          (type === 'L' && enableShipmentDetail && !isVoid) && activities?.activity.find((ra: any) => ra?.ADdescription === 'Assign Shipment') && (
                             <>
                               <Divider orientation="vertical" variant="middle" flexItem />
                               <Button
@@ -1764,7 +1772,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           setCategoryInputValue={setCategoryInputValue}
                           setCategory={setCategory}
                           type={type}
-                          hasReferenceColumn={showReferenceColumn && Array.isArray(documentReferenceInfo) && documentReferenceInfo?.length > 0}
+                          hasReferenceColumn={showReferenceColumn}
                           shipmentGroupedLineitemDisplay={enableShipmentDetail}
                           showAncestorReference={showAncestorReference}
                           enableLineitemRemoval={enableLineitemRemoval}

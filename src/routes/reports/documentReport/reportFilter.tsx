@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Checkbox, Chip, Collapse, createFilterOptions, Divider, FormControl, Grid, IconButton, InputLabel, ListItemText, MenuItem, Modal, Select, SelectChangeEvent, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Autocomplete, Box, Button, Checkbox, Chip, createFilterOptions, Divider, FormControl, Grid, IconButton, InputLabel, ListItemText, MenuItem, Modal, Select, Stack, TextField, Typography, useTheme } from "@mui/material";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { userDocuments } from "../../../Utils/sampleDocuments";
@@ -6,6 +6,9 @@ import { useContext, useEffect, useState } from "react";
 import { BranchContext } from "../../../components/context/branchContext";
 import dateCriteria from "../../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers";
+import { DateTimePicker } from "@mui/x-date-pickers/DateTimePicker";
+import { TimePicker } from "@mui/x-date-pickers/TimePicker";
+import dayjs from "dayjs";
 import AddIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { useQuery } from "@tanstack/react-query";
 import getItems from "../../../api/Warehouse/item/getItems";
@@ -214,27 +217,69 @@ export default function DocumentReportFilter(props: any) {
         <Grid
           item
           xs={12}
-          sm={3}
+          sm={dateCriterion === 'atdo' ? 12 : 3}
         >
-          <Stack direction={'row'} spacing={1}>
-            <DatePicker
-              disableFuture
-              slotProps={{ textField: { size: 'small', fullWidth: true } }}
-              label={dateCriterion === 'atdo' ? 'Date' : "From"}
-              value={fromDate}
-              onChange={newValue => handleFromDate(newValue)}
-              disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-            />
-            <DatePicker
-              disableFuture
-              sx={{ display: dateCriterion === 'atdo' ? 'none' : '' }}
-              slotProps={{ textField: { size: 'small', fullWidth: true } }}
-              label="To"
-              value={toDate}
-              onChange={newValue => handleToDate(newValue)}
-              disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-            />
-          </Stack>
+          {dateCriterion === 'atdo' ? (
+            <Stack direction={'row'} spacing={1} flexWrap='wrap'>
+              <DatePicker
+                disableFuture
+                slotProps={{ textField: { size: 'small', sx: { minWidth: 150 } } }}
+                label="Date"
+                value={fromDate}
+                onChange={(newValue) => {
+                  const base = dayjs(newValue)
+                  const newFrom = base.hour(6).minute(0).second(0)
+                  const newTo = base.add(1, 'day').hour(5).minute(59).second(59)
+                  handleFromDate(newFrom)
+                  handleToDate(newTo)
+                }}
+              />
+              <TimePicker
+                ampm={false}
+                slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                label="From Time"
+                value={fromDate}
+                onChange={(newValue) => {
+                  const updated = dayjs(fromDate).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                  handleFromDate(updated)
+                }}
+                disabled={!fromDate}
+              />
+              <TimePicker
+                ampm={false}
+                slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                label="To Time"
+                value={toDate}
+                onChange={(newValue) => {
+                  const base = fromDate ?? dayjs()
+                  const updated = dayjs(base).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                  handleToDate(updated)
+                }}
+                disabled={!fromDate}
+              />
+            </Stack>
+          ) : (
+            <Stack direction={'row'} spacing={1}>
+              <DateTimePicker
+                ampm={false}
+                disableFuture
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                label="From"
+                value={fromDate}
+                onChange={newValue => handleFromDate(newValue)}
+                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+              />
+              <DateTimePicker
+                ampm={false}
+                disableFuture
+                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                label="To"
+                value={toDate}
+                onChange={newValue => handleToDate(newValue)}
+                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+              />
+            </Stack>
+          )}
         </Grid>
         <Grid
           item

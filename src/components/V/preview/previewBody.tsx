@@ -358,11 +358,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                   )
                                 }
                                 {
-                                  documentAttachment?.voucher_data?.main_consignee?.Address && (
+                                  documentAttachment?.voucher_data?.main_consignee?.Address?.phone && (
                                     <Typography variant='body2'>
                                       <span style={{ fontWeight: 'bold' }}>Phone </span>
                                       {
-                                        documentAttachment?.voucher_data?.main_consignee?.Address
+                                        documentAttachment?.voucher_data?.main_consignee?.Address?.phone
                                       }
                                     </Typography>
                                   )

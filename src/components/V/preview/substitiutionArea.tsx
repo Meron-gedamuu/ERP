@@ -21,6 +21,12 @@ import dayjs, { Dayjs } from "dayjs";
 // import {create} from 'zustand'
 export interface SubsitutionRow extends ROW {
   code?: string,
+  shippmentInfo?: {
+    id: number,
+    code: string,
+    quantity: number,
+    type: 'from' | 'to'
+  }[]
 }
 export interface ComputedLineItem extends SubsitutionRow {
   replacement?: {
@@ -55,7 +61,6 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
   const theme = useTheme();
   const { mediumScreen } = useSmallScreen();
   const [computedLineItems, setComputedLineItems] = React.useState<ComputedLineItem[]>(sourceLineItems) // this holds lineitems after substitution
-  console.log(computedLineItems)
   console.log('computedLineItems', computedLineItems)
   const addToComputedLineitems = (lineitems: ComputedLineItem[]) => {
     // console.log('lineitems',lineitems)
@@ -259,6 +264,12 @@ export default function SubstitutionArea(props: ISubstitutionArea) {
             remark: enableLineitemExtenssion ? row?.description : '',
             package_detail: (row?.setInfo) && (row?.setInfo?.baseItems?.length > 0 || row?.setInfo?.variantItems?.length > 0) ? createLineitemSetDetail(row?.id) : null,
             replacement: row?.replacement ? [{ ...row?.replacement, quantity: lineitems.find((item) => item?.code === row?.replacement?.replacedLineitem)?.qtyToReplace || row?.replacement.quantity }] : null,
+            shipping_info: (row?.shippmentInfo && row?.shippmentInfo?.length > 0) ? row?.shippmentInfo?.map((s: any) => ({
+              id: s?.id,
+              branch: s?.code,
+              quantity: row?.code ? (checkIfItemIsinSubs(row?.code) ? `${row.qtyToEdit! - Number(row?.qtyToReplace)}` : s?.quantity) : s?.quantity,
+              type: s?.type
+            })) : null
           }
         ))
       if (enablePaymentOption) {

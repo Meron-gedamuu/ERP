@@ -1034,7 +1034,7 @@ export default function Root() {
                 size={isMobile ? 'small' : 'medium'}
               >
                 <NotificationsNoneIcon color='inherit' />
-                <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+                <NotificationBadge max={999} badgeContent={notifications?.length || 0} color="error" overlap="circular" />
               </IconButton>
               <Popover
                 id={notificationId}

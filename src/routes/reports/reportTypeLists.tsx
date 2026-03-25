@@ -12,162 +12,163 @@ import SummerizedSalesReport from "./planASalesReport/summerizedSalesReport"
 import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
-function groupReport(inputData:any){
-    const outputArr:any = []
-    inputData?.forEach((data:any)=>{
-    const reportExists = outputArr?.findIndex((output:any)=>output?.type === data?.type);
-    const existingReport = outputArr?.find((output:any)=>output?.type === data?.type);
-    if(reportExists !== -1){
-      existingReport['reports']?.push(data)
-      outputArr?.splice(reportExists,1,existingReport)
-    }
-    else {
-      outputArr.push({
-        type:data?.type,
-        reportDescription:data?.name,
-        reports:[data]
-      })
-    }
+import PriceOverrideReport from "./generalReports/priceOverrideReport"
+function groupReport(inputData: any) {
+    const outputArr: any = []
+    inputData?.forEach((data: any) => {
+        const reportExists = outputArr?.findIndex((output: any) => output?.type === data?.type);
+        const existingReport = outputArr?.find((output: any) => output?.type === data?.type);
+        if (reportExists !== -1) {
+            existingReport['reports']?.push(data)
+            outputArr?.splice(reportExists, 1, existingReport)
+        }
+        else {
+            outputArr.push({
+                type: data?.type,
+                reportDescription: data?.name,
+                reports: [data]
+            })
+        }
     })
     return outputArr
-    }
-interface ReportTypeList {
-    id:number,
-    name:string,
-    type:string,
-    module?:string,
-    createdBy:string,
-    reportPath:string,
-    reportUi:()=>ReactNode
 }
-export const reportTypes:ReportTypeList[] = [
+interface ReportTypeList {
+    id: number,
+    name: string,
+    type: string,
+    module?: string,
+    createdBy: string,
+    reportPath: string,
+    reportUi: () => ReactNode
+}
+export const reportTypes: ReportTypeList[] = [
     {
-        id:1,
-        name:'Summerized by Item',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/summerizedByItem',
-        reportUi:()=><NewDocumentReport/>
+        id: 1,
+        name: 'Summerized by Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/summerizedByItem',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:2,
-        name:'Summerized by Consignee',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/summerizedByConsignee',
-        reportUi:()=><NewDocumentReport/>
+        id: 2,
+        name: 'Summerized by Consignee',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/summerizedByConsignee',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:3,
-        name:'Categorized and Summerized by Item',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/categorizedAndSummerizedByItem',
-        reportUi:()=><NewDocumentReport/>
+        id: 3,
+        name: 'Categorized and Summerized by Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/categorizedAndSummerizedByItem',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:4,
-        name:'Categorized by Item and summerized by Consignee',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/categorizedAndSummerizedByConsignee',
-        reportUi:()=><NewDocumentReport/>
+        id: 4,
+        name: 'Categorized by Item and summerized by Consignee',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/categorizedAndSummerizedByConsignee',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:5,
-        name:'Categorized by Consignee and summerized by Item',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/categorizedByConsigneeAndSummerizedByItem',
-        reportUi:()=><NewDocumentReport/>
+        id: 5,
+        name: 'Categorized by Consignee and summerized by Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/categorizedByConsigneeAndSummerizedByItem',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:14,
-        name:'Removed Item',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/removedItem',
-        reportUi:()=><NewDocumentReport/>
+        id: 14,
+        name: 'Removed Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/removedItem',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:15,
-        name:'Summerized By Payment Method',
-        type:'Document Report',
-        createdBy:'System Generated',
-        reportPath:'/summerizedByPaymentMethod',
-        reportUi:()=><NewDocumentReport/>
+        id: 15,
+        name: 'Summerized By Payment Method',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/summerizedByPaymentMethod',
+        reportUi: () => <NewDocumentReport />
     },
     {
-        id:6,
-        name:'Stock Balance Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/stockBalance',
-        reportUi:()=><StockBalanceReport/>
+        id: 6,
+        name: 'Stock Balance Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/stockBalance',
+        reportUi: () => <StockBalanceReport />
     },
     {
-        id:7,
-        name:'Bin Card Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/binCard',
-        reportUi:()=><BinCardReport/>
+        id: 7,
+        name: 'Bin Card Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/binCard',
+        reportUi: () => <BinCardReport />
     },
     {
-        id:8,
-        name:'Serial Bin Card Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/serialBinCard',
-        reportUi:()=><SerialBinCardReport/>
+        id: 8,
+        name: 'Serial Bin Card Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/serialBinCard',
+        reportUi: () => <SerialBinCardReport />
     },
     {
-        id:8,
-        name:'Expired Items Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/expiredItems',
-        reportUi:()=><ExpiredItemsReport/>
+        id: 8,
+        name: 'Expired Items Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/expiredItems',
+        reportUi: () => <ExpiredItemsReport />
     },
     {
-        id:9,
-        name:'Min Stock Level Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/minStockLevel',
-        reportUi:()=><MinStockLevelReport/>
+        id: 9,
+        name: 'Min Stock Level Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/minStockLevel',
+        reportUi: () => <MinStockLevelReport />
     },
     {
-        id:10,
-        name:'Beggning Report',
-        type:'Stock Report',
-        createdBy:'System Generated',
-        reportPath:'/beggning',
-        reportUi:()=><BeggningBalanceReport/>
+        id: 10,
+        name: 'Beggning Report',
+        type: 'Stock Report',
+        createdBy: 'System Generated',
+        reportPath: '/beggning',
+        reportUi: () => <BeggningBalanceReport />
     },
     {
-        id:11,
-        name:'Reference Report',
-        type:'General Report',
-        createdBy:'System Generated',
-        reportPath:'/reference',
-        reportUi:()=><ReferenceReport/>
+        id: 11,
+        name: 'Reference Report',
+        type: 'General Report',
+        createdBy: 'System Generated',
+        reportPath: '/reference',
+        reportUi: () => <ReferenceReport />
     },
     {
-        id:12,
-        name:'Summerized Sales Report',
-        type:'Genearl Sales Report',
-        createdBy:'System Generated',
-        reportPath:'/summerizedSalesReport',
-        reportUi:()=><SummerizedSalesReport/>
+        id: 12,
+        name: 'Summerized Sales Report',
+        type: 'Genearl Sales Report',
+        createdBy: 'System Generated',
+        reportPath: '/summerizedSalesReport',
+        reportUi: () => <SummerizedSalesReport />
     },
     {
-        id:13,
-        name:'Detailed Sales Report',
-        type:'Genearl Sales Report',
-        createdBy:'System Generated',
-        reportPath:'/detailedSalesReport',
-        reportUi:()=><DetailedSalesReport/>
+        id: 13,
+        name: 'Detailed Sales Report',
+        type: 'Genearl Sales Report',
+        createdBy: 'System Generated',
+        reportPath: '/detailedSalesReport',
+        reportUi: () => <DetailedSalesReport />
     },
     // {
     //     id:14,
@@ -178,45 +179,53 @@ export const reportTypes:ReportTypeList[] = [
     //     reportUi:()=><PaymentReport/>
     // },
     {
-        id:14,
-        name:'Receivable Aging Summary',
-        type:'Receivable Report',
-        createdBy:'System Generated',
-        reportPath:'/receivableSummary',
-        reportUi:()=><AgingSummaryReport type="receivable" title="Receivable Aging Summary"/>
+        id: 14,
+        name: 'Receivable Aging Summary',
+        type: 'Receivable Report',
+        createdBy: 'System Generated',
+        reportPath: '/receivableSummary',
+        reportUi: () => <AgingSummaryReport type="receivable" title="Receivable Aging Summary" />
     },
     {
-        id:18,
-        name:'Enhanced AR Aging Analysis',
-        type:'Receivable Report',
-        createdBy:'System Generated',
-        reportPath:'/creditAndCollectionAging',
-        reportUi:()=><CreditAndCollectionAgingReport title="Enhanced AR Aging Analysis"/>
+        id: 18,
+        name: 'Enhanced AR Aging Analysis',
+        type: 'Receivable Report',
+        createdBy: 'System Generated',
+        reportPath: '/creditAndCollectionAging',
+        reportUi: () => <CreditAndCollectionAgingReport title="Enhanced AR Aging Analysis" />
     },
     {
-        id:15,
-        name:'Receivable Detail',
-        type:'Receivable Report',
-        createdBy:'System Generated',
-        reportPath:'/receivableDetail',
-        reportUi:()=><ReceivableDetailReport type="receivable" title="Receivable Detail"/>
+        id: 15,
+        name: 'Receivable Detail',
+        type: 'Receivable Report',
+        createdBy: 'System Generated',
+        reportPath: '/receivableDetail',
+        reportUi: () => <ReceivableDetailReport type="receivable" title="Receivable Detail" />
     },
     {
-        id:16,
-        name:'Payable Aging Summary',
-        type:'Payable Report',
-        createdBy:'System Generated',
-        reportPath:'/payableSummary',
-        reportUi:()=><AgingSummaryReport type="payable" title="Payable Aging Summary"/>
+        id: 16,
+        name: 'Payable Aging Summary',
+        type: 'Payable Report',
+        createdBy: 'System Generated',
+        reportPath: '/payableSummary',
+        reportUi: () => <AgingSummaryReport type="payable" title="Payable Aging Summary" />
     },
     {
-        id:17,
-        name:'Payable Detail',
-        type:'Payable Report',
-        createdBy:'System Generated',
-        reportPath:'/payableDetail',
-        reportUi:()=><ReceivableDetailReport type="payable" title="Payable Detail"/>
-    }
+        id: 17,
+        name: 'Payable Detail',
+        type: 'Payable Report',
+        createdBy: 'System Generated',
+        reportPath: '/payableDetail',
+        reportUi: () => <ReceivableDetailReport type="payable" title="Payable Detail" />
+    },
+    {
+        id: 19,
+        name: 'Price Override Report',
+        type: 'General Report',
+        createdBy: 'System Generated',
+        reportPath: '/priceOverride',
+        reportUi: () => <PriceOverrideReport />
+    },
 ]
 export const groupedReport = groupReport(reportTypes)
 export default reportTypes

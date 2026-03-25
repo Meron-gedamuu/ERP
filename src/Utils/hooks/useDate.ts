@@ -12,20 +12,20 @@ function useDate(dateCriterion:string){
     React.useEffect(()=>{
         switch(dateCriterion){
           case 'daily':
-            setFromDate(date)
-            setToDate(date)
+            setFromDate(date.startOf('day').hour(6).minute(0).second(0))
+            setToDate(date.add(1, 'day').startOf('day').hour(5).minute(59).second(59))
             break
           case 'weekly':
-            setFromDate(date.startOf('week'))
-            setToDate(date)
+            setFromDate(date.startOf('week').hour(6).minute(0).second(0))
+            setToDate(date.add(1, 'day').startOf('day').hour(5).minute(59).second(59))
             break;
           case 'monthly':
-             setFromDate( date.startOf('month'))
-             setToDate(date)
+             setFromDate( date.startOf('month').hour(6).minute(0).second(0))
+             setToDate(date.add(1, 'day').startOf('day').hour(5).minute(59).second(59))
              break;
           case 'annually':
-              setFromDate(date.startOf('year'))
-              setToDate(date)
+              setFromDate(date.startOf('year').hour(6).minute(0).second(0))
+              setToDate(date.add(1, 'day').startOf('day').hour(5).minute(59).second(59))
               break;
           case 'atdo':
              setFromDate(null)

@@ -619,6 +619,8 @@ export default function OT() {
               <Autocomplete
                 options={departments || []}
                 value={department}
+                disabled={Array.isArray(departments) && departments.length <= 1}
+                disableClearable
                 onChange={(event: any, newValue: any) => {
                   setDepartment(newValue);
                 }}

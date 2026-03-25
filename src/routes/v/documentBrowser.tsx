@@ -4,6 +4,8 @@ import Box from '@mui/material/Box'
 import Select, { SelectChangeEvent } from '@mui/material/Select'
 import { Autocomplete, FormControl, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
+import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import Grid from '@mui/material/Grid'
 import { useTheme } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
@@ -475,8 +477,8 @@ export default function DocumentBrowser() {
       voucherDefnition: String(dId),
       code,
       user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
-      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
-      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
+      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') : undefined,
+      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD HH:mm') : undefined,
       Source: sourceStore?.code,
       Destination: destinationStore?.code,
       ObjectStateDescription: state?.objectstateDefCode,
@@ -499,14 +501,14 @@ export default function DocumentBrowser() {
       removePrams('fromDate')
       return;
     }
-    addSearchParam('fromDate', dayjs(fromDate).format('YYYY-MM-DD'))
+    addSearchParam('fromDate', dayjs(fromDate).format('YYYY-MM-DD HH:mm'))
   }, [fromDate])
   React.useEffect(() => {
     if (toDate === null) {
       removePrams('toDate')
       return;
     }
-    addSearchParam('toDate', dayjs(toDate).format('YYYY-MM-DD'))
+    addSearchParam('toDate', dayjs(toDate).format('YYYY-MM-DD HH:mm'))
   }, [toDate])
   const selectedDocument = documents?.data?.find((document: any) => document?.voucherCode === selectedRow)
   React.useEffect(() => {
@@ -1122,30 +1124,77 @@ export default function DocumentBrowser() {
                         </Select>
                       </FormControl>
                     </Grid>
-                    <Grid item xs={12} sm={6}>
-                      <Stack direction={'row'} spacing={1}>
-                        <DatePicker
-                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                          label={dateCriterion === 'atdo' ? 'Date' : "From"}
-                          value={fromDate}
-                          onChange={(newValue) => {
-                            handleFromDate(newValue)
-                            addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD'))
-                          }}
-                          disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-                        />
-                        <DatePicker
-                          sx={{ display: dateCriterion === 'atdo' ? 'none' : '' }}
-                          slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                          label="To"
-                          value={toDate}
-                          onChange={(newValue) => {
-                            handleToDate(newValue)
-                            addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD'))
-                          }}
-                          disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-                        />
-                      </Stack>
+                    <Grid item xs={12} sm={dateCriterion === 'atdo' ? 12 : 6}>
+                      {dateCriterion === 'atdo' ? (
+                        <Stack direction={'row'} spacing={1} flexWrap='wrap'>
+                          <DatePicker
+                            slotProps={{ textField: { size: 'small', sx: { minWidth: 150 } } }}
+                            label="Date"
+                            value={fromDate}
+                            onChange={(newValue) => {
+                              // Update both fromDate and toDate to the selected day,
+                              // but with a 6:00 - 5:59 (next day) shift
+                              const base = dayjs(newValue)
+                              const newFrom = base.hour(6).minute(0).second(0)
+                              const newTo = base.add(1, 'day').hour(5).minute(59).second(59)
+                              handleFromDate(newFrom)
+                              handleToDate(newTo)
+                              addSearchParam('fromDate', newFrom.format('YYYY-MM-DD HH:mm'))
+                              addSearchParam('toDate', newTo.format('YYYY-MM-DD HH:mm'))
+                            }}
+                          />
+                          <TimePicker
+                            ampm={false}
+                            slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                            label="From Time"
+                            value={fromDate}
+                            onChange={(newValue) => {
+                              const updated = dayjs(fromDate).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                              handleFromDate(updated)
+                              addSearchParam('fromDate', updated.format('YYYY-MM-DD HH:mm'))
+                            }}
+                            disabled={!fromDate}
+                          />
+                          <TimePicker
+                            ampm={false}
+                            slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                            label="To Time"
+                            value={toDate}
+                            onChange={(newValue) => {
+                              const base = fromDate ?? dayjs()
+                              const updated = dayjs(base).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                              handleToDate(updated)
+                              addSearchParam('toDate', updated.format('YYYY-MM-DD HH:mm'))
+                            }}
+                            disabled={!fromDate}
+                          />
+                        </Stack>
+                      ) : (
+                        <Stack direction={'row'} spacing={1}>
+                          <DateTimePicker
+                            ampm={false}
+                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                            label="From"
+                            value={fromDate}
+                            onChange={(newValue) => {
+                              handleFromDate(newValue)
+                              addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
+                            }}
+                            disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                          />
+                          <DateTimePicker
+                            ampm={false}
+                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                            label="To"
+                            value={toDate}
+                            onChange={(newValue) => {
+                              handleToDate(newValue)
+                              addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
+                            }}
+                            disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                          />
+                        </Stack>
+                      )}
                     </Grid>
                     <Grid item xs={12} sm={6}>
                       <>
