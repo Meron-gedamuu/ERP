@@ -1,0 +1,414 @@
+/* SalesReceiptPreview.css - Print-friendly styling */
+
+.receipt-preview-container {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f3f4f6;
+    margin: 0;
+    padding: 30px;
+    color: #333;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+}
+
+.receipt-card {
+    background-color: #fff;
+    width: 100%;
+    max-width: 900px;
+    padding: 30px 40px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+}
+
+/* Header Section */
+.receipt-header {
+    border: 1px solid #ccc;
+    padding: 12px 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.taxpayer-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.taxpayer-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #000;
+}
+
+.taxpayer-id {
+    font-size: 12px;
+    color: #555;
+}
+
+.receipt-meta {
+    display: flex;
+    gap: 20px;
+}
+
+.meta-item {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #ddd;
+    padding-left: 15px;
+}
+
+.meta-label {
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 3px;
+}
+
+.meta-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #000;
+}
+
+/* Title Section */
+.receipt-title-section {
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.receipt-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.receipt-type {
+    font-size: 12px;
+    color: #555;
+}
+
+/* IRN/MRC and QR Section */
+.irn-qr-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    gap: 20px;
+}
+
+.irn-mrc-section {
+    flex: 1;
+    font-size: 12px;
+}
+
+.irn-line,
+.mrc-line {
+    margin-bottom: 8px;
+}
+
+.irn-label,
+.mrc-label {
+    font-weight: bold;
+    margin-right: 5px;
+}
+
+.irn-value,
+.mrc-value {
+    font-family: monospace;
+    font-size: 11px;
+    word-break: break-all;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2px;
+}
+
+.qr-section {
+    flex-shrink: 0;
+}
+
+.qr-box {
+    width: 200px;
+    height: 200px;
+    border: 2px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    background: white;
+}
+
+.qr-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+    image-rendering: pixelated;
+}
+
+.qr-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.qr-placeholder {
+    font-size: 12px;
+    color: #999;
+}
+
+/* From/To Section */
+.from-to-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    border-top: 1px solid #ccc;
+    padding-top: 20px;
+    margin-bottom: 20px;
+}
+
+.party-section {
+    min-width: 0;
+}
+
+.party-section:last-child {
+    border-left: 1px solid #eee;
+    padding-left: 30px;
+}
+
+.party-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.party-label-am {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.party-label-en {
+    font-size: 12px;
+    color: #666;
+}
+
+.party-name {
+    flex: 1;
+    font-weight: bold;
+    font-size: 14px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 2px;
+}
+
+.party-details {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.detail-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.detail-item,
+.detail-full {
+    display: flex;
+    flex-direction: column;
+}
+
+.detail-full {
+    margin-top: 5px;
+}
+
+.detail-label {
+    font-size: 10px;
+    color: #555;
+    line-height: 1.3;
+    margin-bottom: 3px;
+}
+
+.detail-value {
+    font-size: 12px;
+    font-weight: 500;
+    border-bottom: 1px solid #ddd;
+    min-height: 18px;
+    padding-bottom: 2px;
+}
+
+/* Items Table */
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin-bottom: 15px;
+}
+
+.receipt-table th {
+    border-top: 1px solid #ccc;
+    border-bottom: 1px solid #ccc;
+    padding: 8px 6px;
+    text-align: left;
+    background: #fafafa;
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+.receipt-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid #eee;
+}
+
+.text-right {
+    text-align: right;
+}
+
+/* Total Section */
+.total-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid #ccc;
+    border-bottom: 1px solid #ccc;
+    margin-bottom: 15px;
+}
+
+.total-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.total-value {
+    font-size: 16px;
+    font-weight: bold;
+    min-width: 120px;
+    text-align: right;
+}
+
+/* Amount in Words */
+.words-section {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 15px;
+}
+
+.words-label {
+    font-size: 11px;
+    line-height: 1.4;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.words-value {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 4px;
+}
+
+/* Payment Section */
+.payment-section {
+    padding: 10px 0;
+}
+
+.payment-label {
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.payment-value {
+    font-size: 12px;
+}
+
+/* Print Button */
+.print-button-container {
+    margin-top: 10px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Print Styles */
+@media print {
+    @page {
+        margin: 0.5cm;
+        size: A4 portrait;
+    }
+
+    body {
+        background: white !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .receipt-preview-container {
+        padding: 0 !important;
+        background: white !important;
+        display: block !important;
+    }
+
+    .receipt-card {
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0.5cm !important;
+    }
+
+    .receipt-table th {
+        background: #f5f5f5 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    /* Ensure borders are visible when printing */
+    .receipt-header,
+    .from-to-section,
+    .total-section,
+    .receipt-table th,
+    .receipt-table td {
+        border-color: #000 !important;
+    }
+
+    /* Ensure QR code prints */
+    .qr-image {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        image-rendering: -webkit-optimize-contrast;
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+        /* Prevent any smoothing or anti-aliasing */
+        -ms-interpolation-mode: nearest-neighbor;
+    }
+
+    /* Make QR code much larger for better scanning of dense QR codes in print/PDF */
+    .qr-box {
+        width: 240px !important;
+        height: 240px !important;
+        padding: 12px !important;
+        background: white !important;
+        border: 3px solid #000 !important;
+        /* Ensure it doesn't get cut off */
+        page-break-inside: avoid !important;
+    }
+
+    .qr-section {
+        flex-shrink: 0 !important;
+    }
+}

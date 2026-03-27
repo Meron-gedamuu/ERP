@@ -3,155 +3,162 @@ import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 interface IFooterProps {
-    activity_data:any[];
-    documentDef:string;
-    totalItems?:number
+  activity_data: any[];
+  documentDef: string;
+  totalItems?: number
 }
-function removeDuplicates(activityHistory:any[]) {
-    const uniqueCodes:any = {};
-    const result:any = [];
-    activityHistory?.forEach(obj => {
-        if (!uniqueCodes[obj.activitiyDefinition]) {
-            result.push(obj);
-            uniqueCodes[obj.activitiyDefinition] = true;
-        }
-    });
-    return result;
+function removeDuplicates(activityHistory: any[]) {
+  const uniqueCodes: any = {};
+  const result: any = [];
+  activityHistory?.forEach(obj => {
+    if (!uniqueCodes[obj.activitiyDefinition]) {
+      result.push(obj);
+      uniqueCodes[obj.activitiyDefinition] = true;
+    }
+  });
+  return result;
+}
+const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
+  const { activity_data, documentDef, totalItems } = props
+  const dontShow4loopInfo = (typeof window !== 'undefined') && [
+    'endurance.4loopes.com',
+    'endurance.technotrendset.net',
+    "app.decentgroups.com",
+    "nabusinessventures.com",
+  ].includes(window.location.hostname);
+  const { data: documetnSates } = useQuery({
+    queryKey: ['document_states', documentDef],
+    queryFn: () => getDocumentStates(String(documentDef)),
+    enabled: Boolean(documentDef)
+  })
+
+  const getIsManualStates = () => {
+    const activityDefs = Array.from(new Set(activity_data?.map((history: any) => history?.activitiyDefinition)))
+    return {
+      manualStates: documetnSates?.filter((state: any) => !activityDefs?.includes(state.code) && state?.isManual),
+      manualStatesHistoryIncluded: documetnSates?.filter((state: any) => state?.isManual)
+    }
   }
-const PreviewFooterComponent = forwardRef((props:IFooterProps,ref)=>{
-    const {activity_data,documentDef,totalItems} = props
-    
-    const {data:documetnSates} = useQuery({
-        queryKey:['document_states',documentDef],
-        queryFn:()=>getDocumentStates(String(documentDef)),
-        enabled:Boolean(documentDef)
-       })
-     
-    const getIsManualStates = ()=>{
-        const activityDefs = Array.from(new Set(activity_data?.map((history:any)=>history?.activitiyDefinition)))
-        return {
-          manualStates:documetnSates?.filter((state:any)=>!activityDefs?.includes(state.code) && state?.isManual),
-          manualStatesHistoryIncluded:documetnSates?.filter((state:any)=>state?.isManual)
-        }
-      }  
 
   return (
-    <Box sx={{m:1}} ref={ref}>
+    <Box sx={{ m: 1 }} ref={ref}>
       {
         totalItems && totalItems > 0 ? (
-            <Typography 
-        sx={{
-          textAlign:'right'
-        }}
-      >
-        {
-          `Total Items: ${totalItems}`
-        }
-      </Typography>
+          <Typography
+            sx={{
+              textAlign: 'right'
+            }}
+          >
+            {
+              `Total Items: ${totalItems}`
+            }
+          </Typography>
         ) : null
       }
-    <Box sx={{display:'flex',gap:4,mb:3,mt:2}}>
-      <Grid 
-      container
-      spacing={2}
-       >
-      {
-        removeDuplicates(activity_data?.filter((ah:any)=>ah.isPrint))?.map((history:any)=>(
-         <Grid
-         item 
-         xs={12}
-         sm={6}
-         md={4}
-         key={history?.code}
-         >
-           <Box key={history?.id} sx={{display:'flex',gap:1}}>
-          <Typography variant='body2'>
-            {
-              `${history?.ActivitiyDefinition_Desc}`
-            }
-          </Typography>
-          <Typography variant='body2'>
-           By
-          </Typography>
-          <Typography variant='body2'>
-            {
-              history?.user_name
-            }
-          </Typography>
+      <Box sx={{ display: 'flex', gap: 4, mb: 3, mt: 2 }}>
+        <Grid
+          container
+          spacing={2}
+        >
           {
-            getIsManualStates()?.manualStatesHistoryIncluded?.find((mState:any)=>mState?.code === history?.activitiyDefinition) && (
-              <Box
-              sx={{
-               borderBottom:'1px solid black',
-               width:'100%',
-               // alignSelf:'flex-end'
-               mt:.8
-              }}
-              />
-            )
+            removeDuplicates(activity_data?.filter((ah: any) => ah.isPrint))?.map((history: any) => (
+              <Grid
+                item
+                xs={12}
+                sm={6}
+                md={4}
+                key={history?.code}
+              >
+                <Box key={history?.id} sx={{ display: 'flex', gap: 1 }}>
+                  <Typography variant='body2'>
+                    {
+                      `${history?.ActivitiyDefinition_Desc}`
+                    }
+                  </Typography>
+                  <Typography variant='body2'>
+                    By
+                  </Typography>
+                  <Typography variant='body2'>
+                    {
+                      history?.user_name
+                    }
+                  </Typography>
+                  {
+                    getIsManualStates()?.manualStatesHistoryIncluded?.find((mState: any) => mState?.code === history?.activitiyDefinition) && (
+                      <Box
+                        sx={{
+                          borderBottom: '1px solid black',
+                          width: '100%',
+                          // alignSelf:'flex-end'
+                          mt: .8
+                        }}
+                      />
+                    )
+                  }
+                </Box>
+              </Grid>
+            ))
           }
-          </Box>
-         </Grid>
-        ))
-      }
+          {
+            getIsManualStates()?.manualStates?.map((state: any) => (
+              <Grid
+                item
+                xs={12}
+                sm={6}
+                md={4}
+                key={state?.code}
+              >
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1
+                  }}
+                >
+                  <Typography
+                    variant='body2'
+                  >
+                    {
+                      state?.ObjectState
+                    }
+                  </Typography>
+                  <Typography
+                    variant='body2'
+                  >
+                    By
+                  </Typography>
+                  <Box
+                    sx={{
+                      borderBottom: '1px solid black',
+                      width: '100%',
+                      // alignSelf:'flex-end'
+                      mt: .8
+                    }}
+                  />
+                </Box>
+              </Grid>
+            ))
+          }
+        </Grid>
+      </Box>
       {
-        getIsManualStates()?.manualStates?.map((state:any)=>(
-          <Grid
-          item 
-          xs={12}
-          sm={6}
-          md={4}
-          key={state?.code}
-          >
-         <Box
-         sx={{
-          display:'flex',
-          alignItems:'center',
-          gap:1
-         }}
-         >
-          <Typography
-          variant='body2'
-          >
-            {
-              state?.ObjectState
-            }
-          </Typography>
-          <Typography
-          variant='body2'
-          >
-           By
-          </Typography>
-         <Box
-           sx={{
-            borderBottom:'1px solid black',
-            width:'100%',
-            // alignSelf:'flex-end'
-            mt:.8
-           }}
-           /> 
-         </Box>
-          </Grid>
-        ))
+        !dontShow4loopInfo && (
+          <>
+            <Divider
+              sx={{
+                marginBottom: "20px",
+                "&::before, &::after": {
+                  border: "solid #0A2A49",
+                  borderWidth: 'thin'
+                },
+              }}
+            />
+            <Typography variant='body2' textAlign={'right'}>
+              powered by <span style={{ fontWeight: 'bold' }}>4loop</span> : <a href="https://www.4loopes.com/" target="_blank" rel="noopener noreferrer">https://www.4loopes.com/</a>
+            </Typography>
+          </>
+        )
       }
-      </Grid>
-    </Box>
-    {/* <Divider
-     sx={{
-      marginBottom:"20px",
-      "&::before, &::after": {
-        border: "solid #0A2A49",
-        borderWidth:'thin'
-      },
-    }}
-    /> */}
-    {/* <Typography variant='body2' textAlign={'right'}>
-      powered by <span style={{fontWeight:'bold'}}>4loop</span> : contact@4loopes.com
-       </Typography> */}
-           <img
-           src="/decentFooter.png"
-           width={'100%'}
-           />
     </Box>
   )
 })

@@ -5,7 +5,7 @@ import TransactionSummary from '../components/dashboard/transactionSummary';
 import MinStockItems from '../components/dashboard/miniStockItems';
 import { DatePicker } from '@mui/x-date-pickers';
 import dayjs from 'dayjs'
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Dayjs } from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
 import inventorySummary from '../api/dashBoard/inventorySummary';
@@ -157,6 +157,7 @@ export default function Index() {
   const grossProfitAccess = access?.find((acc: any) => acc.description === 'Gross Profit')
   const lowStockItemsAccess = access?.find((acc: any) => acc.description === 'Low Stock Items')
   const salesByUsersAccess = access?.find((acc: any) => acc.description === 'User Sales')
+  const salesVsZReportAccess = access?.find((acc: any) => acc.description === 'Sales vs Z-Report')
   useEffect(() => {
     if (Array.isArray(stores) && stores?.length > 0) {
       const defaultStore = stores?.find((s: any) => s?.abbriviation === 'isDefault');
@@ -230,11 +231,15 @@ export default function Index() {
                 )
               }
               {/* Sales vs Z-Report Comparison - New Dashboard Element */}
-              <SalesVsZReport
-                startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-                endDate={toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
-                branch={activeBranch}
-              />
+              {
+                salesVsZReportAccess && (
+                  <SalesVsZReport
+                    startDate={fromDate ? fromDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                    endDate={toDate ? toDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')}
+                    branch={activeBranch}
+                  />
+                )
+              }
               {
                 salesByCategoryAccess && (
                   <Grid item xs={12} sm={12}>

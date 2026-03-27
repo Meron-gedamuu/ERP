@@ -1,0 +1,614 @@
+import React, { useMemo, useState, useRef, useEffect } from 'react';
+import {
+    useReactTable,
+    getCoreRowModel,
+    getSortedRowModel,
+    getFilteredRowModel,
+    getFacetedRowModel,
+    getFacetedUniqueValues,
+    getFacetedMinMaxValues,
+    ColumnDef,
+    flexRender,
+    SortingState,
+    FilterFn,
+    ColumnFiltersState,
+    RowSelectionState,
+    Column,
+} from '@tanstack/react-table';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import {
+    Box,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow,
+    TableFooter,
+    Paper,
+    Checkbox,
+    IconButton,
+    TextField,
+    InputAdornment,
+    Typography,
+    Skeleton,
+    Button,
+    Tooltip,
+    alpha,
+    useTheme,
+    Popover,
+    Badge,
+} from '@mui/material';
+import {
+    Search as SearchIcon,
+    FileDownload as FileDownloadIcon,
+    FilterList as FilterListIcon,
+    KeyboardArrowUp as ArrowUpIcon,
+    KeyboardArrowDown as ArrowDownIcon,
+    UnfoldMore as UnfoldMoreIcon,
+    Close as CloseIcon,
+} from '@mui/icons-material';
+import * as XLSX from 'xlsx';
+
+// Custom Global Search Filter Function
+const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
+    const itemValue = row.getValue(columnId);
+    if (itemValue == null) return false;
+    return String(itemValue).toLowerCase().includes(String(value).toLowerCase());
+};
+
+function Filter({
+    column,
+    table,
+}: {
+    column: Column<any, any>;
+    table: any;
+}) {
+    const columnFilterValue = column.getFilterValue();
+    const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+        setAnchorEl(event.currentTarget);
+    };
+
+    const handleClose = () => {
+        setAnchorEl(null);
+    };
+
+    const open = Boolean(anchorEl);
+
+    return (
+        <>
+            <IconButton size="small" onClick={handleClick} color={columnFilterValue ? 'primary' : 'default'}>
+                <Badge color="primary" variant="dot" invisible={!columnFilterValue}>
+                    <FilterListIcon fontSize="inherit" />
+                </Badge>
+            </IconButton>
+            <Popover
+                open={open}
+                anchorEl={anchorEl}
+                onClose={handleClose}
+                anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'right',
+                }}
+                transformOrigin={{
+                    vertical: 'top',
+                    horizontal: 'right',
+                }}
+                PaperProps={{
+                    sx: {
+                        mt: 1,
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                        borderRadius: 2,
+                        border: theme => `1px solid ${theme.palette.divider}`
+                    }
+                }}
+            >
+                <Box sx={{ p: 2, minWidth: 220 }}>
+                    <TextField
+                        size="small"
+                        autoFocus
+                        fullWidth
+                        label={`Filter ${typeof column.columnDef.header === 'string' ? column.columnDef.header : ''}`}
+                        placeholder="Type to filter..."
+                        value={(columnFilterValue ?? '') as string}
+                        onChange={e => column.setFilterValue(e.target.value)}
+                        variant="outlined"
+                        InputProps={{
+                            endAdornment: columnFilterValue ? (
+                                <InputAdornment position="end">
+                                    <IconButton size="small" onClick={() => column.setFilterValue(undefined)}>
+                                        <CloseIcon fontSize="inherit" />
+                                    </IconButton>
+                                </InputAdornment>
+                            ) : null,
+                            sx: { borderRadius: 2 }
+                        }}
+                    />
+                </Box>
+            </Popover>
+        </>
+    );
+}
+
+interface CustomDataGridProps<TData> {
+    columns: ColumnDef<TData, any>[];
+    data: TData[];
+    loading?: boolean;
+    onSelectionChange?: (selectedRows: TData[]) => void;
+    onRowDoubleClick?: (row: TData) => void;
+    getRowId?: (row: TData) => string;
+    getRowSx?: (row: TData) => any;
+    title?: string;
+    exportFileName?: string;
+    height?: string | number;
+    showFooter?: boolean;
+}
+
+export default function CustomDataGrid<TData>({
+    columns: userColumns,
+    data,
+    loading = false,
+    onSelectionChange,
+    onRowDoubleClick,
+    getRowId,
+    getRowSx,
+    title,
+    exportFileName = 'data-export',
+    height = '650px',
+    showFooter = false,
+}: CustomDataGridProps<TData>) {
+    const theme = useTheme();
+    const [sorting, setSorting] = useState<SortingState>([]);
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [globalFilter, setGlobalFilter] = useState('');
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+    // Add Select Checkbox Column
+    const columns = useMemo<ColumnDef<TData, any>[]>(() => [
+        {
+            id: 'select',
+            header: ({ table }) => (
+                <Checkbox
+                    checked={table.getIsAllRowsSelected()}
+                    indeterminate={table.getIsSomeRowsSelected()}
+                    onChange={table.getToggleAllRowsSelectedHandler()}
+                    size="small"
+                    sx={{ color: 'inherit' }}
+                />
+            ),
+            cell: ({ row }) => (
+                <Checkbox
+                    checked={row.getIsSelected()}
+                    disabled={!row.getCanSelect()}
+                    indeterminate={row.getIsSomeSelected()}
+                    onChange={row.getToggleSelectedHandler()}
+                    size="small"
+                />
+            ),
+            size: 50,
+            enableResizing: false,
+            enableSorting: false,
+            enableHiding: false,
+        },
+        ...userColumns,
+    ], [userColumns]);
+
+    const table = useReactTable({
+        data,
+        columns,
+        state: {
+            sorting,
+            columnFilters,
+            globalFilter,
+            rowSelection,
+        },
+        getRowId: getRowId as any,
+        enableRowSelection: true,
+        onRowSelectionChange: setRowSelection,
+        onSortingChange: setSorting,
+        onColumnFiltersChange: setColumnFilters,
+        onGlobalFilterChange: setGlobalFilter,
+        globalFilterFn: fuzzyFilter,
+        getCoreRowModel: getCoreRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
+        getFacetedRowModel: getFacetedRowModel(),
+        getFacetedUniqueValues: getFacetedUniqueValues(),
+        getFacetedMinMaxValues: getFacetedMinMaxValues(),
+        columnResizeMode: 'onChange',
+    });
+
+    // Notify selection changes
+    useEffect(() => {
+        if (onSelectionChange) {
+            const selectedRows = table.getSelectedRowModel().flatRows.map(row => row.original);
+            onSelectionChange(selectedRows);
+        }
+    }, [rowSelection, onSelectionChange, table]);
+
+    // Handle Excel Export
+    const handleExport = () => {
+        const rowsToExport = table.getRowModel().rows.map(row => {
+            const original = row.original as any;
+            const exportedRow: any = {};
+            columns.forEach(col => {
+                if (col.id !== 'select') {
+                    const header = typeof col.header === 'string' ? col.header : (col.id || 'Column');
+                    const value = (col as any).accessorKey ? original[(col as any).accessorKey] : '';
+                    exportedRow[header] = value;
+                }
+            });
+            return exportedRow;
+        });
+
+        const worksheet = XLSX.utils.json_to_sheet(rowsToExport);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Data');
+        XLSX.writeFile(workbook, `${exportFileName}.xlsx`);
+    };
+
+    // Virtualization setup
+    const tableContainerRef = useRef<HTMLDivElement>(null);
+    const { rows } = table.getRowModel();
+
+    const rowVirtualizer = useVirtualizer({
+        count: rows.length,
+        getScrollElement: () => tableContainerRef.current,
+        estimateSize: () => 30, // Ultra-compact row height
+        overscan: 10,
+    });
+
+    const { getVirtualItems, getTotalSize } = rowVirtualizer;
+    const virtualRows = getVirtualItems();
+    const totalSize = getTotalSize();
+
+    const paddingTop = virtualRows.length > 0 ? virtualRows?.[0]?.start || 0 : 0;
+    const paddingBottom = virtualRows.length > 0 ? totalSize - (virtualRows?.[virtualRows.length - 1]?.end || 0) : 0;
+
+    return (
+        <Paper
+            elevation={0}
+            sx={{
+                width: '100%',
+                overflow: 'hidden',
+                borderRadius: 4,
+                border: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+                background: alpha(theme.palette.background.paper, 0.7),
+                backdropFilter: 'blur(20px)',
+                display: 'flex',
+                flexDirection: 'column',
+                height: height,
+                boxShadow: `0 8px 32px 0 ${alpha(theme.palette.common.black, 0.08)}`,
+            }}
+        >
+            {/* Header / Toolbar */}
+            <Box sx={{ p: 0.75, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
+                {title && (
+                    <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.5 }}>
+                        {title}
+                    </Typography>
+                )}
+
+                {/* Spacer to push search and button to the right */}
+                <Box sx={{ flexGrow: 1 }} />
+
+                <TextField
+                    size="small"
+                    placeholder="Search anything..."
+                    value={globalFilter ?? ''}
+                    onChange={e => setGlobalFilter(e.target.value)}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon fontSize="small" color="action" />
+                            </InputAdornment>
+                        ),
+                        sx: {
+                            borderRadius: 3,
+                            backgroundColor: alpha(theme.palette.background.default, 0.5),
+                            '& fieldset': { borderColor: 'transparent' },
+                            '&:hover fieldset': { borderColor: alpha(theme.palette.primary.main, 0.2) },
+                        }
+                    }}
+                    sx={{ width: 350 }}
+                />
+                <Button
+                    variant="contained"
+                    disableElevation
+                    startIcon={<FileDownloadIcon />}
+                    onClick={handleExport}
+                    sx={{
+                        borderRadius: 3,
+                        textTransform: 'none',
+                        px: 3,
+                        fontWeight: 600,
+                        backgroundColor: theme.palette.primary.main,
+                        '&:hover': { backgroundColor: theme.palette.primary.dark }
+                    }}
+                >
+                    Export to Excel
+                </Button>
+            </Box>
+
+            {/* Table Container */}
+            <TableContainer
+                ref={tableContainerRef}
+                sx={{
+                    flexGrow: 1,
+                    position: 'relative',
+                    overflow: 'auto',
+                    overflowAnchor: 'none', // Prevent "shaking" effect during virtualization
+                    '&::-webkit-scrollbar': { width: 8, height: 8 },
+                    '&::-webkit-scrollbar-thumb': { backgroundColor: alpha(theme.palette.divider, 0.2), borderRadius: 4 },
+                }}
+            >
+                {loading ? (
+                    <Box sx={{ p: 2 }}>
+                        {[...Array(12)].map((_, i) => (
+                            <Skeleton key={i} height={48} sx={{ mb: 0.5, borderRadius: 1, transform: 'none' }} />
+                        ))}
+                    </Box>
+                ) : rows.length === 0 ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 2, p: 4 }}>
+                        <Typography color="text.secondary" variant="h6" sx={{ fontWeight: 600 }}>No results found</Typography>
+                        <Typography color="text.secondary" variant="body2">Try adjusting your filters or search terms</Typography>
+                        {(globalFilter || columnFilters.length > 0) && (
+                            <Button
+                                variant="text"
+                                size="small"
+                                onClick={() => { setGlobalFilter(''); setColumnFilters([]); }}
+                                sx={{ textTransform: 'none' }}
+                            >
+                                Clear all filters
+                            </Button>
+                        )}
+                    </Box>
+                ) : (
+                    <Table stickyHeader sx={{ borderCollapse: 'separate', tableLayout: 'fixed' }}>
+                        <TableHead>
+                            {table?.getHeaderGroups()?.map(headerGroup => (
+                                <TableRow key={headerGroup.id}>
+                                    {headerGroup?.headers?.map(header => (
+                                        <TableCell
+                                            key={header.id}
+                                            sx={{
+                                                fontWeight: 800,
+                                                color: theme.palette.text.secondary,
+                                                backgroundColor: alpha(theme.palette.background.paper, 0.95),
+                                                width: header.getSize(),
+                                                minWidth: header.column.columnDef.minSize,
+                                                maxWidth: header.column.columnDef.maxSize,
+                                                position: 'sticky',
+                                                top: 0,
+                                                borderBottom: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+                                                borderRight: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                fontSize: '0.75rem',
+                                                textTransform: 'uppercase',
+                                                letterSpacing: 1,
+                                                py: 0.5,
+                                                px: 1,
+                                                zIndex: 2, // Higher z-index to stay above virtual rows and resizers
+                                                '&:last-of-type': {
+                                                    borderRight: 'none',
+                                                },
+                                            }}
+                                        >
+                                            <Box
+                                                sx={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    gap: 1,
+                                                }}
+                                            >
+                                                <Box
+                                                    sx={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 1,
+                                                        cursor: header.column.getCanSort() ? 'pointer' : 'default',
+                                                        userSelect: 'none',
+                                                        flexGrow: 1,
+                                                        overflow: 'hidden',
+                                                    }}
+                                                    onClick={header.column.getToggleSortingHandler()}
+                                                >
+                                                    <Typography
+                                                        variant="caption"
+                                                        sx={{
+                                                            fontWeight: 800,
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}
+                                                    >
+                                                        {flexRender(header.column.columnDef.header, header.getContext())}
+                                                    </Typography>
+                                                    {header.column.getCanSort() && (
+                                                        <Box sx={{ display: 'flex', flexShrink: 0 }}>
+                                                            {{
+                                                                asc: <ArrowUpIcon sx={{ fontSize: 16 }} color="primary" />,
+                                                                desc: <ArrowDownIcon sx={{ fontSize: 16 }} color="primary" />,
+                                                            }[header.column.getIsSorted() as string] ?? <UnfoldMoreIcon sx={{ fontSize: 14, opacity: 0.2 }} />}
+                                                        </Box>
+                                                    )}
+                                                </Box>
+
+                                                {header.column.getCanFilter() && header.id !== 'select' && (
+                                                    <Filter column={header.column} table={table} />
+                                                )}
+                                            </Box>
+
+                                            {/* Resizer handle */}
+                                            {header.column.getCanResize() && (
+                                                <Box
+                                                    onMouseDown={header.getResizeHandler()}
+                                                    onTouchStart={header.getResizeHandler()}
+                                                    sx={{
+                                                        position: 'absolute',
+                                                        right: 0,
+                                                        top: '25%',
+                                                        height: '50%',
+                                                        width: '4px',
+                                                        cursor: 'col-resize',
+                                                        userSelect: 'none',
+                                                        touchAction: 'none',
+                                                        backgroundColor: header.column.getIsResizing() ? theme.palette.primary.main : 'transparent',
+                                                        transition: 'background-color 0.2s',
+                                                        '&:hover': { backgroundColor: alpha(theme.palette.primary.main, 0.5) },
+                                                        borderRadius: 2,
+                                                    }}
+                                                />
+                                            )}
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))}
+                        </TableHead>
+                        <TableBody sx={{ position: 'relative' }}>
+                            {paddingTop > 0 && (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={columns.length}
+                                        sx={{
+                                            height: `${paddingTop}px`,
+                                            padding: 0,
+                                            border: 0,
+                                            pointerEvents: 'none',
+                                            backgroundColor: 'transparent'
+                                        }}
+                                    />
+                                </TableRow>
+                            )}
+                            {virtualRows.map(virtualRow => {
+                                const row = rows[virtualRow.index];
+                                return (
+                                    <TableRow
+                                        key={row.id}
+                                        selected={row.getIsSelected()}
+                                        onDoubleClick={() => onRowDoubleClick?.(row.original)}
+                                        sx={{
+                                            transition: 'background-color 0.15s ease-in-out',
+                                            cursor: onRowDoubleClick ? 'pointer' : 'default',
+                                            '&:hover': {
+                                                backgroundColor: alpha(theme.palette.primary.main, 0.03),
+                                            },
+                                            '&.Mui-selected': {
+                                                backgroundColor: alpha(theme.palette.primary.main, 0.06),
+                                                '&:hover': {
+                                                    backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                                                },
+                                            },
+                                            // Spread custom row styles last for maximum priority
+                                            ...(getRowSx ? getRowSx(row.original) : {}),
+                                        }}
+                                    >
+                                        {row.getVisibleCells().map(cell => (
+                                            <TableCell
+                                                key={cell.id}
+                                                sx={{
+                                                    py: 0.25,
+                                                    px: 1,
+                                                    color: 'inherit', // Important: inherit from TableRow
+                                                    fontWeight: 'inherit', // Important: inherit from TableRow
+                                                    borderBottom: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                    borderRight: `1px solid ${alpha(theme.palette.divider, 0.15)}`,
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                    '&:last-of-type': {
+                                                        borderRight: 'none',
+                                                    },
+                                                }}
+                                            >
+                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                );
+                            })}
+                            {paddingBottom > 0 && (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={columns.length}
+                                        sx={{
+                                            height: `${paddingBottom}px`,
+                                            padding: 0,
+                                            border: 0,
+                                            pointerEvents: 'none',
+                                            backgroundColor: 'transparent'
+                                        }}
+                                    />
+                                </TableRow>
+                            )}
+                        </TableBody>
+                        {showFooter && (
+                            <TableFooter sx={{ position: 'sticky', bottom: 0, zIndex: 3, backgroundColor: theme.palette.background.paper }}>
+                                {table.getFooterGroups().map(footerGroup => (
+                                    <TableRow key={footerGroup.id}>
+                                        {footerGroup.headers.map(header => (
+                                            <TableCell
+                                                key={header.id}
+                                                sx={{
+                                                    py: 1,
+                                                    px: 1,
+                                                    fontWeight: 700,
+                                                    color: theme.palette.primary.main,
+                                                    backgroundColor: alpha(theme.palette.background.paper, 0.98),
+                                                    borderTop: `2px solid ${alpha(theme.palette.divider, 0.2)}`,
+                                                    borderRight: `1px solid ${alpha(theme.palette.divider, 0.15)}`,
+                                                    fontSize: '0.85rem',
+                                                    '&:last-of-type': {
+                                                        borderRight: 'none',
+                                                    },
+                                                }}
+                                            >
+                                                {header.isPlaceholder
+                                                    ? null
+                                                    : flexRender(
+                                                        header.column.columnDef.footer,
+                                                        header.getContext()
+                                                    )}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))}
+                            </TableFooter>
+                        )}
+                    </Table>
+                )}
+            </TableContainer>
+
+            {/* Footer with stats */}
+            {!loading && data.length > 0 && (
+                <Box sx={{
+                    p: 2,
+                    px: 3,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+                    backgroundColor: alpha(theme.palette.background.paper, 0.4)
+                }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: '0.8rem' }}>
+                        Showing <b>{rows.length}</b> of <b>{data.length}</b> entries
+                    </Typography>
+                    {Object.keys(rowSelection).length > 0 && (
+                        <Box sx={{
+                            backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                            px: 1.5,
+                            py: 0.5,
+                            borderRadius: 1.5,
+                            border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`
+                        }}>
+                            <Typography variant="body2" color="primary" sx={{ fontWeight: 700, fontSize: '0.75rem' }}>
+                                {Object.keys(rowSelection).length} SELECTED
+                            </Typography>
+                        </Box>
+                    )}
+                </Box>
+            )}
+        </Paper>
+    );
+}

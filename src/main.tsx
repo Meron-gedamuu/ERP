@@ -44,6 +44,9 @@ import Error from './components/common/error';
 import BatchReport from './components/common/readyMixBatchReport';
 import { theme } from './theme';
 import OrderMgmt from './routes/schedule/orderMgmt';
+import EInvoiceSample from './components/V/preview/einvoiceSample';
+import SalesReceiptEinvoiceSample from './components/V/preview/salesReceiptEinvoiceSample';
+import DatagridTestPage from './routes/test/datagridTest';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -128,10 +131,10 @@ const router = createBrowserRouter(
           path: 'pdfTest',
           element: <AuthLayout><MyPrintableComponent /></AuthLayout>
         },
-        // {
-        //   path:'pdfTest',
-        //   element:<AuthLayout><PdfTest/></AuthLayout>
-        // },
+        {
+          path: 'datagridTest',
+          element: <AuthLayout><DatagridTestPage /></AuthLayout>
+        },
         {
           path: 'document/:docTitle/new',
           element: <AuthLayout><MainDocumentForm mode='CREATE' /></AuthLayout>
@@ -365,10 +368,14 @@ const router = createBrowserRouter(
           path: 'weightBridge/form',
           element: <AuthLayout><WeightBridgeForm mode='IN' /></AuthLayout>
         },
-        //    {
-        //   path:'batchReport',
-        //   element:<AuthLayout><BatchReport/></AuthLayout>
-        // },
+        {
+          path: 'einvoiceSample',
+          element: <AuthLayout><EInvoiceSample /></AuthLayout>
+        },
+        {
+          path: 'einvoiceReceiptSample',
+          element: <AuthLayout><SalesReceiptEinvoiceSample /></AuthLayout>
+        },
       ]
 
     },

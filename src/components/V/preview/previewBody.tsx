@@ -5,7 +5,7 @@ import TableHead from '@mui/material/TableHead';
 import convertToWords from '../../../Utils/towords'
 import formatToBirr from '../../../Utils/formatInBirr';
 import { forwardRef, useContext } from 'react'
-import { Grid, Box, Divider, useTheme, Stack, Typography, Autocomplete, TextField, Button } from '@mui/material'
+import { Grid, Box, Divider, useTheme, Stack, Typography, Autocomplete, TextField, Button, IconButton, Tooltip } from '@mui/material'
 import TaxEnums from '../../../Utils/taxEnums';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
@@ -22,6 +22,8 @@ import groupByName from '../../../Utils/groupDocumentExtns';
 import groupLineItemDataByShippingPlace from '../../../Utils/groupLineitemsByShippingPlace';
 // import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
 import uniqueBy from '../../../Utils/uniqueBy';
+import { Block } from '@mui/icons-material';
+import VoidCredentialDialog from '../voidCredentialDialog';
 dayjs.extend(relativeTime)
 const CategoryFilter = styled.footer`
   align-self: flex-end;
@@ -64,6 +66,7 @@ interface IPreviewBodyProps {
   hasReferenceColumn?: boolean,
   shipmentGroupedLineitemDisplay?: boolean,
   showAncestorReference?: boolean,
+  enableLineitemRemoval?: boolean
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -72,7 +75,6 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     companyInfo,
     showGrandTotalInfo,
     hideVatColumn,
-    dId,
     category,
     categoryInputValue,
     setCategoryInputValue,
@@ -80,7 +82,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     type,
     hasReferenceColumn,
     shipmentGroupedLineitemDisplay,
-    showAncestorReference
+    showAncestorReference,
+    enableLineitemRemoval,
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -108,6 +111,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
+    'endurance.technotrendset.net',
     'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
@@ -122,6 +126,20 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const [lineItems, setLineItems] = React.useState<any[]>([])
   const [showMoreReferedBy, setShowMoreReferredBy] = React.useState(false)
   const [showMoreReferences, setShowMoreReferences] = React.useState(false);
+  const [openVoidDialog, setOpenVoidDialog] = React.useState(false)
+  const [voidItem, setVoidItem] = React.useState<{
+    article: string,
+    quantity: number,
+    unitAmt: number,
+    totalAmount: number,
+    lineitemCode: string,
+    uom: string,
+    name: string
+  } | null>(null)
+  const handleVoidDialogClose = () => {
+    setOpenVoidDialog(false);
+    setVoidItem(null)
+  }
   React.useEffect(() => {
     if (documentAttachment?.line_item_data?.length > 0) {
       const cats = documentAttachment?.line_item_data?.map((lineitem: any) => ({
@@ -140,31 +158,31 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     }
   }, [documentAttachment])
   return (
-    <Box sx={{
-      display: 'flex',
-      flexDirection: 'column',
-      px: 1,
-      gap: 2,
-    }}
-      ref={ref}
-    >
-
-      <img
-        src="/decentHeader.png"
-        //  height={60}
-        style={{
-          // objectFit:'contain',
-          // alignSelf:'center'
-        }}
-        width={'100%'}
-      />
-
-      <Divider />
-      <Box
-        sx={{
-          px: 1,
-        }}
+    <>
+      <Box sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        px: 1,
+        gap: 2,
+      }}
+        ref={ref}
       >
+
+        <img
+          src="/decentHeader.png"
+          //  height={60}
+          style={{
+            // objectFit:'contain',
+            // alignSelf:'center'
+          }}
+          width={'100%'}
+        />
+
+        <Divider />
+      </>
+      )
+        }
+      <Box>
         <Stack
           spacing={1}
         >
@@ -338,11 +356,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 )
                               }
                               {
-                                documentAttachment?.voucher_data?.main_consignee?.Address && (
+                                documentAttachment?.voucher_data?.main_consignee?.Address?.phone && (
                                   <Typography variant='body2'>
                                     <span style={{ fontWeight: 'bold' }}>Phone </span>
                                     {
-                                      documentAttachment?.voucher_data?.main_consignee?.Address
+                                      documentAttachment?.voucher_data?.main_consignee?.Address?.phone
                                     }
                                   </Typography>
                                 )
@@ -679,8 +697,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           )
                         }
                         {
-                          dId === '264' && (
-                            <StyledTableCell >Queue Number</StyledTableCell>
+                          documentAttachment?.voucher_data?.voucherDefinition === 264 && (
+                            <StyledTableCell >Queue #</StyledTableCell>
+                          )
+                        }
+                        {
+                          enableLineitemRemoval && documentAttachment?.voucher_data?.voucherDefinition === 264 && documentAttachment?.voucher_data?.latestObj === 'OSD000000050' && (
+                            <StyledTableCell >Void</StyledTableCell>
                           )
                         }
                       </TableRow>
@@ -821,11 +844,12 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       )}
 
                                       {/* Queue Number */}
-                                      {dId === '264' && (
+                                      {documentAttachment?.voucher_data?.voucherDefinition === 264 && (
                                         <StyledTableCell>
                                           {lt?.queueNumber || '-'}
                                         </StyledTableCell>
                                       )}
+
                                     </StyledTableRow>
 
                                     {/* Substitution items */}
@@ -1010,7 +1034,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       )
                                     }
                                     {
-                                      dId === '264' && (
+                                      documentAttachment?.voucher_data?.voucherDefinition === 264 && (
                                         <StyledTableCell>
                                           {
                                             lt?.queueNumber || '-'
@@ -1018,6 +1042,30 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         </StyledTableCell>
                                       )
                                     }
+                                    {enableLineitemRemoval && documentAttachment?.voucher_data?.voucherDefinition === 264 && documentAttachment?.voucher_data?.latestObj === 'OSD000000050' && (
+                                      <StyledTableCell>
+                                        <Tooltip title="Void item">
+                                          <IconButton
+                                            color='error'
+                                            size='small'
+                                            onClick={() => {
+                                              setOpenVoidDialog(true)
+                                              setVoidItem({
+                                                article: lt?.articleCode,
+                                                quantity: lt?.quantity,
+                                                unitAmt: lt?.unitAmt,
+                                                totalAmount: lt?.totalAmount,
+                                                lineitemCode: lt?.lineItemCode,
+                                                uom: lt?.uom,
+                                                name: lt?.articleName,
+                                              })
+                                            }}
+                                          >
+                                            <Block fontSize='small' />
+                                          </IconButton>
+                                        </Tooltip>
+                                      </StyledTableCell>
+                                    )}
                                   </StyledTableRow>
                                   {
                                     // for subsitution 
@@ -1435,7 +1483,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           )
         }
       </Box>
-    </Box>
+    </Box >
   )
 
 })

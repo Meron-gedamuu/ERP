@@ -15,7 +15,7 @@ import { BranchContext } from '../../../components/context/branchContext';
 import * as XLSX from 'xlsx'
 export default function NewDocumentReport() {
   const { reportType } = useParams()
-  const { companyDetail } = React.useContext(BranchContext)
+  const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
   // report criteria props
   const [dateCriterion, setDateCriterion] = React.useState<string>('daily')
@@ -66,7 +66,7 @@ export default function NewDocumentReport() {
   }
   const [consignee, setConsignee] = React.useState<any>(null)
   const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
-  const [branch, setBranch] = React.useState<any>([])
+  const [branch, setBranch] = React.useState<any[]>([])
   const [branchInputValue, setBranchInputValue] = React.useState('')
   const [documentDef, setDocumentDef] = React.useState<any>([])
   const [documentDefInputValue, setDocumentDefInputValue] = React.useState('')
@@ -164,14 +164,14 @@ export default function NewDocumentReport() {
       item: item?.map((item: any) => `${item?.ArticleCode}`)?.join(','),
       consignee: consignee?.code,
       voidState: selectedReportType?.key === 'removedItem' ? undefined : 'False',
-      startDateTime: dayjs(fromDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD') : undefined,
-      endDateTime: dayjs(toDate)?.format('YYYY-MM-DD') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD') : undefined,
+      startDateTime: dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') : undefined,
+      endDateTime: dayjs(toDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD HH:mm') : undefined,
       category: category?.map((cat: any) => cat?.code)?.join(','),
       itemState: itemState.length > 0 ? `'${itemState?.join(',')}'` : '',
       sourceStore: sourceStore?.map((source: any) => `'${source?.code}'`)?.join(','),
       destinationStore: destinationStore?.map((destination: any) => `'${destination?.code}'`)?.join(','),
       priceType: priceType?.code,
-      branch: branch ? branch?.map((b: any) => b?.code)?.join(',') : undefined,
+      branch: branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
       lastState: lastObjectState.length > 0 ? `${lastObjectState?.join(',')}` : '',
       paymentMethod: paymentMethod?.code,
       parentCategory: parentCategory?.code
@@ -372,7 +372,7 @@ export default function NewDocumentReport() {
                           }
                         </Stack>
                         {
-                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ? reportData : reportData?.result, selectedReportType?.key)
+                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ? reportData : reportData?.result, selectedReportType?.key, reportData?.additionalInfo)
                         }
 
                       </Box>

@@ -1,4 +1,5 @@
 import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
+import toast from "react-hot-toast";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -13,7 +14,7 @@ import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
 import { LineitemSet, ROW, SetBaseItem, SetVariant, Substitutes } from "./documentPrepareForm";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { ArrowBack, DoneAll, GroupWork, Image, SwapVerticalCircle } from "@mui/icons-material";
+import { ArrowBack, DoneAll, GroupWork, Image, SwapVerticalCircle, SyncAlt } from "@mui/icons-material";
 import { AnimatePresence, motion } from "framer-motion";
 import getItemDetailForDocument from "../../api/Warehouse/item/getItemDetailForDocument";
 import { randomId } from "@mui/x-data-grid-generator";
@@ -24,6 +25,7 @@ export interface ISelectedItems {
   ArticleName: string,
   ArticleCode: string,
   qty: number,
+  basePrice: number,
   defaultPriceValue: number,
   uomCode: string,
   uomDesc: string,
@@ -35,6 +37,7 @@ export interface ISelectedItems {
   setInfo?: LineitemSet,
   articleType?: string,
   itemImages?: string[],
+  uoms?: { description: string, value: string, conversionFactor: number }[],
 }
 interface BulkItemsProps {
   handleClose: () => void,
@@ -84,6 +87,7 @@ interface BulkItemsProps {
   unitAdjValue?: number;
   unitAdjSignal?: number; // increments when apply is clicked
   unitAdjClearSignal?: number; // increments when clear is clicked,
+  unitAdjMode?: 'Addition' | 'Subtraction';
   selectedSetVariants?: {
     lineItemId: string;
     variantData: {
@@ -102,6 +106,10 @@ interface BulkItemsProps {
     quantity: number;
   }[]) => void
   enableItemSubstitution?: boolean;
+  valueRuleFixed: boolean,
+  userHasDiscountOnLineitemPrevillage?: boolean;
+  userHasAdditionOnLineitemPrevillage?: boolean;
+  userHasPriceUpdatePrevilage?: boolean;
 }
 const columns: GridColDef[] = [
   // { field: 'ArticleCode', headerName: 'Code',width:100},
@@ -116,10 +124,15 @@ export default function BulkItems(props: BulkItemsProps) {
     handleEmptyLineItemAdd, existingLineItems, addLineItemWithValues,
     enableUomConversion, valueIsTaxInclusive, valueType,
     handleLineItemsRemove, setRowItemDetail, clearItems, unitAdjType,
-    unitAdjValue, unitAdjSignal, unitAdjClearSignal, articleType, selectedSetVariants,
+    unitAdjValue, unitAdjSignal, unitAdjClearSignal, unitAdjMode, articleType, selectedSetVariants,
     handleSetVariantItemSelection,
     enableItemSubstitution,
+    valueRuleFixed,
+    userHasDiscountOnLineitemPrevillage,
+    userHasAdditionOnLineitemPrevillage,
+    userHasPriceUpdatePrevilage
   } = props
+  console.log('enableUomConversion', enableUomConversion)
   const theme = useTheme()
   const [openSubstituteItems, setOpenSubstituteItems] = useState(false)
   const [selectedSubstituteLineitem, setSelectedSubstituteLineitem] = useState('')
@@ -157,22 +170,59 @@ export default function BulkItems(props: BulkItemsProps) {
   console.log('selectedItems', selectedItems)
   const [selectedItemsBackup, setSelectedItemsBackup] = useState<any[] | null>(null)
   const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
+    if (newRow.defaultPriceValue !== oldRow.defaultPriceValue) {
+      const newValue = Number(newRow.defaultPriceValue)
+      const basePrice = Number(oldRow.basePrice) || 0
+
+      if (!userHasPriceUpdatePrevilage) {
+        if (newValue > basePrice && !userHasAdditionOnLineitemPrevillage) {
+          toast.error('You do not have permission to increase price')
+          return oldRow
+        }
+        if (newValue < basePrice && !userHasDiscountOnLineitemPrevillage) {
+          toast.error('You do not have permission to decrease price')
+          return oldRow
+        }
+      }
+    }
     // Update the rows state with the new data
-    const updatedData = selectedItems.map((row) =>
-      row.ArticleCode === newRow.ArticleCode ? newRow : row
+    const updatedData = selectedItems.map((row) => {
+      if (row.ArticleCode === newRow.ArticleCode) {
+        let updatedRow = { ...newRow }
+        if (newRow.uomDesc !== oldRow.uomDesc) {
+          const selectedUom = row.uoms?.find((u: any) => u.description === newRow.uomDesc)
+          if (selectedUom) {
+            updatedRow.uomCode = selectedUom.value
+          }
+        }
+        return updatedRow
+      }
+      return row
+    }
     );
     setSelectedItems(updatedData as ISelectedItems[]);
     if (setRowItemDetail) {
       const id = existingLineItems?.find((item) => item?.itemCode === newRow?.ArticleCode)?.id
-      if (id) {
-        const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newRow?.defaultPriceValue) / (1 + Number(newRow?.taxTypeValue) / 100)) : Number(newRow?.defaultPriceValue)
+      const updatedRow = updatedData.find((row) => row.ArticleCode === newRow.ArticleCode)
+      if (id && updatedRow) {
+        const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(updatedRow?.defaultPriceValue) / (1 + Number(updatedRow?.taxTypeValue) / 100)) : Number(updatedRow?.defaultPriceValue)
         const taxAmount = valueType === 'NotApplicable' ? 0 :
           valueIsTaxInclusive ?
-            (Number(newRow?.qty) * Number(newRow?.defaultPriceValue)) / (1 + (Number(newRow?.taxTypeValue) / 100)) * (Number(newRow?.taxTypeValue) / 100)
+            (Number(updatedRow?.qty) * Number(updatedRow?.defaultPriceValue)) / (1 + (Number(updatedRow?.taxTypeValue) / 100)) * (Number(updatedRow?.taxTypeValue) / 100)
             :
-            (Number(newRow?.taxTypeValue) / 100) * (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
-        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(newRow?.qty) * Number(newRow?.defaultPriceValue)) / (1 + (Number(newRow?.taxTypeValue) / 100)) : (Number(newRow?.qty) * Number(newRow?.defaultPriceValue))
-        setRowItemDetail(id, { name: 'Qty', value: newRow?.qty }, { name: 'unitAmnt', value: newRow?.defaultPriceValue }, { name: 'defaultPrice', value: newRow?.defaultPriceValue }, { name: 'unitPrice', value: calculatedUnitPrice }, { name: 'taxAmount', value: taxAmount }, { name: 'totalAmount', value: totalAmount }, { name: 'taxableAmount', value: totalAmount })
+            (Number(updatedRow?.taxTypeValue) / 100) * (Number(updatedRow?.qty) * Number(updatedRow?.defaultPriceValue))
+        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(updatedRow?.qty) * Number(updatedRow?.defaultPriceValue)) / (1 + (Number(updatedRow?.taxTypeValue) / 100)) : (Number(updatedRow?.qty) * Number(updatedRow?.defaultPriceValue))
+        setRowItemDetail(id,
+          { name: 'Qty', value: updatedRow?.qty },
+          { name: 'unitAmnt', value: updatedRow?.defaultPriceValue },
+          { name: 'defaultPrice', value: updatedRow?.basePrice },
+          { name: 'unitPrice', value: calculatedUnitPrice },
+          { name: 'taxAmount', value: taxAmount },
+          { name: 'totalAmount', value: totalAmount },
+          { name: 'taxableAmount', value: totalAmount },
+          { name: 'uomCode', value: updatedRow?.uomCode },
+          { name: 'uomDesc', value: updatedRow?.uomDesc }
+        )
       }
     }
     return newRow; // Return the updated row
@@ -194,13 +244,22 @@ export default function BulkItems(props: BulkItemsProps) {
     if (selectedItems.length === 0) {
       return;
     }
+    if (unitAdjMode === 'Addition' && !userHasAdditionOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply addition to price')
+      return
+    }
+    if (unitAdjMode === 'Subtraction' && !userHasDiscountOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+      toast.error('You do not have permission to apply discount to price')
+      return
+    }
     // backup once on first apply in a series
     setSelectedItemsBackup(selectedItems)
     const adjusted = selectedItems.map((row) => {
       // const currentPrice = Number(row?.defaultPriceValue) || 0
       const currentPrice = Number(row?.defaultPriceValue) || 0
       const delta = unitAdjType === 'Amount' ? (unitAdjValue || 0) : (currentPrice * ((unitAdjValue || 0) / 100))
-      const newPrice = currentPrice + delta
+      // const newPrice = currentPrice + delta
+      const newPrice = unitAdjMode === 'Subtraction' ? (currentPrice - delta) : (currentPrice + delta)
       return { ...row, defaultPriceValue: newPrice }
     })
     setSelectedItems(adjusted)
@@ -212,7 +271,8 @@ export default function BulkItems(props: BulkItemsProps) {
       return;
     }
     if (Array.isArray(selectedItemsBackup)) {
-      setSelectedItems(selectedItemsBackup.map((i: any) => ({ ...i, defaultPriceValue: i?.basePrice })))
+      setSelectedItems(selectedItemsBackup)
+      // setSelectedItems(selectedItemsBackup.map((i: any) => ({ ...i, defaultPriceValue: i?.unitAmnt })))
     }
     setSelectedItemsBackup(null)
   }, [unitAdjClearSignal])
@@ -255,9 +315,26 @@ export default function BulkItems(props: BulkItemsProps) {
 
   const selectedItemsColumns: GridColDef[] = [
     { field: 'ArticleName', headerName: 'Name', flex: smallScreen ? 1 : 1 },
-    { field: 'uomDesc', headerName: 'UOM', flex: 0.5 },
+    {
+      field: 'uomDesc',
+      headerName: 'UOM',
+      flex: 0.5,
+      editable: enableUomConversion,
+      type: 'singleSelect',
+      valueOptions: (params) => {
+        return params.row?.uoms?.map((uom: any) => uom.description) || []
+      },
+      renderCell: (params) => (
+        <Stack direction="row" alignItems="center" spacing={0.5}>
+          <Typography variant="body2">{params.value}</Typography>
+          {enableUomConversion && params.row?.uoms?.length > 1 && (
+            <SyncAlt sx={{ fontSize: 13, opacity: 0.7 }} color="primary" />
+          )}
+        </Stack>
+      )
+    },
     { field: 'qty', headerName: 'Qty', flex: smallScreen ? 1 : 0.5, type: 'number', editable: true, },
-    { field: 'defaultPriceValue', headerName: 'Price', flex: smallScreen ? 1 : 0.5, editable: true },
+    { field: 'defaultPriceValue', headerName: 'Price', flex: smallScreen ? 1 : 0.5, editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) },
     {
       field: 'actions',
       type: 'actions',
@@ -327,6 +404,8 @@ export default function BulkItems(props: BulkItemsProps) {
     queryFn: () => getCategories({
       component: 'CoMP000000060',
       reference: articleType || '1',
+      user: localStorage.getItem('code') as string,
+      voucherDefn: documentDef
     }),
   })
   const { data: itemDetails, isFetching } = useQuery({
@@ -339,6 +418,7 @@ export default function BulkItems(props: BulkItemsProps) {
     ),
     enabled: Boolean(category),
   })
+  //console.log('itemDetails', itemDetails)
   const onContinueClick = () => {
     if (selectedItems.length > 0 && handleAddItemsInbulk) {
       handleAddItemsInbulk(
@@ -370,6 +450,8 @@ export default function BulkItems(props: BulkItemsProps) {
     // new insertion to selected items
     if (selectedItems.length === 0) {
       const selectedItemDetails = itemDetails?.filter((item: any) => rowSelectionModel?.includes(item?.article_info?.code))
+      console.log('rowSelectionModel', rowSelectionModel)
+      console.log('selectedItemDetails', selectedItemDetails)
       setSelectedItems(selectedItemDetails?.map((item: any) => {
         const substitutes = item?.article_info?.replacement
         let itemSubs: any[] = []
@@ -411,12 +493,25 @@ export default function BulkItems(props: BulkItemsProps) {
           itemImages = images?.map((sub: any) => sub?.url)
         }
         const articleType = item?.article_info?.gslType
+        const defaultUomDetail = {
+          description: item?.article_info?.description,
+          value: item?.article_info?.uom,
+          conversionFactor: 1,
+        }
+        const conversionUomsDetail = item?.conversion_definition?.map((conv: any) => (
+          {
+            description: conv?.description,
+            value: conv?.fromUOM,
+            conversionFactor: conv?.toQty,
+          }
+        )) || []
+        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
         return {
           ArticleCode: item?.article_info?.code,
           ArticleName: item?.article_info?.name,
           qty: 1,
-          basePrice: item?.article_info?.value,
-          defaultPriceValue: item?.article_info?.value,
+          basePrice: item?.article_info?.value || 0,
+          defaultPriceValue: item?.article_info?.value || 0,
           uomCode: item?.article_info?.uom,
           uomDesc: item?.article_info?.description,
           taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
@@ -430,6 +525,7 @@ export default function BulkItems(props: BulkItemsProps) {
             variantItems: setVariantItems,
           },
           itemImages,
+          uoms: itemUoms,
         }
       }))
       if (addLineItemWithValues) {
@@ -477,7 +573,7 @@ export default function BulkItems(props: BulkItemsProps) {
           }
           const articleType = selectedItem?.article_info?.gslType
           return {
-            unitAmnt: selectedItem?.article_info?.value,
+            unitAmnt: selectedItem?.article_info?.value || 0,
             defaultPrice: selectedItem?.article_info?.value,
             itemCategory: selectedItem?.article_info?.prefdescription,
             itemCode: selectedItem?.article_info?.code,
@@ -518,29 +614,92 @@ export default function BulkItems(props: BulkItemsProps) {
     // add new items to selected items
     const selectedItemCodes = selectedItems.map((selected: any) => selected?.ArticleCode)
     const newIds = rowSelectionModel.filter((id: any) => !selectedItemCodes.includes(id)) // fiter items that are not selected already
-    const newItemDetails = itemDetails?.filter((item: any) => newIds?.includes(item?.article_info?.code))?.map((item: any) => ({
-      ArticleCode: item?.article_info?.code,
-      ArticleName: item?.article_info?.name,
-      qty: 1,
-      basePrice: item?.article_info?.value,
-      defaultPriceValue: item?.article_info?.value,
-      uomCode: item?.article_info?.uom,
-      uomDesc: item?.article_info?.description,
-      taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
-      taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
-      taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
-      preferenceDesc: item?.article_info?.prefdescription,
-    }))
+    const newItemDetails = itemDetails?.filter((item: any) => newIds?.includes(item?.article_info?.code))?.map((item: any) => {
+      const substitutes = item?.article_info?.replacement
+      let itemSubs: any[] = []
+      if (Array.isArray(substitutes) && substitutes?.length > 0) {
+        itemSubs = substitutes?.map((sub: any) => ({
+          code: sub?.code,
+          name: sub?.name,
+          id: randomId(),
+        }))
+      }
+      const set = item?.article_info?.package
+      let setBaseItems: SetBaseItem[] = [];
+      let setVariantItems: SetVariant[] = []
+      if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
+        setBaseItems = set?.package_item?.map((pItem: any) => ({
+          code: pItem?.code,
+          name: pItem?.name,
+          quantity: pItem?.quantity,
+        }))
+      }
+      if (Array.isArray(set?.variation) && set?.variation?.length > 0) {
+        setVariantItems = set?.variation?.map((v: any) => (
+          {
+            id: v?.id,
+            description: v?.description,
+            items: v?.items?.map((vItem: any) => ({
+              id: randomId(),
+              code: vItem?.code,
+              name: vItem?.name,
+              uom: vItem?.uomDescription,
+              quantity: vItem?.quantity
+            }))
+          }
+        ))
+      }
+      const images = item?.article_info?.attachment
+      let itemImages: string[] = []
+      if (Array.isArray(images) && images?.length > 0) {
+        itemImages = images?.map((sub: any) => sub?.url)
+      }
+      const articleType = item?.article_info?.gslType
+      const defaultUomDetail = {
+        description: item?.article_info?.description,
+        value: item?.article_info?.uom,
+        conversionFactor: 1,
+      }
+      const conversionUomsDetail = item?.conversion_definition?.map((conv: any) => (
+        {
+          description: conv?.description,
+          value: conv?.fromUOM,
+          conversionFactor: conv?.toQty,
+        }
+      )) || []
+      const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+      return {
+        ArticleCode: item?.article_info?.code,
+        ArticleName: item?.article_info?.name,
+        qty: 1,
+        basePrice: item?.article_info?.value,
+        defaultPriceValue: item?.article_info?.value,
+        uomCode: item?.article_info?.uom,
+        uomDesc: item?.article_info?.description,
+        taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
+        taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
+        taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
+        preferenceDesc: item?.article_info?.prefdescription,
+        articleType,
+        itemSubs,
+        setInfo: {
+          baseItems: setBaseItems,
+          variantItems: setVariantItems,
+        },
+        itemImages,
+        uoms: itemUoms
+      }
+    })
     setSelectedItems([...selectedItems, ...newItemDetails])
     if (addLineItemWithValues && newItemDetails?.length > 0) {
       const values = newItemDetails?.map((itemDetail: any) => {
-        const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue) / (1 + itemDetail?.taxTypeValue / 100)) : Number(itemDetail?.defaultPriceValue)
+        const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue || 0) / (1 + itemDetail?.taxTypeValue / 100)) : Number(itemDetail?.defaultPriceValue || 0)
         const taxAmount = valueType === 'NotApplicable' ? 0 :
           valueIsTaxInclusive ?
-            (Number(itemDetail?.defaultPriceValue)) / (1 + (itemDetail?.taxTypeValue / 100)) * (itemDetail?.taxTypeValue / 100)
+            (Number(itemDetail?.defaultPriceValue || 0)) / (1 + (itemDetail?.taxTypeValue / 100)) * (itemDetail?.taxTypeValue / 100)
             :
-            (itemDetail?.taxTypeValue / 100) * (Number(itemDetail?.defaultPriceValue))
-        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue)) / (1 + (itemDetail?.taxTypeValue / 100)) : (Number(itemDetail?.defaultPriceValue))
+            (itemDetail?.taxTypeValue / 100) * (Number(itemDetail?.defaultPriceValue || 0))
+        const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue || 0)) / (1 + (itemDetail?.taxTypeValue / 100)) : (Number(itemDetail?.defaultPriceValue || 0))
         return {
           unitAmnt: itemDetail?.defaultPriceValue,
           defaultPrice: itemDetail?.defaultPriceValue,
@@ -556,6 +715,9 @@ export default function BulkItems(props: BulkItemsProps) {
           unitPrice: calculatedUnitPrice,
           defaultUomCode: itemDetail?.uomCode,
           description: itemDetail?.ArticleName,
+          itemSubs: itemDetail?.itemSubs,
+          setInfo: itemDetail?.setInfo,
+          articleType: itemDetail?.articleType,
         }
       })
       addLineItemWithValues(values, true)

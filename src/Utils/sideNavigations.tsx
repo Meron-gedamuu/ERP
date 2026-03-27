@@ -200,7 +200,7 @@ const sideNavs = [
         path: '*',
         name: 'hr_setup',
         dataToPass: null,
-        hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess),
+        hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess || hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisAccess),
         // hiddend:false,
         children: [
             {
@@ -277,33 +277,33 @@ const sideNavs = [
                         // hidden:false,
                         dataToPass: null,
                     },
-                    {
-                        description: "Leave",
-                        icon: <Tooltip placement='right' title="Leave"><WavingHand fontSize='small' color='inherit' /></Tooltip>,
-                        path: '*',
-                        name: 'leave',
-                        hidden: false,
-                        dataToPass: null,
-                        children: [
-                            {
-                                description: "Leave Definition",
-                                icon: <Tooltip placement='right' title="Leave Definition"><Article fontSize='small' color='inherit' /></Tooltip>,
-                                path: "/hr/attendance/leave/leaveDefinition",
-                                name: "leave definition",
-                                hidden: false,
-                                dataToPass: null,
-                            },
-                            {
-                                description: "Leave Request",
-                                icon: <Tooltip placement='right' title="Leave Request"><Article fontSize='small' color='inherit' /></Tooltip>,
-                                path: "/hr/attendance/leave/leaveRequest",
-                                name: "leave request",
-                                hidden: false,
-                                dataToPass: null,
-                            },
+                    // {
+                    //     description: "Leave",
+                    //     icon: <Tooltip placement='right' title="Leave"><WavingHand fontSize='small' color='inherit' /></Tooltip>,
+                    //     path: '*',
+                    //     name: 'leave',
+                    //     hidden: false,
+                    //     dataToPass: null,
+                    //     children: [
+                    //         {
+                    //             description: "Leave Definition",
+                    //             icon: <Tooltip placement='right' title="Leave Definition"><Article fontSize='small' color='inherit' /></Tooltip>,
+                    //             path: "/hr/attendance/leave/leaveDefinition",
+                    //             name: "leave definition",
+                    //             hidden: false,
+                    //             dataToPass: null,
+                    //         },
+                    //         {
+                    //             description: "Leave Request",
+                    //             icon: <Tooltip placement='right' title="Leave Request"><Article fontSize='small' color='inherit' /></Tooltip>,
+                    //             path: "/hr/attendance/leave/leaveRequest",
+                    //             name: "leave request",
+                    //             hidden: false,
+                    //             dataToPass: null,
+                    //         },
 
-                        ]
-                    },
+                    //     ]
+                    // },
                     {
                         description: "Overtime",
                         icon: <Tooltip placement='right' title="Overtime"><MoreTime fontSize='small' color='inherit' /></Tooltip>,
@@ -320,14 +320,14 @@ const sideNavs = [
                                 hidden: false,
                                 dataToPass: null,
                             },
-                            {
-                                description: "Ot Approval",
-                                icon: <Tooltip placement='right' title="Ot Report"><AddTask fontSize='small' color='inherit' /></Tooltip>,
-                                path: "/hr/attendance/ot/approval",
-                                name: "ot approval",
-                                hidden: false,
-                                dataToPass: null,
-                            },
+                            // {
+                            //     description: "Ot Approval",
+                            //     icon: <Tooltip placement='right' title="Ot Report"><AddTask fontSize='small' color='inherit' /></Tooltip>,
+                            //     path: "/hr/attendance/ot/approval",
+                            //     name: "ot approval",
+                            //     hidden: false,
+                            //     dataToPass: null,
+                            // },
                             {
                                 description: "Ot Report",
                                 icon: <Tooltip placement='right' title="Ot Report"><WorkHistory fontSize='small' color='inherit' /></Tooltip>,

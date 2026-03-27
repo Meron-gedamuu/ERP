@@ -56,6 +56,12 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
       backgroundColor: '#fff59d', // Slightly darker yellow on hover
     }
   },
+  '& .row-style--FullyPaid': {
+    color: '#84fa16e6',
+  },
+  '& .row-style--PartiallyPaid': {
+    color: '#16FAE3',
+  },
   '& .MuiPaginationItem-root': {
     borderRadius: 0,
   },

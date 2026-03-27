@@ -133,6 +133,7 @@ export default function SetList() {
     const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
         'endurance.4loopes.com',
+        'endurance.technotrendset.net',
         'test.4loopes.com',
         'localhost'
     ].includes(window.location.hostname);

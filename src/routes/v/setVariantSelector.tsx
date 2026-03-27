@@ -135,7 +135,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
     }
   }, [itemDetails, variantData])
   return (
-    <Box sx={{ bgcolor: '#F2F2F2', position: 'relative', overflow: 'hidden', height: 900 }}>
+    <Box sx={{ bgcolor: '#F2F2F2', position: 'relative', overflow: 'auto', }}>
       <Stack spacing={2} sx={{ p: 2 }}>
         {
           isLoading ? (
@@ -186,7 +186,7 @@ export default function SetVariantSelector(props: SetVariantSelectorProps) {
                       </Typography>
                       <Grid
                         container
-                        alignItems={'stretch'}
+                        alignItems={'center'}
                         spacing={1.5}
                         sx={{ my: 1, }}
                       >

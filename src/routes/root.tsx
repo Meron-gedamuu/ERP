@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useLocation, Outlet, useNavigate, NavLink } from 'react-router-dom';
+import { useLocation, Outlet, useNavigate, NavLink, useSearchParams } from 'react-router-dom';
 import Logout from '@mui/icons-material/Logout';
 import sideNavs from '../Utils/sideNavigations';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -25,7 +25,7 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { sampleDocuments } from '../Utils/sampleDocuments';
-import { SettingsOutlined, LightMode, DarkMode, Password } from '@mui/icons-material';
+import { SettingsOutlined, LightMode, DarkMode, Password, AssuredWorkload } from '@mui/icons-material';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { useMediaQuery } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
@@ -40,6 +40,9 @@ import getNotifications from '../api/notification/getNotifications';
 import NotificationContent from '../components/common/notificationContent';
 import PasswordChangeForm from '../components/changePasswordForm';
 import useSmallScreen from '../Utils/hooks/useSmallScreen';
+import { Chip } from '@mui/material';
+import DocumentPreview3 from '../components/V/preview/documentPreview3';
+import PaymentReferenceLookup from '../components/common/PaymentReferenceLookup';
 
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
@@ -291,9 +294,9 @@ export default function Root() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
-
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
+    'endurance.technotrendset.net',
     'test.4loopes.com',
     'localhost'
   ].includes(window.location.hostname);
@@ -322,13 +325,20 @@ export default function Root() {
     }),
     enabled: Boolean(localStorage.getItem('code'))
   })
-
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name: string, value: string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removeSearchParam = (name: string) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
   const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
   const location = useLocation()
   const [open, setOpen] = React.useState(false);
-
   const [expandedItems, setExpandedItems] = React.useState<{ [key: string]: boolean }>({});
-
   // --- CHANGED: Logic to auto-close siblings ---
   const handleToggleExpand = (name: string, siblings: string[]) => {
     setExpandedItems((prev) => {
@@ -552,6 +562,37 @@ export default function Root() {
   };
   const openNotification = Boolean(notificationAnchorEl);
   const notificationId = openNotification ? 'notification-popover' : undefined;
+
+  // --- Payment Reference Lookup ---
+  const [payRefAnchorEl, setPayRefAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const openPayRef = Boolean(payRefAnchorEl);
+  const handlePayRefClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setPayRefAnchorEl(event.currentTarget);
+  };
+  const handlePayRefClose = () => {
+    setPayRefAnchorEl(null);
+  };
+
+  const [payRefPreviewOpen, setPayRefPreviewOpen] = React.useState(false);
+  const [payRefPreviewCode, setPayRefPreviewCode] = React.useState<string | undefined>(undefined);
+  const [payRefPreviewType, setPayRefPreviewType] = React.useState<'L' | 'NL'>('L');
+
+  const handlePayRefCardClick = (item: any) => {
+    handlePayRefClose();
+    setPayRefPreviewCode(item.voucher);
+    setPayRefPreviewType(item.isLineitem ? 'L' : 'NL');
+    setPayRefPreviewOpen(true);
+    addSearchParam('detailOpen', 'true')
+    addSearchParam('selectedDocument', item.voucher)
+    addSearchParam('type', item.isLineitem ? 'L' : 'NL');
+  };
+  const handlePayRefPreviewClose = () => {
+    setPayRefPreviewOpen(false);
+    setPayRefPreviewCode(undefined);
+    removeSearchParam('detailOpen')
+    removeSearchParam('selectedDocument')
+    removeSearchParam('type')
+  };
   const [openChangePasswordForm, setOpenChangePasswordForm] = React.useState(false)
   const handleCloseChangePasswordForm = () => {
     setOpenChangePasswordForm(false)
@@ -870,6 +911,51 @@ export default function Root() {
                   <SearchIcon color='inherit' />
                 </IconButton>
               </Tooltip>
+              <Tooltip title="Check Existing Payment Reference Numbers">
+                <IconButton
+                  sx={{ color: 'white' }}
+                  size={isMobile ? 'small' : 'medium'}
+                  onClick={handlePayRefClick}
+                >
+                  <AssuredWorkload color='inherit' />
+                </IconButton>
+              </Tooltip>
+              <Popover
+                open={openPayRef}
+                anchorEl={payRefAnchorEl}
+                onClose={handlePayRefClose}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{
+                  paper: {
+                    sx: {
+                      borderRadius: '12px',
+                      width: 380,
+                      maxWidth: '95vw',
+                      p: 0,
+                      overflow: 'hidden',
+                      boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+                    }
+                  }
+                }}
+              >
+                <PaymentReferenceLookup onCardClick={handlePayRefCardClick} />
+              </Popover>
+              <MuiDrawer
+                anchor="right"
+                open={payRefPreviewOpen}
+                onClose={handlePayRefPreviewClose}
+              >
+                <DrawerHeader />
+                {payRefPreviewCode && (
+                  <DocumentPreview3
+                    handlePreviewClose={handlePayRefPreviewClose}
+                    origin='reference'
+                    type={payRefPreviewType}
+                  // providedDocumentCode={payRefPreviewCode}
+                  />
+                )}
+              </MuiDrawer>
               <Modal
                 open={openSearch}
                 onClose={handleCloseSearch}
@@ -948,7 +1034,7 @@ export default function Root() {
                 size={isMobile ? 'small' : 'medium'}
               >
                 <NotificationsNoneIcon color='inherit' />
-                <NotificationBadge badgeContent={notifications?.length || 0} color="error" overlap="circular" />
+                <NotificationBadge max={999} badgeContent={notifications?.length || 0} color="error" overlap="circular" />
               </IconButton>
               <Popover
                 id={notificationId}

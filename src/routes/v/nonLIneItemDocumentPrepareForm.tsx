@@ -1,10 +1,7 @@
-import { useTheme } from '@mui/material/styles';
-import Paper from '@mui/material/Paper';
-import Grid from '@mui/material/Grid';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, CircularProgress, Modal, MenuItem, Drawer, Popover, Select, SelectChangeEvent, Snackbar, FormControl } from '@mui/material';
+import {
+  Autocomplete, Box, Button, Checkbox, CircularProgress, createFilterOptions, Divider, Drawer, Fade, FormControl, Grid, IconButton, MenuItem, Modal, Paper, Popover, Select, SelectChangeEvent, Snackbar, Stack, Tab, Tabs, TextField, Tooltip, Typography, useMediaQuery,
+  useTheme
+} from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -15,7 +12,6 @@ import CloseIcon from '@mui/icons-material/Close'
 import * as React from 'react'
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 //imported for table 
-import TextField from '@mui/material/TextField';
 // import { useReactToPrint } from 'react-to-print'
 import InitializeDocument from '../../api/document/initializeDocument'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -54,7 +50,7 @@ import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import { darken } from '@mui/material/styles';
 import { documentExpirationValueFactorList, PaymentRow, StyledTableCell, StyledTableRow } from './documentPrepareForm';
 import { useDropzone } from 'react-dropzone';
-import { AttachFile, Delete, Upload } from '@mui/icons-material';
+import { AttachFile, Delete, Remove, RemoveCircle, Upload } from '@mui/icons-material';
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
 import getNonlineitemReferences from '../../api/document/getNonlineitemReferences';
@@ -305,6 +301,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const handleReferedDocumentChange = (event: SelectChangeEvent) => {
     setReferedDocumentDefn(event.target.value as string);
   };
+  const [referencedDocCode, setReferencedDocCode] = React.useState('')
   const [branchSelectionOff, setBranchSelectionOff] = React.useState(true)
   const [referenceDocBranch, setReferenceDocBranch] = React.useState<any | null>([])
   const [referenceDocBranchInputValue, setReferenceDocBranchInputValue] = React.useState('')
@@ -445,8 +442,10 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       onClose(false)
       return
     }
-    const path = `/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=daily&type=NL`
-    navigate(path)
+    const doc = sampleDocuments.find((sampleDoc: any) => sampleDoc?.voucherDef === dId as string)
+    const documentType = doc?.isLineitem ? 'L' : 'NL'
+    const documentDateCriteria = doc?.documentFilterCriteria?.toLowerCase()
+    navigate(`/document/${title?.replace(/\s/g, '-')}/view?dateCriteria=${documentDateCriteria || 'showall'}&type=${documentType || 'L'}`)
   }
   const [consignee, setConsignee] = React.useState<any>(null)
   const [secondConsignee, setSecondConsignee] = React.useState<any>(null)
@@ -478,7 +477,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       // consignee:consignee?.code,
       branch: referenceDocBranch?.map((b: any) => b?.code)?.join(','),
       referringVoucherDefn: Number(dId),
-      code: mode === 'REFERENCE' ? documentCode : undefined
+      code: mode === 'REFERENCE' ? documentCode : referencedDocCode
     }),
     enabled: Boolean(referedDocumentDefn) && Boolean(referenceDocBranch),
     refetchOnWindowFocus: false,
@@ -542,7 +541,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
   const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
   const [amount, setAmount] = React.useState('0')
-  const [providedNonLineitemReference, setProvidedNonLineitemReference] = React.useState<{ code: string, amount: number }[]>([])
+  const [providedNonLineitemReference, setProvidedNonLineitemReference] = React.useState<{ id: string, code: string, paidAmount: number, totalAmount: number, name: string, selected: boolean }[]>([])
   const [maxReferedAmount, setMaxReferedAmount] = React.useState(-1)
   const documentName = title?.replace(/-/g, ' ')
   const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName}` : `Edit | ${documentCode}`
@@ -597,7 +596,8 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     setSecondConsignee(null)
     setThirdConsignee(null)
     setFourthConsignee(null)
-    setShowValidationErrors(false)
+    setShowValidationErrors(false);
+    setProvidedNonLineitemReference([]);
   }
   const [attachmentNotificationSnackbarOpen, setAttachmentNotificationSnackbarOpen] = React.useState(false)
   const [attachmentNotificationSeverity, setAttachmentNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -645,6 +645,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       }
       if (enableAttachment) {
         setDocumentToPreview(documentCode)
+        addSearchParam('type', `NL`)
         addSearchParam('detailOpen', `${true}`)
         if (providedDocumentId) {
           addSearchParam('selectedDocument', documentCode)
@@ -776,20 +777,24 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     const termsDescription = terms ? Object?.keys(terms!) : null
     const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
     let nonLineItemReference: { code: string, amount: number }[] = []
-    if (mode !== 'REFERENCE') {
-      if (selectedDocumentDetail.length > 0) {
-        nonLineItemReference = selectedDocumentDetail
-      }
+    if (selectedDocumentDetail.length > 0) {
+      nonLineItemReference = selectedDocumentDetail.map((detail: any) => ({
+        code: detail?.code,
+        amount: detail?.amount,
+      }))
     }
-    if (mode === 'REFERENCE') {
-      if (providedDocumentCode && providedDocumentCode?.split(',').length > 0) {
-        nonLineItemReference = providedNonLineitemReference
-      }
-      else {
-        nonLineItemReference.push({
-          code: documentCode as string,
-          amount: Number(amount),
-        })
+
+    if (mode === 'EDIT') {
+      if (providedNonLineitemReference.length > 0) {
+        const structuredNonLineItemReference = providedNonLineitemReference
+          .filter(ref => ref.selected)
+          .map((ref) => {
+            return {
+              code: ref?.code,
+              amount: ref?.paidAmount,
+            }
+          })
+        nonLineItemReference = nonLineItemReference.concat(structuredNonLineItemReference)
       }
     }
     const computedIssueDate = (mode !== 'EDIT' && dayjs(issueDate).isSame(dayjs(), 'day')) ? dayjs() : dayjs(issueDate);
@@ -986,6 +991,10 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       const providedGrandTotal = documentInfo?.voucher_data?.grandTotal
       const providedPaymentMethodDetail = documentInfo?.payment_info
       const providedReferedDocumentCode = mode === 'REFERENCE' ? documentInfo?.voucher_data?.voucherDefinition : documentInfo?.referredVoucherDefn
+      const providedNonLineitemReference = documentInfo?.nonlineitem_referece_info
+      if (Array.isArray(providedNonLineitemReference) && providedNonLineitemReference?.length > 0 && mode === 'EDIT') {
+        setProvidedNonLineitemReference(providedNonLineitemReference.map((prov: any) => ({ ...prov, id: randomId(), selected: true })))
+      }
       if (providedReferedDocumentCode) {
         setReferedDocumentDefn(providedReferedDocumentCode)
       }
@@ -1101,77 +1110,94 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     }
   }, [amount])
   React.useEffect(() => {
-    if (rowSelectionModel.length === 0) {
-      setSelectedDocumentDetail(selectedDocumentDetail.filter((docDetail) => !(docDetail.dataSource === 'rowSelected')))  // remove selected doc detials 
-      const existingSelectedDocs = selectedDocumentDetail.filter((docDetail) => docDetail.dataSource === 'rowSelected')
-      const existingSelectedDocCodes = existingSelectedDocs?.map((selected) => selected.code)
-      if (existingSelectedDocs?.length > 0) {
-        existingSelectedDocCodes.forEach((id) => {
-          const removedDocument = documentsToRefer?.find((doc: any) => doc?.code === id)
-          apiRef.current.updateRows([{ ...removedDocument, payment: null }])
+    if (Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {
+      if (rowSelectionModel.length === 0) {
+        setSelectedDocumentDetail(selectedDocumentDetail.filter((docDetail) => !(docDetail.dataSource === 'rowSelected')))  // remove selected doc detials 
+        const existingSelectedDocs = selectedDocumentDetail.filter((docDetail) => docDetail.dataSource === 'rowSelected')
+        const existingSelectedDocCodes = existingSelectedDocs?.map((selected) => selected.code)
+        if (existingSelectedDocs?.length > 0) {
+          existingSelectedDocCodes.forEach((id) => {
+            const removedDocument = documentsToRefer?.find((doc: any) => doc?.code === id)
+            if (apiRef.current?.updateRows) {
+              apiRef.current.updateRows([{ ...removedDocument, payment: null }])
+            }
+          })
+        }
+        return;
+      }
+      rowSelectionModel.forEach((id) => {
+        const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
+        if (apiRef.current?.updateRows) {
+          apiRef.current.updateRows([{ ...docDetail, payment: docDetail?.amountDue }])
+        }
+      })
+      const rowSelectedDocumentDetails = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'rowSelected')
+      const rowSelecteDocumentCodes = rowSelectedDocumentDetails.map((selected) => selected?.code)
+      const cellUpdatedDocumentCodes = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'cellUpdated')?.map((selected) => selected?.code)
+      const newIds = rowSelectionModel.filter((id: any) => !rowSelecteDocumentCodes.includes(id)) // fiter items that are not selected already
+      const newDocDetails = documentsToRefer?.filter((doc: any) => newIds?.includes(doc?.code))?.map((doc: any) => ({ code: doc?.code, amount: doc?.amountDue, dataSource: 'rowSelected' }))
+      const alreadyUpdatedIds = rowSelectionModel.filter((id: any) => cellUpdatedDocumentCodes.includes(id)) //filter ids that are selected and also their pyament value is updated already
+      const removedIds = rowSelecteDocumentCodes?.filter((code) => !rowSelectionModel.includes(code))// filter documents that are removed from selection
+      const filteredDocumentDetail = rowSelectedDocumentDetails?.filter((docDetail) => !removedIds.includes(docDetail?.code))  //construct new document detail removing unselected rows
+      const findalData = [...filteredDocumentDetail, ...newDocDetails] as typeof selectedDocumentDetail
+      if (alreadyUpdatedIds.length > 0) {
+        alreadyUpdatedIds.forEach((id) => {
+          const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
+          const index = findalData.findIndex((fData) => fData?.code === id)
+          findalData.splice(index, 1, { code: id as string, amount: Number(docDetail?.amountDue), dataSource: 'rowSelected' })
         })
       }
-      return;
-    }
-    rowSelectionModel.forEach((id) => {
-      const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
-      apiRef.current.updateRows([{ ...docDetail, payment: docDetail?.amountDue }])
-    })
-    // if(rowSelectionModel.length > 0 && (rowSelectedDocumentDetails?.length > rowSelectionModel.length)){
-    //   // this means row(s) are unselected and should be removed from selectedDocumentDetail array
-    //   const unSelectedDocumentsDetail = rowSelectedDocumentDetails.filter((selected:any)=>rowSelectionModel.includes(selected?.code))
-    //   if(unSelectedDocumentsDetail?.length > 0) {
-    //     setSelectedDocumentDetail(unSelectedDocumentsDetail?.map((doc)=>({code:doc?.code,amount:doc?.amount})));
-    //     return;
-    //   }
-    // }
-    const rowSelectedDocumentDetails = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'rowSelected')
-    const rowSelecteDocumentCodes = rowSelectedDocumentDetails.map((selected) => selected?.code)
-    const cellUpdatedDocumentCodes = selectedDocumentDetail.filter((selectedDoc) => selectedDoc?.dataSource === 'cellUpdated')?.map((selected) => selected?.code)
-    const newIds = rowSelectionModel.filter((id: any) => !rowSelecteDocumentCodes.includes(id)) // fiter items that are not selected already
-    const newDocDetails = documentsToRefer?.filter((doc: any) => newIds?.includes(doc?.code))?.map((doc: any) => ({ code: doc?.code, amount: doc?.amountDue, dataSource: 'rowSelected' }))
-    const alreadyUpdatedIds = rowSelectionModel.filter((id: any) => cellUpdatedDocumentCodes.includes(id)) //filter ids that are selected and also their pyament value is updated already
-    const removedIds = rowSelecteDocumentCodes?.filter((code) => !rowSelectionModel.includes(code))// filter documents that are removed from selection
-    const filteredDocumentDetail = rowSelectedDocumentDetails?.filter((docDetail) => !removedIds.includes(docDetail?.code))  //construct new document detail removing unselected rows
-    const findalData = [...filteredDocumentDetail, ...newDocDetails]
-    if (alreadyUpdatedIds.length > 0) {
-      alreadyUpdatedIds.forEach((id) => {
-        const docDetail = documentsToRefer?.find((doc: any) => doc?.code === id)
-        const index = findalData.findIndex((fData) => fData?.code === id)
-        console.log(docDetail, index)
-        console.log(findalData)
-        findalData.splice(index, 1, { code: id, amount: Number(docDetail?.amountDue), dataSource: 'rowSelected' })
-      })
-    }
-    setSelectedDocumentDetail(findalData)
-    if (removedIds.length > 0) {
-      const removedDocuments = documentsToRefer?.filter((doc: any) => removedIds.includes(doc?.code))
-      apiRef.current.updateRows(removedDocuments.map((removedDoc: any) => ({ ...removedDoc, payment: null })))
+      setSelectedDocumentDetail(findalData)
+      if (removedIds.length > 0) {
+        const removedDocuments = documentsToRefer?.filter((doc: any) => removedIds.includes(doc?.code))
+        if (apiRef.current?.updateRows) {
+          apiRef.current.updateRows(removedDocuments.map((removedDoc: any) => ({ ...removedDoc, payment: null })))
+        }
+      }
     }
   }, [rowSelectionModel, documentsToRefer])
 
   React.useEffect(() => {
-    if (mode !== 'REFERENCE') {
-      const remainingAmountSum = selectedDocumentDetail?.reduce((acc: number, cv) => acc + cv.amount, 0);
-      console.log('remaining amount', remainingAmountSum)
+    // if (mode !== 'REFERENCE') {
+    const remainingAmountSum = selectedDocumentDetail?.reduce((acc: number, cv) => acc + cv.amount, 0);
+    if (selectedDocumentDetail.length > 0) {
+      if (mode === 'EDIT' && providedNonLineitemReference.length > 0) {
+        const totalPaidAmount = providedNonLineitemReference
+          ?.filter(ref => ref.selected)
+          ?.reduce((acc: number, cv: any) => acc + (Number(cv.paidAmount) || 0), 0);
+        setAmount((Number(remainingAmountSum) + Number(totalPaidAmount)).toFixed(3));
+        return;
+      }
       setAmount(remainingAmountSum?.toFixed(3));
     }
-  }, [selectedDocumentDetail, mode])
+    else {
+      if (providedNonLineitemReference.length > 0) {
+        const totalPaidAmount = providedNonLineitemReference
+          ?.filter(ref => ref.selected)
+          ?.reduce((acc: number, cv: any) => acc + (Number(cv.paidAmount) || 0), 0);
+        setAmount(totalPaidAmount?.toFixed(3));
+        return;
+      }
+      setAmount('0');
+    }
+    // }
+  }, [selectedDocumentDetail, providedNonLineitemReference])
   React.useEffect(() => {
     if (mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {
       const amntSum = documentsToRefer?.reduce((acc: number, cv: any) => acc + cv.amountDue, 0)
-      setAmount(amntSum?.toFixed(3))
+      // setAmount(amntSum?.toFixed(3))
       setMaxReferedAmount(amntSum?.toFixed(3))
-      if (providedDocumentCode && providedDocumentCode?.split(',').length > 0) {
-        setProvidedNonLineitemReference(
-          documentsToRefer.map((doc: any) => (
-            {
-              code: doc?.code,
-              amount: doc?.amountDue,
-            }
-          ))
-        )
-      }
+      setRowSelectionModel(documentsToRefer?.map((doc: any) => doc?.code))
+      // if (providedDocumentCode && providedDocumentCode?.split(',').length > 0) {
+      //   setProvidedNonLineitemReference(
+      //     documentsToRefer.map((doc: any) => (
+      //       {
+      //         code: doc?.code,
+      //         amount: doc?.amountDue,
+      //       }
+      //     ))
+      //   )
+      // }
     }
   }, [documentsToRefer, mode])
   React.useEffect(() => {
@@ -1194,6 +1220,17 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       }
     }
   }, [paymentMethods])
+
+  const gridRows = React.useMemo(() => {
+    return (documentsToRefer || []).map((row: any) => {
+      const selectionDetail = selectedDocumentDetail.find((d) => d.code === row.code);
+      return {
+        ...row,
+        payment: selectionDetail ? selectionDetail.amount : null
+      }
+    });
+  }, [documentsToRefer, selectedDocumentDetail]);
+
   return (
     <Box
       sx={{
@@ -1900,6 +1937,103 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                   </Grid>
                                 )
                               }
+                              {
+                                mode === 'EDIT' && providedNonLineitemReference?.length > 0 && (
+                                  <Stack
+                                    spacing={.5}
+                                    sx={{
+                                      background: '#FCEBEB',
+                                      p: 1
+                                    }}
+                                  >
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                      <Typography variant="body2" fontWeight={600}>
+                                        Previous Refs.
+                                      </Typography>
+                                      {providedNonLineitemReference.length > 0 && (
+                                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                          <Checkbox
+                                            size="small"
+                                            checked={providedNonLineitemReference.every(r => r.selected)}
+                                            indeterminate={providedNonLineitemReference.some(r => r.selected) && !providedNonLineitemReference.every(r => r.selected)}
+                                            onChange={(e) => {
+                                              const checked = e.target.checked;
+                                              setProvidedNonLineitemReference(prev => prev.map(r => ({ ...r, selected: checked })));
+                                            }}
+                                            sx={{ p: 0.5 }}
+                                          />
+                                          <Typography variant="caption">Select All</Typography>
+                                        </Box>
+                                      )}
+                                    </Box>
+                                    {
+                                      providedNonLineitemReference.map((ref, index) => (
+                                        <Box
+                                          key={ref.id}
+                                          sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 2,
+                                            backgroundColor: '#f8f9fa',
+                                            p: 1.5,
+                                            borderRadius: 1,
+                                            border: '1px solid #dee2e6',
+                                            mb: 1
+                                          }}
+                                        >
+                                          <Checkbox
+                                            checked={ref.selected}
+                                            onChange={(e) => {
+                                              const updatedRefs = [...providedNonLineitemReference];
+                                              updatedRefs[index] = { ...ref, selected: e.target.checked };
+                                              setProvidedNonLineitemReference(updatedRefs);
+                                            }}
+                                            sx={{ p: 0.5 }}
+                                          />
+                                          <Box sx={{ flexGrow: 1 }}>
+                                            <Typography variant="body2" fontWeight={600} color={ref.selected ? "primary" : "text.disabled"}>
+                                              {ref.name}
+                                            </Typography>
+                                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                              {ref.code}
+                                            </Typography>
+                                          </Box>
+                                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                            <TextField
+                                              size="small"
+                                              label="Paid Amount"
+                                              type="number"
+                                              disabled={!ref.selected}
+                                              value={ref.paidAmount}
+                                              onChange={(e) => {
+                                                const value = e.target.value;
+                                                const sanitizedValue = Number(value.replace(/[^0-9.]/g, ''));
+                                                if (sanitizedValue > ref.totalAmount) return;
+                                                const updatedRefs = [...providedNonLineitemReference];
+                                                updatedRefs[index] = { ...ref, paidAmount: sanitizedValue };
+                                                setProvidedNonLineitemReference(updatedRefs);
+                                              }}
+                                              InputProps={{
+                                                inputProps: { min: 0, max: ref.totalAmount },
+                                                sx: { backgroundColor: ref.selected ? 'white' : '#f0f0f0' }
+                                              }}
+                                              sx={{ width: 130 }}
+                                            />
+                                            <Box sx={{ minWidth: 80 }}>
+                                              <Typography variant="caption" color="text.secondary" display="block">
+                                                Total
+                                              </Typography>
+                                              <Typography variant="body2" fontWeight={500} color={ref.selected ? "text.primary" : "text.disabled"}>
+                                                {ref.totalAmount.toLocaleString()}
+                                              </Typography>
+                                            </Box>
+                                          </Box>
+                                        </Box>
+                                      ))
+                                    }
+                                  </Stack>
+                                )
+                              }
                               <Stack
                                 spacing={.5}
                               >
@@ -1916,6 +2050,9 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                     }
                                     setAmount(sanitizedValue)
                                   }}
+                                  InputProps={{
+                                    readOnly: mode === 'REFERENCE' || rowSelectionModel.length > 0
+                                  }}
                                 />
                               </Stack>
                             </Box>
@@ -1925,7 +2062,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                           </Grid>
                         </Grid>
                         {
-                          Array.isArray(documentReferences) && documentReferences?.length > 0 && mode !== 'REFERENCE' && (
+                          Array.isArray(documentReferences) && documentReferences?.length > 0 && (
                             <Box>
                               <Paper
                                 sx={{
@@ -1981,14 +2118,18 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                         ))
                                       }
                                     </Select>
-                                    <Button
-                                      size='small'
-                                      variant='text'
-                                      startIcon={<FilterListIcon fontSize='small' />}
-                                      onClick={handleReferenceDocFilterClick}
-                                    >
-                                      Filter
-                                    </Button>
+                                    {
+                                      mode !== 'REFERENCE' && (
+                                        <Button
+                                          size='small'
+                                          variant='text'
+                                          startIcon={<FilterListIcon fontSize='small' />}
+                                          onClick={handleReferenceDocFilterClick}
+                                        >
+                                          Filter
+                                        </Button>
+                                      )
+                                    }
                                     <Popover
                                       id={referenceDocFilterId}
                                       open={openReferenceDocFilter}
@@ -2030,51 +2171,71 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                                           </Stack>
                                         </Stack>
                                         <Stack
-                                          spacing={.5}
+                                          direction={'row'}
+                                          alignItems={'center'}
+                                          justifyContent={'space-between'}
+                                          spacing={1}
                                         >
-                                          <Typography variant='caption'>
-                                            Branch
-                                          </Typography>
-                                          <Autocomplete
-                                            multiple
-                                            disabled={branchSelectionOff}
-                                            value={referenceDocBranch}
-                                            onChange={(event: any, newValue: any) => {
-                                              setReferenceDocBranch(newValue);
-                                            }}
-                                            inputValue={referenceDocBranchInputValue}
-                                            onInputChange={(event, newInputValue) => {
-                                              setReferenceDocBranchInputValue(newInputValue);
-                                            }}
-                                            options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
-                                            getOptionLabel={(option: any) => option?.branchdesc}
-                                            renderInput={(params) => <TextField {...params} size='small' />}
-                                            renderOption={(props, option, { inputValue }) => {
-                                              const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                                              const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                                              return (
-                                                <Box component='li' sx={{ display: "flex" }} {...props} >
-                                                  <li style={{ flexGrow: 1 }}>
-                                                    <div>
-                                                      {descriptionParts?.map((part: any, index: number) => (
-                                                        <Typography
-                                                          key={index}
-                                                          style={{
-                                                            fontWeight: part.highlight ? 700 : 400,
-                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                          }}
-                                                          variant='body2'
-                                                        >
-                                                          {part.text.toLowerCase()}
-                                                        </Typography>
-                                                      ))}
-                                                    </div>
-                                                  </li>
-                                                </Box>
+                                          <Stack
+                                            spacing={.5}
+                                          >
+                                            <Typography variant='caption'>
+                                              Branch
+                                            </Typography>
+                                            <Autocomplete
+                                              multiple
+                                              disabled={branchSelectionOff}
+                                              value={referenceDocBranch}
+                                              onChange={(event: any, newValue: any) => {
+                                                setReferenceDocBranch(newValue);
+                                              }}
+                                              inputValue={referenceDocBranchInputValue}
+                                              onInputChange={(event, newInputValue) => {
+                                                setReferenceDocBranchInputValue(newInputValue);
+                                              }}
+                                              options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                                              getOptionLabel={(option: any) => option?.branchdesc}
+                                              renderInput={(params) => <TextField {...params} size='small' />}
+                                              renderOption={(props, option, { inputValue }) => {
+                                                const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                                                const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                                                return (
+                                                  <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                    <li style={{ flexGrow: 1 }}>
+                                                      <div>
+                                                        {descriptionParts?.map((part: any, index: number) => (
+                                                          <Typography
+                                                            key={index}
+                                                            style={{
+                                                              fontWeight: part.highlight ? 700 : 400,
+                                                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                            }}
+                                                            variant='body2'
+                                                          >
+                                                            {part.text.toLowerCase()}
+                                                          </Typography>
+                                                        ))}
+                                                      </div>
+                                                    </li>
+                                                  </Box>
 
-                                              );
-                                            }}
-                                          />
+                                                );
+                                              }}
+                                            />
+                                          </Stack>
+                                          <Stack
+                                            spacing={.5}
+                                          >
+                                            <Typography variant='caption'>
+                                              Code
+                                            </Typography>
+                                            <TextField
+                                              placeholder='Search by document code'
+                                              name='code'
+                                              value={referencedDocCode}
+                                              onChange={(e) => setReferencedDocCode(e.target.value)}
+                                            />
+                                          </Stack>
                                         </Stack>
                                         <Divider />
                                         <Stack
@@ -2114,7 +2275,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                               <Box sx={{ backgroundColor: 'white', p: 1, height: 250, }}>
                                 <StyledDataGrid
                                   density='compact'
-                                  rows={documentsToRefer || []}
+                                  rows={gridRows}
                                   columns={columns}
                                   getRowId={(row) => row?.code}
                                   loading={documentsToReferLoading}
@@ -2976,6 +3137,9 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
             anchor='right'
             onClose={() => {
               setDocumentToPreview('')
+              removePrams('type')
+              removePrams('selectedDocument')
+              removePrams('detailOpen')
               if (mode !== 'CREATE') {
                 navigate(-1)
               }
@@ -2993,6 +3157,8 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                 handlePreviewClose={() => {
                   setDocumentToPreview('');
                   removePrams('detailOpen');
+                  removePrams('selectedDocument');
+                  removePrams('type');
                   if (mode !== 'CREATE') {
                     handleGoBack();
                   }
@@ -3003,12 +3169,14 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
                 customEditHandler={() => {
                   setDocumentToPreview('')
                   removePrams('detailOpen')
+                  removePrams('selectedDocument')
+                  removePrams('type')
                   if (mode === 'EDIT') {
                     window.location.reload();
                   }
                   else {
                     const documentToNavigateTo = sampleDocuments.find((sample: any) => sample?.voucherDef === String(dId))
-                    navigate(`/document/${title}/${documentToPreview}/edit`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=L` } })
+                    navigate(`/document/${title}/${documentToPreview}/editNL`, { state: { documentViewState: `?dateCriteria=${documentToNavigateTo?.documentFilterCriteria}&type=NL` } })
                   }
                 }
                 }
