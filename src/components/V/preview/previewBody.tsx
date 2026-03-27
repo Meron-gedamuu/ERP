@@ -158,30 +158,28 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     }
   }, [documentAttachment])
   return (
-    <>
-      <Box sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        px: 1,
-        gap: 2,
-      }}
-        ref={ref}
-      >
 
-        <img
-          src="/decentHeader.png"
-          //  height={60}
-          style={{
-            // objectFit:'contain',
-            // alignSelf:'center'
-          }}
-          width={'100%'}
-        />
+    <Box sx={{
+      display: 'flex',
+      flexDirection: 'column',
+      px: 1,
+      gap: 2,
+    }}
+      ref={ref}
+    >
 
-        <Divider />
-      </>
-      )
-        }
+      <img
+        src="/decentHeader.png"
+        //  height={60}
+        style={{
+          // objectFit:'contain',
+          // alignSelf:'center'
+        }}
+        width={'100%'}
+      />
+
+      <Divider />
+
       <Box>
         <Stack
           spacing={1}
@@ -1432,8 +1430,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               mt: 4,
               display: 'flex',
               flexDirection: 'column',
-              gap: 2,
-              px: 1,
+              gap: 2
             }}>
               <Stack>
                 {
@@ -1483,7 +1480,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           )
         }
       </Box>
-    </Box >
+    </Box>
   )
 
 })
