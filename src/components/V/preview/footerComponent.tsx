@@ -154,7 +154,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
               }}
             />
             <Typography variant='body2' textAlign={'right'}>
-              powered by <span style={{ fontWeight: 'bold' }}>4loop</span> : contact@4loopes.com
+              powered by <span style={{ fontWeight: 'bold' }}>4loop</span> : <a href="https://www.4loopes.com/" target="_blank" rel="noopener noreferrer">https://www.4loopes.com/</a>
             </Typography>
           </>
         )
