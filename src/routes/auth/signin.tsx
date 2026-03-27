@@ -33,8 +33,13 @@ function Copyright(props: any) {
 }
 
 export default function Signin() {
-  const navigate = useNavigate();
   const location = useLocation();
+  const dontShowCopyright = (typeof window !== 'undefined') && [
+    'endurance.4loopes.com',
+    'endurance.technotrendset.net',
+    "app.decentgroups.com",
+    "nabusinessventures.com",
+  ].includes(window.location.hostname);
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
   const loginButtonRef = React.useRef(null)
@@ -177,7 +182,11 @@ export default function Signin() {
                   ` Sign In`
               }
             </Button>
-            {/* <Copyright sx={{ mt: 5 }} /> */}
+            {
+              !dontShowCopyright && (
+                <Copyright sx={{ mt: 5 }} />
+              )
+            }
           </Box>
         </Box>
       </Paper>
