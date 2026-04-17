@@ -388,7 +388,6 @@ export const documentExpirationValueFactorList = [
 ]
 export default function MainDocumentForm(props: DocumentProps) {
   const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount, providedDocumentTitle, hideLineitems = false, customSuccessCallback, isQuickEdit, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
-  console.log(mode, 'mode', isQuickEdit, 'isQuickEdit')
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()

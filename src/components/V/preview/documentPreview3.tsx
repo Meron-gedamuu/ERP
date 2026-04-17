@@ -1977,7 +1977,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           <MainDocumentForm
                             mode='CREATE'
                             internalRefDocument={documentCode}
-                            internalRefDocumentDef={String(documentDefTobeRefered)}
+                            internalRefDocumentDef={dId}
                             providedDocumentTitle={documentTitleTobeRefered}
                             onClose={handleDocumentFormClose}
                             customSuccessCallback={handleDocumentDetailInvalidation}
