@@ -391,7 +391,6 @@ export const documentExpirationValueFactorList = [
 ]
 export default function MainDocumentForm(props: DocumentProps) {
   const { mode, providedDocumentCode, providedDocumentId, onClose, customProvidedDiscount, providedDocumentTitle, hideLineitems = false, customSuccessCallback, isQuickEdit, dialogDisplay, internalRefDocument, internalRefDocumentDef } = props
-  console.log(mode, 'mode', isQuickEdit, 'isQuickEdit')
   const loggedinUserCode = localStorage.getItem('code')
   const personCode = localStorage.getItem('personCode')
   const { docTitle, code } = useParams()
@@ -511,7 +510,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const applyDiscountOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Apply Discount on unit price').currentValue === 'True'
   const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
-  console.log('sup with it', ((applyAdditionOnUnitPrice && userHasAdditionOnLineitemPrevillage) || (applyDiscountOnUnitPrice && userHasDiscountOnLineitemPrevillage)))
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -2086,7 +2084,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
       })
     }
-    if (setLineItemVariants) {
+    if (setLineItemVariants && Array.isArray(setLineItemVariants?.variantData) && setLineItemVariants?.variantData?.length > 0) {
       variantItems = setLineItemVariants?.variantData?.map((variant) => {
         return {
           code: variant?.itemCode,
