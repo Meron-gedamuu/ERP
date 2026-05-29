@@ -478,7 +478,7 @@ export default function OTApproval() {
                   const codeMatches = match(option?.personcode, inputValue, { insideWords: true });
                   const codeParts = parse(option?.personcode, codeMatches);
                   return (
-                    <Box component='li' sx={{ display: "flex" }} {...props} >
+                    <Box component='li' sx={{ display: "flex" }} {...props} key={option?.personcode} >
                       <li style={{ flexGrow: 1 }}>
                         <div>
                           {nameParts.map((part: any, index: number) => (

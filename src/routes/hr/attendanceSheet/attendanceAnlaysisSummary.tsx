@@ -1,9 +1,9 @@
-import { 
-    Paper, 
-    Typography, 
-    Stack, 
-    Box, 
-    Button, 
+import {
+    Paper,
+    Typography,
+    Stack,
+    Box,
+    Button,
     Divider,
     Table,
     TableBody,
@@ -97,7 +97,7 @@ type DepartmentData = {
 
 
 function formatHours(hours: number): string {
-    if(hours === 0){
+    if (hours === 0) {
         return '-';
     }
     const hrs = Math.floor(hours);
@@ -118,7 +118,7 @@ export default function AttendanceAnalysisSummary() {
     const [dateCriterion, setDateCriterion] = useState<string>('monthly');
     const [expandedDepartments, setExpandedDepartments] = useState<Set<string>>(new Set());
     const theme = useTheme();
-    const {companyDetail,activeBranch} = useContext(BranchContext)
+    const { companyDetail, activeBranch } = useContext(BranchContext)
     const printRef = React.useRef<HTMLDivElement>(null);
     const {
         fromDate,
@@ -141,30 +141,30 @@ export default function AttendanceAnalysisSummary() {
     const handleDateCriterionChange = (e: SelectChangeEvent) => {
         setDateCriterion(e.target.value);
     };
-         const [person,setPerson] = useState<any>(null);
-        const [personInputValue,setPersonInputvalue] = useState('')
-        const [openPreson,setOpenPerson] = useState(false)
-      const {data:employees,isLoading:employeesLoading,} = useQuery({
-            queryFn:()=>getUsersForDb(activeBranch),
-            queryKey:['userForDb'],
-            enabled:openPreson
-          })
-     const [openDepts,setOpenDepts] = React.useState(false)
-        const {data:departments,isLoading:deptsLoading} = useQuery({
-          queryKey:['get_departemens'],
-          queryFn:()=>getOrganizationDef('LKUP000000492'),
-          enabled:openDepts
-        })
-        const [department,setDepartment] = React.useState<any>(null)
-        const [departmentInputValue,setDepartmentInputValue] = React.useState('')
+    const [person, setPerson] = useState<any>(null);
+    const [personInputValue, setPersonInputvalue] = useState('')
+    const [openPreson, setOpenPerson] = useState(false)
+    const { data: employees, isLoading: employeesLoading, } = useQuery({
+        queryFn: () => getUsersForDb(activeBranch),
+        queryKey: ['userForDb'],
+        enabled: openPreson
+    })
+    const [openDepts, setOpenDepts] = React.useState(false)
+    const { data: departments, isLoading: deptsLoading } = useQuery({
+        queryKey: ['get_departemens'],
+        queryFn: () => getOrganizationDef('LKUP000000492'),
+        enabled: openDepts
+    })
+    const [department, setDepartment] = React.useState<any>(null)
+    const [departmentInputValue, setDepartmentInputValue] = React.useState('')
     // Using mock data instead of API call
     const { data: summaryData, isFetching, refetch } = useQuery({
         queryKey: ['attendance_analysis_summary', fromDate, toDate],
-        queryFn: ()=>getAttendanceAnalysisSummary({
-            startDate:fromDate!.format('YYYY-MM-DD'),
-            endDate:toDate!.format('YYYY-MM-DD'),
-            employee:person?.personcode,
-            department:department?.code
+        queryFn: () => getAttendanceAnalysisSummary({
+            startDate: fromDate!.format('YYYY-MM-DD'),
+            endDate: toDate!.format('YYYY-MM-DD'),
+            employee: person?.personcode,
+            department: department?.code
         }),
         enabled: false
     });
@@ -174,9 +174,9 @@ export default function AttendanceAnalysisSummary() {
         if (summaryData && Object.values(summaryData)?.length > 0) {
             const allDepts = new Set(Object.values(summaryData)?.map((dept: any) => dept.department));
             setExpandedDepartments(allDepts);
-              setTimeout(() => {
-            handleReactPrint && handleReactPrint();
-        }, 100);
+            setTimeout(() => {
+                handleReactPrint && handleReactPrint();
+            }, 100);
         }
         // Small delay to ensure state updates before printing
     };
@@ -204,12 +204,12 @@ export default function AttendanceAnalysisSummary() {
         textTransform: 'uppercase',
         py: 1.2
     };
-   useEffect(()=>{
-  if (summaryData) {
-    const allDepts = new Set(Object.values(summaryData)?.map((dept: any) => dept.department));
-    setExpandedDepartments(allDepts);
-  }
-   },[summaryData])
+    useEffect(() => {
+        if (summaryData) {
+            const allDepts = new Set(Object.values(summaryData)?.map((dept: any) => dept.department));
+            setExpandedDepartments(allDepts);
+        }
+    }, [summaryData])
     return (
         <>
             <Stack sx={{ p: 1 }} spacing={1}>
@@ -220,7 +220,7 @@ export default function AttendanceAnalysisSummary() {
                             <Button
                                 onClick={() => setOpenFilter(true)}
                                 size="small"
-                                startIcon={<FilterList/>}
+                                startIcon={<FilterList />}
                             >
                                 Filter
                             </Button>
@@ -238,257 +238,257 @@ export default function AttendanceAnalysisSummary() {
                 </HeaderWrapper>
                 <Paper sx={{ p: 1, height: 'calc(100vh - 138px)', overflow: 'auto' }}>
                     {
-                    isFetching ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-                            <FadingBalls color='black'/>
-                        </Box>
-                    ) : 
-                    (
-                     <>
-                     {
-                        !summaryData ? (
-                    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "60vh",
-        textAlign: "center",
-        color: "#555",
-        background: "#fafafa",
-        borderRadius: "16px",
-        padding: "2rem",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-      }}
-    >
-    
-    
-      <p style={{ maxWidth: "400px", lineHeight: 1.6 }}>
-        To get started, please choose a <strong>start date</strong> and an{" "}
-        <strong>end date</strong> to view your data.
-      </p>
-                    </div>
-                        ) : (
-                            <>
-                             {
-                     summaryData && Object.values(summaryData)?.length === 0 ? 
-                        (
-                         <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: "60vh",
-        textAlign: "center",
-        color: "#555",
-        background: "#fafafa",
-        borderRadius: "16px",
-        padding: "2rem",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
-      }}
-    >
-    
-    
-      <p style={{ maxWidth: "400px", lineHeight: 1.6 }}>
-       No data available for the selected period
-      </p>
-                    </div>
-                    ) :
-                    (
-                          <Stack
-                       spacing={1}
-                       sx={{
-                        p:1
-                      }}
-                      ref={printRef}
-                      >
-                       <TitleWrapper>
-                        <Typography
-                         textAlign={'center'}
-                         fontWeight={'bold'}
-                         textTransform={'uppercase'}
-                        >
-                           {
-                            companyDetail?.name
-                           }
-                        </Typography>
-                        <Typography
-                         textAlign={'center'}
-                        >
-                          {
-                            `Employees Attendance Analysis Summary`
-                          }
-                        </Typography>
-                        <Typography
-                         textAlign={'center'}
-                        >
-                          {
-                            `
+                        isFetching ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                                <FadingBalls color='black' />
+                            </Box>
+                        ) :
+                            (
+                                <>
+                                    {
+                                        !summaryData ? (
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    minHeight: "60vh",
+                                                    textAlign: "center",
+                                                    color: "#555",
+                                                    background: "#fafafa",
+                                                    borderRadius: "16px",
+                                                    padding: "2rem",
+                                                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                                                }}
+                                            >
+
+
+                                                <p style={{ maxWidth: "400px", lineHeight: 1.6 }}>
+                                                    To get started, please choose a <strong>start date</strong> and an{" "}
+                                                    <strong>end date</strong> to view your data.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                {
+                                                    summaryData && Object.values(summaryData)?.length === 0 ?
+                                                        (
+                                                            <div
+                                                                style={{
+                                                                    display: "flex",
+                                                                    flexDirection: "column",
+                                                                    alignItems: "center",
+                                                                    justifyContent: "center",
+                                                                    minHeight: "60vh",
+                                                                    textAlign: "center",
+                                                                    color: "#555",
+                                                                    background: "#fafafa",
+                                                                    borderRadius: "16px",
+                                                                    padding: "2rem",
+                                                                    boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                                                                }}
+                                                            >
+
+
+                                                                <p style={{ maxWidth: "400px", lineHeight: 1.6 }}>
+                                                                    No data available for the selected period
+                                                                </p>
+                                                            </div>
+                                                        ) :
+                                                        (
+                                                            <Stack
+                                                                spacing={1}
+                                                                sx={{
+                                                                    p: 1
+                                                                }}
+                                                                ref={printRef}
+                                                            >
+                                                                <TitleWrapper>
+                                                                    <Typography
+                                                                        textAlign={'center'}
+                                                                        fontWeight={'bold'}
+                                                                        textTransform={'uppercase'}
+                                                                    >
+                                                                        {
+                                                                            companyDetail?.name
+                                                                        }
+                                                                    </Typography>
+                                                                    <Typography
+                                                                        textAlign={'center'}
+                                                                    >
+                                                                        {
+                                                                            `Employees Attendance Analysis Summary`
+                                                                        }
+                                                                    </Typography>
+                                                                    <Typography
+                                                                        textAlign={'center'}
+                                                                    >
+                                                                        {
+                                                                            `
                             ${fromDate?.format('YYYY-MM-DD')} - ${toDate?.format('YYYY-MM-DD')}
                             `
-                          }
-                        </Typography>
-                       </TitleWrapper>
-                     <TableContainer>
-                            <Table stickyHeader size="small">
-                                <TableHead>
-                                    <TableRow>
-                                        <TableCell sx={headerCellStyle}>Code</TableCell>
-                                        <TableCell sx={headerCellStyle}>Full Name</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Working Days</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Sessions</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Absent Days</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Leave Days</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Late</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Late Days</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Early Out</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Expected Hours</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Actual Hours</TableCell>
-                                        <TableCell align="center" sx={headerCellStyle}>Attendance %</TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {Object.values(summaryData).map((dept: any) => {
-                                        const isExpanded = expandedDepartments.has(dept.department);
-                                        return (
-                                            <React.Fragment key={dept.department}>
-                                                <TableRow>
-                                                    <TableCell 
-                                                        colSpan={13} 
-                                                        sx={{ 
-                                                            backgroundColor: 'primary.light', 
-                                                            color: 'primary.contrastText',
-                                                            fontWeight: 'bold',
-                                                            fontSize: '0.875rem',
-                                                            py: 0.75,
-                                                            cursor: 'pointer',
-                                                            userSelect: 'none'
-                                                        }}
-                                                        onClick={() => toggleDepartment(dept.department)}
-                                                    >
-                                                        <Stack direction={'row'} alignItems={'center'} spacing={0.5}>
-                                                            {isExpanded ? (
-                                                                <ExpandMore fontSize="small" />
-                                                            ) : (
-                                                                <ChevronRight fontSize="small" />
-                                                            )}
-                                                            <Typography component="span" variant="body2" sx={{ fontWeight: 'bold' }}>
-                                                                {dept.department||'Unspecified Department'}
-                                                            </Typography>
-                                                        </Stack>
-                                                    </TableCell>
-                                                </TableRow>
-                                                {isExpanded && dept?.employeeAttendanceDetail?.map((emp: any, idx: number) => (
-                                                    <TableRow key={emp.code || idx}>
-                                                        <TableCell sx={{ pl: 3,fontSize:'0.8rem' }}>{emp.code}</TableCell>
-                                                        <TableCell sx={{ fontSize:'0.75rem'}}>{emp.fullName}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalWorkingDays}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalSessions}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalAbsentDays}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalLeaveDays}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalLateTime)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{emp.totalLateDays}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalEarlyOutTime)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalExpectedHours)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{formatDuration(emp.totalWorkedHours)}</TableCell>
-                                                        <TableCell align="center" sx={{ fontSize:'0.8rem' }}>{`${emp.attendancePercentage}%`}</TableCell>
-                                                        
-                                                    </TableRow>
-                                                ))}
-                                                <TableRow>
-                                                    <TableCell 
-                                                        colSpan={13} 
-                                                        sx={{ 
-                                                            pt: 1, 
-                                                            pb: 1,
-                                                            border: 'none'
-                                                        }}
-                                                    />
-                                                </TableRow>
-                                            </React.Fragment>
-                                        );
-                                    })}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
-                   <FooterWrapper
-                   
-                    >
-                       {footerComponents.map((footerComponent,index)=>(
-                         <Stack
-                         key={index}
-                         spacing={.5}
-                          >
-                        <Grid
-                         container
-                         spacing={1}
-                         alignItems={'center'}
-                         direction={'row'}
-                        >
-                            <Grid 
-                            item
-                            >
-                                <Typography variant="body2">
-                                    {footerComponent}
-                                </Typography>
-                            </Grid>
-                            <Grid item>
-                                <Typography variant="body2">
-                                    ____________________
-                                </Typography>
-                            </Grid> 
-                        </Grid>
-                           <Grid
-                         container
-                         spacing={1}
-                         alignItems={'center'}
-                         direction={'row'}
-                        >
-                            <Grid item>
-                                <Typography variant="body2">
-                                    {'Date'}
-                                </Typography>
-                            </Grid>
-                            <Grid item>
-                                <Typography variant="body2">
-                                    ____________________
-                                </Typography>
-                            </Grid> 
-                        </Grid>
-                           <Grid
-                         container
-                         spacing={1}
-                         alignItems={'center'}
-                         direction={'row'}
-                        >
-                            <Grid item>
-                                <Typography variant="body2">
-                                    {'Sign'}
-                                </Typography>
-                            </Grid>
-                            <Grid item>
-                                <Typography variant="body2">
-                                    ____________________
-                                </Typography>
-                            </Grid> 
-                        </Grid>
-                         </Stack>
-                       ))}
-                    </FooterWrapper>
-                      </Stack>
-                    )
-                     }
-                            </>
-                        )
-                     }
-                     </>
-                    )
+                                                                        }
+                                                                    </Typography>
+                                                                </TitleWrapper>
+                                                                <TableContainer>
+                                                                    <Table stickyHeader size="small">
+                                                                        <TableHead>
+                                                                            <TableRow>
+                                                                                <TableCell sx={headerCellStyle}>Code</TableCell>
+                                                                                <TableCell sx={headerCellStyle}>Full Name</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Working Days</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Sessions</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Absent Days</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Leave Days</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Late</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Late Days</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Early Out</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Expected Hours</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Actual Hours</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Attendance %</TableCell>
+                                                                            </TableRow>
+                                                                        </TableHead>
+                                                                        <TableBody>
+                                                                            {Object.values(summaryData).map((dept: any) => {
+                                                                                const isExpanded = expandedDepartments.has(dept.department);
+                                                                                return (
+                                                                                    <React.Fragment key={dept.department}>
+                                                                                        <TableRow>
+                                                                                            <TableCell
+                                                                                                colSpan={13}
+                                                                                                sx={{
+                                                                                                    backgroundColor: 'primary.light',
+                                                                                                    color: 'primary.contrastText',
+                                                                                                    fontWeight: 'bold',
+                                                                                                    fontSize: '0.875rem',
+                                                                                                    py: 0.75,
+                                                                                                    cursor: 'pointer',
+                                                                                                    userSelect: 'none'
+                                                                                                }}
+                                                                                                onClick={() => toggleDepartment(dept.department)}
+                                                                                            >
+                                                                                                <Stack direction={'row'} alignItems={'center'} spacing={0.5}>
+                                                                                                    {isExpanded ? (
+                                                                                                        <ExpandMore fontSize="small" />
+                                                                                                    ) : (
+                                                                                                        <ChevronRight fontSize="small" />
+                                                                                                    )}
+                                                                                                    <Typography component="span" variant="body2" sx={{ fontWeight: 'bold' }}>
+                                                                                                        {dept.department || 'Unspecified Department'}
+                                                                                                    </Typography>
+                                                                                                </Stack>
+                                                                                            </TableCell>
+                                                                                        </TableRow>
+                                                                                        {isExpanded && dept?.employeeAttendanceDetail?.map((emp: any, idx: number) => (
+                                                                                            <TableRow key={emp.code || idx}>
+                                                                                                <TableCell sx={{ pl: 3, fontSize: '0.8rem' }}>{emp.code}</TableCell>
+                                                                                                <TableCell sx={{ fontSize: '0.75rem' }}>{emp.fullName}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalWorkingDays}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalSessions}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalAbsentDays}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLeaveDays}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalLateTime)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLateDays}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalEarlyOutTime)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalExpectedHours)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalWorkedHours)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{`${emp.attendancePercentage}%`}</TableCell>
+
+                                                                                            </TableRow>
+                                                                                        ))}
+                                                                                        <TableRow>
+                                                                                            <TableCell
+                                                                                                colSpan={13}
+                                                                                                sx={{
+                                                                                                    pt: 1,
+                                                                                                    pb: 1,
+                                                                                                    border: 'none'
+                                                                                                }}
+                                                                                            />
+                                                                                        </TableRow>
+                                                                                    </React.Fragment>
+                                                                                );
+                                                                            })}
+                                                                        </TableBody>
+                                                                    </Table>
+                                                                </TableContainer>
+                                                                <FooterWrapper
+
+                                                                >
+                                                                    {footerComponents.map((footerComponent, index) => (
+                                                                        <Stack
+                                                                            key={index}
+                                                                            spacing={.5}
+                                                                        >
+                                                                            <Grid
+                                                                                container
+                                                                                spacing={1}
+                                                                                alignItems={'center'}
+                                                                                direction={'row'}
+                                                                            >
+                                                                                <Grid
+                                                                                    item
+                                                                                >
+                                                                                    <Typography variant="body2">
+                                                                                        {footerComponent}
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                                <Grid item>
+                                                                                    <Typography variant="body2">
+                                                                                        ____________________
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                            </Grid>
+                                                                            <Grid
+                                                                                container
+                                                                                spacing={1}
+                                                                                alignItems={'center'}
+                                                                                direction={'row'}
+                                                                            >
+                                                                                <Grid item>
+                                                                                    <Typography variant="body2">
+                                                                                        {'Date'}
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                                <Grid item>
+                                                                                    <Typography variant="body2">
+                                                                                        ____________________
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                            </Grid>
+                                                                            <Grid
+                                                                                container
+                                                                                spacing={1}
+                                                                                alignItems={'center'}
+                                                                                direction={'row'}
+                                                                            >
+                                                                                <Grid item>
+                                                                                    <Typography variant="body2">
+                                                                                        {'Sign'}
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                                <Grid item>
+                                                                                    <Typography variant="body2">
+                                                                                        ____________________
+                                                                                    </Typography>
+                                                                                </Grid>
+                                                                            </Grid>
+                                                                        </Stack>
+                                                                    ))}
+                                                                </FooterWrapper>
+                                                            </Stack>
+                                                        )
+                                                }
+                                            </>
+                                        )
+                                    }
+                                </>
+                            )
                     }
-                 
+
                 </Paper>
             </Stack>
 
@@ -560,104 +560,104 @@ export default function AttendanceAnalysisSummary() {
                                 />
                             )}
                         </Stack>
-                          <Autocomplete
+                        <Autocomplete
                             loading={employeesLoading}
                             open={openPreson}
-                            onOpen={()=>setOpenPerson(true)}
-                            onClose={()=>setOpenPerson(false)}
-                            options={employees||[]}
-                            getOptionLabel={(option:any)=>`${option?.firstName} ${option?.lastName||''}`}
-                            renderInput={(params) => <TextField {...params} label={'Employee'}/>}
+                            onOpen={() => setOpenPerson(true)}
+                            onClose={() => setOpenPerson(false)}
+                            options={employees || []}
+                            getOptionLabel={(option: any) => `${option?.firstName} ${option?.lastName || ''}`}
+                            renderInput={(params) => <TextField {...params} label={'Employee'} />}
                             value={person}
                             inputValue={personInputValue}
-                            onInputChange={(_,value)=>setPersonInputvalue(value)}
-                            onChange={(_,value)=>setPerson(value)}
-                            renderOption={(props, option, { inputValue })=>{
-                                const nameMatches = match(`${option?.firstName} ${option?.lastName||''}`, inputValue, { insideWords: true });
-                                const nameParts = parse(`${option?.firstName} ${option?.lastName||''}`, nameMatches);
+                            onInputChange={(_, value) => setPersonInputvalue(value)}
+                            onChange={(_, value) => setPerson(value)}
+                            renderOption={(props, option, { inputValue }) => {
+                                const nameMatches = match(`${option?.firstName} ${option?.lastName || ''}`, inputValue, { insideWords: true });
+                                const nameParts = parse(`${option?.firstName} ${option?.lastName || ''}`, nameMatches);
                                 const codeMatches = match(option?.personcode, inputValue, { insideWords: true });
                                 const codeParts = parse(option?.personcode, codeMatches);
                                 return (
-                                <Box component='li' sx={{display:"flex"}} {...props} >
-                                    <li style={{flexGrow:1}}>
-                                    <div>
-                                    {nameParts.map((part:any, index:number) => (
-                                        <span
-                                        key={index}
-                                        style={{
-                                            fontWeight: part.highlight ? 700 : 400,
-                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                        }}
-                                        >
-                                        {part.text.toLowerCase()}
-                                        </span>
-                                    ))}
-                                    </div>
-                                </li>
-                
-                                    <li>
-                                    <div>
-                                    {codeParts.map((part:any, index:number) => (
-                                     <span
-                                        key={index}
-                                        style={{
-                                            fontWeight: part.highlight ? 700 : 400,
-                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                        }}
-                                        >
-                                        {part.text}
-                                        </span>
-                                    ))}
-                                    </div>
-                                </li>
-                                    
-                                </Box>
-                                
+                                    <Box component='li' sx={{ display: "flex" }} {...props} key={option?.personcode} >
+                                        <li style={{ flexGrow: 1 }}>
+                                            <div>
+                                                {nameParts.map((part: any, index: number) => (
+                                                    <span
+                                                        key={index}
+                                                        style={{
+                                                            fontWeight: part.highlight ? 700 : 400,
+                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                    >
+                                                        {part.text.toLowerCase()}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </li>
+
+                                        <li>
+                                            <div>
+                                                {codeParts.map((part: any, index: number) => (
+                                                    <span
+                                                        key={index}
+                                                        style={{
+                                                            fontWeight: part.highlight ? 700 : 400,
+                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                    >
+                                                        {part.text}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </li>
+
+                                    </Box>
+
                                 );
                             }}
-                            />
-                              <Autocomplete
-                                options={departments||[]}
-                                value={department}
-                                onChange={(event: any, newValue: any) => {
-                                    setDepartment(newValue);
-                                }}
-                                open={openDepts}
-                                loading={deptsLoading}
-                                onOpen={()=>setOpenDepts(true)}
-                                onClose={()=>setOpenDepts(false)}
-                                sx={{width:'100%'}}
-                                inputValue={departmentInputValue}
-                                onInputChange={(event, newInputValue) => {
-                                    setDepartmentInputValue(newInputValue);
-                                }}
-                                renderInput={(params) => <TextField {...params} label="Department" />}
-                                getOptionLabel={(option:any)=>option?.description}
-                                renderOption={(props, option, { inputValue })=>{
-                                    const descriptionMatches = match(option.description, inputValue, { insideWords: true });
-                                    const descriptionParts = parse(option.description, descriptionMatches);
-                                    return (
-                                    <Box component='li' sx={{display:"flex"}} {...props} >
-                                        <li style={{flexGrow:1}}>
-                                        <div>
-                                        {descriptionParts?.map((part:any, index:number) => (
-                                            <span
-                                            key={index}
-                                            style={{
-                                                fontWeight: part.highlight ? 700 : 400,
-                                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                            }}
-                                            >
-                                            {part.text.toUpperCase()}
-                                            </span>
-                                        ))}
-                                        </div>
-                                    </li>
+                        />
+                        <Autocomplete
+                            options={departments || []}
+                            value={department}
+                            onChange={(event: any, newValue: any) => {
+                                setDepartment(newValue);
+                            }}
+                            open={openDepts}
+                            loading={deptsLoading}
+                            onOpen={() => setOpenDepts(true)}
+                            onClose={() => setOpenDepts(false)}
+                            sx={{ width: '100%' }}
+                            inputValue={departmentInputValue}
+                            onInputChange={(event, newInputValue) => {
+                                setDepartmentInputValue(newInputValue);
+                            }}
+                            renderInput={(params) => <TextField {...params} label="Department" />}
+                            getOptionLabel={(option: any) => option?.description}
+                            renderOption={(props, option, { inputValue }) => {
+                                const descriptionMatches = match(option.description, inputValue, { insideWords: true });
+                                const descriptionParts = parse(option.description, descriptionMatches);
+                                return (
+                                    <Box component='li' sx={{ display: "flex" }} {...props} >
+                                        <li style={{ flexGrow: 1 }}>
+                                            <div>
+                                                {descriptionParts?.map((part: any, index: number) => (
+                                                    <span
+                                                        key={index}
+                                                        style={{
+                                                            fontWeight: part.highlight ? 700 : 400,
+                                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                        }}
+                                                    >
+                                                        {part.text.toUpperCase()}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </li>
                                     </Box>
-                                    
-                                    );
-                                }}
-                                /> 
+
+                                );
+                            }}
+                        />
                         <Divider />
                         <Stack direction={'row'} gap={1} justifyContent={'flex-end'}>
                             <Button

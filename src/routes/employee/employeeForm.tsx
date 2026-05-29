@@ -161,7 +161,7 @@ export default function EmployeeForm(props: formProps) {
   const { data: identifications, isLoading: identificationsLoading } = useQuery({
     queryKey: ['identifications'],
     queryFn: () => getLookups('Employee Identification Type', 'CoMP000000005'),
-    enabled: tabValue === 1
+    enabled: mode === 'EDIT' ? true : tabValue === 1
   })
   const { data: userInfo, isFetching: userInfoLoading, error } = useQuery({
     queryFn: getUserInfo,

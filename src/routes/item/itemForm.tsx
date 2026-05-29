@@ -126,6 +126,7 @@ export default function ItemForm(props: ItemFormProps) {
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'endurance.technotrendset.net',
+    "endurance.4loop.tech",
   ].includes(window.location.hostname);
   const { activeBranch } = React.useContext(BranchContext)
   const [enableSerial, setEnableSerial] = React.useState(false)
@@ -148,7 +149,7 @@ export default function ItemForm(props: ItemFormProps) {
   const [uoms, setUoms] = React.useState([])
   const { data: ItemDetail, isLoading: itemDetailLoading } = useQuery({
     queryKey: ['item_detail', code, activeBranch],
-    queryFn: () => getItemDetail(code as string),
+    queryFn: () => getItemDetail(code as string, activeBranch),
     enabled: Boolean(code)
   })
   const { data: branches } = useQuery({

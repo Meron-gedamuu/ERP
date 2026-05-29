@@ -67,6 +67,7 @@ interface IPreviewBodyProps {
   shipmentGroupedLineitemDisplay?: boolean,
   showAncestorReference?: boolean,
   enableLineitemRemoval?: boolean
+  showItemCodeInsteadOfName?: boolean
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -84,6 +85,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     shipmentGroupedLineitemDisplay,
     showAncestorReference,
     enableLineitemRemoval,
+    showItemCodeInsteadOfName,
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -113,6 +115,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     'endurance.4loopes.com',
     'endurance.technotrendset.net',
     'test.4loopes.com',
+    "endurance.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain
@@ -676,7 +679,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <TableHead>
                         <TableRow>
                           <StyledTableCell >#</StyledTableCell>
-                          <StyledTableCell >Description</StyledTableCell>
+                          <StyledTableCell>Description</StyledTableCell>
                           <StyledTableCell align='center'>Qty</StyledTableCell>
                           {
                             hasReferenceColumn && (
@@ -752,7 +755,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         <StyledTableCell>
                                           <Stack spacing={.5}>
                                             <Typography variant='caption' fontWeight={Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 ? 'bold' : 'normal'}>
-                                              {lt?.remark ? lt?.remark : lt?.articleName}
+                                              {
+                                                showItemCodeInsteadOfName ? lt?.articleCode : (lt?.remark ? lt?.remark : lt?.articleName)
+                                              }
                                             </Typography>
                                             {
                                               // set variant information
@@ -924,7 +929,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       <StyledTableCell >
                                         <Stack spacing={.5}>
                                           <Typography variant='caption' fontWeight={Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 ? 'bold' : 'normal'}>
-                                            {lt?.remark ? lt?.remark : lt?.articleName}
+                                            {
+                                              showItemCodeInsteadOfName ? lt?.articleCode : (lt?.remark ? lt?.remark : lt?.articleName)
+                                            }
                                           </Typography>
                                           {
                                             // set variant information

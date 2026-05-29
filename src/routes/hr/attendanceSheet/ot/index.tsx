@@ -564,7 +564,8 @@ export default function OT() {
                 onOpen={() => setOpenPerson(true)}
                 onClose={() => setOpenPerson(false)}
                 options={employees || []}
-                getOptionLabel={(option: any) => `${option?.firstName} ${option?.lastName || ''}`}
+                getOptionLabel={(option: any) => `${option?.firstName} ${option?.lastName || ''} (${option?.personcode})`}
+                isOptionEqualToValue={(option, value) => option.personcode === value.personcode}
                 renderInput={(params) => <TextField {...params} label={'Employee'} />}
                 value={person}
                 inputValue={personInputValue}
@@ -576,39 +577,34 @@ export default function OT() {
                   const codeMatches = match(option?.personcode, inputValue, { insideWords: true });
                   const codeParts = parse(option?.personcode, codeMatches);
                   return (
-                    <Box component='li' sx={{ display: "flex" }} {...props} >
-                      <li style={{ flexGrow: 1 }}>
-                        <div>
-                          {nameParts.map((part: any, index: number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
+                    <Box component='li' sx={{ display: "flex", width: '100%' }} {...props} key={option?.personcode} >
+                      <Box sx={{ flexGrow: 1 }}>
+                        {nameParts.map((part: any, index: number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text.toLowerCase()}
+                          </span>
+                        ))}
+                      </Box>
 
-                      <li>
-                        <div>
-                          {codeParts.map((part: any, index: number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
-
+                      <Box>
+                        {codeParts.map((part: any, index: number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text}
+                          </span>
+                        ))}
+                      </Box>
                     </Box>
 
                   );
@@ -635,27 +631,26 @@ export default function OT() {
                 loading={departmentsLoading}
                 renderInput={(params) => <TextField {...params} label="Department" />}
                 getOptionLabel={(option: any) => option?.description}
+                isOptionEqualToValue={(option, value) => option.code === value.code}
                 renderOption={(props, option, { inputValue }) => {
                   const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                   const descriptionParts = parse(option.description, descriptionMatches);
                   return (
 
-                    <Box component='li' sx={{ display: "flex" }} {...props} >
-                      <li style={{ flexGrow: 1 }}>
-                        <div>
-                          {descriptionParts?.map((part: any, index: number) => (
-                            <span
-                              key={index}
-                              style={{
-                                fontWeight: part.highlight ? 700 : 400,
-                                color: part.highlight ? theme.palette.primary.main : 'inherit',
-                              }}
-                            >
-                              {part.text.toLowerCase()}
-                            </span>
-                          ))}
-                        </div>
-                      </li>
+                    <Box component='li' sx={{ display: "flex", width: '100%' }} {...props} key={option?.code} >
+                      <Box sx={{ flexGrow: 1 }}>
+                        {descriptionParts?.map((part: any, index: number) => (
+                          <span
+                            key={index}
+                            style={{
+                              fontWeight: part.highlight ? 700 : 400,
+                              color: part.highlight ? theme.palette.primary.main : 'inherit',
+                            }}
+                          >
+                            {part.text.toLowerCase()}
+                          </span>
+                        ))}
+                      </Box>
                     </Box>
 
                   );

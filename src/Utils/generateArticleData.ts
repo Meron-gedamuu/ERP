@@ -33,7 +33,6 @@ export function extractArticleData(file: File): Promise<ArticleData[]> {
         // From next row, start extracting data
         for (let i = headerIndex + 1; i < json.length; i++) {
           const row = json[i];
-
           const articleCode = row[1];
           const articleName = row[2];
           const quantity = row[4];

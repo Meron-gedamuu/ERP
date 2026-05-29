@@ -641,7 +641,7 @@ export default function InventoryCount() {
                                       inputValue={priceTypeInputValue}
                                       onInputChange={(e, newValue: string) => setPriceTypeInputValue(newValue)}
                                       options={store ? store?.specializationType : []}
-                                      getOptionLabel={(option: any) => option?.storeSpecializationDescription}
+                                      getOptionLabel={(option: any) => option?.specializationDescription}
                                       renderInput={(params) => <TextField {...params} label="Price Type" />}
                                       disabled={store?.specializationType?.length === 1}
                                     />

@@ -4,7 +4,7 @@ import { useCallback, useContext, useEffect, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add'
 import { GridColDef, GridRowSelectionModel, GridToolbar, GridRowModel } from '@mui/x-data-grid';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import TuneIcon from '@mui/icons-material/Tune'
 import React from 'react';
@@ -14,7 +14,6 @@ import { sampleDocuments } from '../../Utils/sampleDocuments';
 import CloseIcon from '@mui/icons-material/Close'
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import * as XLSX from 'xlsx';
-import useSmallScreen from '../../Utils/hooks/useSmallScreen';
 import dateCriteria from '../../Utils/dateCriteria';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import getLookups from '../../api/common/getLookups';
@@ -35,6 +34,7 @@ import { FadingBalls } from 'react-cssfx-loading';
 import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import toast from 'react-hot-toast';
+import uploadItemsFromExcel from '../../api/Warehouse/item/uploadItemsFromExcel';
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code', width: 100 },
   { field: 'ArticleName', headerName: 'Name', flex: 1 },
@@ -52,6 +52,7 @@ const initialColumns = [
 ]
 export default function ItemList(props: { reference: number }) {
   const { reference } = props
+  const queryClient = useQueryClient();
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasItemValueAccess = access?.find((acc: any) => acc.description === 'Item Price Tab')
   const hasProductValueAccess = access?.find((acc: any) => acc.description === 'Product Price Tab')
@@ -63,6 +64,9 @@ export default function ItemList(props: { reference: number }) {
   const [excelData, setExcelData] = useState<any[]>([])
   const [excelModalOpen, setExcelModalOpen] = useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const [branch, setBranch] = React.useState<any[]>([])
+  const [branchInputValue, setBranchInputValue] = React.useState('')
+  const [branchSelectionOff, setBranchSelectionOff] = useState(true)
   const excelColumns: GridColDef[] = [
     { field: 'col1', headerName: 'Column 1', flex: 1 },
     { field: 'col2', headerName: 'Column 2', flex: 1 },
@@ -83,10 +87,11 @@ export default function ItemList(props: { reference: number }) {
       )
     },
   ]
+  const [excelFile, setExcelFile] = useState<File | null>(null)
   const [state, setState] = React.useState('');
   const [code, setCode] = useState('');
   const query = useReactRouterQuery()
-  const { activeBranch } = useContext(BranchContext)
+  const { activeBranch, userDetail } = useContext(BranchContext)
   const [showItemDetail, setShowItemDetail] = React.useState(query.get('detailOpen') ? true : false);
   const handleDetailClose = () => {
     setShowItemDetail(false);
@@ -163,6 +168,7 @@ export default function ItemList(props: { reference: number }) {
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     'endurance.4loopes.com',
     'test.4loopes.com',
+    "endurance.4loop.tech",
     'endurance.technotrendset.net',
     'localhost'
   ].includes(window.location.hostname);
@@ -191,6 +197,34 @@ export default function ItemList(props: { reference: number }) {
       })
     }
   })
+  const uploadFromExcelMutation = useMutation({
+    mutationFn: uploadItemsFromExcel,
+    onSuccess: () => {
+      setExcelModalOpen(false)
+      toast.success('Items uploaded successfully', {
+        duration: 2000,
+        position: 'top-right'
+      });
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'items_for_DB' && query.queryKey[1] === activeBranch && query.queryKey[2] === reference
+      })
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to upload items', {
+        duration: 2000,
+        position: 'top-right'
+      })
+    }
+  })
+  const handleUploadFromExcel = () => {
+    if (excelFile) {
+      const formData = new FormData()
+      formData.append('file', excelFile)
+      formData.append('branch', branch?.map((b: any) => b?.code)?.join(','))
+      uploadFromExcelMutation.mutate(formData)
+    }
+  }
   const handleActiveStatusUpdate = (isActive: boolean) => {
     const bulkData = {
       codes: selectedItems?.map((item: any) => item?.ArticleCode),
@@ -297,6 +331,7 @@ export default function ItemList(props: { reference: number }) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      setExcelFile(file)
       const reader = new FileReader()
       reader.onload = (evt) => {
         const bstr = evt.target?.result
@@ -398,6 +433,14 @@ export default function ItemList(props: { reference: number }) {
     setExcelData(formattedData)
     setExcelModalOpen(true)
   }
+  useEffect(() => {
+    if (Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length > 0) {
+      setBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === activeBranch))
+      if (userDetail?.organizationunitdefinition?.length > 1) {
+        setBranchSelectionOff(false)
+      }
+    }
+  }, [userDetail, activeBranch])
   return (
     <Box
       sx={{
@@ -986,7 +1029,7 @@ export default function ItemList(props: { reference: number }) {
                 transform: 'translate(-50%, -50%)',
                 width: '95%',
                 height: '85%',
-                bgcolor: 'background.paper',
+                bgcolor: '#ebedef',
                 boxShadow: 24,
                 p: 3,
                 display: 'flex',
@@ -1002,7 +1045,48 @@ export default function ItemList(props: { reference: number }) {
                 </IconButton>
               </Stack>
               <Divider />
-              <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
+              <Box sx={{ background: 'white', borderRadius: 2, p: 1 }}>
+                <Autocomplete
+                  multiple
+                  disabled={branchSelectionOff}
+                  value={branch}
+                  onChange={(e, newValue) => {
+                    setBranch(newValue)
+                  }}
+                  inputValue={branchInputValue}
+                  onInputChange={(e, newValue) => {
+                    setBranchInputValue(newValue)
+                  }}
+                  options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                  getOptionLabel={(option: any) => option?.branchdesc}
+                  renderInput={(params) => <TextField {...params} label="Branch" size='small' />}
+                  renderOption={(props, option, { inputValue }) => {
+                    const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                    return (
+                      <Box component='li' sx={{ display: "flex" }} {...props} >
+                        <li style={{ flexGrow: 1 }}>
+                          <div>
+                            {descriptionParts?.map((part: any, index: number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                      </Box>
+
+                    );
+                  }}
+                />
+              </Box>
+              <Box sx={{ flexGrow: 1, overflow: 'hidden', background: 'white', borderRadius: 2, p: 1 }}>
                 <StyledDataGrid
                   rows={excelData}
                   columns={excelColumns}
@@ -1034,14 +1118,20 @@ export default function ItemList(props: { reference: number }) {
                 <Button
                   variant="contained"
                   onClick={() => {
-                    setExcelModalOpen(false)
-                    toast.success('Data is valid! Save functionality will be implemented later.')
+                    handleUploadFromExcel()
                   }}
-                  disabled={excelData.some(row => row.errors.length > 0)}
+                  disabled={excelData.some(row => row.errors.length > 0) || uploadFromExcelMutation.isPending}
                 >
-                  Save
+                  {uploadFromExcelMutation.isPending ? 'Saving...' : 'Save'}
                 </Button>
-                <Button variant="outlined" color="inherit" onClick={() => setExcelModalOpen(false)}>
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  disabled={uploadFromExcelMutation.isPending}
+                  onClick={() => {
+                    setExcelModalOpen(false)
+                    setExcelFile(null)
+                  }}>
                   Cancel
                 </Button>
               </Stack>

@@ -25,6 +25,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
+    "endurance.4loop.tech"
   ].includes(window.location.hostname);
   const { data: documetnSates } = useQuery({
     queryKey: ['document_states', documentDef],
