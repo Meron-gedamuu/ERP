@@ -8,169 +8,168 @@ import { useMutation } from "@tanstack/react-query"
 import deleteFormulation from "../../../api/menu/deleteFormulation"
 import EditIcon from '@mui/icons-material/Edit'
 interface FormulationListProps {
-    formulationData:IFormulationData[],
-    setFormulationData:React.Dispatch<React.SetStateAction<IFormulationData[]>>
+  formulationData: IFormulationData[],
+  setFormulationData: React.Dispatch<React.SetStateAction<IFormulationData[]>>
 }
-export default function FormulationList(props:FormulationListProps){
-const {formulationData,setFormulationData} = props
-const [openFormulationForm,setOpenFormulationForm] = useState(false)
-const [formulationToUpdate,setFormulationToUpdate] = useState<IFormulationData | undefined>();
-const [formulationFormMode,setFormulationFormMode] = useState<'CREATE'|'EDIT'>('CREATE')
-const {code:ArticleCode} = useParams()
-const handleFormulationDataChange = (data:IFormulationData)=>{
-    setFormulationData([...formulationData,data])
-}
-const removeFormulationMutation = useMutation({
-  mutationFn:deleteFormulation,
-  mutationKey:['remove_formulation'],
-  onSuccess:(data)=>{
-    console.log(data)
+export default function FormulationList(props: FormulationListProps) {
+  const { formulationData, setFormulationData } = props
+  const [openFormulationForm, setOpenFormulationForm] = useState(false)
+  const [formulationToUpdate, setFormulationToUpdate] = useState<IFormulationData | undefined>();
+  const [formulationFormMode, setFormulationFormMode] = useState<'CREATE' | 'EDIT'>('CREATE')
+  const { code: ArticleCode } = useParams()
+  const handleFormulationDataChange = (data: IFormulationData) => {
+    setFormulationData([...formulationData, data])
   }
-})
-const  handleRemoveFormulationData = async (id:string)=>{
-    if(ArticleCode){
-      await removeFormulationMutation.mutateAsync(id);
-     setFormulationData(formulationData.filter((sc:any)=>sc.id !== id))
-     return;
+  const removeFormulationMutation = useMutation({
+    mutationFn: deleteFormulation,
+    mutationKey: ['remove_formulation'],
+    onSuccess: (data) => {
+      console.log(data)
     }
-    setFormulationData(formulationData.filter((sc:any)=>sc.id !== id))
+  })
+  const handleRemoveFormulationData = async (id: string) => {
+    if (ArticleCode) {
+      await removeFormulationMutation.mutateAsync(id);
+      setFormulationData(formulationData.filter((sc: any) => sc.id !== id))
+      return;
+    }
+    setFormulationData(formulationData.filter((sc: any) => sc.id !== id))
   }
-  const handleFormulationRowClick = (e:React.MouseEvent<HTMLTableRowElement>,dataToUpdate:IFormulationData)=>{
-    if(e.detail===1){
-        return;
+  const handleFormulationRowClick = (e: React.MouseEvent<HTMLTableRowElement>, dataToUpdate: IFormulationData) => {
+    if (e.detail === 1) {
+      return;
     }
     setFormulationFormMode('EDIT')
     setOpenFormulationForm(true)
     setFormulationToUpdate(dataToUpdate)
-    console.log(dataToUpdate)
   }
-  const updateFormulationData = (data:IFormulationData)=>{
-    const {id} = data
-    const indexToUpdate = formulationData?.findIndex((fData)=>fData?.id === id)
+  const updateFormulationData = (data: IFormulationData) => {
+    const { id } = data
+    const indexToUpdate = formulationData?.findIndex((fData) => fData?.id === id)
     const formulationStateCopy = [...formulationData]
-    if(indexToUpdate !== -1) {
-      formulationStateCopy?.splice(indexToUpdate,1,data)
+    if (indexToUpdate !== -1) {
+      formulationStateCopy?.splice(indexToUpdate, 1, data)
     }
     setFormulationData(formulationStateCopy)
   }
   return (
     <Stack
-    spacing={1}
+      spacing={1}
     >
-       <TableContainer>
-      <Table
-      size='small'
-      >
-        <TableHead>
-          <TableRow>
-            <TableCell>
-              #
-            </TableCell>
-            <TableCell>
-              Description
-            </TableCell>
-            <TableCell>
-              Total Cost
-            </TableCell>
-            <TableCell>
-             Portion
-            </TableCell>
-            <TableCell/>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-           {
-            formulationData?.map((data,index:number)=>(
-              <TableRow
-               onClick = {(e)=>handleFormulationRowClick(e,data)}
-               key={data?.id}
-              >
-                <TableCell>
-                {
-                    index+1
-                  }
-                </TableCell>
-                <TableCell>
-                  {
-                    data?.description
-                  }
-                </TableCell>
-                <TableCell>
-                  {
-                    data?.totalCost
-                  }
-                </TableCell>
-                <TableCell>
-                  {
-                    data?.portion
-                  }
-                </TableCell>
+      <TableContainer>
+        <Table
+          size='small'
+        >
+          <TableHead>
+            <TableRow>
+              <TableCell>
+                #
+              </TableCell>
+              <TableCell>
+                Description
+              </TableCell>
+              <TableCell>
+                Total Cost
+              </TableCell>
+              <TableCell>
+                Portion
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {
+              formulationData?.map((data, index: number) => (
+                <TableRow
+                  onClick={(e) => handleFormulationRowClick(e, data)}
+                  key={data?.id}
+                >
+                  <TableCell>
+                    {
+                      index + 1
+                    }
+                  </TableCell>
+                  <TableCell>
+                    {
+                      data?.description
+                    }
+                  </TableCell>
+                  <TableCell>
+                    {
+                      data?.totalCost
+                    }
+                  </TableCell>
+                  <TableCell>
+                    {
+                      data?.portion
+                    }
+                  </TableCell>
                   <TableCell>
                     {
                       removeFormulationMutation.isPending ? (
-                        <CircularProgress/>
-                      ):
-                      (
-                        <>
-                          <IconButton
-                            size='small'
-                            onClick={(e)=>{
-                              e.stopPropagation()
-                              setFormulationFormMode('EDIT')
-                              setOpenFormulationForm(true)
-                              setFormulationToUpdate(data)
-                            }}
-                          >
-                            <EditIcon fontSize='small' color='primary'/>
-                          </IconButton>
-                          <IconButton
-                          size='small'
-                          onClick={()=>{
-                            handleRemoveFormulationData(data?.id)
-                          }}
-                          disabled={removeFormulationMutation.isPending}
-                          >
-                            <CloseIcon
-                            fontSize='small'
-                            color='error'
-                            />
-                          </IconButton>
-                        </>
-                      )
+                        <CircularProgress />
+                      ) :
+                        (
+                          <>
+                            <IconButton
+                              size='small'
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setFormulationFormMode('EDIT')
+                                setOpenFormulationForm(true)
+                                setFormulationToUpdate(data)
+                              }}
+                            >
+                              <EditIcon fontSize='small' color='primary' />
+                            </IconButton>
+                            <IconButton
+                              size='small'
+                              onClick={() => {
+                                handleRemoveFormulationData(data?.id)
+                              }}
+                              disabled={removeFormulationMutation.isPending}
+                            >
+                              <CloseIcon
+                                fontSize='small'
+                                color='error'
+                              />
+                            </IconButton>
+                          </>
+                        )
                     }
-                </TableCell>
-              </TableRow>
-            ))
-           }
-        </TableBody>
-      </Table>
-    </TableContainer>
-    <Button
-    size='small'
-    sx={{
-      alignSelf:'flex-end'
-    }}
-    onClick={()=>{
-      setOpenFormulationForm(true)
-      setFormulationToUpdate(undefined)
-      setFormulationFormMode('CREATE')
-    }}
-    >
-      New Formula
-    </Button>
-    <Dialog
-      open={openFormulationForm}
-      onClose={()=>setOpenFormulationForm(false)}
-      fullScreen
-    >
-      <FormulationForm
-        onClose={()=>setOpenFormulationForm(false)}
-        onSave = {formulationFormMode === 'CREATE' ?handleFormulationDataChange : updateFormulationData}
-        mode = {formulationFormMode}
-        formulationToUpdate = {formulationToUpdate}
-        ArticleCode={ArticleCode}
-      />
-    </Dialog>
+                  </TableCell>
+                </TableRow>
+              ))
+            }
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Button
+        size='small'
+        sx={{
+          alignSelf: 'flex-end'
+        }}
+        onClick={() => {
+          setOpenFormulationForm(true)
+          setFormulationToUpdate(undefined)
+          setFormulationFormMode('CREATE')
+        }}
+      >
+        New Formula
+      </Button>
+      <Dialog
+        open={openFormulationForm}
+        onClose={() => setOpenFormulationForm(false)}
+        fullScreen
+      >
+        <FormulationForm
+          onClose={() => setOpenFormulationForm(false)}
+          onSave={formulationFormMode === 'CREATE' ? handleFormulationDataChange : updateFormulationData}
+          mode={formulationFormMode}
+          formulationToUpdate={formulationToUpdate}
+          ArticleCode={ArticleCode}
+        />
+      </Dialog>
     </Stack>
   )
 }

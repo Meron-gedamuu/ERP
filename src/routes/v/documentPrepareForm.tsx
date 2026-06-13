@@ -2875,16 +2875,13 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0) {
         setVoucherExtenssions(providedExtenssions)
       }
-      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0) {
+      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0 && Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
         setTerms(
           documentInfo?.voucher_term?.reduce((acc: any, cv: any) => ({
             ...acc, [cv?.term]: cv?.value
           }), {})
         )
       }
-      const providedDateExtn = documentInfo?.date_extension
-
-
       if (prodIdedNote) {
         setDocumentNote(prodIdedNote)
       }
@@ -2922,7 +2919,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         ...acc, [cv?.code]: (cv?.ExDataType === 'Combo' && cv?.description === 'Shipped from') ? cv?.combo?.find((c: any) => c?.value === activeBranch)?.description || "" : ""
       }), {})
     )
-    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
+    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0 && (!Array.isArray(documentInfo?.voucher_term) || documentInfo?.voucher_term?.length === 0)) {
       setTerms(
         documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
           ...acc, [cv?.code]: cv?.defaultValue

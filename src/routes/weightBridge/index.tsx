@@ -62,10 +62,15 @@ function RowActions({ row }: { row: WeighbridgeRow }) {
   )
 }
 const columns: GridColDef[] = [
+  // {
+  //   field: 'id',
+  //   headerName: 'ID',
+  //   width: 50,
+  // },
   {
-    field: 'id',
-    headerName: 'ID',
-    width: 50,
+    field: 'plateNumber',
+    headerName: 'Plate#',
+    flex: 1
   },
   {
     field: 'vehicleType',
@@ -73,17 +78,12 @@ const columns: GridColDef[] = [
     flex: 1,
   },
   {
-    field: 'plateNumber',
-    headerName: 'Plate#',
-    flex: 1
-  },
-  {
     field: 'itemName',
     headerName: 'Item',
     flex: 1
   },
   {
-    field: 'store',
+    field: 'storeName',
     headerName: 'Store',
     flex: 1,
   },
@@ -94,46 +94,53 @@ const columns: GridColDef[] = [
   },
   {
     field: 'createdAt',
-    headerName: 'G.W Measurment time',
+    headerName: 'GW time',
+    description: 'Gross Weight measurement time',
     width: 150,
     valueFormatter: (value) =>
-      dayjs(value).isSame(dayjs(), 'day')
-        ? dayjs(value).format('HH:mm')
-        : dayjs(value).format('DD/MM/YYYY HH:mm'),
+      dayjs(value).isValid() ?
+        dayjs(value).isSame(dayjs(), 'day')
+          ? dayjs(value).format('HH:mm')
+          : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
   },
   {
     field: 'updatedAt',
-    headerName: 'T.W Measurment time',
+    headerName: 'TW time',
+    description: 'Tare Weight measurement time',
     width: 150,
     valueFormatter: (value) =>
-      dayjs(value).isSame(dayjs(), 'day')
-        ? dayjs(value).format('HH:mm')
-        : dayjs(value).format('DD/MM/YYYY HH:mm'),
+      dayjs(value).isValid() ?
+        dayjs(value).isSame(dayjs(), 'day')
+          ? dayjs(value).format('HH:mm')
+          : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
   },
   {
     field: 'firstWeight',
-    headerName: 'Gross Weight(GW)',
+    headerName: 'GW',
+    description: 'Gross Weight',
     type: 'number',
-    flex: 1
+    width: 100,
   },
   {
     field: 'lastWeight',
-    headerName: 'Tare Weight(TW)',
+    headerName: 'TW',
+    description: 'Tare Weight',
     type: 'number',
-    flex: 1
+    width: 100,
   },
   {
     field: 'netWeight',
-    headerName: 'Net Weight(NW)',
+    headerName: 'NW',
+    description: 'Net Weight',
     type: 'number',
-    flex: 1
-  },
-  {
-    field: 'status',
-    headerName: 'Status',
     width: 100,
-
   },
+  // {
+  //   field: 'status',
+  //   headerName: 'Status',
+  //   width: 100,
+
+  // },
   {
     field: 'grn',
     headerName: 'GRN#',
@@ -344,6 +351,7 @@ export default function WeightBridge() {
               ]
             }
             ]}
+            getRowClassName={(params) => `row-style--wbStatus-${params.row.status}`}
           />
         </Paper>
       </Stack>

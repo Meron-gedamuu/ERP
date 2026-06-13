@@ -127,7 +127,7 @@ export default function PlanAImport(props: PlanAImportProps) {
             const csv = convertToCSV(extractedData?.map((row: PeachtreeRecord) => {
                 return {
                     ...row,
-                    'Invoice Date': dayjs(row['Invoice Date']).format('M/D/YY') as string,
+                    'Invoice Date': dayjs(row['Invoice Date']).format('M/D/YYYY') as string,
                 }
             }));
             setCsvData(csv);

@@ -541,6 +541,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const [documentExpirationTimeValue, setDocumentExpirationTimeValue] = React.useState('1')
   const [documentExpirationTimeFactor, setDocumentExpirationTimeFactor] = React.useState<'day' | 'week' | 'month' | 'year'>('week')
   const [amount, setAmount] = React.useState('0')
+  console.log(amount)
   const [providedNonLineitemReference, setProvidedNonLineitemReference] = React.useState<{ id: string, code: string, paidAmount: number, totalAmount: number, name: string, selected: boolean }[]>([])
   const [maxReferedAmount, setMaxReferedAmount] = React.useState(-1)
   const documentName = title?.replace(/-/g, ' ')
@@ -1020,7 +1021,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         setAmount(providedGrandTotal)
       }
       setVoucherExtenssions(providedExtenssions)
-      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0) {
+      if (Array.isArray(documentInfo?.voucher_term) && documentInfo?.voucher_term?.length > 0 && Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
         setTerms(
           documentInfo?.voucher_term?.reduce((acc: any, cv: any) => ({
             ...acc, [cv?.code]: cv?.value
@@ -1052,7 +1053,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         ...acc, [cv?.code]: ""
       }), {})
     )
-    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0) {
+    if (Array.isArray(documentSettings?.voucher_term) && documentSettings?.voucher_term?.length > 0 && (!Array.isArray(documentInfo?.voucher_term) || documentInfo?.voucher_term?.length === 0)) {
       setTerms(
         documentSettings?.voucher_term?.reduce((acc: any, cv: any) => ({
           ...acc, [cv?.code]: cv?.defaultValue
@@ -1201,6 +1202,10 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     }
   }, [documentsToRefer, mode])
   React.useEffect(() => {
+    const providedPaymentMethodDetail = documentInfo?.payment_info
+    if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
+      return;
+    }
     if (Array.isArray(paymentMethods) && paymentMethods.length > 0) {
       const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
       if (defaultPaymentMethod) {
@@ -1219,8 +1224,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         )
       }
     }
-  }, [paymentMethods])
-
+  }, [paymentMethods, documentInfo])
   const gridRows = React.useMemo(() => {
     return (documentsToRefer || []).map((row: any) => {
       const selectionDetail = selectedDocumentDetail.find((d) => d.code === row.code);

@@ -292,14 +292,14 @@ const OrderStationRouting: React.FC = () => {
     }
   };
 
-  const getPosName = (code: string): string => posDevices.find((p: Device) => p.code === code)?.name || 'N/A';
-  const getPrinterName = (code: string): string => printers.find((p: Device) => p.code === code)?.name || 'N/A';
-  const getCategoryNames = (codes: string[]): string => codes.map((code: string) => allCategories?.find((c: Category) => c.code === code)?.description).filter(Boolean).join(', ');
+  const getPosName = (code: string): string => posDevices?.find((p: Device) => p.code === code)?.name || 'N/A';
+  const getPrinterName = (code: string): string => printers?.find((p: Device) => p.code === code)?.name || 'N/A';
+  const getCategoryNames = (codes: string[]): string => codes?.map((code: string) => allCategories?.find((c: Category) => c.code === code)?.description).filter(Boolean).join(', ');
 
   const posGroupedRules = useMemo(() => {
     const groups: Record<string, any> = {};
 
-    savedRules.forEach(rule => {
+    savedRules?.forEach(rule => {
       if (!groups[rule.posCode]) {
         groups[rule.posCode] = {
           posCode: rule.posCode,
