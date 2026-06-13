@@ -9,9 +9,9 @@ axiosInstance.interceptors.response.use(
   error => {
     if (error.response?.status === 401) {
       // Trigger logout logic here
-        const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
-        localStorage.clear();
-		window.location.href = `/auth/signin?redirect=${encodeURIComponent(currentUrl)}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+      localStorage.clear();
+      // window.location.href = `/auth/signin?redirect=${encodeURIComponent(currentUrl)}`;
     }
     return Promise.reject(error);
   }

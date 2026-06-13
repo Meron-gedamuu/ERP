@@ -99,7 +99,7 @@ export default function ItemDetail(props: ItemDetailProps) {
   const itemCode = query.get('selectedItem')!
   const { data: ItemDetail, isLoading } = useQuery({
     queryKey: ['item_detail', itemCode],
-    queryFn: () => getItemDetail(itemCode),
+    queryFn: () => getItemDetail(itemCode, activeBranch),
     enabled: Boolean(itemCode)
   })
   const [value, setValue] = React.useState(0);
@@ -596,6 +596,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                       }))
                     }
                     productName={ItemDetail?.article_info?.name}
+                    articleCode={ItemDetail?.article_info?.code}
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={4}>

@@ -5,6 +5,7 @@ import DeviceList from './DeviceList';
 import DeviceForm from './DeviceForm';
 import AddIcon from '@mui/icons-material/Add';
 import OrderStationRouting from './orderStationRouting';
+import DeviceSettings from './deviceSettings';
 export interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -23,7 +24,7 @@ function CustomTabPanel(props: TabPanelProps) {
       aria-labelledby={`device-tab-${index}`}
       {...other}
     >
-      {value === index && <Box sx={{pt:0,}}>{children}</Box>}
+      {value === index && <Box sx={{ pt: 0, }}>{children}</Box>}
     </div>
   );
 }
@@ -97,10 +98,10 @@ const DeviceManagement: React.FC<DeviceManagementProps> = ({ deviceType }) => {
           <Typography>
             {getDeviceTypeDisplayName(currentDeviceType)}
           </Typography>
-            {
-              tabValue === 0 && (
-                <Button 
-                variant="contained" 
+          {
+            tabValue === 0 && (
+              <Button
+                variant="contained"
                 color="primary"
                 onClick={handleAddNewDevice}
                 size="small"
@@ -108,39 +109,42 @@ const DeviceManagement: React.FC<DeviceManagementProps> = ({ deviceType }) => {
               >
                 New {getDeviceTypeDisplayName(currentDeviceType)}
               </Button>
-              )
-            }
+            )
+          }
         </Paper>
-       
-          <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs value={tabValue} onChange={handleTabChange} aria-label="basic tabs example">
             <Tab label="List" {...a11yProps(0)} />
             <Tab label="Settings" {...a11yProps(1)} />
-             {
+            {
               currentDeviceType === 'rms' && (
                 <Tab label="Order Station Routing" {...a11yProps(2)} />
               )
-             }
+            }
           </Tabs>
-      </Box>
-      <CustomTabPanel value={tabValue} index={0}>
-      <DeviceList 
-          deviceType={getDeviceTypeDisplayName(currentDeviceType)}
-          deviceTypeCode={getDeviceTypeCode(currentDeviceType)}
-          onEditDevice={handleEditDevice}
-          onBranchSelect={handleBranchSelect}
-        />
-      </CustomTabPanel>
-      <CustomTabPanel value={tabValue} index={1}>
-         <Typography variant='body2'>Device Settings</Typography>
-      </CustomTabPanel>
-      {
-        currentDeviceType === 'rms' && (
-          <CustomTabPanel value={tabValue} index={2}>
-          <OrderStationRouting/>
-       </CustomTabPanel>
-        )
-      }
+        </Box>
+        <CustomTabPanel value={tabValue} index={0}>
+          <DeviceList
+            deviceType={getDeviceTypeDisplayName(currentDeviceType)}
+            deviceTypeCode={getDeviceTypeCode(currentDeviceType)}
+            onEditDevice={handleEditDevice}
+            onBranchSelect={handleBranchSelect}
+          />
+        </CustomTabPanel>
+        <CustomTabPanel value={tabValue} index={1}>
+          <DeviceSettings
+            deviceType={getDeviceTypeDisplayName(currentDeviceType)}
+            deviceTypeCode={getDeviceTypeCode(currentDeviceType)}
+          />
+        </CustomTabPanel>
+        {
+          currentDeviceType === 'rms' && (
+            <CustomTabPanel value={tabValue} index={2}>
+              <OrderStationRouting />
+            </CustomTabPanel>
+          )
+        }
       </Box>
 
       {/* Device Form Modal */}

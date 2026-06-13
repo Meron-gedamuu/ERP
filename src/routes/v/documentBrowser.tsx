@@ -2,7 +2,7 @@ import * as React from 'react';
 import { GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbarProps } from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select, { SelectChangeEvent } from '@mui/material/Select'
-import { Autocomplete, FormControl, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip } from '@mui/material';
+import { Autocomplete, FormControl, FormControlLabel, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip, Switch } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
@@ -61,6 +61,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import CustomDataGrid from '../../components/common/customDatagrid';
 import { ColumnDef } from '@tanstack/react-table';
+import PlanASalesImport from '../../components/V/planASalesImport';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -180,6 +181,14 @@ export default function DocumentBrowser() {
     setOpenManualConsumption(false);
   };
 
+  const [openPlanASalesImport, setOpenPlanASalesImport] = React.useState(false);
+  const handleClickOpenPlanASalesImport = () => {
+    setOpenPlanASalesImport(true);
+  };
+  const handleClosePlanASalesImport = () => {
+    setOpenPlanASalesImport(false);
+  };
+
   const [referenceError, setReferenceError] = React.useState({
     error: false,
     errorMessage: 'Test Error',
@@ -280,6 +289,10 @@ export default function DocumentBrowser() {
   const [showLoggedUserDocuments, setShowLoggedUserDocuments] = React.useState(false)
   const selectedDateCriteria = query.get('dateCriteria')
   const [dateCriterion, setDateCriterion] = React.useState<string>(selectedDateCriteria!);
+  const [useTime, setUseTime] = React.useState(false)
+  const handleUseTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUseTime(e.target.checked)
+  }
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [anchorElReference, setAnchorElReference] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -299,6 +312,7 @@ export default function DocumentBrowser() {
     setReferenceDocumentId('')
   };
   const [consignee, setConsignee] = React.useState<any[]>([])
+  console.log(consignee, 'consignee')
   const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
   const handleConsigneeChange = (e: any, newValue: any) => {
 
@@ -322,7 +336,7 @@ export default function DocumentBrowser() {
     toDate,
     handleFromDate,
     handleToDate
-  } = useDate(dateCriterion)
+  } = useDate(dateCriterion, useTime)
   const [openSourceStores, setOpenSourceStores] = React.useState(false)
   const [openDestinationStores, setOpenDestinationStores] = React.useState(false)
   const { data: stores, isLoading: storesLoading } = useQuery({
@@ -342,6 +356,7 @@ export default function DocumentBrowser() {
     setDestinationStore(newValue)
   }
   const [openUsers, setOpenUsers] = React.useState(false)
+  const [enableDataImportForPeachtree, setEnableDataImportForPeachtree] = React.useState(false)
   const { data: forLoopUsers, isLoading: usersLoading } = useQuery({
     queryKey: ['4loop_users'],
     queryFn: getUsers,
@@ -355,6 +370,11 @@ export default function DocumentBrowser() {
   const { data: configuration, isFetching: configurationFetching, isSuccess: configurationSuccess, isError: configurationError } = useQuery({
     queryKey: ['configuration_settings', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Sync LineItem Reference Mandatory' }),
+    enabled: Boolean(activeBranch) && Boolean(dId) && false
+  })
+  const { data: importSetting, isFetching: importSettingFetching, isSuccess: importSettingSuccess } = useQuery({
+    queryKey: ['configuration_settings', dId],
+    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
   const [user, setUser] = React.useState<any>(null)
@@ -372,23 +392,21 @@ export default function DocumentBrowser() {
   };
   const theme = useTheme()
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
-
   const handleDateCriterialChange = (e: SelectChangeEvent) => {
     setDateCriterion(e.target.value)
     addSearchParam('dateCriteria', e.target.value)
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const [page, setPage] = React.useState(1);
-  console.log('page', page)
-  const [pageSize, setPageSize] = React.useState(1000)
+  const [pageSize, setPageSize] = React.useState(100)
   const [hasNonDateFilters, setHasNonDateFilters] = React.useState(false);
   const handlePaginationChange = (event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
-    addSearchParam('page', value.toString())
+    // addSearchParam('page', value.toString())
   };
   const handlePageSizeChange = (event: React.ChangeEvent<unknown>, value: number) => {
     setPageSize(value);
-    addSearchParam('pageSize', value.toString())
+    // addSearchParam('pageSize', value.toString())
   };
   const [selectedDocumentsDiscountSum, setSelectedDocumentsDiscountSum] = React.useState(0);
   const { data: documentReferenceInfo, isFetching: documentReferenceInfoLoading } = useQuery({
@@ -472,13 +490,13 @@ export default function DocumentBrowser() {
     enabled: Boolean(dId)
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters, showLoggedUserDocuments],
+    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters, showLoggedUserDocuments, useTime],
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
       user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
-      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') : undefined,
-      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD HH:mm') : undefined,
+      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       Source: sourceStore?.code,
       Destination: destinationStore?.code,
       ObjectStateDescription: state?.objectstateDefCode,
@@ -486,7 +504,9 @@ export default function DocumentBrowser() {
       // consignee: consignee.length > 0 ? consignee[0].code : undefined,
       branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
       pageSize: hasNonDateFilters ? undefined : pageSize,
-      page: hasNonDateFilters ? undefined : (query.get('page') ? Number(query.get('page')) : page),
+      // page: hasNonDateFilters ? undefined : (query.get('page') ? Number(query.get('page')) : page),
+      page: hasNonDateFilters ? undefined : page,
+
       // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
     }),
     // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
@@ -501,15 +521,15 @@ export default function DocumentBrowser() {
       removePrams('fromDate')
       return;
     }
-    addSearchParam('fromDate', dayjs(fromDate).format('YYYY-MM-DD HH:mm'))
-  }, [fromDate])
+    addSearchParam('fromDate', dayjs(fromDate).format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'))
+  }, [fromDate, useTime])
   React.useEffect(() => {
     if (toDate === null) {
       removePrams('toDate')
       return;
     }
-    addSearchParam('toDate', dayjs(toDate).format('YYYY-MM-DD HH:mm'))
-  }, [toDate])
+    addSearchParam('toDate', dayjs(toDate).format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'))
+  }, [toDate, useTime])
   const selectedDocument = documents?.data?.find((document: any) => document?.voucherCode === selectedRow)
   React.useEffect(() => {
     if (Array.isArray(fieldFormat) && fieldFormat?.length > 0) {
@@ -627,10 +647,18 @@ export default function DocumentBrowser() {
       }
     }
   }, [configuration])
+  React.useEffect(() => {
+    if (Array.isArray(importSetting) && importSetting.length > 0) {
+      const conf = importSetting[0]
+      if (conf?.currentValue === 'True') {
+        setEnableDataImportForPeachtree(true)
+      }
+    }
+  }, [importSetting])
   return (
     <Stack>
       {
-        (fieldFormatLoading || configurationFetching) ? (
+        (fieldFormatLoading || configurationFetching || importSettingFetching) ? (
           <Box
             sx={{
               alignSelf: 'center'
@@ -775,6 +803,26 @@ export default function DocumentBrowser() {
                         <AddIcon fontSize='small' />
                         <Typography variant='body2'>
                           Manual
+                        </Typography>
+                      </Button>
+                    )
+                  }
+                  {
+                    enableDataImportForPeachtree && (
+                      <Button
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: .5
+                        }}
+                        onClick={handleClickOpenPlanASalesImport}
+                        size='small'
+                      >
+                        <AddIcon fontSize='small' />
+                        <Typography variant='body2'>
+                          {
+                            `Import ${title?.replace(/-/g, ' ')}`
+                          }
                         </Typography>
                       </Button>
                     )
@@ -1101,7 +1149,7 @@ export default function DocumentBrowser() {
                   </Box>
                   <Divider sx={{ mb: 1 }} />
                   <Grid container spacing={2} columnSpacing={5} >
-                    <Grid item xs={12} sm={6}>
+                    <Grid item xs={12} sm={4.5}>
                       <FormControl fullWidth>
                         <InputLabel id="demo-simple-select-label">Date Criteria</InputLabel>
                         <Select
@@ -1124,7 +1172,19 @@ export default function DocumentBrowser() {
                         </Select>
                       </FormControl>
                     </Grid>
-                    <Grid item xs={12} sm={dateCriterion === 'atdo' ? 12 : 6}>
+                    <Grid item xs={12} sm={1.5} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <FormControlLabel
+                        control={
+                          <Switch
+                            checked={useTime}
+                            onChange={handleUseTimeChange}
+                            size="small"
+                          />
+                        }
+                        label={<Typography variant="body2">Time</Typography>}
+                      />
+                    </Grid>
+                    <Grid item xs={12} sm={dateCriterion === 'atdo' ? (useTime ? 12 : 6) : 6}>
                       {dateCriterion === 'atdo' ? (
                         <Stack direction={'row'} spacing={1} flexWrap='wrap'>
                           <DatePicker
@@ -1136,63 +1196,94 @@ export default function DocumentBrowser() {
                               // but with a 6:00 - 5:59 (next day) shift
                               const base = dayjs(newValue)
                               const newFrom = base.hour(6).minute(0).second(0)
-                              const newTo = base.add(1, 'day').hour(5).minute(59).second(59)
+                              const newTo = useTime ? base.add(1, 'day').hour(5).minute(59).second(59) : base.hour(6).minute(0).second(0)
                               handleFromDate(newFrom)
                               handleToDate(newTo)
-                              addSearchParam('fromDate', newFrom.format('YYYY-MM-DD HH:mm'))
-                              addSearchParam('toDate', newTo.format('YYYY-MM-DD HH:mm'))
+                              addSearchParam('fromDate', newFrom.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'))
+                              addSearchParam('toDate', newTo.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'))
                             }}
                           />
-                          <TimePicker
-                            ampm={false}
-                            slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
-                            label="From Time"
-                            value={fromDate}
-                            onChange={(newValue) => {
-                              const updated = dayjs(fromDate).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
-                              handleFromDate(updated)
-                              addSearchParam('fromDate', updated.format('YYYY-MM-DD HH:mm'))
-                            }}
-                            disabled={!fromDate}
-                          />
-                          <TimePicker
-                            ampm={false}
-                            slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
-                            label="To Time"
-                            value={toDate}
-                            onChange={(newValue) => {
-                              const base = fromDate ?? dayjs()
-                              const updated = dayjs(base).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
-                              handleToDate(updated)
-                              addSearchParam('toDate', updated.format('YYYY-MM-DD HH:mm'))
-                            }}
-                            disabled={!fromDate}
-                          />
+                          {useTime && (
+                            <>
+                              <TimePicker
+                                ampm={false}
+                                slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                                label="From Time"
+                                value={fromDate}
+                                onChange={(newValue) => {
+                                  const updated = dayjs(fromDate).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                                  handleFromDate(updated)
+                                  addSearchParam('fromDate', updated.format('YYYY-MM-DD HH:mm'))
+                                }}
+                                disabled={!fromDate}
+                              />
+                              <TimePicker
+                                ampm={false}
+                                slotProps={{ textField: { size: 'small', sx: { minWidth: 130 } } }}
+                                label="To Time"
+                                value={toDate}
+                                onChange={(newValue) => {
+                                  const base = fromDate ?? dayjs()
+                                  const updated = dayjs(base).hour(dayjs(newValue).hour()).minute(dayjs(newValue).minute()).second(0)
+                                  handleToDate(updated)
+                                  addSearchParam('toDate', updated.format('YYYY-MM-DD HH:mm'))
+                                }}
+                                disabled={!fromDate}
+                              />
+                            </>
+                          )}
                         </Stack>
                       ) : (
                         <Stack direction={'row'} spacing={1}>
-                          <DateTimePicker
-                            ampm={false}
-                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                            label="From"
-                            value={fromDate}
-                            onChange={(newValue) => {
-                              handleFromDate(newValue)
-                              addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
-                            }}
-                            disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-                          />
-                          <DateTimePicker
-                            ampm={false}
-                            slotProps={{ textField: { size: 'small', fullWidth: true } }}
-                            label="To"
-                            value={toDate}
-                            onChange={(newValue) => {
-                              handleToDate(newValue)
-                              addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
-                            }}
-                            disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
-                          />
+                          {useTime ? (
+                            <>
+                              <DateTimePicker
+                                ampm={false}
+                                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                                label="From"
+                                value={fromDate}
+                                onChange={(newValue) => {
+                                  handleFromDate(newValue)
+                                  addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
+                                }}
+                                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                              />
+                              <DateTimePicker
+                                ampm={false}
+                                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                                label="To"
+                                value={toDate}
+                                onChange={(newValue) => {
+                                  handleToDate(newValue)
+                                  addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD HH:mm'))
+                                }}
+                                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                              />
+                            </>
+                          ) : (
+                            <>
+                              <DatePicker
+                                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                                label="From"
+                                value={fromDate}
+                                onChange={(newValue) => {
+                                  handleFromDate(newValue)
+                                  addSearchParam('fromDate', dayjs(newValue).format('YYYY-MM-DD'))
+                                }}
+                                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                              />
+                              <DatePicker
+                                slotProps={{ textField: { size: 'small', fullWidth: true } }}
+                                label="To"
+                                value={toDate}
+                                onChange={(newValue) => {
+                                  handleToDate(newValue)
+                                  addSearchParam('toDate', dayjs(newValue).format('YYYY-MM-DD'))
+                                }}
+                                disabled={dateCriterion === 'daily' || dateCriterion === 'weekly' || dateCriterion === 'monthly' || dateCriterion === 'annually' || dateCriterion === 'showall'}
+                              />
+                            </>
+                          )}
                         </Stack>
                       )}
                     </Grid>
@@ -1554,6 +1645,17 @@ export default function DocumentBrowser() {
       >
         <ManualConsumption
           onClose={handleCloseManualConsumption}
+        />
+      </Dialog>
+      <Dialog
+        fullScreen
+        open={openPlanASalesImport}
+        onClose={handleClosePlanASalesImport}
+        TransitionComponent={Transition}
+      >
+        <PlanASalesImport
+          onClose={handleClosePlanASalesImport}
+          documentDef={dId as string}
         />
       </Dialog>
       <Modal

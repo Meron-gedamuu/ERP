@@ -39,6 +39,7 @@ export default function Signin() {
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
+    "endurance.4loop.tech",
   ].includes(window.location.hostname);
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()

@@ -298,9 +298,9 @@ export default function Root() {
     'endurance.4loopes.com',
     'endurance.technotrendset.net',
     'test.4loopes.com',
+    "endurance.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
-
   const isEmbasku = (
     activeBranch === 'OUD100007990' ||
     activeBranch === 'OUD100007984' ||

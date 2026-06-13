@@ -65,4 +65,10 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   '& .MuiPaginationItem-root': {
     borderRadius: 0,
   },
+  '& .row-style--wbStatus-Open': {
+    color: 'green',
+  },
+  '& .row-style--wbStatus-Close': {
+    color: '#D69006',
+  },
 }));

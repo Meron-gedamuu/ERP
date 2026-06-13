@@ -19,12 +19,16 @@ export default function NewDocumentReport() {
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
   // report criteria props
   const [dateCriterion, setDateCriterion] = React.useState<string>('daily')
+  const [useTime, setUseTime] = React.useState(false)
+  const handleUseTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUseTime(e.target.checked)
+  }
   const {
     fromDate,
     toDate,
     handleFromDate,
     handleToDate
-  } = useDate(dateCriterion)
+  } = useDate(dateCriterion, useTime)
   const handleDateCriterialChange = (e: SelectChangeEvent) => {
     setDateCriterion(e.target.value)
   }
@@ -156,7 +160,7 @@ export default function NewDocumentReport() {
   }[]>([])
   console.log(selectedReportType?.key)
   const { data: reportData, isFetching, refetch, isError, error } = useQuery({
-    queryKey: ['documentReport', selectedReportType],
+    queryKey: ['documentReport', selectedReportType, useTime],
     queryFn: () => getDocumentReports({
       voucherDefinition: documentDef?.map((def: any) => def?.voucherDefinition)?.join(','),
       path: selectedReportType?.apiPath as string,
@@ -164,12 +168,12 @@ export default function NewDocumentReport() {
       item: item?.map((item: any) => `${item?.ArticleCode}`)?.join(','),
       consignee: consignee?.code,
       voidState: selectedReportType?.key === 'removedItem' ? undefined : 'False',
-      startDateTime: dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(fromDate)?.format('YYYY-MM-DD HH:mm') : undefined,
-      endDateTime: dayjs(toDate)?.format('YYYY-MM-DD HH:mm') !== 'Invalid Date' ? dayjs(toDate)?.format('YYYY-MM-DD HH:mm') : undefined,
+      startDateTime: dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+      endDateTime: dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       category: category?.map((cat: any) => cat?.code)?.join(','),
-      itemState: itemState.length > 0 ? `'${itemState?.join(',')}'` : '',
-      sourceStore: sourceStore?.map((source: any) => `'${source?.code}'`)?.join(','),
-      destinationStore: destinationStore?.map((destination: any) => `'${destination?.code}'`)?.join(','),
+      itemState: itemState.length > 0 ? `${itemState?.join(',')}` : '',
+      sourceStore: sourceStore?.map((source: any) => `${source?.code}`)?.join(','),
+      destinationStore: destinationStore?.map((destination: any) => `${destination?.code}`)?.join(','),
       priceType: priceType?.code,
       branch: branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
       lastState: lastObjectState.length > 0 ? `${lastObjectState?.join(',')}` : '',
@@ -262,6 +266,8 @@ export default function NewDocumentReport() {
         parentCategoryInputValue={parentCategoryInputValue}
         handleParentCategoryChange={handleParentCategoryChange}
         handleParentCategoryInputValueChange={handleParentCategoryInputValueChange}
+        useTime={useTime}
+        handleUseTimeChange={handleUseTimeChange}
       />
       <Box
         sx={{

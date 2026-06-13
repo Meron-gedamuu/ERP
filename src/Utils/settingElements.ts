@@ -1,74 +1,71 @@
-import { groupedDocuments } from "./sampleDocuments"
 const orgnSettngs = [
-   {
-    description:"Organization",
-    children:[
-        {
-            label:'Profile',
-            path:'profile'
-          },
-          {
-            label:'Branches',
-            path:'branches',
-          },
-          {
-            label:'Warehouses',
-            path:'warehouse'
-          },
-          {
-            label:'Branding',
-            path:'branding'
-          }
-    ]
-   },
+    {
+        description: "Organization",
+        children: [
+            {
+                label: 'Profile',
+                path: 'profile'
+            },
+            {
+                label: 'Branches',
+                path: 'branches',
+            },
+            {
+                label: 'Warehouses',
+                path: 'warehouse'
+            },
+            {
+                label: 'Branding',
+                path: 'branding'
+            }
+        ]
+    },
 ]
 const otherSettings = [
     {
-        description:"Item",
-        children:[
+        description: "Item",
+        children: [
             {
-                label:'Item',
-                path:'item'
+                label: 'Item',
+                path: 'item',
+                code: 1,
+            },
+            {
+                label: 'Product',
+                path: 'product',
+                code: 2,
             }
         ]
-       },
-       {
-        description:'Consignee',
-        children:[
-            {
-                label:"Customer",
-                path:'customer'
-               },
-               {
-                label:"Supplier",
-                path:'customer'
-               }
-        ]
-       },
-       {
-        description:'Users & Roles',
-        children:[
-            {
-                label:"Users",
-                path:'users'
-               },
-               {
-                label:"Roles",
-                path:'roles'
-               }
-        ]
-       }
-]
-const documentSettings = groupedDocuments?.map((doc:any)=>(
+    },
     {
-        description:doc?.moduleDescription,
-        children:doc?.documents?.map((d:any)=>(
+        description: 'Consignee',
+        children: [
             {
-                label:d?.name,
-                path:`documents/${d?.name?.toLowerCase()}`
+                label: "Customer",
+                path: 'customer',
+                code: 6,
+            },
+            {
+                label: "Supplier",
+                path: 'customer',
+                code: 7,
             }
-        ))
+        ]
+    },
+    {
+        description: 'Users & Roles',
+        children: [
+            {
+                label: "Users",
+                path: 'users'
+            },
+            {
+                label: "Roles",
+                path: 'roles'
+            }
+        ]
     }
-))
-const settingElements = orgnSettngs.concat(documentSettings).concat(otherSettings)
+]
+
+const settingElements = orgnSettngs.concat(otherSettings)
 export default settingElements

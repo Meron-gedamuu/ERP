@@ -178,16 +178,16 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
               onClose={()=>setOpenDept(false)}
               loading={departmentsLoading}
               renderInput={(params) => <TextField {...params} label="Department" />}
-              getOptionLabel={(option:any)=>option?.description}
+              getOptionLabel={(option: any) => option?.description}
+              isOptionEqualToValue={(option, value) => option.code === value.code}
               renderOption={(props, option, { inputValue })=>{
                 const descriptionMatches = match(option.description, inputValue, { insideWords: true });
                 const descriptionParts = parse(option.description, descriptionMatches);
                 return (
                   
-                  <Box component='li' sx={{display:"flex"}} {...props} >
-                      <li style={{flexGrow:1}}>
-                    <div>
-                      {descriptionParts?.map((part:any, index:number) => (
+                  <Box component='li' sx={{ display: "flex", width: '100%' }} {...props} key={option?.code} >
+                    <Box sx={{ flexGrow: 1 }}>
+                      {descriptionParts?.map((part: any, index: number) => (
                         <span
                           key={index}
                           style={{
@@ -198,8 +198,7 @@ export default function NewOtRequest({onClose}:NewOtRequestProps){
                           {part.text.toLowerCase()}
                         </span>
                       ))}
-                    </div>
-                  </li>
+                    </Box>
                   </Box>
                   
                 );

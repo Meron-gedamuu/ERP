@@ -135,6 +135,7 @@ export default function SetList() {
         'endurance.4loopes.com',
         'endurance.technotrendset.net',
         'test.4loopes.com',
+        "endurance.4loop.tech",
         'localhost'
     ].includes(window.location.hostname);
     const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);

@@ -45,6 +45,7 @@ const hasAttendanceLogAccess = access?.find((acc: any) => acc.description === 'A
 const hasAttendanceAnalysisSummaryAccess = access?.find((acc: any) => acc.description === 'Attendance Analysis Detail')
 const hasAttendanceAnalysisAccess = access?.find((acc: any) => acc.description === 'Attendance Analysis Summary')
 const hasAttendanceMachineAccess = access?.find((acc: any) => acc.description === 'Attendance Machine')
+const hasWeighBridgeAccess = access?.find((acc: any) => acc.description === 'Weigh Bridge')
 const sideNavs = [
     {
         description: "Dashboard",
@@ -421,9 +422,8 @@ const sideNavs = [
         path: '/weightBridge',
         name: "Weigh Bridge",
         children: [],
-        hidden: false,
+        hidden: !hasWeighBridgeAccess,
         hasNewPrevilage: false
-        // addNewPath:`/document/${deliveryEanbled?.name?.replace(/\s/g, '-')}/new`,
     },
 
     {
