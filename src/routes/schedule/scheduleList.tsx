@@ -1,6 +1,6 @@
 import { GridActionsCellItem, GridColDef, GridRenderCellParams, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid"
 import { StyledDataGrid } from "../../components/common/styledDataGrid"
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, Drawer, IconButton, Menu, MenuItem, Modal, Stack, Tooltip, Typography } from "@mui/material";
 import { useCalendarApp, ScheduleXCalendar } from '@schedule-x/react'
 import {
   createViewDay,
@@ -17,7 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FadingBalls } from "react-cssfx-loading";
 import dayjs, { Dayjs } from "dayjs";
 import { createCurrentTimePlugin } from '@schedule-x/current-time'
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import ScheduleEditForm from "./scheduleEditForm";
 import deleteSchedule from "../../api/schedule/deleteSchedule";
@@ -27,6 +27,8 @@ import { randomId } from "@mui/x-data-grid-generator";
 import FormulationToPrint from "../item/formulationToPrint";
 import updateSchedule from "../../api/schedule/updateSchedule";
 import React from "react";
+import { DrawerHeader } from "../root";
+import DocumentPreview3 from "../../components/V/preview/documentPreview3";
 const productionDocumentCode = '147'
 const sample = sampleDocuments?.find((sample: any) => sample?.voucherDef === productionDocumentCode)
 export interface IScheduleToEdit {
@@ -49,6 +51,7 @@ export default function ScheduleList(props: IScheduleListProps) {
   const [viewType, setViewType] = useState<'list' | 'calendar'>('list')
   const eventsService = useState(() => createEventsServicePlugin())[0]
   const navigate = useNavigate();
+  const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const [openEditForm, setOpenEditForm] = useState(false);
   const [scheduleToEdit, setScheduleToEdit] = useState<IScheduleToEdit | null>(null);
   const queryClient = useQueryClient();
@@ -167,6 +170,23 @@ export default function ScheduleList(props: IScheduleListProps) {
         }
       })
   }
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name: string, value: string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name: string,) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
+  const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
+  const [showDocumentDetail, setShowDocumentDetail] = React.useState(false)
+  const handlePreviewClose = () => {
+    setShowDocumentDetail(false)
+    removePrams('detailOpen')
+    removePrams('selectedDocument')
+  }
   const columns: GridColDef[] = useMemo(() => {
     return [
       {
@@ -232,11 +252,11 @@ export default function ScheduleList(props: IScheduleListProps) {
       {
         field: 'approved',
         headerName: 'Approval Status',
-        width: 150,
+        width: 70,
         renderCell: (prams: GridRenderCellParams) => {
           const approved = prams.value
           return (
-            approved ? <Check color="success" /> : <Close color="error" />
+            approved ? <Check color="success" fontSize="small" /> : <Close color="error" fontSize="small" />
           )
         }
       },
@@ -254,6 +274,42 @@ export default function ScheduleList(props: IScheduleListProps) {
           return (
             <Chip size="small" color={status === 'pending' ? 'info' : status === 'completed' ? 'success' : 'warning'} label={status} />
           )
+        }
+      },
+      {
+        field: 'voucher',
+        headerName: 'Sales Order #',
+        width: 120,
+        renderCell: (params: GridRenderCellParams) => {
+          return (
+            <Button
+              size="small"
+              variant="text"
+              sx={{
+                color: 'blue',
+                textDecoration: 'underline'
+              }}
+              onClick={() => {
+                if (previlagedDocumentCodes?.includes(String(params.row?.voucherDefinition))) {
+                  setDocumentIdToPreview(String(params.row?.voucherDefinition))
+                  setShowDocumentDetail(true)
+                  addSearchParam('detailOpen', 'true')
+                  addSearchParam('selectedDocument', params.value)
+                  addSearchParam('type', 'L')
+                }
+              }}
+            >
+              {params.value}
+            </Button>
+          )
+        }
+      },
+      {
+        field: 'lastDeliveryDate',
+        headerName: 'Last Delivery Date',
+        width: 150,
+        valueFormatter: (value: any) => {
+          return dayjs(value).isValid() ? value : '-'
         }
       },
       {
@@ -566,6 +622,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                         rows={schedules || []}
                         density="compact"
                         getRowClassName={(params) => `row-style--sch-${params.row.status}`}
+                        disableRowSelectionOnClick
                         checkboxSelection
                         initialState={{
                           columns: {
@@ -575,6 +632,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                               remainingQty: false,
                               approvedBy: false,
                               code: false,
+                              status: false,
                             }
                           }
                         }}
@@ -769,6 +827,20 @@ export default function ScheduleList(props: IScheduleListProps) {
           </Modal>
         )
       }
+      <Drawer
+        anchor="right"
+        open={showDocumentDetail}
+        onClose={handlePreviewClose}
+      >
+        <DrawerHeader />
+        <DocumentPreview3
+          handlePreviewClose={handlePreviewClose}
+          origin={'reference'}
+          type={'L'}
+          providedDocumentDef={documentIdToPreview}
+        />
+
+      </Drawer>
       <Toaster />
     </>
   )

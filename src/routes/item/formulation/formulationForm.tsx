@@ -55,6 +55,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
     conversionUomCodes: [],
   }
   const [description, setDescription] = useState('')
+  const [mixTime, setMixTime] = useState('')
   const [portion, setPortion] = useState('1')
   const [remark, setRemark] = useState('')
   const [rawMaterials, setRawMaterials] = useState<IRawMaterialsRow[]>([initialRowState])
@@ -253,6 +254,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
             portion: Number(portion),
             product: ArticleCode,
             reference: ArticleCode,
+            mixTime,
           }
           if (formulationToUpdate) {
             payload.formulationCode = formulationToUpdate?.id

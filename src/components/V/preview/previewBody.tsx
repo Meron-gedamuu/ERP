@@ -282,9 +282,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                   <span style={{ fontWeight: 'bold' }}>Document# </span>   {`${documentAttachment?.voucher_data?.code}`}
                 </Typography>
                 <Typography variant='body2'>
-                  <span style={{ fontWeight: 'bold' }}>Date </span>
+                  <span style={{ fontWeight: 'bold' }}>Date & Time </span>
                   {
-                    dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY')
+                    dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY HH:mm:ss')
                   }
                 </Typography>
                 {

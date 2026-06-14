@@ -461,6 +461,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   console.log('user has price update previlage', userHasPriceUpdatePrevilage)
   console.log('user has discount on lineitem previlage', userHasDiscountOnLineitemPrevillage)
   console.log('user has addition on lineitem previlage', userHasAdditionOnLineitemPrevillage)
+
   // document settings   
   const [showProductionSchedules, setShowProductionSchedules] = React.useState(false);
   const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
