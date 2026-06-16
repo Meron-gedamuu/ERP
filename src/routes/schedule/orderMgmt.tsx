@@ -256,7 +256,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
 
     const {
         data: getOrderMgmtReportData,
-        isLoading: getOrderMgmtReportLoading,
+        isFetching: getOrderMgmtReportLoading,
         isError: getOrderMgmtReportError,
         refetch
     } = useQuery({
@@ -467,6 +467,22 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
             percent: parseFloat(percent.toFixed(2))
         };
     }, [filteredData]);
+
+    // Active customer-specific or global KPI values
+    const activeTotals = useMemo(() => {
+        if (selectedCustomer) {
+            return {
+                ordered: selectedCustomer.totalOrderedQuantity,
+                produced: selectedCustomer.totalProducedQuantity,
+                delivered: selectedCustomer.totalDeliveredQuantity,
+                remaining: selectedCustomer.totalRemainingQuantity,
+                ordersCount: selectedCustomer.orderCount,
+                deliveriesCount: selectedCustomer.deliveryCount,
+                percent: selectedCustomer.completionPercentage
+            };
+        }
+        return globalTotals;
+    }, [selectedCustomer, globalTotals]);
 
     // Search query for customer list
     const filteredCustomerList = useMemo(() => {
@@ -757,9 +773,9 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
             <Grid container spacing={2}>
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Total Volume Ordered"
-                        value={`${globalTotals.ordered.toLocaleString()} m³`}
-                        subValue={`Across ${globalTotals.ordersCount} Production Schedules`}
+                        title={selectedCustomer ? "Volume Ordered (Customer)" : "Total Volume Ordered"}
+                        value={`${activeTotals.ordered.toLocaleString()} m³`}
+                        subValue={`Across ${activeTotals.ordersCount} Production Schedules`}
                         icon={<ReceiptLong />}
                         gradient="linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.15) 100%)"
                         color="#2563eb"
@@ -767,8 +783,8 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Total Volume Produced"
-                        value={`${globalTotals.produced.toLocaleString()} m³`}
+                        title={selectedCustomer ? "Volume Produced (Customer)" : "Total Volume Produced"}
+                        value={`${activeTotals.produced.toLocaleString()} m³`}
                         subValue="Concrete Batched at Plants"
                         icon={<Engineering />}
                         gradient="linear-gradient(135deg, rgba(147, 51, 234, 0.08) 0%, rgba(147, 51, 234, 0.15) 100%)"
@@ -777,9 +793,9 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Total Volume Delivered"
-                        value={`${globalTotals.delivered.toLocaleString()} m³`}
-                        subValue={`In ${globalTotals.deliveriesCount} Delivery Tickets`}
+                        title={selectedCustomer ? "Volume Delivered (Customer)" : "Total Volume Delivered"}
+                        value={`${activeTotals.delivered.toLocaleString()} m³`}
+                        subValue={`In ${activeTotals.deliveriesCount} Delivery Tickets`}
                         icon={<LocalShipping />}
                         gradient="linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0.15) 100%)"
                         color="#16a34a"
@@ -787,9 +803,9 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
                     <StatCard
-                        title="Remaining to Deliver"
-                        value={`${globalTotals.remaining.toLocaleString()} m³`}
-                        subValue={`Global completion: ${globalTotals.percent}%`}
+                        title={selectedCustomer ? "Remaining (Customer)" : "Remaining to Deliver"}
+                        value={`${activeTotals.remaining.toLocaleString()} m³`}
+                        subValue={selectedCustomer ? `Customer completion: ${activeTotals.percent}%` : `Global completion: ${activeTotals.percent}%`}
                         icon={<InfoOutlined />}
                         gradient="linear-gradient(135deg, rgba(234, 88, 12, 0.08) 0%, rgba(234, 88, 12, 0.15) 100%)"
                         color="#ea580c"
@@ -1001,7 +1017,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
 
                                     {/* Tabs Navigation */}
                                     <Box sx={{ mt: 1.8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Tabs
+                                        {/* <Tabs
                                             value={activeTab}
                                             onChange={(_, val) => setActiveTab(val)}
                                             sx={{
@@ -1025,39 +1041,30 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                         >
                                             <Tab value="timeline" icon={<TimelineIcon sx={{ fontSize: 18 }} />} iconPosition="start" label="Visual Lifecycle Flow" />
                                             <Tab value="grid" icon={<ViewList sx={{ fontSize: 18 }} />} iconPosition="start" label="Structured Grid Logs" />
-                                        </Tabs>
-
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.78rem' }}>
+                                        </Tabs> */}
+                                        <div />
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: 220 }}>
+                                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
                                                 Progress:
                                             </Typography>
-                                            <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-                                                <CircularProgress
+                                            <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <LinearProgress
                                                     variant="determinate"
                                                     value={selectedCustomer.completionPercentage}
-                                                    size={28}
-                                                    thickness={6.5}
                                                     sx={{
-                                                        color: selectedCustomer.completionPercentage >= 100 ? '#10b981' : '#3b82f6',
-                                                        '& .MuiCircularProgress-circle': { strokeLinecap: 'round' }
+                                                        flex: 1,
+                                                        height: 8,
+                                                        borderRadius: 4,
+                                                        bgcolor: '#e2e8f0',
+                                                        '& .MuiLinearProgress-bar': {
+                                                            bgcolor: selectedCustomer.completionPercentage >= 100 ? '#10b981' : '#3b82f6',
+                                                            borderRadius: 4
+                                                        }
                                                     }}
                                                 />
-                                                <Box
-                                                    sx={{
-                                                        top: 0,
-                                                        left: 0,
-                                                        bottom: 0,
-                                                        right: 0,
-                                                        position: 'absolute',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                    }}
-                                                >
-                                                    <Typography variant="caption" component="div" sx={{ fontSize: '8px', fontWeight: 800 }}>
-                                                        {Math.floor(selectedCustomer.completionPercentage)}%
-                                                    </Typography>
-                                                </Box>
+                                                <Typography variant="caption" sx={{ fontWeight: 800, fontSize: '0.78rem', color: '#0f172a', minWidth: 35, textAlign: 'right' }}>
+                                                    {Math.floor(selectedCustomer.completionPercentage)}%
+                                                </Typography>
                                             </Box>
                                         </Box>
                                     </Box>
@@ -1124,7 +1131,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                                             Ordered: {soGroup.totalOrderedQuantity.toLocaleString()} m³
                                                                         </Typography>
                                                                         <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
-                                                                            Delivered: {soGroup.totalDeliveredQuantity.toLocaleString()} m³ • Completion: {soGroup.completionPercentage}%
+                                                                            Delivered: {soGroup.totalDeliveredQuantity.toLocaleString()} m³ • Remaining: {(soGroup.totalOrderedQuantity - soGroup.totalDeliveredQuantity).toLocaleString()} m³ • Completion: {soGroup.completionPercentage}%
                                                                         </Typography>
                                                                         <Box sx={{ width: '100%', maxWidth: 180, mt: 0.3 }}>
                                                                             <LinearProgress
@@ -1227,7 +1234,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                                                 <Grid item xs={12} sm={5}>
                                                                                     <Stack spacing={0.8} sx={{ alignItems: { sm: 'flex-end' } }}>
                                                                                         <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
-                                                                                            Produced: <strong>{schedule.totalProducedQuantity.toLocaleString()} m³</strong> • Delivered: <strong>{schedule.totalDeliveredQuantity.toLocaleString()} m³</strong>
+                                                                                            Scheduled: <strong>{(schedule.data?.[0]?.orderedQuantity ?? 0).toLocaleString()} m³</strong> • Delivered: <strong>{schedule.totalDeliveredQuantity.toLocaleString()} m³</strong>
                                                                                         </Typography>
                                                                                         <Button
                                                                                             size="small"
