@@ -48,9 +48,13 @@ interface IScheduleListProps {
 }
 export default function ScheduleList(props: IScheduleListProps) {
   const { schedules, schedulesLoading } = props;
+  const access = JSON.parse(localStorage.getItem('access') as string)
   const [viewType, setViewType] = useState<'list' | 'calendar'>('list')
   const eventsService = useState(() => createEventsServicePlugin())[0]
   const navigate = useNavigate();
+  const canEditSchedule = access?.find((acc: any) => acc.description === 'Edit Production Schedule')
+  const canApproveSchedule = access?.find((acc: any) => acc.description === 'Approve Production Schedule')
+  const canDeleteSchedule = access?.find((acc: any) => acc.description === 'Delete Production Schedule')
   const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const [openEditForm, setOpenEditForm] = useState(false);
   const [scheduleToEdit, setScheduleToEdit] = useState<IScheduleToEdit | null>(null);
@@ -329,7 +333,6 @@ export default function ScheduleList(props: IScheduleListProps) {
             label="Edit"
             onClick={() => {
               const row = params.row;
-              console.log(row)
               handleScheduleEdit({
                 productCode: row?.productCode,
                 productName: row?.name,
@@ -342,6 +345,7 @@ export default function ScheduleList(props: IScheduleListProps) {
               })
             }}
             showInMenu
+            disabled={!canEditSchedule}
           />,
           <GridActionsCellItem
             icon={<Delete fontSize="small" />}
@@ -350,7 +354,7 @@ export default function ScheduleList(props: IScheduleListProps) {
               const row = params.row
               handleOpendDeleteConfirmation(row?.code as string)
             }}
-            disabled={params.row?.status !== 'pending'}
+            disabled={params.row?.status !== 'pending' || !canDeleteSchedule}
             color="error"
             showInMenu
           />,
@@ -361,7 +365,7 @@ export default function ScheduleList(props: IScheduleListProps) {
               const row = params.row
               handleScheduleUpdate(row?.code)
             }}
-            disabled={updateScheduleMutation.isPending}
+            disabled={updateScheduleMutation.isPending || !canApproveSchedule}
             showInMenu
           />,
           <GridActionsCellItem

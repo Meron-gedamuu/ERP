@@ -13,7 +13,9 @@ import {
     RestartAlt,
     Clear,
     ArrowBack,
-    LocationOn
+    LocationOn,
+    ArrowRight,
+    Launch
 } from "@mui/icons-material";
 import {
     Box,
@@ -37,7 +39,8 @@ import {
     LinearProgress,
     CircularProgress,
     InputAdornment,
-    useMediaQuery
+    useMediaQuery,
+    Dialog
 } from "@mui/material";
 import { FadingBalls } from "react-cssfx-loading";
 import { GridColDef } from "@mui/x-data-grid";
@@ -60,6 +63,11 @@ import useReactRouterQuery from "../../Utils/hooks/useQuery";
 import * as XLSX from "xlsx";
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
+import { sampleDocuments } from "../../Utils/sampleDocuments";
+import { DrawerHeader } from "../root";
+import DocumentPreview3 from "../../components/V/preview/documentPreview3";
+import ReadyMixBatchReport from "../../components/common/readyMixBatchReport";
+import { Transition } from "../../components/dashboard/userSalesSummary";
 
 interface OrderMgmtProps {
     handleClose?: () => void;
@@ -83,6 +91,9 @@ interface ApiDelivery {
     remainingQuantity: number;
     plant: string | null;
     driver: string | null;
+    salesVoucherDefinition?: number,
+    deliveryVoucherCode?: string,
+    deliveryVoucherDefinition?: number,
 }
 
 interface ApiOrder {
@@ -193,7 +204,17 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
-
+    const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
+    const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
+    const [showDocumentDetail, setShowDocumentDetail] = React.useState(false)
+    const handlePreviewClose = () => {
+        setShowDocumentDetail(false)
+        removePrams('detailOpen')
+        removePrams('selectedDocument')
+        removePrams('type')
+    }
+    const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+    const [deliverDocumentCode, setDeliveryDocumentCode] = React.useState('')
     // Filter states
     const [openFilter, setOpenFilter] = useState(false);
     const [product, setProduct] = useState<any>(null);
@@ -762,7 +783,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                     <Divider orientation="vertical" flexItem sx={{ mx: 1 }} />
                     <IconButton
                         sx={{ border: '1px solid #e2e8f0', borderRadius: '10px', p: 1 }}
-                        onClick={() => handleClose ? handleClose() : navigate(-1)}
+                        onClick={() => handleClose ? handleClose() : navigate('/schedule')}
                     >
                         <Close sx={{ color: '#64748b', fontSize: 20 }} />
                     </IconButton>
@@ -1074,265 +1095,323 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                 <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5, bgcolor: activeTab === 'timeline' ? '#f8fafc' : '#ffffff' }}>
                                     {activeTab === 'timeline' ? (
                                         <Stack spacing={3} sx={{ position: 'relative', pl: 1.5 }}>
-                                            {groupedSalesOrders.map((soGroup, soIdx) => (
-                                                <Box key={soGroup.salesDocumentCode} sx={{ position: 'relative' }}>
-                                                    {/* Vertical link connector for Sales Order */}
-                                                    {soIdx < groupedSalesOrders.length - 1 && (
-                                                        <Box sx={{
-                                                            position: 'absolute',
-                                                            left: 17,
-                                                            top: 40,
-                                                            bottom: -30,
-                                                            width: 2,
-                                                            borderLeft: '2px dashed #cbd5e1',
-                                                            zIndex: 1
-                                                        }} />
-                                                    )}
+                                            {
+                                                groupedSalesOrders.map((soGroup, soIdx) => {
+                                                    const voucherDef = soGroup?.schedules?.at(0)?.data?.at(0)?.salesVoucherDefinition
+                                                    return (
+                                                        <Box key={soGroup.salesDocumentCode} sx={{ position: 'relative' }}>
+                                                            {/* Vertical link connector for Sales Order */}
+                                                            {soIdx < groupedSalesOrders.length - 1 && (
+                                                                <Box sx={{
+                                                                    position: 'absolute',
+                                                                    left: 17,
+                                                                    top: 40,
+                                                                    bottom: -30,
+                                                                    width: 2,
+                                                                    borderLeft: '2px dashed #cbd5e1',
+                                                                    zIndex: 1
+                                                                }} />
+                                                            )}
 
-                                                    {/* Sales Order Node */}
-                                                    <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ zIndex: 2, position: 'relative' }}>
-                                                        <Box sx={{
-                                                            width: 36,
-                                                            height: 36,
-                                                            borderRadius: '50%',
-                                                            bgcolor: '#eff6ff',
-                                                            border: '2px solid #bfdbfe',
-                                                            color: '#1d4ed8',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            boxShadow: '0 2px 5px rgba(0, 0, 0, 0.05)',
-                                                            flexShrink: 0
-                                                        }}>
-                                                            <ReceiptLong sx={{ fontSize: 18 }} />
-                                                        </Box>
-
-                                                        <Paper elevation={0} sx={{
-                                                            flex: 1,
-                                                            p: 1.8,
-                                                            borderRadius: '10px',
-                                                            border: '1px solid #cbd5e1',
-                                                            borderLeft: '4px solid #2563eb', // Clean Blue border indicator
-                                                            background: '#ffffff',
-                                                            boxShadow: '0 2px 8px 0 rgba(0,0,0,0.02)'
-                                                        }}>
-                                                            <Grid container spacing={2} alignItems="center">
-                                                                <Grid item xs={12} sm={6}>
-                                                                    <Typography variant="caption" sx={{ color: '#2563eb', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.72rem', display: 'block' }}>
-                                                                        Customer Sales Order
-                                                                    </Typography>
-                                                                    <Typography variant="subtitle1" fontWeight="700" sx={{ color: '#1e293b', mt: 0.2, fontSize: '0.95rem' }}>
-                                                                        {soGroup.salesDocumentCode}
-                                                                    </Typography>
-                                                                </Grid>
-                                                                <Grid item xs={12} sm={6}>
-                                                                    <Stack spacing={0.5} sx={{ alignItems: { sm: 'flex-end' } }}>
-                                                                        <Typography variant="body2" fontWeight="700" sx={{ color: '#334155', fontSize: '0.85rem' }}>
-                                                                            Ordered: {soGroup.totalOrderedQuantity.toLocaleString()} m³
-                                                                        </Typography>
-                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
-                                                                            Delivered: {soGroup.totalDeliveredQuantity.toLocaleString()} m³ • Remaining: {(soGroup.totalOrderedQuantity - soGroup.totalDeliveredQuantity).toLocaleString()} m³ • Completion: {soGroup.completionPercentage}%
-                                                                        </Typography>
-                                                                        <Box sx={{ width: '100%', maxWidth: 180, mt: 0.3 }}>
-                                                                            <LinearProgress
-                                                                                variant="determinate"
-                                                                                value={soGroup.completionPercentage}
-                                                                                sx={{
-                                                                                    height: 5,
-                                                                                    borderRadius: 2.5,
-                                                                                    bgcolor: '#e2e8f0',
-                                                                                    '& .MuiLinearProgress-bar': { bgcolor: '#2563eb' }
-                                                                                }}
-                                                                            />
-                                                                        </Box>
-                                                                    </Stack>
-                                                                </Grid>
-                                                            </Grid>
-                                                        </Paper>
-                                                    </Stack>
-
-                                                    {/* Production Schedules under this Sales Order */}
-                                                    <Stack spacing={2} sx={{ mt: 2, pl: 5, position: 'relative' }}>
-                                                        {soGroup.schedules.map((schedule) => {
-                                                            const isScheduleHighlighted = schedule.orderNumber === providedSchedule;
-                                                            const isExpanded = !!expandedSchedules[schedule.orderNumber || ''];
-                                                            const sampleDeliv = schedule.data[0];
-
-                                                            return (
-                                                                <Box key={schedule.orderNumber} sx={{ position: 'relative' }}>
-                                                                    {/* Connector lines to deliveries */}
-                                                                    {isExpanded && schedule.data.length > 0 && (
-                                                                        <Box sx={{
-                                                                            position: 'absolute',
-                                                                            left: 16,
-                                                                            top: 40,
-                                                                            bottom: 0,
-                                                                            width: 2,
-                                                                            borderLeft: '2px dashed #cbd5e1',
-                                                                            zIndex: 1
-                                                                        }} />
-                                                                    )}
-
-                                                                    <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ zIndex: 2, position: 'relative' }}>
-                                                                        <Box sx={{
-                                                                            width: 32,
-                                                                            height: 32,
-                                                                            borderRadius: '50%',
-                                                                            bgcolor: '#f1f5f9',
-                                                                            border: '2px solid #cbd5e1',
-                                                                            color: '#475569',
-                                                                            display: 'flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                                                                            flexShrink: 0,
-                                                                            mt: 0.2
-                                                                        }}>
-                                                                            <Engineering sx={{ fontSize: 16 }} />
-                                                                        </Box>
-
-                                                                        <Paper
-                                                                            elevation={0}
-                                                                            component={motion.div}
-                                                                            animate={isScheduleHighlighted ? { scale: [1, 1.01, 1] } : {}}
-                                                                            transition={{ repeat: Infinity, duration: 2 }}
-                                                                            sx={{
-                                                                                flex: 1,
-                                                                                p: 1.5,
-                                                                                borderRadius: '10px',
-                                                                                border: '1px solid #cbd5e1',
-                                                                                borderLeft: '4px solid #6366f1', // Indigo indicator
-                                                                                background: '#ffffff',
-                                                                                boxShadow: isScheduleHighlighted ? '0 0 10px rgba(99, 102, 241, 0.15)' : '0 1px 4px 0 rgba(0, 0, 0, 0.01)'
-                                                                            }}
-                                                                        >
-                                                                            <Grid container spacing={2} alignItems="center">
-                                                                                <Grid item xs={12} sm={7}>
-                                                                                    <Stack direction="row" alignItems="center" spacing={1}>
-                                                                                        <Typography variant="caption" sx={{ color: '#6366f1', fontWeight: 800, fontSize: '0.72rem' }}>
-                                                                                            Production Schedule
-                                                                                        </Typography>
-                                                                                        {isScheduleHighlighted && (
-                                                                                            <Chip label="Selected" size="small" color="secondary" sx={{ height: 16, fontSize: '9px', fontWeight: 700 }} />
-                                                                                        )}
-                                                                                    </Stack>
-                                                                                    <Typography variant="body1" fontWeight="700" sx={{ color: '#0f172a', mt: 0.2, fontSize: '0.9rem' }}>
-                                                                                        {schedule.orderNumber}
-                                                                                    </Typography>
-                                                                                    {sampleDeliv && (
-                                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, mt: 0.2, display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem' }}>
-                                                                                            <LocationOn sx={{ fontSize: 14, color: '#64748b' }} /> {sampleDeliv.project || 'General Project'} / {sampleDeliv.site || 'Main Site'}
-                                                                                        </Typography>
-                                                                                    )}
-                                                                                    {sampleDeliv?.productName && (
-                                                                                        <Typography variant="caption" display="block" sx={{ color: 'text.secondary', fontWeight: 500, mt: 0.2, fontSize: '0.75rem' }}>
-                                                                                            Product: <strong>{sampleDeliv.productName}</strong>
-                                                                                        </Typography>
-                                                                                    )}
-                                                                                </Grid>
-
-                                                                                <Grid item xs={12} sm={5}>
-                                                                                    <Stack spacing={0.8} sx={{ alignItems: { sm: 'flex-end' } }}>
-                                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
-                                                                                            Scheduled: <strong>{(schedule.data?.[0]?.orderedQuantity ?? 0).toLocaleString()} m³</strong> • Delivered: <strong>{schedule.totalDeliveredQuantity.toLocaleString()} m³</strong>
-                                                                                        </Typography>
-                                                                                        <Button
-                                                                                            size="small"
-                                                                                            variant="text"
-                                                                                            endIcon={<ExpandMore sx={{ fontSize: 16, transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />}
-                                                                                            onClick={() => toggleScheduleExpand(schedule.orderNumber || '')}
-                                                                                            sx={{
-                                                                                                textTransform: 'none',
-                                                                                                fontWeight: 700,
-                                                                                                fontSize: '0.75rem',
-                                                                                                py: 0.2,
-                                                                                                color: '#6366f1',
-                                                                                                '&:hover': { backgroundColor: 'rgba(99, 102, 241, 0.05)' }
-                                                                                            }}
-                                                                                        >
-                                                                                            {schedule.data.length} Deliveries Note Logs
-                                                                                        </Button>
-                                                                                    </Stack>
-                                                                                </Grid>
-                                                                            </Grid>
-                                                                        </Paper>
-                                                                    </Stack>
-
-                                                                    {/* Delivery tickets (collapsible list) */}
-                                                                    <AnimatePresence>
-                                                                        {isExpanded && schedule.data.length > 0 && (
-                                                                            <Box
-                                                                                component={motion.div}
-                                                                                initial={{ opacity: 0, height: 0 }}
-                                                                                animate={{ opacity: 1, height: 'auto' }}
-                                                                                exit={{ opacity: 0, height: 0 }}
-                                                                                sx={{ overflow: 'hidden', pl: 5, mt: 1.5 }}
-                                                                            >
-                                                                                <Stack spacing={1.5}>
-                                                                                    {schedule.data.map((delivery, dIdx) => (
-                                                                                        <Stack direction="row" spacing={2} key={dIdx} alignItems="center">
-                                                                                            <Box sx={{
-                                                                                                width: 10,
-                                                                                                height: 10,
-                                                                                                borderRadius: '50%',
-                                                                                                bgcolor: '#10b981',
-                                                                                                border: '2px solid #ffffff',
-                                                                                                boxShadow: '0 0 0 2px #bbf7d0',
-                                                                                                zIndex: 2,
-                                                                                                flexShrink: 0
-                                                                                            }} />
-
-                                                                                            <Paper elevation={0} sx={{
-                                                                                                flex: 1,
-                                                                                                p: 1.2,
-                                                                                                borderRadius: '8px',
-                                                                                                border: '1px solid #cbd5e1',
-                                                                                                borderLeft: '4px solid #10b981', // Success green border
-                                                                                                background: '#ffffff',
-                                                                                                display: 'flex',
-                                                                                                flexWrap: 'wrap',
-                                                                                                alignItems: 'center',
-                                                                                                justifyContent: 'space-between',
-                                                                                                gap: 2
-                                                                                            }}>
-                                                                                                <Stack direction="row" alignItems="center" spacing={1.5}>
-                                                                                                    <LocalShipping sx={{ color: '#16a34a', fontSize: 16 }} />
-                                                                                                    <Box>
-                                                                                                        <Typography variant="body2" fontWeight="700" sx={{ color: '#1e293b', fontSize: '0.82rem' }}>
-                                                                                                            Truck: {delivery.plateNumber || 'N/A'}
-                                                                                                        </Typography>
-                                                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', display: 'block' }}>
-                                                                                                            Driver: {delivery.driver || 'N/A'} • Plant: {delivery.plant || 'N/A'}
-                                                                                                        </Typography>
-                                                                                                    </Box>
-                                                                                                </Stack>
-
-                                                                                                <Stack direction="row" alignItems="center" spacing={2} sx={{ ml: 'auto' }}>
-                                                                                                    {delivery.batchStart && (
-                                                                                                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '0.72rem' }}>
-                                                                                                            Batch: {dayjs(delivery.batchStart).format("HH:mm - MM-DD")}
-                                                                                                        </Typography>
-                                                                                                    )}
-                                                                                                    <Chip
-                                                                                                        label={`${delivery.deliveredQuantity} m³`}
-                                                                                                        size="small"
-                                                                                                        color="success"
-                                                                                                        sx={{ fontWeight: 800, fontSize: '10px', height: 20, bgcolor: '#10b981', color: '#ffffff' }}
-                                                                                                    />
-                                                                                                </Stack>
-                                                                                            </Paper>
-                                                                                        </Stack>
-                                                                                    ))}
-                                                                                </Stack>
-                                                                            </Box>
-                                                                        )}
-                                                                    </AnimatePresence>
+                                                            {/* Sales Order Node */}
+                                                            <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ zIndex: 2, position: 'relative' }}>
+                                                                <Box sx={{
+                                                                    width: 36,
+                                                                    height: 36,
+                                                                    borderRadius: '50%',
+                                                                    bgcolor: '#eff6ff',
+                                                                    border: '2px solid #bfdbfe',
+                                                                    color: '#1d4ed8',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    boxShadow: '0 2px 5px rgba(0, 0, 0, 0.05)',
+                                                                    flexShrink: 0
+                                                                }}>
+                                                                    <ReceiptLong sx={{ fontSize: 18 }} />
                                                                 </Box>
-                                                            );
-                                                        })}
-                                                    </Stack>
-                                                </Box>
-                                            ))}
+
+                                                                <Paper elevation={0} sx={{
+                                                                    flex: 1,
+                                                                    p: 1.8,
+                                                                    borderRadius: '10px',
+                                                                    border: '1px solid #cbd5e1',
+                                                                    borderLeft: '4px solid #2563eb', // Clean Blue border indicator
+                                                                    background: '#ffffff',
+                                                                    boxShadow: '0 2px 8px 0 rgba(0,0,0,0.02)'
+                                                                }}>
+                                                                    <Grid container spacing={2} alignItems="center">
+                                                                        <Grid item xs={12} sm={6}>
+                                                                            <Stack direction="row" alignItems="center" spacing={0.8}>
+                                                                                <Typography variant="caption" sx={{ color: '#2563eb', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '0.72rem' }}>
+                                                                                    Customer Sales Order
+                                                                                </Typography>
+                                                                                <Tooltip title="View Reference Report">
+                                                                                    <IconButton
+                                                                                        size="small"
+                                                                                        onClick={() => navigate(`/reports/reference?d1=106&d2=131&document=${soGroup.salesDocumentCode}`)}
+                                                                                        sx={{ p: 0.2, color: '#2563eb' }}
+                                                                                    >
+                                                                                        <Launch sx={{ fontSize: 13 }} />
+                                                                                    </IconButton>
+                                                                                </Tooltip>
+                                                                            </Stack>
+                                                                            <Typography
+                                                                                variant="subtitle1"
+                                                                                fontWeight="700"
+                                                                                sx={{ color: '#1e293b', mt: 0.2, fontSize: '0.95rem', textDecoration: 'underline', cursor: 'pointer' }}
+                                                                                onClick={() => {
+                                                                                    if (previlagedDocumentCodes?.includes(String(voucherDef))) {
+                                                                                        setDocumentIdToPreview(String(voucherDef))
+                                                                                        setShowDocumentDetail(true)
+                                                                                        addSearchParam('detailOpen', 'true')
+                                                                                        addSearchParam('selectedDocument', soGroup.salesDocumentCode)
+                                                                                        addSearchParam('type', 'L')
+                                                                                    }
+                                                                                }}
+                                                                            >
+                                                                                {
+                                                                                    soGroup.salesDocumentCode
+                                                                                }
+                                                                            </Typography>
+                                                                        </Grid>
+                                                                        <Grid item xs={12} sm={6}>
+                                                                            <Stack spacing={0.5} sx={{ alignItems: { sm: 'flex-end' } }}>
+                                                                                <Typography variant="body2" fontWeight="700" sx={{ color: '#334155', fontSize: '0.85rem' }}>
+                                                                                    Ordered: {soGroup.totalOrderedQuantity.toLocaleString()} m³
+                                                                                </Typography>
+                                                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
+                                                                                    Delivered: {soGroup.totalDeliveredQuantity.toLocaleString()} m³ • Remaining: {(soGroup.totalOrderedQuantity - soGroup.totalDeliveredQuantity).toLocaleString()} m³ • Completion: {soGroup.completionPercentage}%
+                                                                                </Typography>
+                                                                                <Box sx={{ width: '100%', maxWidth: 180, mt: 0.3 }}>
+                                                                                    <LinearProgress
+                                                                                        variant="determinate"
+                                                                                        value={soGroup.completionPercentage}
+                                                                                        sx={{
+                                                                                            height: 5,
+                                                                                            borderRadius: 2.5,
+                                                                                            bgcolor: '#e2e8f0',
+                                                                                            '& .MuiLinearProgress-bar': { bgcolor: '#2563eb' }
+                                                                                        }}
+                                                                                    />
+                                                                                </Box>
+                                                                            </Stack>
+                                                                        </Grid>
+                                                                    </Grid>
+                                                                </Paper>
+                                                            </Stack>
+
+                                                            {/* Production Schedules under this Sales Order */}
+                                                            <Stack spacing={2} sx={{ mt: 2, pl: 5, position: 'relative' }}>
+                                                                {soGroup.schedules.map((schedule) => {
+                                                                    const isScheduleHighlighted = schedule.orderNumber === providedSchedule;
+                                                                    const isExpanded = !!expandedSchedules[schedule.orderNumber || ''];
+                                                                    const sampleDeliv = schedule.data[0];
+
+                                                                    return (
+                                                                        <Box key={schedule.orderNumber} sx={{ position: 'relative' }}>
+                                                                            {/* Connector lines to deliveries */}
+                                                                            {isExpanded && schedule.data.length > 0 && (
+                                                                                <Box sx={{
+                                                                                    position: 'absolute',
+                                                                                    left: 16,
+                                                                                    top: 40,
+                                                                                    bottom: 0,
+                                                                                    width: 2,
+                                                                                    borderLeft: '2px dashed #cbd5e1',
+                                                                                    zIndex: 1
+                                                                                }} />
+                                                                            )}
+
+                                                                            <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ zIndex: 2, position: 'relative' }}>
+                                                                                <Box sx={{
+                                                                                    width: 32,
+                                                                                    height: 32,
+                                                                                    borderRadius: '50%',
+                                                                                    bgcolor: '#f1f5f9',
+                                                                                    border: '2px solid #cbd5e1',
+                                                                                    color: '#475569',
+                                                                                    display: 'flex',
+                                                                                    alignItems: 'center',
+                                                                                    justifyContent: 'center',
+                                                                                    boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                                                                                    flexShrink: 0,
+                                                                                    mt: 0.2
+                                                                                }}>
+                                                                                    <Engineering sx={{ fontSize: 16 }} />
+                                                                                </Box>
+
+                                                                                <Paper
+                                                                                    elevation={0}
+                                                                                    component={motion.div}
+                                                                                    animate={isScheduleHighlighted ? { scale: [1, 1.01, 1] } : {}}
+                                                                                    transition={{ repeat: Infinity, duration: 2 }}
+                                                                                    sx={{
+                                                                                        flex: 1,
+                                                                                        p: 1.5,
+                                                                                        borderRadius: '10px',
+                                                                                        border: '1px solid #cbd5e1',
+                                                                                        borderLeft: '4px solid #6366f1', // Indigo indicator
+                                                                                        background: '#ffffff',
+                                                                                        boxShadow: isScheduleHighlighted ? '0 0 10px rgba(99, 102, 241, 0.15)' : '0 1px 4px 0 rgba(0, 0, 0, 0.01)'
+                                                                                    }}
+                                                                                >
+                                                                                    <Grid container spacing={2} alignItems="center">
+                                                                                        <Grid item xs={12} sm={7}>
+                                                                                            <Stack direction="row" alignItems="center" spacing={1}>
+                                                                                                <Typography variant="caption" sx={{ color: '#6366f1', fontWeight: 800, fontSize: '0.72rem' }}>
+                                                                                                    Production Schedule
+                                                                                                </Typography>
+                                                                                                {isScheduleHighlighted && (
+                                                                                                    <Chip label="Selected" size="small" color="secondary" sx={{ height: 16, fontSize: '9px', fontWeight: 700 }} />
+                                                                                                )}
+                                                                                            </Stack>
+                                                                                            <Typography variant="body1" fontWeight="700" sx={{ color: '#0f172a', mt: 0.2, fontSize: '0.9rem' }}>
+                                                                                                {schedule.orderNumber}
+                                                                                            </Typography>
+                                                                                            {sampleDeliv && (
+                                                                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, mt: 0.2, display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem' }}>
+                                                                                                    <LocationOn sx={{ fontSize: 14, color: '#64748b' }} /> {sampleDeliv.project || 'General Project'} / {sampleDeliv.site || 'Main Site'}
+                                                                                                </Typography>
+                                                                                            )}
+                                                                                            {sampleDeliv?.productName && (
+                                                                                                <Typography variant="caption" display="block" sx={{ color: 'text.secondary', fontWeight: 500, mt: 0.2, fontSize: '0.75rem' }}>
+                                                                                                    Product: <strong>{sampleDeliv.productName}</strong>
+                                                                                                </Typography>
+                                                                                            )}
+                                                                                        </Grid>
+
+                                                                                        <Grid item xs={12} sm={5}>
+                                                                                            <Stack spacing={0.8} sx={{ alignItems: { sm: 'flex-end' } }}>
+                                                                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.75rem' }}>
+                                                                                                    Scheduled: <strong>{(schedule.data?.[0]?.orderedQuantity ?? 0).toLocaleString()} m³</strong> • Delivered: <strong>{schedule.totalDeliveredQuantity.toLocaleString()} m³</strong> • Remaining: <strong>{schedule.remainingQuantity.toLocaleString()} m³</strong>
+                                                                                                </Typography>
+                                                                                                <Button
+                                                                                                    size="small"
+                                                                                                    variant="text"
+                                                                                                    endIcon={<ExpandMore sx={{ fontSize: 16, transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }} />}
+                                                                                                    onClick={() => toggleScheduleExpand(schedule.orderNumber || '')}
+                                                                                                    sx={{
+                                                                                                        textTransform: 'none',
+                                                                                                        fontWeight: 700,
+                                                                                                        fontSize: '0.75rem',
+                                                                                                        py: 0.2,
+                                                                                                        color: '#6366f1',
+                                                                                                        '&:hover': { backgroundColor: 'rgba(99, 102, 241, 0.05)' }
+                                                                                                    }}
+                                                                                                >
+                                                                                                    {schedule.data.length} Deliveries Note Logs
+                                                                                                </Button>
+                                                                                            </Stack>
+                                                                                        </Grid>
+                                                                                    </Grid>
+                                                                                </Paper>
+                                                                            </Stack>
+
+                                                                            {/* Delivery tickets (collapsible list) */}
+                                                                            <AnimatePresence>
+                                                                                {isExpanded && schedule.data.length > 0 && (
+                                                                                    <Box
+                                                                                        component={motion.div}
+                                                                                        initial={{ opacity: 0, height: 0 }}
+                                                                                        animate={{ opacity: 1, height: 'auto' }}
+                                                                                        exit={{ opacity: 0, height: 0 }}
+                                                                                        sx={{ overflow: 'hidden', pl: 5, mt: 1.5 }}
+                                                                                    >
+                                                                                        <Stack spacing={1.5}>
+                                                                                            {schedule.data.map((delivery, dIdx) => (
+                                                                                                <Stack
+                                                                                                    direction="row"
+                                                                                                    spacing={2} key={dIdx}
+                                                                                                    alignItems="center"
+                                                                                                    sx={{ cursor: 'pointer' }}
+                                                                                                    onDoubleClick={() => {
+                                                                                                        if (previlagedDocumentCodes?.includes(String(delivery?.deliveryVoucherDefinition))) {
+                                                                                                            setDocumentIdToPreview(String(delivery?.deliveryVoucherDefinition))
+                                                                                                            setShowDocumentDetail(true)
+                                                                                                            addSearchParam('detailOpen', 'true')
+                                                                                                            addSearchParam('selectedDocument', delivery?.deliveryVoucherCode || '')
+                                                                                                            addSearchParam('type', 'L')
+                                                                                                        }
+                                                                                                    }}
+                                                                                                >
+                                                                                                    <Box sx={{
+                                                                                                        width: 10,
+                                                                                                        height: 10,
+                                                                                                        borderRadius: '50%',
+                                                                                                        bgcolor: '#10b981',
+                                                                                                        border: '2px solid #ffffff',
+                                                                                                        boxShadow: '0 0 0 2px #bbf7d0',
+                                                                                                        zIndex: 2,
+                                                                                                        flexShrink: 0
+                                                                                                    }} />
+
+                                                                                                    <Paper elevation={0} sx={{
+                                                                                                        flex: 1,
+                                                                                                        p: 1.2,
+                                                                                                        borderRadius: '8px',
+                                                                                                        border: '1px solid #cbd5e1',
+                                                                                                        borderLeft: '4px solid #10b981', // Success green border
+                                                                                                        background: '#ffffff',
+                                                                                                        display: 'flex',
+                                                                                                        flexWrap: 'wrap',
+                                                                                                        alignItems: 'center',
+                                                                                                        justifyContent: 'space-between',
+                                                                                                        gap: 2
+                                                                                                    }}>
+                                                                                                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                                                                                                            <LocalShipping sx={{ color: '#16a34a', fontSize: 16 }} />
+                                                                                                            <Box>
+                                                                                                                <Typography variant="body2" fontWeight="700" sx={{ color: '#1e293b', fontSize: '0.82rem' }}>
+                                                                                                                    Truck: {delivery.plateNumber || 'N/A'}
+                                                                                                                </Typography>
+                                                                                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.72rem', display: 'block' }}>
+                                                                                                                    Driver: {delivery.driver || 'N/A'} • Plant: {delivery.plant || 'N/A'}
+                                                                                                                </Typography>
+                                                                                                            </Box>
+                                                                                                        </Stack>
+
+                                                                                                        <Stack direction="row" alignItems="center" spacing={2} sx={{ ml: 'auto' }}>
+                                                                                                            {delivery.batchStart && (
+                                                                                                                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '0.72rem' }}>
+                                                                                                                    Batch: {dayjs(delivery.batchStart).format("YYYY/MM/DD")} : {dayjs(delivery.batchStart).format("HH:mm")}{delivery.batchEnd ? ` - ${dayjs(delivery.batchEnd).format("HH:mm")}` : ''}
+                                                                                                                </Typography>
+                                                                                                            )}
+                                                                                                            <Chip
+                                                                                                                label={`${delivery.deliveredQuantity} m³`}
+                                                                                                                size="small"
+                                                                                                                color="success"
+                                                                                                                sx={{ fontWeight: 800, fontSize: '10px', height: 20, bgcolor: '#10b981', color: '#ffffff' }}
+                                                                                                            />
+                                                                                                            {
+                                                                                                                delivery.deliveryVoucherCode && (
+                                                                                                                    <Tooltip title="Ready Mix Batch Report">
+                                                                                                                        <IconButton onClick={() => {
+                                                                                                                            setDeliveryDocumentCode(delivery.deliveryVoucherCode || '')
+                                                                                                                            setOpenReadyMixBatchReportModal(true)
+                                                                                                                        }}>
+                                                                                                                            <ArrowRight />
+                                                                                                                        </IconButton>
+                                                                                                                    </Tooltip>
+                                                                                                                )
+                                                                                                            }
+                                                                                                        </Stack>
+                                                                                                    </Paper>
+                                                                                                </Stack>
+                                                                                            ))}
+                                                                                        </Stack>
+                                                                                    </Box>
+                                                                                )}
+                                                                            </AnimatePresence>
+                                                                        </Box>
+                                                                    );
+                                                                })}
+                                                            </Stack>
+                                                        </Box>
+                                                    )
+                                                })
+
+                                            }
                                         </Stack>
                                     ) : (
                                         // Grid Structured View
@@ -1538,6 +1617,31 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                     </Box>
                 </Box>
             </Drawer>
+            <Drawer
+                anchor="right"
+                open={showDocumentDetail}
+                onClose={handlePreviewClose}
+            >
+                <DrawerHeader />
+                <DocumentPreview3
+                    handlePreviewClose={handlePreviewClose}
+                    origin={'reference'}
+                    type={'L'}
+                    providedDocumentDef={documentIdToPreview}
+                />
+
+            </Drawer>
+            <Dialog
+                fullScreen
+                open={openReadyMixBatchReportModal}
+                onClose={() => setOpenReadyMixBatchReportModal(false)}
+                TransitionComponent={Transition}
+            >
+                <ReadyMixBatchReport
+                    documentCode={deliverDocumentCode}
+                    onClose={() => setOpenReadyMixBatchReportModal(false)}
+                />
+            </Dialog>
         </Box>
     );
 }

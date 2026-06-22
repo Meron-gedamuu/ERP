@@ -37,6 +37,7 @@ export default function ReferenceReport() {
   const query = useReactRouterQuery();
   const d1 = query.get('d1')
   const d2 = query.get('d2')
+  const documentCode = query.get('document')
   const providedBranch = query.get('branch')
   const providedStartDate = query.get('startDate')
   const providedEndDate = query.get('endDate')
@@ -92,11 +93,12 @@ export default function ReferenceReport() {
       branch: branch?.length > 0 ? branch.map((b: any) => b?.code).join(',') : undefined,
       voucherDefinition: d1 ? d1 : selectedRelationDocuments?.referenceObject,
       referingDocumentDefs: d2 ? d2 : selectedRelationDocuments?.referringObject,
-      startDate: startDate.format('YYYY-MM-DD'),
-      endDate: endDate.format('YYYY-MM-DD'),
+      startDate: documentCode ? undefined : startDate.format('YYYY-MM-DD'),
+      endDate: documentCode ? undefined : endDate.format('YYYY-MM-DD'),
       consignee: consignee?.code,
+      voucherCode: documentCode ? documentCode : undefined
     }),
-    enabled: false
+    enabled: query ? true : false
   }
   )
   const { data: consignees, isLoading: consigneesLoading } = useQuery({
