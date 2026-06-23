@@ -13,6 +13,7 @@ import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
 import PriceOverrideReport from "./generalReports/priceOverrideReport"
+import PlantActivityReport from "./generalReports/plantActivityReport"
 function groupReport(inputData: any) {
     const outputArr: any = []
     inputData?.forEach((data: any) => {
@@ -225,6 +226,14 @@ export const reportTypes: ReportTypeList[] = [
         createdBy: 'System Generated',
         reportPath: '/priceOverride',
         reportUi: () => <PriceOverrideReport />
+    },
+    {
+        id: 20,
+        name: 'Plant Activity Report',
+        type: 'General Report',
+        createdBy: 'System Generated',
+        reportPath: '/plantActivityReport',
+        reportUi: () => <PlantActivityReport />
     },
 ]
 export const groupedReport = groupReport(reportTypes)

@@ -46,7 +46,7 @@ import { FadingBalls } from "react-cssfx-loading";
 import { GridColDef } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useContext, useState, useEffect, useMemo } from "react";
 import { DateTimePicker } from "@mui/x-date-pickers";
 import match from "autosuggest-highlight/match";
@@ -57,6 +57,8 @@ import getItems from "../../api/Warehouse/item/getItems";
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import getActiveProductionMachines from "../../api/schedule/getActiveProductionMachines";
 import dayjs, { Dayjs } from "dayjs";
+import utc from "dayjs/plugin/utc";
+dayjs.extend(utc);
 import React from "react";
 import getOrderMgmtReport from "../../api/schedule/getOrderMgmtReport";
 import useReactRouterQuery from "../../Utils/hooks/useQuery";
@@ -202,6 +204,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
     const providedSchedule = query.get('schedule');
     const { smallScreen } = useSmallScreen();
     const navigate = useNavigate();
+    const location = useLocation();
     const theme = useTheme();
     const isMdUp = useMediaQuery(theme.breakpoints.up('md'));
     const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
@@ -687,10 +690,10 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
             height: 'calc(100vh - 80px)',
             backgroundColor: '#f8fafc',
             m: 0,
-            p: 2.5,
+            p: isMdUp ? 2.5 : 1.5,
             display: 'flex',
             flexDirection: 'column',
-            gap: 2,
+            gap: isMdUp ? 2 : 1.2,
             overflow: 'hidden'
         }}>
             {/* Top Navigation Bar */}
@@ -791,48 +794,60 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
             </Paper>
 
             {/* KPI Stat Widgets */}
-            <Grid container spacing={2}>
-                <Grid item xs={12} sm={6} md={3}>
-                    <StatCard
-                        title={selectedCustomer ? "Volume Ordered (Customer)" : "Total Volume Ordered"}
-                        value={`${activeTotals.ordered.toLocaleString()} m³`}
-                        subValue={`Across ${activeTotals.ordersCount} Production Schedules`}
-                        icon={<ReceiptLong />}
-                        gradient="linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.15) 100%)"
-                        color="#2563eb"
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
-                    <StatCard
-                        title={selectedCustomer ? "Volume Produced (Customer)" : "Total Volume Produced"}
-                        value={`${activeTotals.produced.toLocaleString()} m³`}
-                        subValue="Concrete Batched at Plants"
-                        icon={<Engineering />}
-                        gradient="linear-gradient(135deg, rgba(147, 51, 234, 0.08) 0%, rgba(147, 51, 234, 0.15) 100%)"
-                        color="#9333ea"
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
-                    <StatCard
-                        title={selectedCustomer ? "Volume Delivered (Customer)" : "Total Volume Delivered"}
-                        value={`${activeTotals.delivered.toLocaleString()} m³`}
-                        subValue={`In ${activeTotals.deliveriesCount} Delivery Tickets`}
-                        icon={<LocalShipping />}
-                        gradient="linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0.15) 100%)"
-                        color="#16a34a"
-                    />
-                </Grid>
-                <Grid item xs={12} sm={6} md={3}>
-                    <StatCard
-                        title={selectedCustomer ? "Remaining (Customer)" : "Remaining to Deliver"}
-                        value={`${activeTotals.remaining.toLocaleString()} m³`}
-                        subValue={selectedCustomer ? `Customer completion: ${activeTotals.percent}%` : `Global completion: ${activeTotals.percent}%`}
-                        icon={<InfoOutlined />}
-                        gradient="linear-gradient(135deg, rgba(234, 88, 12, 0.08) 0%, rgba(234, 88, 12, 0.15) 100%)"
-                        color="#ea580c"
-                    />
-                </Grid>
-            </Grid>
+            <Box sx={{
+                display: 'flex',
+                gap: 1.5,
+                overflowX: 'auto',
+                pb: 1,
+                '&::-webkit-scrollbar': { display: 'none' },
+                msOverflowStyle: 'none',
+                scrollbarWidth: 'none',
+                width: '100%',
+                flexShrink: 0,
+                ...(isMdUp ? {
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(4, 1fr)',
+                    overflowX: 'visible',
+                    pb: 0
+                } : {
+                    '& > *': {
+                        flex: '0 0 260px'
+                    }
+                })
+            }}>
+                <StatCard
+                    title={selectedCustomer ? "Volume Ordered (Customer)" : "Total Volume Ordered"}
+                    value={`${activeTotals.ordered.toLocaleString()} m³`}
+                    subValue={`Across ${activeTotals.ordersCount} Production Schedules`}
+                    icon={<ReceiptLong />}
+                    gradient="linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.15) 100%)"
+                    color="#2563eb"
+                />
+                <StatCard
+                    title={selectedCustomer ? "Volume Produced (Customer)" : "Total Volume Produced"}
+                    value={`${activeTotals.produced.toLocaleString()} m³`}
+                    subValue="Concrete Batched at Plants"
+                    icon={<Engineering />}
+                    gradient="linear-gradient(135deg, rgba(147, 51, 234, 0.08) 0%, rgba(147, 51, 234, 0.15) 100%)"
+                    color="#9333ea"
+                />
+                <StatCard
+                    title={selectedCustomer ? "Volume Delivered (Customer)" : "Total Volume Delivered"}
+                    value={`${activeTotals.delivered.toLocaleString()} m³`}
+                    subValue={`In ${activeTotals.deliveriesCount} Delivery Tickets`}
+                    icon={<LocalShipping />}
+                    gradient="linear-gradient(135deg, rgba(22, 163, 74, 0.08) 0%, rgba(22, 163, 74, 0.15) 100%)"
+                    color="#16a34a"
+                />
+                <StatCard
+                    title={selectedCustomer ? "Remaining (Customer)" : "Remaining to Deliver"}
+                    value={`${activeTotals.remaining.toLocaleString()} m³`}
+                    subValue={selectedCustomer ? `Customer completion: ${activeTotals.percent}%` : `Global completion: ${activeTotals.percent}%`}
+                    icon={<InfoOutlined />}
+                    gradient="linear-gradient(135deg, rgba(234, 88, 12, 0.08) 0%, rgba(234, 88, 12, 0.15) 100%)"
+                    color="#ea580c"
+                />
+            </Box>
 
             {/* Main Content Workspace */}
             <Box sx={{ flex: 1, display: 'flex', gap: 2, overflow: 'hidden' }}>
@@ -1092,9 +1107,9 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                 </Box>
 
                                 {/* Tab Contents Panel */}
-                                <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5, bgcolor: activeTab === 'timeline' ? '#f8fafc' : '#ffffff' }}>
+                                <Box sx={{ flex: 1, overflowY: 'auto', p: isMdUp ? 2.5 : 1, bgcolor: activeTab === 'timeline' ? '#f8fafc' : '#ffffff' }}>
                                     {activeTab === 'timeline' ? (
-                                        <Stack spacing={3} sx={{ position: 'relative', pl: 1.5 }}>
+                                        <Stack spacing={3} sx={{ position: 'relative', pl: isMdUp ? 1.5 : 0.5 }}>
                                             {
                                                 groupedSalesOrders.map((soGroup, soIdx) => {
                                                     const voucherDef = soGroup?.schedules?.at(0)?.data?.at(0)?.salesVoucherDefinition
@@ -1149,7 +1164,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                                                 <Tooltip title="View Reference Report">
                                                                                     <IconButton
                                                                                         size="small"
-                                                                                        onClick={() => navigate(`/reports/reference?d1=106&d2=131&document=${soGroup.salesDocumentCode}`)}
+                                                                                        onClick={() => navigate(`/reports/reference?d1=106&d2=131&document=${soGroup.salesDocumentCode}`, { state: { from: location.pathname } })}
                                                                                         sx={{ p: 0.2, color: '#2563eb' }}
                                                                                     >
                                                                                         <Launch sx={{ fontSize: 13 }} />
@@ -1202,7 +1217,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                             </Stack>
 
                                                             {/* Production Schedules under this Sales Order */}
-                                                            <Stack spacing={2} sx={{ mt: 2, pl: 5, position: 'relative' }}>
+                                                            <Stack spacing={2} sx={{ mt: 2, pl: isMdUp ? 5 : 2.5, position: 'relative' }}>
                                                                 {soGroup.schedules.map((schedule) => {
                                                                     const isScheduleHighlighted = schedule.orderNumber === providedSchedule;
                                                                     const isExpanded = !!expandedSchedules[schedule.orderNumber || ''];
@@ -1316,7 +1331,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                                                         initial={{ opacity: 0, height: 0 }}
                                                                                         animate={{ opacity: 1, height: 'auto' }}
                                                                                         exit={{ opacity: 0, height: 0 }}
-                                                                                        sx={{ overflow: 'hidden', pl: 5, mt: 1.5 }}
+                                                                                        sx={{ overflow: 'hidden', pl: isMdUp ? 5 : 2.5, mt: 1.5 }}
                                                                                     >
                                                                                         <Stack spacing={1.5}>
                                                                                             {schedule.data.map((delivery, dIdx) => (
@@ -1374,7 +1389,7 @@ export default function OrderMgmt({ handleClose }: OrderMgmtProps) {
                                                                                                         <Stack direction="row" alignItems="center" spacing={2} sx={{ ml: 'auto' }}>
                                                                                                             {delivery.batchStart && (
                                                                                                                 <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: '0.72rem' }}>
-                                                                                                                    Batch: {dayjs(delivery.batchStart).format("YYYY/MM/DD")} : {dayjs(delivery.batchStart).format("HH:mm")}{delivery.batchEnd ? ` - ${dayjs(delivery.batchEnd).format("HH:mm")}` : ''}
+                                                                                                                    Batch: {dayjs.utc(delivery.batchStart).format("YYYY/MM/DD")} : {dayjs.utc(delivery.batchStart).format("HH:mm")}{delivery.batchEnd ? ` - ${dayjs.utc(delivery.batchEnd).format("HH:mm")}` : ''}
                                                                                                                 </Typography>
                                                                                                             )}
                                                                                                             <Chip

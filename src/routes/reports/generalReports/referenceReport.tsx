@@ -26,7 +26,7 @@ import {
   FilterAlt,
   FilterAltOff,
 } from '@mui/icons-material';
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { DrawerHeader } from "../../root";
 import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { AnimatePresence, motion } from "motion/react";
@@ -81,7 +81,6 @@ export default function ReferenceReport() {
     enabled: openDocumentReferenceRelations
   })
   const [selectedRelationDocuments, setSelectedRelationDocuments] = useState<any>(null)
-  console.log(selectedRelationDocuments)
   const [selectedRelationDocumentsInputValue, setSelectedRelationDocumentsInputValue] = useState('')
   const consigneeFilterOptions = createFilterOptions({
     stringify: (option: any) => option.name + option.code
