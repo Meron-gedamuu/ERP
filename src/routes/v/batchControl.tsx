@@ -1,16 +1,17 @@
-import { Button, Stack, IconButton, Typography, Box, Divider, TableRow, Checkbox } from '@mui/material';
+import { Button, Stack, IconButton, Typography, Box, Divider, TableRow, Checkbox, TextField, InputAdornment } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
-import TableCell, { tableCellClasses } from '@mui/material/TableCell';
+import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import { BatchRow, StyledTableCell, StyledTableRow, TableTextField } from './documentPrepareForm';
-import CloseIcon from '@mui/icons-material/Close'
+import CloseIcon from '@mui/icons-material/Close';
+import SearchIcon from '@mui/icons-material/Search';
 import { DrawerHeader } from '../root';
 import { DatePicker } from '@mui/x-date-pickers';
 import { serialDefValues } from '../../Utils/itemConstants';
-import dayjs from 'dayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import { useEffect, useState } from 'react';
@@ -18,26 +19,28 @@ import getBalanceBySerialSum from '../../api/report/stock report/getBalanceBySer
 import { useQuery } from '@tanstack/react-query';
 import { randomId } from '@mui/x-data-grid-generator';
 import { ROW } from './documentPrepareForm';
+import toast from 'react-hot-toast';
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
   value: number;
 }
-interface BatchControlProps  {
-  handleClose:()=>void;
-  lineItemRowId:string;
-  itemCode:string;
-  itemName:string;
-  lifeSpanData:any;
-  handleAddSerialInfo:(item:any)=>void,
-  batchRows:{
+interface BatchControlProps {
+  handleClose: () => void;
+  lineItemRowId: string;
+  itemCode: string;
+  itemName: string;
+  lifeSpanData: any;
+  handleAddSerialInfo: (item: any) => void,
+  batchRows: {
     lineItemRowId: string;
     serialDefData: BatchRow[];
-}[],
-handleBatchRowChange:(lineitemRowId:string,batchRowId:string,name:string,value:string)=>void
-serialInputMode:string;
-store:string | undefined;
-lineItems:ROW[]
+  }[],
+  handleBatchRowChange: (lineitemRowId: string, batchRowId: string, name: string, value: string) => void
+  serialInputMode: string;
+  store: string | undefined;
+  lineItems: ROW[]
+  allowMultipleSelection?: boolean,
 }
 
 function CustomTabPanel(props: TabPanelProps) {
@@ -52,7 +55,7 @@ function CustomTabPanel(props: TabPanelProps) {
       {...other}
     >
       {value === index && (
-        <Box sx={{ p:2}}>
+        <Box sx={{ p: 2 }}>
           {children}
         </Box>
       )}
@@ -66,290 +69,335 @@ function a11yProps(index: number) {
   };
 }
 
-export default function BatchControl(props:BatchControlProps){
-    const {
-      handleClose,
-      lineItemRowId,
-      itemCode,
-      itemName,
-      handleAddSerialInfo,
-      batchRows,
-      handleBatchRowChange,
-      serialInputMode,
-      store,
-      lineItems,
-      lifeSpanData,
-    } = props;
-    const rowsCopy =[...batchRows]
-    const rows = rowsCopy?.find((copy)=>copy.lineItemRowId === lineItemRowId)
-    console.log(rows)
-    const [activeTab,setActiveTab] = useState(serialInputMode === 'NewInsert'? 0 : 1)
-    const handleChange = (event: React.SyntheticEvent, newValue: number) => {
-      setActiveTab(newValue);
+export default function BatchControl(props: BatchControlProps) {
+  const {
+    handleClose,
+    lineItemRowId,
+    itemCode,
+    itemName,
+    handleAddSerialInfo,
+    batchRows,
+    handleBatchRowChange,
+    serialInputMode,
+    store,
+    lineItems,
+    lifeSpanData,
+    allowMultipleSelection
+  } = props;
+  const rowsCopy = [...batchRows]
+  const rows = rowsCopy?.find((copy) => copy.lineItemRowId === lineItemRowId)
+  const [activeTab, setActiveTab] = useState(serialInputMode === 'NewInsert' ? 0 : 1)
+  const handleChange = (event: React.SyntheticEvent, newValue: number) => {
+    setActiveTab(newValue);
+  }
+  const [selectedSerial, setSelectedSerial] = useState<any[]>([])
+  const [searchQuery, setSearchQuery] = useState('')
+  const { data: serialList } = useQuery({
+    queryKey: ['get_serial_list', store],
+    queryFn: () => getBalanceBySerialSum(store as string, itemCode),
+    enabled: serialInputMode === 'Selection'
+  })
+  const filteredSerialList = serialList?.filter((data: any) =>
+    data?.serialNumber?.toString().toLowerCase().includes(searchQuery.toLowerCase())
+  )
+  const handleSerialSelection = (item: any) => {
+    if (allowMultipleSelection) {
+      const lineitemQty = lineItems?.find((lineitem) => lineitem.id === lineItemRowId)?.Qty
+      if ((selectedSerial?.length + 1) > Number(lineitemQty)) {
+        toast.error('Serial quantity exceeds line item quantity')
+        return
+      }
+      setSelectedSerial((prev) => [...prev, item])
     }
-    const [selectedSerial,setSelectedSerial] = useState<any[]>([])
-    const {data:serialList} = useQuery({
-      queryKey:['serial_sum',store],
-      queryFn:()=>getBalanceBySerialSum(store as string,itemCode),
-      enabled:serialInputMode === 'Selection'
-    })
-    const handleSerialSelection = (item:any)=>{
+    else {
       setSelectedSerial([item])
+    }
   }
-  const removeFromSelected = (serialNumber:string)=>{
-    const itemIndex = selectedSerial.findIndex((selected:any)=>selected?.serialNumber === serialNumber)
+  const removeFromSelected = (serialNumber: string) => {
+    const itemIndex = selectedSerial.findIndex((selected: any) => selected?.serialNumber === serialNumber)
     let currentStateCopy = [...selectedSerial]
-    currentStateCopy.splice(itemIndex,1)
+    currentStateCopy.splice(itemIndex, 1)
     setSelectedSerial(currentStateCopy)
-}
-const checkIfSerialIsSelected = (serialNumber:string)=>{
-  const isSelected = selectedSerial?.findIndex((item:any)=>item?.serialNumber === serialNumber)
-  return isSelected !== -1 
-}
-const rowSerialData = lineItems?.find((lineitem)=>lineitem.id === lineItemRowId)?.serialData
-useEffect(()=>{
-if(Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
-  const selectedSerialNumbers = rowSerialData?.map((serialData:any)=>serialData?.serialNumber)
-  const selectedSerials = serialList?.filter((serialList:any)=>selectedSerialNumbers?.includes(serialList?.serialNumber))
-  if(Array.isArray(selectedSerials) && selectedSerials?.length > 0) {
-    setSelectedSerial(selectedSerials)
   }
-}
-},[lineItems,serialList])
-    return (
-       <Box
-       sx={{height:'100%',overflowY:'auto'}}
-       >
-       <DrawerHeader/>
-       <Stack spacing={1} sx={{p:1,}}>
-          <Box
+  const checkIfSerialIsSelected = (serialNumber: string) => {
+    const isSelected = selectedSerial?.findIndex((item: any) => item?.serialNumber === serialNumber)
+    return isSelected !== -1
+  }
+  const rowSerialData = lineItems?.find((lineitem) => lineitem.id === lineItemRowId)?.serialData
+  useEffect(() => {
+    if (Array.isArray(rowSerialData) && rowSerialData?.length > 0) {
+      const selectedSerialNumbers = rowSerialData?.map((serialData: any) => serialData?.serialNumber)
+      const selectedSerials = serialList?.filter((serialList: any) => selectedSerialNumbers?.includes(serialList?.serialNumber))
+      if (Array.isArray(selectedSerials) && selectedSerials?.length > 0) {
+        setSelectedSerial(selectedSerials)
+      }
+    }
+  }, [lineItems, serialList])
+  return (
+    <Box
+      sx={{ height: '100%', overflowY: 'auto' }}
+    >
+      <DrawerHeader />
+      <Stack spacing={1} sx={{ p: 1, }}>
+        <Box
           sx={
             {
-              display:'flex',
-              alignItems:'center',
-              justifyContent:'space-between'
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
             }
           }
-          >
-         <Typography>
+        >
+          <Typography>
             Batch Control - {`${itemName} [${itemCode}]`}
-         </Typography>
-         <IconButton onClick={handleClose}>
-            <CloseIcon/>
-         </IconButton>
-          </Box>
-          <Divider/>
-          {/* tabs */}
-          <Box sx={{}}>
+          </Typography>
+          <IconButton onClick={handleClose}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
+        <Divider />
+        {/* tabs */}
+        <Box sx={{}}>
           <Tabs value={activeTab} onChange={handleChange} aria-label="basic tabs example">
-          <Tab disabled = {serialInputMode === 'Selection'} label="Insertion" {...a11yProps(0)} />
-          <Tab disabled = {serialInputMode === 'NewInsert'} label="Selection" {...a11yProps(1)} />
-          
-        </Tabs>
-          </Box>
-             <CustomTabPanel value={activeTab} index={0}>
-             <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <StyledTableRow>
-                <StyledTableCell
-                // sx={{width:'40%'}}
-                >
-                  Serial Definition
-                </StyledTableCell>
-                <StyledTableCell
-                // sx={{width:'20%'}}
-                >
+            <Tab disabled={serialInputMode === 'Selection'} label="Insertion" {...a11yProps(0)} />
+            <Tab disabled={serialInputMode === 'NewInsert'} label="Selection" {...a11yProps(1)} />
+
+          </Tabs>
+        </Box>
+        <CustomTabPanel value={activeTab} index={0}>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <StyledTableRow>
+                  <StyledTableCell
+                  // sx={{width:'40%'}}
+                  >
+                    Serial Definition
+                  </StyledTableCell>
+                  <StyledTableCell
+                  // sx={{width:'20%'}}
+                  >
+                    Serial Number
+                  </StyledTableCell>
+                  <StyledTableCell
+                  // sx={{width:'15%'}}
+                  >
+                    Remark
+                  </StyledTableCell>
+                  <StyledTableCell
+                  >
+                    Production Date
+                  </StyledTableCell>
+                  <StyledTableCell>
+                    Expiration Date
+                  </StyledTableCell>
+                </StyledTableRow>
+              </TableHead>
+              <TableBody>
+                {
+                  rows?.serialDefData?.map((row) => (
+                    <StyledTableRow key={row?.id}>
+                      <StyledTableCell>
+                        <TableTextField
+                          InputProps={{ readOnly: true }}
+                          defaultValue={serialDefValues?.find((serialDef) => serialDef.value === row?.description)?.label}
+                        />
+                      </StyledTableCell>
+                      <StyledTableCell >
+                        <TableTextField
+                          name={`serialNumber`}
+                          onChange={(e) => {
+                            handleBatchRowChange(lineItemRowId, row.id, 'serialNumber', e.target.value)
+                          }}
+                          value={row?.serialNumber}
+
+                        />
+                      </StyledTableCell>
+                      <StyledTableCell >
+
+                        <TableTextField
+                          name={`remark`}
+                          onChange={(e) => {
+                            handleBatchRowChange(lineItemRowId, row.id, 'remark', e.target.value)
+                          }}
+                          value={row?.remark}
+
+                        />
+
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        <DatePicker
+                          value={row?.productionDate ? dayjs(row?.productionDate) : row?.productionDate}
+                          onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'productionDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
+                          slots={{
+                            textField: TableTextField,
+                          }}
+                          slotProps={{
+                            openPickerIcon: { fontSize: 'small' },
+                            openPickerButton: { size: 'small' },
+                            textField: { name: 'productionDate' }
+                          }}
+                          disabled={row?.description !== 'LKUP000000718'}
+                        />
+                      </StyledTableCell>
+                      <TableCell >
+                        <DatePicker
+                          value={row?.expairyDate ? dayjs(row?.expairyDate) : row?.expairyDate}
+                          onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'expairyDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
+                          slots={{
+                            textField: TableTextField,
+                          }}
+                          slotProps={{
+                            openPickerIcon: { fontSize: 'small' },
+                            openPickerButton: { size: 'small' },
+                            textField: { name: 'expairyDate' }
+                          }}
+                          disabled={row?.description !== 'LKUP000000718'}
+                        />
+                      </TableCell>
+                      <TableCell>
+
+                        <IconButton
+
+                        >
+                          <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
+                        </IconButton>
+                        {/* </Tooltip> */}
+                      </TableCell>
+                    </StyledTableRow>
+                  ))
+                }
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </CustomTabPanel>
+        <CustomTabPanel value={activeTab} index={1}>
+          <TextField
+            size="small"
+            placeholder="Search serial number..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            fullWidth
+            sx={{ mb: 2 }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" sx={{ color: 'action.active' }} />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    onClick={() => setSearchQuery('')}
+                    edge="end"
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null
+            }}
+          />
+          <TableContainer sx={{ height: 240 }}>
+            <Table size='small'>
+              <TableHead>
+                <TableCell>
                   Serial Number
-                </StyledTableCell>
-                <StyledTableCell 
-                // sx={{width:'15%'}}
-                >
-                  Remark
-                </StyledTableCell>
-                <StyledTableCell
-                 >
-                  Production Date
-                </StyledTableCell>
-                <StyledTableCell>
-                  Expiration Date
-                </StyledTableCell>
-              </StyledTableRow>
-            </TableHead>
-            <TableBody>
-              {
-                rows?.serialDefData?.map((row)=>(
-                <StyledTableRow key={row?.id}>
-                <StyledTableCell>
-                 <TableTextField 
-                 InputProps={{readOnly:true}}
-                 defaultValue={serialDefValues?.find((serialDef)=>serialDef.value === row?.description)?.label}
-                 />
-                </StyledTableCell>
-                <StyledTableCell >
-                  <TableTextField
-                  name={`serialNumber`}
-                  onChange={(e)=>{
-                    handleBatchRowChange(lineItemRowId,row.id,'serialNumber',e.target.value)
-                  }}
-                  value={row?.serialNumber}
-                  
-                  />                
-                </StyledTableCell>
-                <StyledTableCell >
-                
-                    <TableTextField 
-                    name={`remark`}
-                    onChange={(e)=>{
-                      handleBatchRowChange(lineItemRowId,row.id,'remark',e.target.value)
-                    }}
-                    value={row?.remark}
-                    
-                     />
-                
-                </StyledTableCell>
-                <StyledTableCell>
-                <DatePicker
-                value={row?.productionDate?dayjs(row?.productionDate):row?.productionDate}
-                onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'productionDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
-                slots={{
-                    textField:TableTextField,
-                }}
-                slotProps={{
-                    openPickerIcon:{fontSize:'small'},
-                    openPickerButton:{size:'small'},
-                    textField:{name:'productionDate'}
-                }}
-                disabled = {row?.description !== 'LKUP000000718'}
-                />
-                </StyledTableCell>
-                <TableCell >
-                <DatePicker
-                value={row?.expairyDate ? dayjs(row?.expairyDate) : row?.expairyDate}
-                onChange={(newValue)=>handleBatchRowChange(lineItemRowId,row?.id,'expairyDate',dayjs(newValue)?.format('YYYY-MM-DD'))}
-                slots={{
-                    textField:TableTextField,
-                }}
-                slotProps={{
-                    openPickerIcon:{fontSize:'small'},
-                    openPickerButton:{size:'small'},
-                    textField:{name:'expairyDate'}
-                }}
-                disabled = {row?.description !== 'LKUP000000718'}
-                />
                 </TableCell>
                 <TableCell>
-              
-                 <IconButton
-               
-                 >
-                    <DoDisturbOnOutlinedIcon sx={{fontSize:'1rem'}} color="error" fontSize="small"/>
-                  </IconButton>
-                 {/* </Tooltip> */}
+                  Balance
                 </TableCell>
-              </StyledTableRow>
-                ))
-              }
-            </TableBody>
-          </Table>
-        </TableContainer>
-             </CustomTabPanel>
-             <CustomTabPanel value={activeTab} index={1}>
-              <TableContainer sx={{height:240}}>
-             <Table size='small'>
-             <TableHead>
-                  <TableCell>
-                    Serial Number
-                  </TableCell>
-                  <TableCell>
-                    Balance
-                  </TableCell>
-                  <TableCell>
-                    Serial Description
-                  </TableCell>
-                  <TableCell>
-                    Production Date
-                  </TableCell>
-                  <TableCell>
-                    Expiration Date
-                  </TableCell>
-                  <TableCell/>
-                </TableHead>
-                <TableBody>
-                  {
-                    serialList?.map((data:any)=>(
-                      <TableRow key={data?.serialNumber}>
-                        <TableCell>
-                          {data?.serialNumber}
-                        </TableCell>
-                        <TableCell>
-                          {data?.quantity}
-                        </TableCell>
-                        <TableCell>
-                          {data?.serialDefDes}
-                        </TableCell>
-                        <TableCell>
-                          {
-                            new Date(data?.prodDate).toLocaleDateString()
-                          }
-                        </TableCell>
-                        <TableCell>
-                          {
-                          new Date(data?.expiryDate).toLocaleDateString()
-                          }
-                        </TableCell>
-                        <TableCell>
-                          <Checkbox 
-                          disabled = {data?.quantity <= 0}
-                          checked = {checkIfSerialIsSelected(data?.serialNumber)}
+                <TableCell>
+                  Serial Description
+                </TableCell>
+                <TableCell>
+                  Production Date
+                </TableCell>
+                <TableCell>
+                  Expiration Date
+                </TableCell>
+                <TableCell />
+              </TableHead>
+              <TableBody>
+                {
+                  filteredSerialList?.map((data: any) => (
+                    <TableRow
+                      key={data?.serialNumber}
+                      hover
+                      sx={{ cursor: data?.quantity > 0 ? 'pointer' : 'default' }}
+                      onClick={() => {
+                        if (data?.quantity <= 0) return;
+                        if (checkIfSerialIsSelected(data?.serialNumber)) {
+                          removeFromSelected(data?.serialNumber)
+                          return;
+                        }
+                        handleSerialSelection(data)
+                      }}
+                    >
+                      <TableCell>
+                        {data?.serialNumber}
+                      </TableCell>
+                      <TableCell>
+                        {data?.quantity}
+                      </TableCell>
+                      <TableCell>
+                        {data?.serialDefDes}
+                      </TableCell>
+                      <TableCell>
+                        {
+                          dayjs(data?.prodDate).isValid() ? dayjs(data?.prodDate).format('DD-MM-YYYY') : '-'
+                        }
+                      </TableCell>
+                      <TableCell>
+                        {
+                          dayjs(data?.expiryDate).isValid() ? dayjs(data?.expiryDate).format('DD-MM-YYYY') : '-'
+                        }
+                      </TableCell>
+                      <TableCell>
+                        <Checkbox
+                          disabled={data?.quantity <= 0}
+                          checked={checkIfSerialIsSelected(data?.serialNumber)}
                           size='small'
-                          onClick={(e)=>{
-                            if(checkIfSerialIsSelected(data?.serialNumber)){
-                                removeFromSelected(data?.serialNumber)
-                                return;
-                            }
-                            handleSerialSelection(data)
-                        }}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  }
-                </TableBody>
-             </Table>
-              </TableContainer>
-             </CustomTabPanel>
-        </Stack>
-        <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{position:'absolute',bottom:16,right:16}}>
-         <Button
-         size='small'
-         onClick={()=>{
-          const finalData = serialInputMode === 'NewInsert' ?
-          [...batchRows]?.find((batchRow)=>batchRow.lineItemRowId === lineItemRowId) :
-          {
-            lineItemRowId,
-            serialDefData:selectedSerial?.map((selected:any)=>({
-              id:randomId(),
-              serialDefCode:selected?.serialDefinition,
-              serialNumber:selected?.serialNumber,
-              remark:'',
-              selectedBatchBalance:selected?.quantity
-            }))
-          }
-          handleAddSerialInfo(finalData)
-          handleClose();
-         }}
-         >
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                }
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </CustomTabPanel>
+      </Stack>
+      <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{ position: 'absolute', bottom: 16, right: 16 }}>
+        <Button
+          size='small'
+          onClick={() => {
+            const finalData = serialInputMode === 'NewInsert' ?
+              [...batchRows]?.find((batchRow) => batchRow.lineItemRowId === lineItemRowId) :
+              {
+                lineItemRowId,
+                serialDefData: selectedSerial?.map((selected: any) => ({
+                  id: randomId(),
+                  serialDefCode: selected?.serialDefinition,
+                  serialNumber: selected?.serialNumber,
+                  remark: '',
+                  selectedBatchBalance: selected?.quantity
+                }))
+              }
+            handleAddSerialInfo(finalData)
+            handleClose();
+          }}
+        >
           Add
-         </Button>
-         <Button
-         color='inherit'
-         size='small'
-         onClick={handleClose}
-         >
+        </Button>
+        <Button
+          color='inherit'
+          size='small'
+          onClick={handleClose}
+        >
           Cancel
-         </Button>
-        </Stack>
-       </Box>
-    )
+        </Button>
+      </Stack>
+    </Box>
+  )
 }

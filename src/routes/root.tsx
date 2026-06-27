@@ -299,7 +299,8 @@ export default function Root() {
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
-    'localhost'
+    'localhost',
+    "imperial.4loop.tech",
   ].includes(window.location.hostname);
   const isEmbasku = (
     activeBranch === 'OUD100007990' ||

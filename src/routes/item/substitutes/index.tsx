@@ -143,7 +143,8 @@ export default function Substitutes(props: SubstitutesProps) {
   return (
     <Stack spacing={1}>
       <Stack direction="row" alignItems="center" justifyContent="space-between">
-        <Typography variant="subtitle1">Substitutes</Typography>
+        {/* <Typography variant="subtitle1">Substitutes</Typography>s */}
+        <div />
         <Button
           endIcon={<AddIcon fontSize="small" />}
           size="small"

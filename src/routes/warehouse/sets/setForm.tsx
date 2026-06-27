@@ -58,6 +58,7 @@ export default function SetsForm(props: ItemFormProps) {
         'endurance.technotrendset.net',
         'test.4loopes.com',
         "endurance.4loop.tech",
+        "imperial.4loop.tech",
         'localhost'
     ].includes(window.location.hostname);
     const { activeBranch } = React.useContext(BranchContext)

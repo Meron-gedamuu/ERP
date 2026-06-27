@@ -116,7 +116,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
-    'localhost'
+    'localhost',
+    "imperial.4loop.tech",
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain
   const isEmbasku = (

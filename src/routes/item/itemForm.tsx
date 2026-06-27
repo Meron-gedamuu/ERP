@@ -127,6 +127,7 @@ export default function ItemForm(props: ItemFormProps) {
     'endurance.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
   ].includes(window.location.hostname);
   const { activeBranch } = React.useContext(BranchContext)
   const [enableSerial, setEnableSerial] = React.useState(false)

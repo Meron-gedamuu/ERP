@@ -119,6 +119,7 @@ const DocumentPreview3 = (props: previewProps) => {
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
   const location = useLocation()
@@ -1028,10 +1029,10 @@ const DocumentPreview3 = (props: previewProps) => {
     }
   }, [documentAttachmentInfo])
   useEffect(() => {
-    if (providedDocumentCode) {
-      setDId(providedDocumentCode)
-      return;
-    }
+    // if (providedDocumentCode) {
+    //   setDId(providedDocumentCode)
+    //   return;
+    // }
     if (documentTitle) {
       const def = sampleDocuments?.find((sample: any) => sample.name === documentTitle.replace(/-/g, ' '))?.voucherDef
       if (def) {

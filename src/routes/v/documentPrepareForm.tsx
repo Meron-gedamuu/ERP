@@ -72,7 +72,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { Add, ArrowBack, CameraAlt, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
+import { Add, ArrowBack, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
@@ -84,7 +84,18 @@ import groupByVariationDescription from '../../Utils/groupSeLineitemVariations';
 import LineItemSubstitutes from './lineItemSubstitutes';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import getRemainingTime from '../../Utils/getRemainingTime';
+import splitLineItemsBySerial from '../../Utils/splitLineitemsBySerialData';
 dayjs.extend(utc)
+export interface SerialData {
+  id: string,
+  remark?: string,
+  selectedBatchBalance?: number,
+  serialDefCode: string,
+  serialNumber: string,
+  expairyDate?: Dayjs,
+  productionDate?: Dayjs
+  description?: string,
+}
 export interface SetVariant {
   id: number;
   description: string;
@@ -141,7 +152,7 @@ export interface ROW {
   taxValue: number,
   balanceOnSourceStore?: number,
   imageUrl?: { url: string, key: string }[],
-  serialData?: any,
+  serialData?: SerialData[],
   unitPrice?: number,
   defaultUomCode: string,
   conversionUomCodes: string[],
@@ -158,6 +169,7 @@ export interface ROW {
   itemSubs?: Substitutes[]
   discountedAmnt?: number  // amount subtracted from the original unit price
   addedAmnt?: number       // amount added to the original unit price
+  warrantyEndDate?: string,
 }
 export interface BatchRow {
   id: string;
@@ -454,9 +466,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [userHasPriceUpdatePrevilage, setUserHasPriceUpdaePrevilage] = React.useState(false);
   const [userHasDiscountOnLineitemPrevillage, setUserHasDiscountOnLineitemPrevillage] = React.useState(false);
   const [userHasAdditionOnLineitemPrevillage, setUserHasAdditionOnLineitemPrevillage] = React.useState(false);
-  console.log('user has price update previlage', userHasPriceUpdatePrevilage)
-  console.log('user has discount on lineitem previlage', userHasDiscountOnLineitemPrevillage)
-  console.log('user has addition on lineitem previlage', userHasAdditionOnLineitemPrevillage)
   // document settings   
   const enableSourceStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Source Store')?.currentValue === 'True'
   const enableDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Destination Store')?.currentValue === 'True'
@@ -504,6 +513,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const applyDiscountOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Apply Discount on unit price').currentValue === 'True'
   const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
+  const enforcePriceUpdateCheck = false;
+  const spreadLineitemsBasedOnSerialData = true;
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -528,7 +539,6 @@ export default function MainDocumentForm(props: DocumentProps) {
       value: '',
     }
   ])
-  console.log('payment rows', paymentRows)
   const [attachmentFiles, setAttachmentFiles] = React.useState<File[]>([])
   const [imageModalOpen, setImageModalOpen] = React.useState(false);
   const [verificationImage, setVerificationImage] = React.useState<string>('');
@@ -797,7 +807,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedLineitemSubstitute([])
   }
   const [selectedSetVariants, setSelectedSetVariants] = React.useState<ISelectedVariants[]>([])
-  console.log('selected variant', selectedSetVariants)
   const handleSetVariantItemSelection = (lineItemId: string, variantData: { groupId: string, groupDescription: string, itemCode: string, itemName: string, quantity: number }[]) => {
     const existingSetVariantItems = selectedSetVariants.find((selectedVariants) => selectedVariants.lineItemId === lineItemId)
     if (existingSetVariantItems) {
@@ -862,7 +871,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
     // set serial info of lineitem to null 
     if (lineItemIndex !== -1 && lineitemToUpdate) {
-      lineitemToUpdate.serialData = null
+      lineitemToUpdate.serialData = undefined
       lineItemCopy.splice(lineItemIndex, 1, lineitemToUpdate)
     }
     setBatchRows(batchCopy)
@@ -905,7 +914,6 @@ export default function MainDocumentForm(props: DocumentProps) {
 
   const [referedDocumentDef, setReferedDocumentDef] = React.useState('')
   const [referredDocuments, setReferredDocuments] = React.useState<string[]>([])
-  console.log(referredDocuments)
   const documentName = title?.replace(/-/g, ' ')
   const doucmentTitle = mode === 'CREATE' ? `Add New | ${documentName}` : mode === 'REFERENCE' ? `Reference | ${documentCode}` : `Edit | ${documentCode}`
   React.useEffect(() => {
@@ -941,8 +949,31 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
-  console.log(lineItemRows)
+  console.log('lineitems', lineItemRows)
   // Delivery details modal state
+  const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
+  const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
+  const [WarantyEndDate, setWarantEndDate] = React.useState<Dayjs | null>(null)
+  const handleWarantyModalOpen = (id: string) => {
+    setOpenWarantyDateModal(true)
+    setLineitemIdForWarantyEndDate(id)
+  }
+  const handleWarantyModalClsoe = () => {
+    setOpenWarantyDateModal(false)
+    setLineitemIdForWarantyEndDate('')
+    setWarantEndDate(null);
+  }
+  const handleAddWarantyEndDateToLineitem = () => {
+    const lineitemDetail = lineItemRows.find((lt) => lt?.id === lineitemIdForWarantyEndDate)
+    const lineitemDetailIndex = lineItemRows.findIndex((lt) => lt?.id === lineitemIdForWarantyEndDate)
+    if (lineitemDetail && WarantyEndDate) {
+      const copy = [...lineItemRows]
+      lineitemDetail.warrantyEndDate = dayjs(WarantyEndDate).format('YYYY-MM-DD')
+      copy.splice(lineitemDetailIndex, 1, lineitemDetail)
+      setLineItemRows(copy)
+      handleWarantyModalClsoe();
+    }
+  }
   const [deliveryDetailsOpen, setDeliveryDetailsOpen] = React.useState(false);
   const [shippingType, setShippingType] = React.useState<'from' | 'to'>('from');
   const [storeAssignments, setStoreAssignments] = React.useState<StoreAssignment[]>([]);
@@ -1271,11 +1302,11 @@ export default function MainDocumentForm(props: DocumentProps) {
       return;
     }
 
-    if (adjustmentMode === 'Addition' && !userHasAdditionOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+    if (enforcePriceUpdateCheck && adjustmentMode === 'Addition' && !userHasAdditionOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
       toast.error('You do not have permission to apply addition to price')
       return
     }
-    if (adjustmentMode === 'Subtraction' && !userHasDiscountOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
+    if (enforcePriceUpdateCheck && adjustmentMode === 'Subtraction' && !userHasDiscountOnLineitemPrevillage && !userHasPriceUpdatePrevilage) {
       toast.error('You do not have permission to apply discount to price')
       return
     }
@@ -1344,12 +1375,12 @@ export default function MainDocumentForm(props: DocumentProps) {
       const newValue = Number(value)
       const basePrice = Number(rowToUpdate?.defaultPrice) || 0
 
-      if (!userHasPriceUpdatePrevilage) {
+      if (enforcePriceUpdateCheck && !userHasPriceUpdatePrevilage) {
         if (newValue > basePrice && !userHasAdditionOnLineitemPrevillage) {
           toast.error('You do not have permission to increase price')
           return
         }
-        if (newValue < basePrice && !userHasDiscountOnLineitemPrevillage) {
+        if (newValue < basePrice && !userHasDiscountOnLineitemPrevillage && enforcePriceUpdateCheck) {
           toast.error('You do not have permission to decrease price')
           return
         }
@@ -1875,7 +1906,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     mutationFn: processReceipt,
     onSuccess: (response) => {
       const { amount, reference } = response.data;
-      console.log('refe', reference)
       if (currentOcrRowId) {
         setPaymentRowDetail(currentOcrRowId,
           { name: 'amount', value: amount },
@@ -1941,15 +1971,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   };
 
-  const [pdfUrl, setPdfUrl] = React.useState<string | null>(null); // for automatic print preview
-  const mainContentRef = React.useRef<null | HTMLElement>(null)
-  const footerRef = React.useRef<null | HTMLElement>(null)
-  const [generatingPdf, setGeneratingPdf] = React.useState(false)
-  const closeModal = () => {
-    setPdfUrl(null);
-    URL.revokeObjectURL(pdfUrl as string); // Clean up URL object
-    // window.location.reload();
-  };
   const [openBulkItem, setOpenBulkItem] = React.useState(false)
   const [openReference, setOpenReference] = React.useState(false)
   const [addRowAnchorEl, setAddRowAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -2187,6 +2208,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }, 0)
     const lineItemTotal = lineItemSubTotal + lineItemTaxAmnt
     const computedIssueDate = (mode !== 'EDIT' && dayjs(issueDate).isSame(dayjs(), 'day')) ? dayjs() : dayjs(issueDate);
+    const lineItemsForApi = spreadLineitemsBasedOnSerialData ? splitLineItemsBySerial(lineItemRows) : lineItemRows
     const vData: any = {
       branch: activeBranch,
       voucher_data: {
@@ -2209,7 +2231,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         latestObj: mode === 'EDIT' ? location?.state?.isPostApproval || isPostApproval ? "OSD000000100" : isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
       },
       dateExtension: dateExtension?.length > 0 ? dateExtension : null,
-      line_item_data: lineItemRows.map(row => (
+      line_item_data: lineItemsForApi.map(row => (
         {
           article: row.itemCode,
           code: mode === 'EDIT' ? row?.lineitemCodeToEdit : null,
@@ -2227,7 +2249,9 @@ export default function MainDocumentForm(props: DocumentProps) {
               {
                 serialDefinition: s.serialDefCode,
                 number: s.serialNumber,
-                remark: s.remark
+                remark: s.remark,
+                warrantyEndDate: row?.warrantyEndDate ? row?.warrantyEndDate : '',
+                warrantyType: 'toCustomer'
               }
             ))
             :
@@ -2328,7 +2352,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (mode === 'EDIT') {
       setChangesWereMade(false)
     }
-    // console.log('reference info', (internalRefDocument && !(referencedDocuments?.length > 0 || referredDocuments.length > 0)) ? [internalRefDocument] : referencedDocuments?.length > 0 ? internalRefDocument ? [...referencedDocuments, internalRefDocument] : referencedDocuments : referredDocuments.length > 0 ? internalRefDocument ? [...referredDocuments, internalRefDocument] : referredDocuments : null,)
     addDocumentMutation.mutate(vData)
   }
   React.useEffect(() => {
@@ -2480,7 +2503,8 @@ export default function MainDocumentForm(props: DocumentProps) {
         Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode, row?.uomCode, Number(row?.qtyToEdit)))
       ),
       insufficientBatchBalances: serialInputType === 'Selection' && validItems.some(row =>
-        Number(row?.Qty) > row?.serialData?.reduce((acc: number, cv: any) => acc + cv?.selectedBatchBalance, 0)
+        Array.isArray(row?.serialData) &&
+        Number(row?.Qty) > row?.serialData?.reduce((acc: number, cv: SerialData) => acc + (cv?.selectedBatchBalance ?? 0), 0)
       )
     };
   }, [lineItemRows, valueType, serialInputType, getBalanceOnSourceStore]);
@@ -2777,7 +2801,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             serialData: (ltData?.serial_definition && ltData?.serial_definition?.length > 0) ? ltData?.serial_definition?.map((s: any) => (
               {
                 id: randomId(),
-                serialDefCode: s?.serialDefinition,
+                serialDefCode: s?.code || s?.serialDefinition,
                 isMandatory: s?.isMandantory,
                 description: s?.description,
                 serialNumber: s?.number,
@@ -2888,7 +2912,6 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (Array.isArray(dateExtn) && dateExtn?.length > 0) {
         const providedDocumentExpiryDate = dateExtn?.find((dExtn: any) => dExtn?.description === 'Valid Untill')
         if (providedDocumentExpiryDate) {
-          // console.log(new Date(providedDocumentExpiryDate?.date).toISOString(), new Date(documentInfo?.voucher_data?.IssuedDate).toISOString())
           const remainingTime = getRemainingTime(new Date(providedDocumentExpiryDate?.date).toISOString(), new Date(documentInfo?.voucher_data?.IssuedDate).toISOString())
           setDocumentExpirationTimeFactor(remainingTime?.factor)
           setDocumentExpirationTimeValue(remainingTime?.value.toString())
@@ -4109,6 +4132,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             handleClose={() => setOpenBulkItem(false)}
                                             handleAddItemsInbulk={handleAddItemsInbulk}
                                             documentDef={dId}
+                                            handleOpenBatchControl={handleOpenBatchControl}
+                                            enableSerialNumber={enableSerialNumber}
                                             unitAdjType={selectedUnitAdjType}
                                             unitAdjValue={Number(unitAmountToAdd) || 0}
                                             unitAdjMode={adjustmentMode}
@@ -4249,13 +4274,14 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 alignItems={'center'}
                                                                 spacing={1}
                                                               >
-                                                                {enableSerialNumber && !row?.referencedLineitem && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
-                                                                  <Tooltip title="Manage Batch">
-                                                                    <IconButton aria-describedby={serialSelectionId} onClick={() => { handleOpenBatchControl(row?.id, row?.itemCode, row?.description, getDetailOfItem(row?.itemCode)?.serial_definition, getDetailOfItem(row?.itemCode)?.life_time) }} size='small'>
-                                                                      <BatchPredictionIcon color='primary' fontSize='small' />
-                                                                    </IconButton>
-                                                                  </Tooltip>
-                                                                )}
+                                                                {
+                                                                  enableSerialNumber && !row?.referencedLineitem && (mode === 'CREATE' ? Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 : row?.serialData && row?.serialData?.length > 0) && (
+                                                                    <Tooltip title="Manage Batch">
+                                                                      <IconButton aria-describedby={serialSelectionId} onClick={() => { handleOpenBatchControl(row?.id, row?.itemCode, row?.description, getDetailOfItem(row?.itemCode)?.serial_definition, getDetailOfItem(row?.itemCode)?.life_time) }} size='small'>
+                                                                        <BatchPredictionIcon color='primary' fontSize='small' />
+                                                                      </IconButton>
+                                                                    </Tooltip>
+                                                                  )}
                                                                 {
                                                                   row?.setInfo && (mode !== 'CREATE' ? row?.setInfo?.baseItems?.length > 0 : row?.setInfo?.variantItems?.length > 0) && (
                                                                     <Tooltip
@@ -4337,6 +4363,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 )}
                                                               </Stack>
                                                             )}
+
                                                           </Stack>
                                                         ) : (
                                                           <Autocomplete
@@ -4405,6 +4432,37 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                               );
                                                             }}
                                                           />
+                                                        )
+                                                      }
+                                                      {
+                                                        row?.itemCode && (
+                                                          <Stack direction={'row'} alignItems={'center'} spacing={1}>
+                                                            <Button
+                                                              variant='text'
+                                                              size='small'
+                                                              color='primary'
+                                                              sx={{ alignSelf: 'center', mt: 1, ml: 2 }}
+                                                              onClick={() => {
+                                                                if (row?.warrantyEndDate) {
+                                                                  setWarantEndDate(dayjs(row?.warrantyEndDate))
+                                                                }
+                                                                handleWarantyModalOpen(row?.id)
+                                                              }}
+                                                            >
+                                                              {
+                                                                row?.warrantyEndDate ? `waranty end date - ${row?.warrantyEndDate}` : 'Add waranty end Date'
+                                                              }
+                                                            </Button>
+                                                            {
+                                                              row?.warrantyEndDate && (
+                                                                <Tooltip title="Clear selected waranty end date">
+                                                                  <IconButton onClick={() => setWarantEndDate(null)}>
+                                                                    <Close />
+                                                                  </IconButton>
+                                                                </Tooltip>
+                                                              )
+                                                            }
+                                                          </Stack>
                                                         )
                                                       }
                                                     </Box>
@@ -4819,7 +4877,7 @@ export default function MainDocumentForm(props: DocumentProps) {
 
                                                                           <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                                                             {
-                                                                              enableSerialNumber && !row?.referencedLineitem && Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 && (
+                                                                              enableSerialNumber && !row?.referencedLineitem && (mode === 'CREATE' ? Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 : row?.serialData && row?.serialData?.length > 0) && (
                                                                                 <Tooltip
                                                                                   title="Manage Batch"
                                                                                 >
@@ -5062,6 +5120,26 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 }}
                                                               />
                                                             )
+                                                        }
+                                                        {
+                                                          row?.itemCode && (
+                                                            <Button
+                                                              variant='text'
+                                                              size='small'
+                                                              color='primary'
+                                                              sx={{ alignSelf: 'center', mt: 1, ml: 2 }}
+                                                              onClick={() => {
+                                                                if (row?.warrantyEndDate) {
+                                                                  setWarantEndDate(dayjs(row?.warrantyEndDate))
+                                                                }
+                                                                handleWarantyModalOpen(row?.id)
+                                                              }}
+                                                            >
+                                                              {
+                                                                row?.warrantyEndDate ? `waranty end date - ${row?.warrantyEndDate}` : 'Add waranty end Date'
+                                                              }
+                                                            </Button>
+                                                          )
                                                         }
                                                       </>
 
@@ -7198,6 +7276,7 @@ export default function MainDocumentForm(props: DocumentProps) {
               store={sourceStore?.store}
               lineItems={lineItemRows}
               lifeSpanData={itemLifeSpanForBatch}
+              allowMultipleSelection={spreadLineitemsBasedOnSerialData}
             />
           </Drawer>
         )
@@ -7735,6 +7814,23 @@ export default function MainDocumentForm(props: DocumentProps) {
             <Button size='small' type="submit" disabled={customerMutation.isPending}>Add</Button>
           </DialogActions>
         </form>
+      </Dialog>
+      <Dialog open={openWarantyDateModal} onClose={handleWarantyModalClsoe}>
+        <DialogTitle>Waranty end date</DialogTitle>
+        <DialogContent>
+          <DatePicker
+            value={WarantyEndDate}
+            onChange={(value) => setWarantEndDate(value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button variant='text' color='inherit' size='small' onClick={handleWarantyModalClsoe}>Cancel</Button>
+          <Button size='small'
+            onClick={handleAddWarantyEndDateToLineitem}
+          >
+            Done
+          </Button>
+        </DialogActions>
       </Dialog>
       <Dialog
         open={openSetVariationItems}

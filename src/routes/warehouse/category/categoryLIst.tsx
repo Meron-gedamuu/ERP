@@ -29,6 +29,7 @@ export default function CategoryList(props: { reference: number, onEditCategory?
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
   const queryClient = useQueryClient();

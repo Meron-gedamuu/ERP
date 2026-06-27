@@ -25,6 +25,7 @@ import PriceProvider from "./price/priceContext";
 import ProductFormulation from "./productFormulation";
 import { randomId } from "@mui/x-data-grid-generator";
 import Substitutes from "./substitutes";
+import ItemLocation from "./location";
 dayjs.extend(utc)
 const date = dayjs.utc()
 export const StyledTableCell = styled(TableCell)(({ theme }) => ({
@@ -259,7 +260,8 @@ export default function ItemDetail(props: ItemDetailProps) {
                     <Tab label="Recent Transactions" {...a11yProps(2)} />
                     <Tab label="Formulation" {...a11yProps(3)} />
                     <Tab label="Substitutes" {...a11yProps(4)} />
-                    <Tab label="History" {...a11yProps(5)} />
+                    <Tab label="Location" {...a11yProps(5)} />
+                    <Tab label="History" {...a11yProps(6)} />
                   </Tabs>
                 </Box>
                 <CustomTabPanel value={value} index={0}>
@@ -605,6 +607,9 @@ export default function ItemDetail(props: ItemDetailProps) {
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={5}>
+                  <ItemLocation />
+                </CustomTabPanel>
+                <CustomTabPanel value={value} index={6}>
                   History
                 </CustomTabPanel>
               </Box>

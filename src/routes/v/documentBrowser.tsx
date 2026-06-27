@@ -312,7 +312,6 @@ export default function DocumentBrowser() {
     setReferenceDocumentId('')
   };
   const [consignee, setConsignee] = React.useState<any[]>([])
-  console.log(consignee, 'consignee')
   const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
   const handleConsigneeChange = (e: any, newValue: any) => {
 

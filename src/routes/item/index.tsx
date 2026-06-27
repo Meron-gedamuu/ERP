@@ -170,7 +170,8 @@ export default function ItemList(props: { reference: number }) {
     'test.4loopes.com',
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
-    'localhost'
+    'localhost',
+    "imperial.4loop.tech",
   ].includes(window.location.hostname);
   const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);
   const openBulkAction = Boolean(bulkActionAnchorEl);
