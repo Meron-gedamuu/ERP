@@ -4,7 +4,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import React from 'react';
 import { useQuery } from "@tanstack/react-query";
 import getRecordedWeightBridgeMeasurments from "../../api/weighbridge/getRecordedWeightBridgeMeasurments";
-import { GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
+import { GridColDef, GridRowParams, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import { Business, DirectionsCar, FilterAlt, Inventory, PostAdd } from "@mui/icons-material";
 import CloseIcon from '@mui/icons-material/Close';
@@ -352,6 +352,22 @@ export default function WeightBridge() {
             }
             ]}
             getRowClassName={(params) => `row-style--wbStatus-${params.row.status}`}
+            slotProps={{
+              toolbar: {
+                showQuickFilter: true,
+                printOptions: {
+                  disableToolbarButton: true
+                },
+                csvOptions: {
+                  utf8WithBom: true,
+                  fileName: `weigh bridge measurments`
+                }
+              }
+            }}
+            slots={{ toolbar: GridToolbar }}
+            disableColumnFilter
+            disableColumnSelector
+            disableDensitySelector
           />
         </Paper>
       </Stack>
