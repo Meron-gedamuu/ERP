@@ -25,7 +25,7 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { sampleDocuments } from '../Utils/sampleDocuments';
-import { SettingsOutlined, LightMode, DarkMode, Password, AssuredWorkload } from '@mui/icons-material';
+import { SettingsOutlined, LightMode, DarkMode, Password, AssuredWorkload, DateRange } from '@mui/icons-material';
 import { useThemeMode } from '../contexts/ThemeContext';
 import { useMediaQuery } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
@@ -43,6 +43,7 @@ import useSmallScreen from '../Utils/hooks/useSmallScreen';
 import { Chip } from '@mui/material';
 import DocumentPreview3 from '../components/V/preview/documentPreview3';
 import PaymentReferenceLookup from '../components/common/PaymentReferenceLookup';
+import WarrantyLookup from '../components/common/WarrantyLookup';
 
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
@@ -574,6 +575,16 @@ export default function Root() {
     setPayRefAnchorEl(null);
   };
 
+  // --- Warranty Lookup ---
+  const [warrantyAnchorEl, setWarrantyAnchorEl] = React.useState<HTMLButtonElement | null>(null);
+  const openWarranty = Boolean(warrantyAnchorEl);
+  const handleWarrantyClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setWarrantyAnchorEl(event.currentTarget);
+  };
+  const handleWarrantyClose = () => {
+    setWarrantyAnchorEl(null);
+  };
+
   const [payRefPreviewOpen, setPayRefPreviewOpen] = React.useState(false);
   const [payRefPreviewCode, setPayRefPreviewCode] = React.useState<string | undefined>(undefined);
   const [payRefPreviewType, setPayRefPreviewType] = React.useState<'L' | 'NL'>('L');
@@ -921,6 +932,15 @@ export default function Root() {
                   <AssuredWorkload color='inherit' />
                 </IconButton>
               </Tooltip>
+              <Tooltip title="Check Waranty Period Validity">
+                <IconButton
+                  sx={{ color: 'white' }}
+                  size={isMobile ? 'small' : 'medium'}
+                  onClick={handleWarrantyClick}
+                >
+                  <DateRange color='inherit' />
+                </IconButton>
+              </Tooltip>
               <Popover
                 open={openPayRef}
                 anchorEl={payRefAnchorEl}
@@ -941,6 +961,27 @@ export default function Root() {
                 }}
               >
                 <PaymentReferenceLookup onCardClick={handlePayRefCardClick} />
+              </Popover>
+              <Popover
+                open={openWarranty}
+                anchorEl={warrantyAnchorEl}
+                onClose={handleWarrantyClose}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{
+                  paper: {
+                    sx: {
+                      borderRadius: '12px',
+                      width: 380,
+                      maxWidth: '95vw',
+                      p: 0,
+                      overflow: 'hidden',
+                      boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+                    }
+                  }
+                }}
+              >
+                <WarrantyLookup />
               </Popover>
               <MuiDrawer
                 anchor="right"

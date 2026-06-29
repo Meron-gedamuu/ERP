@@ -541,10 +541,10 @@ export default function DocumentBrowser() {
             return dayjs(row?.IssuedDate)
           }
           if (format?.fieldComponent === 'referring') {
-            return row?.refering?.map((r: any) => r?.referenced)?.join(',')
+            return row?.referring?.map((r: any) => r?.code)?.join(',')
           }
           if (format?.fieldComponent === 'referenced') {
-            return row?.refering?.map((r: any) => r?.referening)?.join(',')
+            return row?.referenced?.map((r: any) => r?.code)?.join(',')
           }
           return row[format?.fieldComponent]
         },

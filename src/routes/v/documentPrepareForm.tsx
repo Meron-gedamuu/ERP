@@ -515,6 +515,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
   const enforcePriceUpdateCheck = false;
   const spreadLineitemsBasedOnSerialData = true;
+  const enableWarrantyDate = true;
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -954,7 +955,10 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
   const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
   const [WarantyEndDate, setWarantEndDate] = React.useState<Dayjs | null>(null)
-  const handleWarantyModalOpen = (id: string) => {
+  const handleWarantyModalOpen = (id: string, warantyEndDate?: string) => {
+    if (warantyEndDate) {
+      setWarantEndDate(dayjs(warantyEndDate))
+    }
     setOpenWarantyDateModal(true)
     setLineitemIdForWarantyEndDate(id)
   }
@@ -2244,18 +2248,27 @@ export default function MainDocumentForm(props: DocumentProps) {
           calculatedCost: 0,
           tax: row.taxId,
           referringLineitemCode: row?.referringLineitemCode ? row?.referringLineitemCode : null,
-          serial_data: row?.serialData ?
-            row.serialData?.map((s: any) => (
-              {
-                serialDefinition: s.serialDefCode,
-                number: s.serialNumber,
-                remark: s.remark,
-                warrantyEndDate: row?.warrantyEndDate ? row?.warrantyEndDate : '',
-                warrantyType: 'toCustomer'
-              }
-            ))
-            :
-            null,
+          serial_data: (row?.serialData || row?.warrantyEndDate) ?
+            row?.serialData ?
+              row.serialData?.map((s: any) => (
+                {
+                  serialDefinition: s.serialDefCode,
+                  number: s.serialNumber,
+                  remark: s.remark,
+                  warrantyEndDate: row?.warrantyEndDate ? row?.warrantyEndDate : '',
+                  warrantyType: 'toCustomer'
+                }
+              ))
+              :
+              row?.warrantyEndDate ? [
+                {
+                  serialDefinition: 'forwaranty',
+                  number: 'forwaranty',
+                  remark: '',
+                  warrantyEndDate: row?.warrantyEndDate ? row?.warrantyEndDate : '',
+                  warrantyType: 'toCustomer'
+                }
+              ] : null : null,
           referencedLineitemCode: row?.referencedLineitem ? row?.referencedLineitem : null,
           referencedDocumentCode: row?.referencedDocumentCode ? row?.referencedDocumentCode : null,
           life_span: row?.serialData?.find((sd: any) => sd?.description === 'LKUP000000718') ? {
@@ -2818,7 +2831,8 @@ export default function MainDocumentForm(props: DocumentProps) {
             referringLineitemCode: ltData?.referencedDocumentCode?.lineItem ? ltData?.referencedDocumentCode?.lineItem : undefined,
             defaultUomCode,
             conversionUomCodes,
-            itemSubs: Array.isArray(ltData?.replacement) && ltData?.replacement?.length > 0 ? ltData?.replacement?.map((r: any) => ({ code: r?.code, name: r?.name, id: randomId() })) : []
+            itemSubs: Array.isArray(ltData?.replacement) && ltData?.replacement?.length > 0 ? ltData?.replacement?.map((r: any) => ({ code: r?.code, name: r?.name, id: randomId() })) : [],
+            warrantyEndDate: Array.isArray(ltData?.serial_definition) && ltData?.serial_definition?.length > 0 && ltData?.serial_definition?.at(0)?.warrantyEndDate ? dayjs(ltData?.serial_definition?.at(0)?.warrantyEndDate).format('YYYY-MM-DD') : undefined
           }
         )
       })
@@ -4178,6 +4192,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             userHasDiscountOnLineitemPrevillage={userHasDiscountOnLineitemPrevillage}
                                             userHasAdditionOnLineitemPrevillage={userHasAdditionOnLineitemPrevillage}
                                             userHasPriceUpdatePrevilage={userHasPriceUpdatePrevilage}
+                                            enableWarrantyDate={enableWarrantyDate}
+                                            handleWarantyModalOpen={handleWarantyModalOpen}
                                           />
                                         ) :
                                           (
@@ -4275,7 +4291,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 spacing={1}
                                                               >
                                                                 {
-                                                                  enableSerialNumber && !row?.referencedLineitem && (mode === 'CREATE' ? Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 : row?.serialData && row?.serialData?.length > 0) && (
+                                                                  enableSerialNumber && (mode !== 'EDIT' ? (Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0) : row?.serialData && row?.serialData?.length > 0) && (
                                                                     <Tooltip title="Manage Batch">
                                                                       <IconButton aria-describedby={serialSelectionId} onClick={() => { handleOpenBatchControl(row?.id, row?.itemCode, row?.description, getDetailOfItem(row?.itemCode)?.serial_definition, getDetailOfItem(row?.itemCode)?.life_time) }} size='small'>
                                                                         <BatchPredictionIcon color='primary' fontSize='small' />
@@ -4435,7 +4451,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                         )
                                                       }
                                                       {
-                                                        row?.itemCode && (
+                                                        row?.itemCode && enableWarrantyDate && (
                                                           <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                                             <Button
                                                               variant='text'
@@ -4443,10 +4459,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                               color='primary'
                                                               sx={{ alignSelf: 'center', mt: 1, ml: 2 }}
                                                               onClick={() => {
-                                                                if (row?.warrantyEndDate) {
-                                                                  setWarantEndDate(dayjs(row?.warrantyEndDate))
-                                                                }
-                                                                handleWarantyModalOpen(row?.id)
+                                                                handleWarantyModalOpen(row?.id, row?.warrantyEndDate ? row?.warrantyEndDate : undefined)
                                                               }}
                                                             >
                                                               {
@@ -4877,7 +4890,7 @@ export default function MainDocumentForm(props: DocumentProps) {
 
                                                                           <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                                                             {
-                                                                              enableSerialNumber && !row?.referencedLineitem && (mode === 'CREATE' ? Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0 : row?.serialData && row?.serialData?.length > 0) && (
+                                                                              enableSerialNumber && (mode !== 'EDIT' ? (Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0) : row?.serialData && row?.serialData?.length > 0) && (
                                                                                 <Tooltip
                                                                                   title="Manage Batch"
                                                                                 >
@@ -5122,18 +5135,16 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                             )
                                                         }
                                                         {
-                                                          row?.itemCode && (
+                                                          row?.itemCode && enableWarrantyDate && (
                                                             <Button
                                                               variant='text'
                                                               size='small'
                                                               color='primary'
                                                               sx={{ alignSelf: 'center', mt: 1, ml: 2 }}
                                                               onClick={() => {
-                                                                if (row?.warrantyEndDate) {
-                                                                  setWarantEndDate(dayjs(row?.warrantyEndDate))
-                                                                }
-                                                                handleWarantyModalOpen(row?.id)
+                                                                handleWarantyModalOpen(row?.id, row?.warrantyEndDate ? row?.warrantyEndDate : undefined)
                                                               }}
+
                                                             >
                                                               {
                                                                 row?.warrantyEndDate ? `waranty end date - ${row?.warrantyEndDate}` : 'Add waranty end Date'
@@ -7250,35 +7261,40 @@ export default function MainDocumentForm(props: DocumentProps) {
       }
       {
         openBatchControl && (
-          <Drawer
+          <Modal
             open={openBatchControl}
             onClose={closeBatchControl}
-            anchor='right'
-            PaperProps={{
-              sx: {
-                position: 'absolute',
-                left: drawerWidth,
-                height: `calc(100vh - 80px)`,
-
-              }
-            }}
           >
 
-            <BatchControl
-              handleAddSerialInfo={handleAddSerialInformation}
-              itemCode={itemCodeForBatch}
-              itemName={itemNameForBatch}
-              handleClose={closeBatchControl}
-              lineItemRowId={lineItemRowId}
-              batchRows={batchRows}
-              handleBatchRowChange={handleBatchRowChange}
-              serialInputMode={serialInputType}
-              store={sourceStore?.store}
-              lineItems={lineItemRows}
-              lifeSpanData={itemLifeSpanForBatch}
-              allowMultipleSelection={spreadLineitemsBasedOnSerialData}
-            />
-          </Drawer>
+            <Box sx={{
+              width: smallScreen ? '100%' : 900,
+              position: 'absolute' as 'absolute',
+              mt: 2,
+              top: '45%',
+              left: '50%',
+              height: 'calc(100vh - 120px)',
+              transform: 'translate(-50%, -50%)',
+              bgcolor: 'background.paper',
+              borderRadius: 2,
+              display: 'flex',
+              flexDirection: 'column',
+            }}>
+              <BatchControl
+                handleAddSerialInfo={handleAddSerialInformation}
+                itemCode={itemCodeForBatch}
+                itemName={itemNameForBatch}
+                handleClose={closeBatchControl}
+                lineItemRowId={lineItemRowId}
+                batchRows={batchRows}
+                handleBatchRowChange={handleBatchRowChange}
+                serialInputMode={serialInputType}
+                store={sourceStore?.store}
+                lineItems={lineItemRows}
+                lifeSpanData={itemLifeSpanForBatch}
+                allowMultipleSelection={spreadLineitemsBasedOnSerialData}
+              />
+            </Box>
+          </Modal>
         )
       }
       {

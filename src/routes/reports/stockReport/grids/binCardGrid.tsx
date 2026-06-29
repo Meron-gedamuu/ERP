@@ -131,7 +131,7 @@ function Row(props: any) {
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
-                    <StyledTableCell>Beggning</StyledTableCell>
+                    <StyledTableCell>Beginning</StyledTableCell>
                     <StyledTableCell>{
                       documentData?.previous_balacne?.PeriodEnd ? new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString() : '-'
                     }</StyledTableCell>

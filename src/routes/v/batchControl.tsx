@@ -8,10 +8,9 @@ import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
 import { BatchRow, StyledTableCell, StyledTableRow, TableTextField } from './documentPrepareForm';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
-import { DrawerHeader } from '../root';
 import { DatePicker } from '@mui/x-date-pickers';
 import { serialDefValues } from '../../Utils/itemConstants';
-import dayjs, { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import { useEffect, useState } from 'react';
@@ -101,12 +100,19 @@ export default function BatchControl(props: BatchControlProps) {
     data?.serialNumber?.toString().toLowerCase().includes(searchQuery.toLowerCase())
   )
   const handleSerialSelection = (item: any) => {
+    const existingLineitemSerialDetails = lineItems.flatMap((lineitem) => lineitem?.serialData)
+    const existingLineitemSerialNumbers = existingLineitemSerialDetails.map((serialData) => serialData?.serialNumber)
     if (allowMultipleSelection) {
       const lineitemQty = lineItems?.find((lineitem) => lineitem.id === lineItemRowId)?.Qty
       if ((selectedSerial?.length + 1) > Number(lineitemQty)) {
         toast.error('Serial quantity exceeds line item quantity')
         return
       }
+      if (existingLineitemSerialNumbers?.includes(item?.serialNumber)) {
+        toast.error('Serial number already exists in another line item')
+        return
+      }
+
       setSelectedSerial((prev) => [...prev, item])
     }
     else {
@@ -134,10 +140,7 @@ export default function BatchControl(props: BatchControlProps) {
     }
   }, [lineItems, serialList])
   return (
-    <Box
-      sx={{ height: '100%', overflowY: 'auto' }}
-    >
-      <DrawerHeader />
+    <Box sx={{ overflowY: 'auto', height: '100%' }}>
       <Stack spacing={1} sx={{ p: 1, }}>
         <Box
           sx={
@@ -226,35 +229,41 @@ export default function BatchControl(props: BatchControlProps) {
 
                       </StyledTableCell>
                       <StyledTableCell>
-                        <DatePicker
-                          value={row?.productionDate ? dayjs(row?.productionDate) : row?.productionDate}
-                          onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'productionDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
-                          slots={{
-                            textField: TableTextField,
-                          }}
-                          slotProps={{
-                            openPickerIcon: { fontSize: 'small' },
-                            openPickerButton: { size: 'small' },
-                            textField: { name: 'productionDate' }
-                          }}
-                          disabled={row?.description !== 'LKUP000000718'}
-                        />
+                        {
+                          row?.description === 'LKUP000000718' && (
+                            <DatePicker
+                              value={row?.productionDate ? dayjs(row?.productionDate) : row?.productionDate}
+                              onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'productionDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
+                              slots={{
+                                textField: TableTextField,
+                              }}
+                              slotProps={{
+                                openPickerIcon: { fontSize: 'small' },
+                                openPickerButton: { size: 'small' },
+                                textField: { name: 'productionDate' }
+                              }}
+                            />
+                          )
+                        }
                       </StyledTableCell>
-                      <TableCell >
-                        <DatePicker
-                          value={row?.expairyDate ? dayjs(row?.expairyDate) : row?.expairyDate}
-                          onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'expairyDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
-                          slots={{
-                            textField: TableTextField,
-                          }}
-                          slotProps={{
-                            openPickerIcon: { fontSize: 'small' },
-                            openPickerButton: { size: 'small' },
-                            textField: { name: 'expairyDate' }
-                          }}
-                          disabled={row?.description !== 'LKUP000000718'}
-                        />
-                      </TableCell>
+                      <StyledTableCell >
+                        {
+                          row?.description === 'LKUP000000718' && (
+                            <DatePicker
+                              value={row?.expairyDate ? dayjs(row?.expairyDate) : row?.expairyDate}
+                              onChange={(newValue) => handleBatchRowChange(lineItemRowId, row?.id, 'expairyDate', dayjs(newValue)?.format('YYYY-MM-DD'))}
+                              slots={{
+                                textField: TableTextField,
+                              }}
+                              slotProps={{
+                                openPickerIcon: { fontSize: 'small' },
+                                openPickerButton: { size: 'small' },
+                                textField: { name: 'expairyDate' }
+                              }}
+                            />
+                          )
+                        }
+                      </StyledTableCell>
                       <TableCell>
 
                         <IconButton

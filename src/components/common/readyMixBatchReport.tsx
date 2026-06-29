@@ -136,7 +136,8 @@ const processReportData = (data: BatchReportResponse): ReportData => {
   const jobInfo: JobInfo = {
     recipeNo: headerData.recipeName,
     intensity: "", // Not provided in header
-    concreteGrade: headerData.recipeName.split(' ')[0] || "", // Infer or leave empty? Existing was "C30"
+    // concreteGrade: headerData.recipeName.split(' ')[0] || "", // Infer or leave empty? Existing was "C30"
+    concreteGrade: headerData?.materialTiltle || "", // Infer or leave empty? Existing was "C30"
     thisQty: headerData.deliverdQuantity?.toString() || "0",
     projectName: "", // Not provided
     truck: headerData.plateNumber,

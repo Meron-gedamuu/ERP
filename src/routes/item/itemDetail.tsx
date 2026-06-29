@@ -607,7 +607,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={5}>
-                  <ItemLocation />
+                  <ItemLocation gslType={reference} />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={6}>
                   History

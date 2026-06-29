@@ -193,7 +193,7 @@ export default function ExcelImportModal({
         left: '50%',
         transform: 'translate(-50%, -50%)',
         width: { xs: '95%', sm: 750 },
-        maxHeight: '90vh',
+        height: '90vh',
         bgcolor: 'background.paper',
         borderRadius: 2,
         boxShadow: 24,
@@ -240,7 +240,7 @@ export default function ExcelImportModal({
         )}
 
         {/* Preview Table */}
-        <Box sx={{ flex: 1, height: 350, width: '100%' }}>
+        <Box sx={{ flex: 1, height: 'calc(90vh - 300px)', width: '100%' }}>
           <StyledDataGrid
             key={selectedSheet + '_' + previewData.headers.join('_')}
             rows={rowsWithIds}

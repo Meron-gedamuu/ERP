@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3 } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -80,7 +80,7 @@ const sideNavs = [
         hidden: !(hasCategoryAccess || hasItemGeneralTab),
         children: [
             {
-                description: "Item",
+                description: "Items",
                 icon: <Tooltip placement='right' title="item"><Inventory2OutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/items',
                 name: 'item',
@@ -111,16 +111,16 @@ const sideNavs = [
         ]
     },
     {
-        description: "Menu",
-        icon: <Tooltip placement='right' title="Menu"><RestaurantMenuIcon fontSize='small' color='inherit' /></Tooltip>,
+        description: "Production",
+        icon: <Tooltip placement='right' title="Production"><Factory fontSize='small' color='inherit' /></Tooltip>,
         path: '*',
-        name: 'menu',
+        name: 'production',
         dataToPass: null,
         hidden: !(hasProductCategoryAccess || hasProductGeneralTab),
         children: [
             {
                 description: "Products",
-                icon: <Tooltip placement='right' title="Products"><FastfoodIcon fontSize='small' color='inherit' /></Tooltip>,
+                icon: <Tooltip placement='right' title="Products"><Inventory2OutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/products',
                 name: 'products',
                 dataToPass: null,

@@ -116,8 +116,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
-    'localhost',
-    "imperial.4loop.tech",
+    // 'localhost',
+    // "imperial.4loop.tech",
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain
   const isEmbasku = (
@@ -702,6 +702,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                               <StyledTableCell align='center'>Total Amount</StyledTableCell>
                             )
                           }
+
                           {
                             documentAttachment?.voucher_data?.voucherDefinition === 264 && (
                               <StyledTableCell >Queue #</StyledTableCell>
@@ -779,11 +780,18 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             }
                                             {/* Serial numbers */}
                                             {Array.isArray(lt?.serial_definition) &&
-                                              lt.serial_definition.length > 0 && (
+                                              lt.serial_definition.filter((s: any) => s.number !== "forwaranty").length > 0 && (
                                                 <Typography variant='caption'>
-                                                  {`[ ${lt.serial_definition.map((s: any) => s.number).join(', ')} ]`}
+                                                  {`[ ${lt.serial_definition.filter((s: any) => s.number !== "forwaranty").map((s: any) => s.number).join(', ')} ]`}
                                                 </Typography>
                                               )}
+                                            {
+                                              Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && lt?.serial_definition?.at(0)?.warrantyEndDate && (
+                                                <Typography variant='caption'>
+                                                  {`Waranty end date - ${dayjs(lt?.serial_definition?.at(0)?.warrantyEndDate).format('DD/MM/YYYY')}`}
+                                                </Typography>
+                                              )
+                                            }
                                           </Stack>
                                         </StyledTableCell>
 
@@ -870,9 +878,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                               <Stack spacing={.5}>
                                                 <Typography variant='caption'>{rLineitem?.name}</Typography>
                                                 {Array.isArray(rLineitem?.serial_definition) &&
-                                                  rLineitem.serial_definition.length > 0 && (
+                                                  rLineitem.serial_definition.filter((s: any) => s.number !== "forwaranty").length > 0 && (
                                                     <Typography variant='caption'>
-                                                      {`[ ${rLineitem.serial_definition.map((s: any) => s.number).join(', ')} ]`}
+                                                      {`[ ${rLineitem.serial_definition.filter((s: any) => s.number !== "forwaranty").map((s: any) => s.number).join(', ')} ]`}
                                                     </Typography>
                                                   )}
                                               </Stack>
@@ -951,11 +959,18 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             )
                                           }
                                           {
-                                            Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && (
+                                            Array.isArray(lt?.serial_definition) && lt?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").length > 0 && (
                                               <Typography variant='caption'>
                                                 {
-                                                  `[ ${lt?.serial_definition?.map((sDef: any) => sDef?.number)?.join(',')} ]`
+                                                  `[ ${lt?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").map((sDef: any) => sDef?.number)?.join(',')} ]`
                                                 }
+                                              </Typography>
+                                            )
+                                          }
+                                          {
+                                            Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && lt?.serial_definition?.at(0)?.warrantyEndDate && (
+                                              <Typography variant='caption'>
+                                                {`Waranty end date - ${dayjs(lt?.serial_definition?.at(0)?.warrantyEndDate).format('DD/MM/YYYY')}`}
                                               </Typography>
                                             )
                                           }
@@ -1098,10 +1113,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                       {rLineitem?.name}
                                                     </Typography>
                                                     {
-                                                      Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.length > 0 && (
+                                                      Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").length > 0 && (
                                                         <Typography variant='caption'>
                                                           {
-                                                            `[ ${rLineitem?.serial_definition?.map((sDef: any) => sDef?.number)?.join(',')} ]`
+                                                            `[ ${rLineitem?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").map((sDef: any) => sDef?.number)?.join(',')} ]`
                                                           }
                                                         </Typography>
                                                       )

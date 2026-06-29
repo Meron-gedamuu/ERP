@@ -7,13 +7,16 @@ import Collapse from '@mui/material/Collapse';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
-import { Box, Drawer, IconButton } from '@mui/material'
+import { Box, Drawer, IconButton, TextField, InputAdornment } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import SearchIcon from '@mui/icons-material/Search';
+import ClearIcon from '@mui/icons-material/Clear';
 import { DrawerHeader } from '../../../root';
 import { useSearchParams } from 'react-router-dom';
 import { FadingBalls } from 'react-cssfx-loading';
 import DocumentPreview3 from '../../../../components/V/preview/documentPreview3';
+import { StyledTableCell, StyledTableRow } from '../../../v/documentPrepareForm';
 function Row(props: any) {
   const [previewOpen, setPreviewOpen] = React.useState(false)
   const handlePreviewClose = () => {
@@ -34,7 +37,7 @@ function Row(props: any) {
     addSearchParam('selectedDocument', `${documentInfo?.documentCode}`)
   }
 
-  const { row, documentData, store } = props;
+  const { row, documentData, store, serialNumber, serialBalance } = props;
   const [open, setOpen] = React.useState('')
   const handleOpen = (item: string) => {
     setOpen(item)
@@ -90,6 +93,8 @@ function Row(props: any) {
         </TableCell>
         <TableCell>{row.name}</TableCell>
         <TableCell>{row.uom}</TableCell>
+        <TableCell>{serialNumber || '-'}</TableCell>
+        <TableCell>{serialBalance || '-'}</TableCell>
       </TableRow>
       <TableRow>
         <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={6}>
@@ -111,7 +116,26 @@ function Row(props: any) {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-
+                  <StyledTableRow sx={{ background: '#EAECEE' }}>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>Beginning</StyledTableCell>
+                    <StyledTableCell>{
+                      documentData?.previous_balacne?.PeriodEnd ? new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString() : '-'
+                    }</StyledTableCell>
+                    <StyledTableCell>{
+                      documentData?.previous_balacne?.serialNumber ?? '-'
+                    }</StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>
+                      {documentData?.previous_balacne?.quantity ? documentData?.previous_balacne?.quantity : '-'}
+                    </StyledTableCell>
+                    <StyledTableCell>-</StyledTableCell>
+                    <StyledTableCell>
+                      {documentData?.previous_balacne?.quantity ? documentData?.previous_balacne?.quantity : 0}
+                    </StyledTableCell>
+                  </StyledTableRow>
                   {
                     documentData?.serialData?.map((data: any) => {
                       let modifiedData: any = {}
@@ -129,10 +153,10 @@ function Row(props: any) {
                       return (
                         <TableRow
                           key={modifiedData.code}
-                          onClick={(e) => handleRowClick(e, { documentName: modifiedData?.VoucherDefName as string, documentCode: modifiedData?.voucherCode as string, documentDef: modifiedData?.voucherDefinition as string | number })}
+                          onClick={(e) => handleRowClick(e, { documentName: modifiedData?.VoucherDefName as string, documentCode: modifiedData?.code as string, documentDef: modifiedData?.voucherDefinition as string | number })}
                         >
                           <TableCell>
-                            {modifiedData?.voucherCode}
+                            {modifiedData?.code}
                           </TableCell>
                           <TableCell>
                             {modifiedData?.number}
@@ -208,8 +232,74 @@ function Row(props: any) {
   );
 }
 export default function SerialBinCardGrid({ data, loading, selectedStore }: { data: any, loading: boolean, selectedStore: string }) {
+  const [searchQuery, setSearchQuery] = React.useState('')
+
+  const filteredData = React.useMemo(() => {
+    if (!data) return [];
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return data;
+
+    return data.filter((reportData: any) => {
+      // 1. Check main serial number
+      const mainSerial = reportData?.serialNumber;
+      if (mainSerial != null && String(mainSerial).toLowerCase().includes(query)) {
+        return true;
+      }
+
+      // 2. Check previous balance serial number
+      const prevSerial = reportData?.previous_balacne?.serialNumber;
+      if (prevSerial != null && String(prevSerial).toLowerCase().includes(query)) {
+        return true;
+      }
+
+      // 3. Check serial numbers in movements / serialData
+      const serialData = reportData?.serialData;
+      if (Array.isArray(serialData)) {
+        for (let i = 0; i < serialData.length; i++) {
+          const itemSerial = serialData[i]?.serialNumber;
+          if (itemSerial != null && String(itemSerial).toLowerCase().includes(query)) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    });
+  }, [data, searchQuery]);
+
   return (
-    <>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, height: '100%' }}>
+      {!loading && (
+        <TextField
+          size="small"
+          variant="outlined"
+          placeholder="Search by serial number..."
+          label="Search Serial Number"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          sx={{ maxWidth: 350, alignSelf: 'flex-end', background: 'white' }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+            endAdornment: searchQuery ? (
+              <InputAdornment position="end">
+                <IconButton
+                  aria-label="clear search"
+                  onClick={() => setSearchQuery('')}
+                  edge="end"
+                  size="small"
+                >
+                  <ClearIcon />
+                </IconButton>
+              </InputAdornment>
+            ) : null
+          }}
+        />
+      )}
+
       {
         loading ?
           (
@@ -226,15 +316,20 @@ export default function SerialBinCardGrid({ data, loading, selectedStore }: { da
                     <TableCell>Code</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell >UOM</TableCell>
+                    <TableCell >Serial Number</TableCell>
+                    <TableCell >Balance</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {
-                    data?.map((reportData: any) => (
+                    filteredData?.map((reportData: any, index: number) => (
                       <Row
+                        key={reportData?.article?.code ? `${reportData.article.code}-${index}` : index}
                         documentData={reportData}
                         row={reportData?.article}
                         store={selectedStore}
+                        serialNumber={reportData?.serialNumber}
+                        serialBalance={reportData?.balance}
                       />
                     ))
                   }
@@ -243,6 +338,6 @@ export default function SerialBinCardGrid({ data, loading, selectedStore }: { da
             </TableContainer>
           )
       }
-    </>
+    </Box>
   )
 }

@@ -2,7 +2,7 @@ import axios from '../axios'
 import BASE_URL from '../apiConfig'
 interface ISpaceData {
     description: string,
-    organizationUnit: number,
+    organizationUnitDef: string,
     type: string,
     category: string,
 }
