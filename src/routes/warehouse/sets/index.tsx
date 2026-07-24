@@ -132,10 +132,11 @@ export default function SetList() {
     const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
     const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
-        'endurance.4loopes.com',
+        '72.62.21.78',
         'endurance.technotrendset.net',
         'test.4loopes.com',
         "endurance.4loop.tech",
+        "imperial.4loop.tech",
         'localhost'
     ].includes(window.location.hostname);
     const [bulkActionAnchorEl, setBulkActionAnchorEl] = React.useState<null | HTMLElement>(null);

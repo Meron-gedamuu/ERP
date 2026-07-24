@@ -54,10 +54,11 @@ export default function SetsForm(props: ItemFormProps) {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
-        'endurance.4loopes.com',
+        '72.62.21.78',
         'endurance.technotrendset.net',
         'test.4loopes.com',
         "endurance.4loop.tech",
+        "imperial.4loop.tech",
         'localhost'
     ].includes(window.location.hostname);
     const { activeBranch } = React.useContext(BranchContext)

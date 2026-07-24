@@ -68,6 +68,9 @@ interface IPreviewBodyProps {
   showAncestorReference?: boolean,
   enableLineitemRemoval?: boolean
   showItemCodeInsteadOfName?: boolean
+  showOnlyGrandTotal?: boolean
+  targetCharacterToHideItemSpecification?: string,
+  hideItemSpecification?: boolean,
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -86,6 +89,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     showAncestorReference,
     enableLineitemRemoval,
     showItemCodeInsteadOfName,
+    showOnlyGrandTotal,
+    targetCharacterToHideItemSpecification,
+    hideItemSpecification
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -112,11 +118,12 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
-    'localhost'
+    // 'localhost',
+    // "imperial.4loop.tech",
   ].includes(window.location.hostname);
   // Determine if current branch is one of the Embasku branches AND on the specified domain
   const isEmbasku = (
@@ -151,7 +158,25 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
       }))
       const uniqueCats: any[] = Array.from(new Map(cats?.map((c: any) => [c.code, c])).values())
       setCategories(uniqueCats)
-      setLineItems(documentAttachment?.line_item_data)
+
+      let processedLineItems = documentAttachment?.line_item_data;
+      if (hideItemSpecification && targetCharacterToHideItemSpecification) {
+        processedLineItems = processedLineItems.map((item: any) => {
+          let articleName = item?.articleName;
+          if (articleName) {
+            const index = articleName.indexOf(targetCharacterToHideItemSpecification);
+            if (index !== -1) {
+              articleName = articleName.substring(0, index);
+            }
+          }
+          return {
+            ...item,
+            articleName
+          };
+        });
+      }
+      setLineItems(processedLineItems)
+
       if (Array.isArray(documentAttachment?.referedBy) && [...new Set(documentAttachment?.referedBy)]?.length > 3) {
         setShowMoreReferredBy(true)
       }
@@ -159,7 +184,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         setShowMoreReferences(true)
       }
     }
-  }, [documentAttachment])
+  }, [documentAttachment, hideItemSpecification, targetCharacterToHideItemSpecification])
   return (
 
     <Box sx={{
@@ -676,19 +701,23 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <TableRow>
                         <StyledTableCell >#</StyledTableCell>
                         <StyledTableCell>Description</StyledTableCell>
-                        <StyledTableCell align='center'>Qty</StyledTableCell>
                         {
-                          hasReferenceColumn && (
+                          !showOnlyGrandTotal && (
+                            <StyledTableCell align='center'>Qty</StyledTableCell>
+                          )
+                        }
+                        {
+                          hasReferenceColumn && !showOnlyGrandTotal && (
                             <StyledTableCell align='center'>Ref. Qty</StyledTableCell>
                           )
                         }
                         {
-                          !(printValues === 'None') && (
+                          !(printValues === 'None') && !showOnlyGrandTotal && (
                             <StyledTableCell align='center'>Unit Amount</StyledTableCell>
                           )
                         }
                         {
-                          !(printValues === 'None') && !hideVatColumn && (
+                          !(printValues === 'None') && !hideVatColumn && !showOnlyGrandTotal && (
                             <StyledTableCell align='center'>Tax Amount</StyledTableCell>
                           )
                         }
@@ -697,6 +726,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                             <StyledTableCell align='center'>Total Amount</StyledTableCell>
                           )
                         }
+
                         {
                           documentAttachment?.voucher_data?.voucherDefinition === 264 && (
                             <StyledTableCell >Queue #</StyledTableCell>
@@ -774,31 +804,42 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           }
                                           {/* Serial numbers */}
                                           {Array.isArray(lt?.serial_definition) &&
-                                            lt.serial_definition.length > 0 && (
+                                            lt.serial_definition.filter((s: any) => s.number !== "forwaranty").length > 0 && (
                                               <Typography variant='caption'>
-                                                {`[ ${lt.serial_definition.map((s: any) => s.number).join(', ')} ]`}
+                                                {`[ ${lt.serial_definition.filter((s: any) => s.number !== "forwaranty").map((s: any) => s.number).join(', ')} ]`}
                                               </Typography>
                                             )}
+                                          {
+                                            Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && lt?.serial_definition?.at(0)?.warrantyEndDate && (
+                                              <Typography variant='caption'>
+                                                {`Waranty end date - ${dayjs(lt?.serial_definition?.at(0)?.warrantyEndDate).format('DD/MM/YYYY')}`}
+                                              </Typography>
+                                            )
+                                          }
                                         </Stack>
                                       </StyledTableCell>
 
                                       {/* Qty (but override with shipping-place quantity) */}
-                                      <StyledTableCell align='center'>
-                                        <Stack spacing={.2}>
-                                          <Typography variant='caption'>
-                                            {`${quantity} ${lt.unit?.toLowerCase()}`}
-                                          </Typography>
+                                      {
+                                        !showOnlyGrandTotal && (
+                                          <StyledTableCell align='center'>
+                                            <Stack spacing={.2}>
+                                              <Typography variant='caption'>
+                                                {`${quantity} ${lt.unit?.toLowerCase()}`}
+                                              </Typography>
 
-                                          {lt?.conversion && (
-                                            <Typography variant='caption' textTransform={'lowercase'}>
-                                              {`[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`}
-                                            </Typography>
-                                          )}
-                                        </Stack>
-                                      </StyledTableCell>
+                                              {lt?.conversion && (
+                                                <Typography variant='caption' textTransform={'lowercase'}>
+                                                  {`[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`}
+                                                </Typography>
+                                              )}
+                                            </Stack>
+                                          </StyledTableCell>
+                                        )
+                                      }
 
                                       {/* Reference column */}
-                                      {hasReferenceColumn && (
+                                      {hasReferenceColumn && !showOnlyGrandTotal && (
                                         <StyledTableCell>
                                           {Array.isArray(lt?.referenced_info) &&
                                             lt.referenced_info.length > 0 ? (
@@ -824,14 +865,14 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       )}
 
                                       {/* Unit Amount */}
-                                      {printValues !== 'None' && (
+                                      {printValues !== 'None' && !showOnlyGrandTotal && (
                                         <StyledTableCell align='center'>
                                           {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(lt.unitAmt)}
                                         </StyledTableCell>
                                       )}
 
                                       {/* Tax Amount */}
-                                      {printValues !== 'None' && !hideVatColumn && (
+                                      {printValues !== 'None' && !hideVatColumn && !showOnlyGrandTotal && (
                                         <StyledTableCell align='center'>
                                           {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(lt.taxAmount)}
                                         </StyledTableCell>
@@ -865,9 +906,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             <Stack spacing={.5}>
                                               <Typography variant='caption'>{rLineitem?.name}</Typography>
                                               {Array.isArray(rLineitem?.serial_definition) &&
-                                                rLineitem.serial_definition.length > 0 && (
+                                                rLineitem.serial_definition.filter((s: any) => s.number !== "forwaranty").length > 0 && (
                                                   <Typography variant='caption'>
-                                                    {`[ ${rLineitem.serial_definition.map((s: any) => s.number).join(', ')} ]`}
+                                                    {`[ ${rLineitem.serial_definition.filter((s: any) => s.number !== "forwaranty").map((s: any) => s.number).join(', ')} ]`}
                                                   </Typography>
                                                 )}
                                             </Stack>
@@ -946,41 +987,52 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           )
                                         }
                                         {
-                                          Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && (
+                                          Array.isArray(lt?.serial_definition) && lt?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").length > 0 && (
                                             <Typography variant='caption'>
                                               {
-                                                `[ ${lt?.serial_definition?.map((sDef: any) => sDef?.number)?.join(',')} ]`
+                                                `[ ${lt?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").map((sDef: any) => sDef?.number)?.join(',')} ]`
                                               }
                                             </Typography>
                                           )
                                         }
-                                      </Stack>
-                                    </StyledTableCell>
-                                    <StyledTableCell align='center'>
-                                      <Stack
-                                        spacing={.2}
-                                      >
-                                        <Typography
-                                          variant='caption'
-                                        >
-                                          {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
-                                        </Typography>
                                         {
-                                          lt?.conversion && (
-                                            <Typography
-                                              variant='caption'
-                                              textTransform={'lowercase'}
-                                            >
-                                              {
-                                                `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-                                              }
+                                          Array.isArray(lt?.serial_definition) && lt?.serial_definition?.length > 0 && lt?.serial_definition?.at(0)?.warrantyEndDate && (
+                                            <Typography variant='caption'>
+                                              {`Waranty end date - ${dayjs(lt?.serial_definition?.at(0)?.warrantyEndDate).format('DD/MM/YYYY')}`}
                                             </Typography>
                                           )
                                         }
                                       </Stack>
                                     </StyledTableCell>
                                     {
-                                      hasReferenceColumn && (
+                                      !showOnlyGrandTotal && (
+                                        <StyledTableCell align='center'>
+                                          <Stack
+                                            spacing={.2}
+                                          >
+                                            <Typography
+                                              variant='caption'
+                                            >
+                                              {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+                                            </Typography>
+                                            {
+                                              lt?.conversion && (
+                                                <Typography
+                                                  variant='caption'
+                                                  textTransform={'lowercase'}
+                                                >
+                                                  {
+                                                    `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+                                                  }
+                                                </Typography>
+                                              )
+                                            }
+                                          </Stack>
+                                        </StyledTableCell>
+                                      )
+                                    }
+                                    {
+                                      hasReferenceColumn && !showOnlyGrandTotal && (
                                         <StyledTableCell>
                                           {
                                             Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length > 0 ? (
@@ -1015,7 +1067,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       )
                                     }
                                     {
-                                      !(printValues === 'None') && (
+                                      !(printValues === 'None') && !showOnlyGrandTotal && (
                                         <StyledTableCell align='center'>{
                                           new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(lt?.unitAmt)
                                         }
@@ -1023,7 +1075,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       )
                                     }
                                     {
-                                      !(printValues === 'None') && !hideVatColumn && (
+                                      !(printValues === 'None') && !hideVatColumn && !showOnlyGrandTotal && (
                                         <StyledTableCell align='center'>{
                                           new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(lt?.taxAmount)
                                         }
@@ -1093,10 +1145,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                     {rLineitem?.name}
                                                   </Typography>
                                                   {
-                                                    Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.length > 0 && (
+                                                    Array.isArray(rLineitem?.serial_definition) && rLineitem?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").length > 0 && (
                                                       <Typography variant='caption'>
                                                         {
-                                                          `[ ${rLineitem?.serial_definition?.map((sDef: any) => sDef?.number)?.join(',')} ]`
+                                                          `[ ${rLineitem?.serial_definition?.filter((sDef: any) => sDef?.number !== "forwaranty").map((sDef: any) => sDef?.number)?.join(',')} ]`
                                                         }
                                                       </Typography>
                                                     )
@@ -1196,7 +1248,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                     <Table size='small'>
                       <TableBody>
                         {
-                          (printValues !== 'None' || showGrandTotalInfo) && (
+                          (printValues !== 'None' || showGrandTotalInfo) && !showOnlyGrandTotal && (
                             <StyledTableRow>
                               <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
                               <StyledTableCell>
@@ -1208,7 +1260,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           )
                         }
                         {
-                          (printValues !== 'None' || showGrandTotalInfo) && (
+                          (printValues !== 'None' || showGrandTotalInfo) && !showOnlyGrandTotal && (
                             <>
                               {
                                 documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType !== 6)?.map((tax: any) => (

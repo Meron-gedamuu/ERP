@@ -22,7 +22,7 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Launch, LaunchOutlined, LocalShipping, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Folder, FolderOpen, FormatListNumberedRtlOutlined, Launch, LaunchOutlined, LocalShipping, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
@@ -114,10 +114,11 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
   const location = useLocation()
@@ -144,6 +145,7 @@ const DocumentPreview3 = (props: previewProps) => {
   }
   const [openQuickEditModal, setOpenQuickEditModal] = React.useState(false)
   const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+  const [hideItemSpecification, setHideItemSpecification] = React.useState(false)
   const { data: documentAttachmentInfo, isFetching, isSuccess: documentAttachmentInfoSuccess } = useQuery({
     queryKey: ['document_info', documentCode],
     queryFn: () => getDocumentInfoByCode(documentCode),
@@ -161,6 +163,10 @@ const DocumentPreview3 = (props: previewProps) => {
     queryFn: () => getConfiguration({ reference: String(documentAttachmentInfo?.voucher_data?.voucherDefinition) }),
     enabled: Boolean(activeBranch) && documentAttachmentInfoSuccess
   })
+  const { data: attachmentFolders, isLoading: atachmentFoldersLoading } = useQuery({
+    queryKey: ['get_Attachment_folders',],
+    queryFn: () => getLookups('Attachment Folder', 'CoMP000000003'),
+  })
   const printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = configuration?.find((conf: any) => conf?.attribute === 'Print Values')?.currentValue
   const valueIsTaxInclusive = configuration?.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
   const showTotalNumberOfItems = configuration?.find((conf: any) => conf?.attribute == 'Calculate Cost At Real Time')?.currentValue === 'True'
@@ -176,6 +182,8 @@ const DocumentPreview3 = (props: previewProps) => {
   const hideVatColumn = configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const showReferenceColumn = configuration?.find((conf: any) => conf?.attribute == 'Capture Value Tag')?.currentValue === 'True'
   const showAncestorReference = configuration?.find((conf: any) => conf?.attribute == 'Enable Transaction Type')?.currentValue === 'True'
+  const showOnlyGrandTotal = configuration?.find((conf: any) => conf?.attribute == 'Enable Consignee Extension Mapping')?.currentValue === 'True'
+  const targetCharacterToHideItemSpecification = configuration?.find((conf: any) => conf?.attribute == 'Watermark Content')?.currentValue
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
   const [openShipment, setOpenShipment] = React.useState(false)
@@ -360,6 +368,8 @@ const DocumentPreview3 = (props: previewProps) => {
     pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
   })
   const [attachmentHovered, setAttachmentHovered] = useState(true)
+  const [selectedFolder, setSelectedFolder] = useState<any>(null)
+  const [activeFolderCode, setActiveFolderCode] = useState<string | null>(null)
   // remove selected images
   const [attachmentNotificationSnackbarOpen, setAttachmentNotificationSnackbarOpen] = React.useState(false)
   const [attachmentNotificationSeverity, setAttachmentNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -402,10 +412,13 @@ const DocumentPreview3 = (props: previewProps) => {
       setAttachmentNotificationSnackbarOpen(true)
     },
   })
-  const handleAttachmentUpload = (attachmentFiles: File[]) => {
+  const handleAttachmentUpload = (attachmentFiles: File[], folderCode?: string) => {
     handleAttachmentClose();
     const formData = new FormData()
     formData.append('code', documentCode)
+    if (folderCode) {
+      formData.append('type', folderCode)
+    }
     attachmentFiles?.forEach((file) => {
       formData.append('image', file)
     })
@@ -414,7 +427,7 @@ const DocumentPreview3 = (props: previewProps) => {
     }
   }
   const onDrop = (acceptedFiles: any) => {
-    handleAttachmentUpload(acceptedFiles)
+    handleAttachmentUpload(acceptedFiles, selectedFolder?.code)
   };
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
@@ -455,6 +468,7 @@ const DocumentPreview3 = (props: previewProps) => {
 
   const handleAttachmentClose = () => {
     setAttachmentAnchorEl(null);
+    setActiveFolderCode(null);
   };
 
   const openAttachmentList = Boolean(attachmentAnchorEl);
@@ -915,7 +929,7 @@ const DocumentPreview3 = (props: previewProps) => {
       const activitiesToFilter = [
         'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE"
       ]
-      const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+      const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription) && ra?.remark !== 'nonaction')
       setFilteredActiviteis(actionableActivities)
     }
   }, [activities])
@@ -923,7 +937,7 @@ const DocumentPreview3 = (props: previewProps) => {
     const userDocumentDefs = sampleDocuments?.map((sample: any) => sample?.voucherDef)
     if (Array.isArray(documentReferenceInfo)) {
       const allowedReferences = documentReferenceInfo?.filter((refInfo: any) => userDocumentDefs?.includes(refInfo?.voucherDefinition))
-      const directReferenceEligiable = allowedReferences?.filter((info: any) => info?.isFullyConsumed === 'false')
+      const directReferenceEligiable = allowedReferences?.filter((info: any) => (info?.isFullyConsumed === 'false' || info?.isFullyConsumed === false))
       // const uniqueDirectReferenceEligiable = Array.from(
       //   new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
       //   .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
@@ -1027,8 +1041,8 @@ const DocumentPreview3 = (props: previewProps) => {
     }
   }, [documentAttachmentInfo])
   useEffect(() => {
-    if (providedDocumentCode) {
-      setDId(providedDocumentCode)
+    if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
+      setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
       return;
     }
     if (documentTitle) {
@@ -1036,10 +1050,6 @@ const DocumentPreview3 = (props: previewProps) => {
       if (def) {
         setDId(String(def))
       }
-      return;
-    }
-    if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
-      setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
     }
 
   }, [providedDocumentCode, documentAttachmentInfo])
@@ -1168,94 +1178,280 @@ const DocumentPreview3 = (props: previewProps) => {
                                         <CloseIcon fontSize='small' />
                                       </IconButton>
                                     </Stack>
-                                    <Stack
-                                      spacing={1}
-                                      sx={{
-                                        px: 1,
-                                      }}
-                                    >
-                                      {
-                                        documentAttachmentInfo?.attachment?.map((att: any) => (
+                                    <Stack spacing={0}>
+                                      {(() => {
+                                        const attachments: any[] = documentAttachmentInfo?.attachment ?? []
+                                        const ungrouped = attachments.filter((att: any) => !att?.folder)
+                                        const grouped: Record<string, any[]> = {}
+                                        attachments
+                                          .filter((att: any) => att?.folder)
+                                          .forEach((att: any) => {
+                                            if (!grouped[att.folder]) grouped[att.folder] = []
+                                            grouped[att.folder].push(att)
+                                          })
+                                        const folderEntries = Object.entries(grouped)
+                                        const canDelete = activities?.activity?.find((activity: any) => activity?.objectstate === 'Delete Attachment')
+
+                                        const renderFile = (att: any) => (
                                           <Stack
-                                            alignItems={'center'}
-                                            justifyContent={'space-between'}
-                                            direction={'row'}
-                                            sx={{
-                                              background: attachmentHovered ? '#f1f1f3' : '',
-                                            }}
-                                            onMouseEnter={() => {
-                                              setAttachmentHovered(true)
-                                            }}
-                                            onMouseLeave={() => {
-                                              setAttachmentHovered(false)
-                                            }}
                                             key={att?.code}
+                                            direction='row'
+                                            alignItems='center'
+                                            justifyContent='space-between'
+                                            sx={{
+                                              px: 1,
+                                              '&:hover': { bgcolor: '#f1f1f3' },
+                                              '&:hover .del-btn': { visibility: 'visible' },
+                                            }}
                                           >
                                             <NavLink
                                               to={att?.url}
                                               target='_blank'
                                               style={{
-                                                color: 'blue',
+                                                color: 'inherit',
                                                 textDecoration: 'none',
-                                                padding: '8px'
+                                                padding: '6px 4px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: 6,
+                                                flex: 1,
+                                                minWidth: 0,
                                               }}
                                             >
-
-                                              <Typography variant='body2'>
-                                                {
-                                                  `${att?.type} file`  // name should be here
-                                                }
+                                              <AttachFile sx={{ fontSize: '0.85rem', color: '#888', flexShrink: 0 }} />
+                                              <Typography
+                                                variant='body2'
+                                                sx={{
+                                                  fontSize: '0.8rem',
+                                                  color: '#1a73e8',
+                                                  overflow: 'hidden',
+                                                  textOverflow: 'ellipsis',
+                                                  whiteSpace: 'nowrap',
+                                                }}
+                                              >
+                                                {att?.description || att?.key?.split('/').pop() || 'file'}
                                               </Typography>
-                                              {/* <Typography variant='caption'>
-                        File Size: 10.8 KB 
-                      </Typography> */}
                                             </NavLink>
                                             {
-                                              attachmentHovered && (activities?.activity?.find((activity: any) => activity?.objectstate === 'Delete Attachment')) && (
-                                                (deleteAttachmentMutation.isPending && deleteAttachmentMutation.variables?.key === att?.key) ? (
-                                                  <CircularProgress size={20} />
-                                                ) :
-                                                  (
+                                              canDelete && (
+                                                (deleteAttachmentMutation.isPending && deleteAttachmentMutation.variables?.key === att?.key)
+                                                  ? <CircularProgress size={16} />
+                                                  : (
                                                     <IconButton
+                                                      className='del-btn'
                                                       size='small'
                                                       color='error'
+                                                      sx={{ visibility: 'hidden' }}
                                                       onClick={() => deleteAttachmentMutation.mutate({ code: documentCode, key: att?.key })}
                                                     >
-                                                      <DeleteOutlineOutlined
-                                                        fontSize='small'
-                                                        sx={{
-                                                          fontSize: '1rem'
-                                                        }}
-                                                      />
+                                                      <DeleteOutlineOutlined sx={{ fontSize: '0.85rem' }} />
                                                     </IconButton>
                                                   )
                                               )
                                             }
                                           </Stack>
-                                        ))
-                                      }
-                                      {
-                                        documentAttachmentInfo?.attachment?.length > 0 && (
-                                          <Divider />
                                         )
-                                      }
+
+                                        if (activeFolderCode) {
+                                          const folderLabel = attachmentFolders?.find((f: any) => f.code === activeFolderCode)?.description ?? activeFolderCode
+                                          const folderFiles = grouped[activeFolderCode] ?? []
+                                          return (
+                                            <>
+                                              <Stack
+                                                direction='row'
+                                                alignItems='center'
+                                                spacing={0.5}
+                                                onClick={() => setActiveFolderCode(null)}
+                                                sx={{
+                                                  px: 1,
+                                                  py: 0.75,
+                                                  cursor: 'pointer',
+                                                  borderBottom: '1px solid #e0e0e0',
+                                                  '&:hover': { bgcolor: '#f5f5f5' },
+                                                }}
+                                              >
+                                                <ArrowBack sx={{ fontSize: '0.85rem', color: 'text.secondary' }} />
+                                                <Typography variant='caption' color='text.secondary'>All files</Typography>
+                                                <Typography variant='caption' color='text.secondary' sx={{ mx: 0.25 }}>/</Typography>
+                                                <FolderOpen sx={{ fontSize: '0.9rem', color: 'primary.main' }} />
+                                                <Typography variant='caption' fontWeight={600} color='primary.main'>
+                                                  {folderLabel}
+                                                </Typography>
+                                              </Stack>
+                                              <Stack spacing={0} sx={{ py: 0.5 }}>
+                                                {folderFiles.length === 0
+                                                  ? <Typography variant='caption' color='text.secondary' sx={{ px: 2, py: 1, display: 'block' }}>No files in this folder</Typography>
+                                                  : folderFiles.map(renderFile)
+                                                }
+                                              </Stack>
+                                              <Divider />
+                                            </>
+                                          )
+                                        }
+
+                                        return (
+                                          <>
+                                            {ungrouped.length > 0 && (
+                                              <Stack spacing={0} sx={{ py: 0.5 }}>
+                                                {ungrouped.map(renderFile)}
+                                              </Stack>
+                                            )}
+                                            {folderEntries.length > 0 && (
+                                              <>
+                                                {ungrouped.length > 0 && <Divider />}
+                                                {folderEntries.map(([folderCode, files]) => {
+                                                  const folderLabel = attachmentFolders?.find((f: any) => f.code === folderCode)?.description ?? folderCode
+                                                  return (
+                                                    <Stack
+                                                      key={folderCode}
+                                                      direction='row'
+                                                      alignItems='center'
+                                                      justifyContent='space-between'
+                                                      onClick={() => setActiveFolderCode(folderCode)}
+                                                      sx={{
+                                                        px: 1.5,
+                                                        py: 0.8,
+                                                        cursor: 'pointer',
+                                                        '&:hover': { bgcolor: '#f5f5f5' },
+                                                        transition: 'background 0.12s',
+                                                      }}
+                                                    >
+                                                      <Stack direction='row' alignItems='center' spacing={1}>
+                                                        <Folder sx={{ fontSize: '1.1rem', color: '#f5a623' }} />
+                                                        <Typography variant='body2' sx={{ fontSize: '0.82rem' }}>
+                                                          {folderLabel}
+                                                        </Typography>
+                                                      </Stack>
+                                                      <Box
+                                                        sx={{
+                                                          bgcolor: 'rgba(0,0,0,0.08)',
+                                                          borderRadius: '10px',
+                                                          px: 0.9,
+                                                          lineHeight: 1.6,
+                                                        }}
+                                                      >
+                                                        <Typography variant='caption' sx={{ fontSize: '0.7rem', fontWeight: 700 }}>
+                                                          {files.length}
+                                                        </Typography>
+                                                      </Box>
+                                                    </Stack>
+                                                  )
+                                                })}
+                                              </>
+                                            )}
+                                            {(ungrouped.length > 0 || folderEntries.length > 0) && <Divider />}
+                                          </>
+                                        )
+                                      })()}
                                       <Box
                                         sx={{
-                                          alignSelf: 'center'
+                                          alignSelf: 'stretch',
+                                          pt: 0.5,
+                                          pb: 1,
                                         }}
                                       >
-                                        <div {...getRootProps({ className: 'dropzone' })}>
-                                          <input {...getInputProps()} />
-                                          <Button
-                                            variant='text'
-                                            startIcon={<Upload />}
-                                            sx={{
-                                              alignSelf: 'flex-start',
-                                            }}
-                                          >
-                                            Upload Files
-                                          </Button>
-                                        </div>
+                                        {/* Folder explorer header */}
+                                        <Stack
+                                          direction='row'
+                                          alignItems='center'
+                                          justifyContent='space-between'
+                                          sx={{
+                                            px: 1,
+                                            py: 0.5,
+                                            background: '#f1f1f3',
+                                            borderTop: '1px solid #e0e0e0',
+                                            borderBottom: '1px solid #e0e0e0',
+                                          }}
+                                        >
+                                          <Typography variant='caption' color='text.secondary' fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                            Select Folder
+                                          </Typography>
+                                          {selectedFolder && (
+                                            <Typography
+                                              variant='caption'
+                                              color='text.secondary'
+                                              sx={{ cursor: 'pointer', '&:hover': { color: 'error.main' } }}
+                                              onClick={() => setSelectedFolder(null)}
+                                            >
+                                              Clear
+                                            </Typography>
+                                          )}
+                                        </Stack>
+                                        {/* Folder list */}
+                                        <Box
+                                          sx={{
+                                            maxHeight: 160,
+                                            overflowY: 'auto',
+                                            '&::-webkit-scrollbar': { width: 4 },
+                                            '&::-webkit-scrollbar-thumb': { background: '#ccc', borderRadius: 2 },
+                                          }}
+                                        >
+                                          {atachmentFoldersLoading ? (
+                                            <Stack alignItems='center' justifyContent='center' sx={{ py: 2 }}>
+                                              <CircularProgress size={18} />
+                                            </Stack>
+                                          ) : (
+                                            (attachmentFolders ?? []).map((folder: any) => {
+                                              const isSelected = selectedFolder?.code === folder?.code
+                                              return (
+                                                <Stack
+                                                  key={folder?.code}
+                                                  direction='row'
+                                                  alignItems='center'
+                                                  spacing={1}
+                                                  onClick={() => setSelectedFolder(isSelected ? null : folder)}
+                                                  sx={{
+                                                    px: 1.5,
+                                                    py: 0.75,
+                                                    cursor: 'pointer',
+                                                    background: isSelected ? 'primary.light' : 'transparent',
+                                                    bgcolor: isSelected ? 'rgba(25, 118, 210, 0.10)' : 'transparent',
+                                                    borderLeft: isSelected ? '3px solid' : '3px solid transparent',
+                                                    borderLeftColor: isSelected ? 'primary.main' : 'transparent',
+                                                    '&:hover': {
+                                                      bgcolor: isSelected ? 'rgba(25, 118, 210, 0.14)' : '#f5f5f5',
+                                                    },
+                                                    transition: 'all 0.15s',
+                                                  }}
+                                                >
+                                                  {isSelected
+                                                    ? <FolderOpen fontSize='small' sx={{ color: 'primary.main', fontSize: '1.1rem' }} />
+                                                    : <Folder fontSize='small' sx={{ color: '#f5a623', fontSize: '1.1rem' }} />
+                                                  }
+                                                  <Typography
+                                                    variant='body2'
+                                                    sx={{
+                                                      fontWeight: isSelected ? 600 : 400,
+                                                      color: isSelected ? 'primary.main' : 'text.primary',
+                                                      fontSize: '0.8rem',
+                                                    }}
+                                                  >
+                                                    {folder?.description}
+                                                  </Typography>
+                                                </Stack>
+                                              )
+                                            })
+                                          )}
+                                        </Box>
+                                        {/* Upload action */}
+                                        <Box sx={{ px: 1, pt: 0.5 }}>
+                                          <div {...getRootProps({ className: 'dropzone' })}>
+                                            <input {...getInputProps()} />
+                                            <Button
+                                              variant={selectedFolder ? 'contained' : 'text'}
+                                              size='small'
+                                              startIcon={<Upload />}
+                                              disabled={!selectedFolder}
+                                              disableElevation
+                                              sx={{
+                                                alignSelf: 'flex-start',
+                                                fontSize: '0.78rem',
+                                              }}
+                                            >
+                                              {selectedFolder ? `Upload to "${selectedFolder?.description}"` : 'Upload Files'}
+                                            </Button>
+                                          </div>
+                                        </Box>
                                       </Box>
                                     </Stack>
                                   </Stack>
@@ -1392,59 +1588,61 @@ const DocumentPreview3 = (props: previewProps) => {
                       >
                         {
                           (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000051')) && (
-                            <Button
-                              size="small"
-                              variant="text"
-                              disabled={
-                                documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
-                              }
-                              onClick={() => {
-                                if (documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045') {
-                                  return;
+                            <>
+                              <Button
+                                size="small"
+                                variant="text"
+                                disabled={
+                                  documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
                                 }
-                                if (customEditHandler) {
-                                  if (!documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
-                                    toast.error(
-                                      'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
-                                      {
-                                        position: 'top-right'
-                                      }
-                                    )
-                                    return
+                                onClick={() => {
+                                  if (documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045') {
+                                    return;
                                   }
-                                  customEditHandler({ isPostApproval: false })
+                                  if (customEditHandler) {
+                                    if (!documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
+                                      toast.error(
+                                        'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
+                                        {
+                                          position: 'top-right'
+                                        }
+                                      )
+                                      return
+                                    }
+                                    customEditHandler({ isPostApproval: false })
+                                    return;
+                                  }
+                                  // if (onEdit) {
+                                  if (origin === 'documentCreation') {
+                                    handlePreviewClose();
+                                  }
+                                  onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
                                   return;
-                                }
-                                // if (onEdit) {
-                                if (origin === 'documentCreation') {
-                                  handlePreviewClose();
-                                }
-                                onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
-                                return;
 
-                                // if (origin === 'documentCreation') {
-                                //   handlePreviewClose();
-                                // }
-                                // navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
-                              }}
-                              sx={{
-                                display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
-                                '&:hover': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            >
-                              <Typography variant="body1">
-                                Edit
-                              </Typography>
-                              <ModeEditOutlineOutlinedIcon sx={{ fontSize: '1rem' }} fontSize="small" />
-                            </Button>
+                                  // if (origin === 'documentCreation') {
+                                  //   handlePreviewClose();
+                                  // }
+                                  // navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
+                                }}
+                                sx={{
+                                  display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
+                                  '&:hover': {
+                                    color: theme.palette.primary.main
+                                  }
+                                }}
+                              >
+                                <Typography variant="body1">
+                                  Edit
+                                </Typography>
+                                <ModeEditOutlineOutlinedIcon sx={{ fontSize: '1rem' }} fontSize="small" />
+                              </Button>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                            </>
                           )
                         }
                         {
                           (isEmbaskuDomain ? activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') : true) && (
                             <>
-                              <Divider orientation="vertical" variant="middle" flexItem />
                               <ButtonGroup>
                                 <Button
                                   onClick={() => {
@@ -1490,24 +1688,38 @@ const DocumentPreview3 = (props: previewProps) => {
                                 }}
                               >
                               </Popover>
+                              <Divider orientation="vertical" variant="middle" flexItem />
                             </>
                           )
                         }
                         {
                           !userHasViewWorkFlow && (
                             <>
-                              <Divider orientation="vertical" variant="middle" flexItem />
                               <Tooltip title="Hide Amount Information">
                                 <IconButton
                                   onClick={() => setShowAmountInfo(!showAmountInfo)}
                                 >
-                                  <HideSourceIcon />
+                                  <HideSourceIcon color={showAmountInfo ? 'primary' : 'inherit'} />
                                 </IconButton>
                               </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
                             </>
                           )
                         }
-                        <Divider orientation="vertical" variant="middle" flexItem />
+                        {
+                          targetCharacterToHideItemSpecification && (
+                            <>
+                              <Tooltip title="Hide Item Specification">
+                                <IconButton
+                                  onClick={() => setHideItemSpecification(!hideItemSpecification)}
+                                >
+                                  <FormatListNumberedRtlOutlined color={hideItemSpecification ? 'primary' : 'inherit'} />
+                                </IconButton>
+                              </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                            </>
+                          )
+                        }
                         {
                           activities?.activity.find((ra: any) => ra?.ADdescription === 'Substitute')
                           && !isVoid && (
@@ -1569,10 +1781,10 @@ const DocumentPreview3 = (props: previewProps) => {
                                 }}
                               >
                                 {
-                                  directReferenceEligiableDocuments?.map((directRef) => (
+                                  directReferenceEligiableDocuments?.map((directRef, index: number) => (
                                     <Stack
                                       spacing={.5}
-                                      key={directRef?.documentDef}
+                                      key={`${directRef?.documentDef}-${index}`}
                                     >
                                       {
                                         directRef?.type === "LKUP000000910" ? (
@@ -1778,6 +1990,9 @@ const DocumentPreview3 = (props: previewProps) => {
                           showAncestorReference={showAncestorReference}
                           enableLineitemRemoval={enableLineitemRemoval}
                           showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                          showOnlyGrandTotal={showOnlyGrandTotal}
+                          hideItemSpecification={hideItemSpecification}
+                          targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
                         />
                       </Content>
                       <PrintFooter>

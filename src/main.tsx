@@ -47,6 +47,7 @@ import OrderMgmt from './routes/schedule/orderMgmt';
 import EInvoiceSample from './components/V/preview/einvoiceSample';
 import SalesReceiptEinvoiceSample from './components/V/preview/salesReceiptEinvoiceSample';
 import DatagridTestPage from './routes/test/datagridTest';
+import SettingProvider from './routes/settings/settingContext';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -71,6 +72,9 @@ const SettingsRoot = React.lazy(() => import('./routes/settings/settingsRoot'))
 const AccountSettings = React.lazy(() => import('./routes/accountSettings'))
 const MainSettingPage = React.lazy(() => import('./routes/settings/mainSettingPage'))
 const ItemSettings = React.lazy(() => import('./routes/settings/item'))
+const DocumentSetting = React.lazy(() => import('./routes/settings/documents'))
+const Users = React.lazy(() => import('./routes/settings/users'))
+const Roles = React.lazy(() => import('./routes/settings/roles'))
 const MainDocumentForm = React.lazy(() => import('./routes/v/documentPrepareForm'))
 const OrganaizationProfile = React.lazy(() => import('./routes/settings/orgnProfile'))
 const Test = React.lazy(() => import('./routes/test/pdfTest'))
@@ -300,7 +304,7 @@ const router = createBrowserRouter(
         },
         {
           path: 'hr/attendance/leave/leaveDefinition',
-          element: <AuthLayout ><LeaveDefinitionForm /></AuthLayout>
+          element: <AuthLayout ><LeaveDefinitionForm mode='CREATE' /></AuthLayout>
         },
         {
           path: '/hr/hrRules',
@@ -401,11 +405,27 @@ const router = createBrowserRouter(
           children: [
             {
               path: 'item',
-              element: <AuthLayout><ItemSettings /></AuthLayout>
+              element: <AuthLayout><ItemSettings type={1} description='Item Settings' /></AuthLayout>
+            },
+            {
+              path: 'product',
+              element: <AuthLayout><ItemSettings type={2} description='Product Settings' /></AuthLayout>
             },
             {
               path: 'profile',
               element: <AuthLayout><OrganaizationProfile /></AuthLayout>
+            },
+            {
+              path: 'documents/:docDef',
+              element: <AuthLayout><DocumentSetting /></AuthLayout>
+            },
+            {
+              path: 'users',
+              element: <AuthLayout><Users /></AuthLayout>
+            },
+            {
+              path: 'roles',
+              element: <AuthLayout><Roles /></AuthLayout>
             }
           ]
         }
@@ -421,9 +441,11 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <GlobalProvider>
-            <Suspense fallback={<Loading />}>
-              <RouterProvider router={router} />
-            </Suspense>
+            <SettingProvider>
+              <Suspense fallback={<Loading />}>
+                <RouterProvider router={router} />
+              </Suspense>
+            </SettingProvider>
           </GlobalProvider>
         </ThemeProvider>
       </LocalizationProvider>

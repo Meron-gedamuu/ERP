@@ -37,6 +37,7 @@ const hasProductCategoryAccess = access?.find((acc: any) => acc.description === 
 const hasScheduleAccess = access?.find((acc: any) => acc.description === 'Service General Tab')
 const hasRmsDeviceAccess = access?.find((acc: any) => acc.description === 'RMS Device')
 const hasOrderPrinterDeviceAccess = access?.find((acc: any) => acc.description === 'Order Printer')
+const hasKdsDeviceAccess = true
 const hasRestaurantTableMgmtAccess = access?.find((acc: any) => acc.description === 'Table Management')
 const hasHrSessionAccess = access?.find((acc: any) => acc.description === 'Session')
 const hasHrShiftAccess = access?.find((acc: any) => acc.description === 'Shift')
@@ -83,7 +84,7 @@ const sideNavs = [
         hidden: !(hasCategoryAccess || hasItemGeneralTab),
         children: [
             {
-                description: "Item",
+                description: "Items",
                 icon: <Tooltip placement='right' title="item"><Inventory2OutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/items',
                 name: 'item',
@@ -117,13 +118,13 @@ const sideNavs = [
         description: "Manufacturing",
         icon: <Tooltip placement='right' title="Manufacturing"><FactoryIcon fontSize='small' color='inherit' /></Tooltip>,
         path: '*',
-        name: 'menu',
+        name: 'production',
         dataToPass: null,
         hidden: !(hasProductCategoryAccess || hasProductGeneralTab),
         children: [
             {
                 description: "Products",
-                icon: <Tooltip placement='right' title="Products"><FastfoodIcon fontSize='small' color='inherit' /></Tooltip>,
+                icon: <Tooltip placement='right' title="Products"><Inventory2OutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/products',
                 name: 'products',
                 dataToPass: null,
@@ -165,6 +166,14 @@ const sideNavs = [
                 path: '/device/order-printer',
                 name: 'order_printer',
                 hidden: !hasOrderPrinterDeviceAccess,
+                dataToPass: null,
+            },
+            {
+                description: "KDS",
+                icon: <Tooltip placement='right' title="KDS"><Tv fontSize='small' color='inherit' /></Tooltip>,
+                path: '/device/kds',
+                name: 'kds',
+                hidden: !hasKdsDeviceAccess,
                 dataToPass: null,
             },
             {

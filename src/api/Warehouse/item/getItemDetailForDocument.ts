@@ -10,13 +10,13 @@ async function getItemDetailForDocument(args: Input) {
     const { itemCodes, store: sourceStore, documentDef, category } = args
     let url = `${BASE_URL}voucher/article/detail?voucherDefinition=${documentDef}`
     if (itemCodes) {
-        url = `${url}&article=${itemCodes}`
+        url = `${url}&article=${encodeURIComponent(itemCodes)}`
     }
     if (category) {
-        url = `${url}&category=${category}`
+        url = `${url}&category=${encodeURIComponent(category)}`
     }
     if (sourceStore) {
-        url = `${url}&store=${sourceStore}`
+        url = `${url}&store=${encodeURIComponent(sourceStore)}`
     }
     try {
         const { data } = await axios.get(

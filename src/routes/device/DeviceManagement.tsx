@@ -51,6 +51,8 @@ const DeviceManagement: React.FC<DeviceManagementProps> = ({ deviceType }) => {
         return 'RMS Device';
       case 'order-printer':
         return 'Order Printer';
+      case 'kds':
+        return 'KDS Device';
       case 'attendance-machine':
         return 'Attendance Machine';
       default:
@@ -63,7 +65,9 @@ const DeviceManagement: React.FC<DeviceManagementProps> = ({ deviceType }) => {
       case 'rms':
         return 'PREFE000000027'; // RMS Device preference code
       case 'order-printer':
-        return 'PREFE000000036'; // Order Printer preference code
+        return 'PREFE000000036'; // Order Printer preference code,
+      case 'kds':
+        return 'PREFE000000037'; // KDS Device preference code
       case 'attendance-machine':
         return 'PREFE000000057'; // Attendance Machine preference code
       default:

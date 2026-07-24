@@ -25,10 +25,11 @@ export default function CategoryList(props: { reference: number, onEditCategory?
   const queryData = { component: 'CoMP000000060', reference: `${reference}` }
   const { activeBranch } = React.useContext(BranchContext);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
     'localhost'
   ].includes(window.location.hostname);
   const queryClient = useQueryClient();

@@ -35,11 +35,13 @@ function Copyright(props: any) {
 export default function Signin() {
   const location = useLocation();
   const dontShowCopyright = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
     "endurance.4loop.tech",
+    "imperial.4loop.tech",
+    'app.nabusinessventures.com',
   ].includes(window.location.hostname);
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -115,7 +117,7 @@ export default function Signin() {
           }}
         >
           <Avatar
-            src='/logo_small2.png'
+            src='/mianLogo.svg'
             sx={{
               width: 100,
               height: 100,
@@ -187,7 +189,7 @@ export default function Signin() {
               }
             </Button>
             {
-              !dontShowCopyright && (
+              !dontShowCopyright && false && (
                 <Copyright sx={{ mt: 5 }} />
               )
             }

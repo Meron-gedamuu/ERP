@@ -12,9 +12,9 @@ import parse from "autosuggest-highlight/parse";
 import { GridActionsCellItem, GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import { LineitemSet, ROW, SetBaseItem, SetVariant, Substitutes } from "./documentPrepareForm";
+import { LineitemSet, ROW, SerialData, SetBaseItem, SetVariant, Substitutes } from "./documentPrepareForm";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { ArrowBack, DoneAll, GroupWork, Image, SwapVerticalCircle, SyncAlt } from "@mui/icons-material";
+import { ArrowBack, BatchPredictionOutlined, DateRangeRounded, DoneAll, EventAvailable, GroupWork, Image, SwapVerticalCircle, SyncAlt } from "@mui/icons-material";
 import { AnimatePresence, motion } from "framer-motion";
 import getItemDetailForDocument from "../../api/Warehouse/item/getItemDetailForDocument";
 import { randomId } from "@mui/x-data-grid-generator";
@@ -38,11 +38,14 @@ export interface ISelectedItems {
   articleType?: string,
   itemImages?: string[],
   uoms?: { description: string, value: string, conversionFactor: number }[],
+  serialData?: SerialData[],
+  warrantyEndDate?: string,
 }
 interface BulkItemsProps {
   handleClose: () => void,
   articleType?: string,
   enableUomConversion?: boolean,
+  enableSerialNumber?: boolean,
   documentDef: string,
   viewMode: 'inPage' | 'modal',
   setRowItemDetail?: (rowId: string, ...rowDetails: {
@@ -110,13 +113,13 @@ interface BulkItemsProps {
   userHasDiscountOnLineitemPrevillage?: boolean;
   userHasAdditionOnLineitemPrevillage?: boolean;
   userHasPriceUpdatePrevilage?: boolean;
+  handleOpenBatchControl?: (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => void
+  enableWarrantyDate?: boolean;
+  handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void
 }
 const columns: GridColDef[] = [
-  // { field: 'ArticleCode', headerName: 'Code',width:100},
+  { field: 'ArticleCode', headerName: 'Code', width: 100, valueGetter: (_, value) => value?.article_info?.code },
   { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
-  // {field:'preferenceDesc',headerName:'Category',flex:1},
-  // {field:'uomDesc',headerName:'UOM',flex:0.5},
-  // {field:'defaultPriceValue',headerName:'Price',flex:0.5},  
 ];
 export default function BulkItems(props: BulkItemsProps) {
   const {
@@ -130,9 +133,12 @@ export default function BulkItems(props: BulkItemsProps) {
     valueRuleFixed,
     userHasDiscountOnLineitemPrevillage,
     userHasAdditionOnLineitemPrevillage,
-    userHasPriceUpdatePrevilage
+    userHasPriceUpdatePrevilage,
+    enableSerialNumber,
+    handleOpenBatchControl,
+    enableWarrantyDate,
+    handleWarantyModalOpen
   } = props
-  console.log('enableUomConversion', enableUomConversion)
   const theme = useTheme()
   const [openSubstituteItems, setOpenSubstituteItems] = useState(false)
   const [selectedSubstituteLineitem, setSelectedSubstituteLineitem] = useState('')
@@ -167,7 +173,7 @@ export default function BulkItems(props: BulkItemsProps) {
   }
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const [selectedItems, setSelectedItems] = useState<ISelectedItems[]>([])
-  console.log('selectedItems', selectedItems)
+  console.log(selectedItems, 'selectedItems')
   const [selectedItemsBackup, setSelectedItemsBackup] = useState<any[] | null>(null)
   const handleProcessRowUpdate = (newRow: GridRowModel, oldRow: GridRowModel) => {
     if (newRow.defaultPriceValue !== oldRow.defaultPriceValue) {
@@ -284,9 +290,7 @@ export default function BulkItems(props: BulkItemsProps) {
     setRowSelectionModel(rowSelectionModel.filter(id => id !== articleCode));
     // Handle line item removal if available
     if (handleLineItemsRemove) {
-      console.log('existingLineItems', existingLineItems)
       const id = existingLineItems?.find((item) => item?.itemCode === articleCode)?.id
-      console.log('id', id)
       if (id) {
         handleLineItemsRemove([id]);
       }
@@ -312,7 +316,9 @@ export default function BulkItems(props: BulkItemsProps) {
       handleEmptyLineItemAdd();
     }
   };
-
+  const getExistingLineItemId = (articleCode: string) => {
+    return existingLineItems?.find((lt) => lt?.itemCode === articleCode)?.id
+  }
   const selectedItemsColumns: GridColDef[] = [
     { field: 'ArticleName', headerName: 'Name', flex: smallScreen ? 1 : 1 },
     {
@@ -384,7 +390,7 @@ export default function BulkItems(props: BulkItemsProps) {
               icon={<GroupWork color='primary' fontSize="small" />}
               label="Set Variants"
               onClick={() => {
-                const lineitemId = existingLineItems?.find((lt) => lt?.itemCode === row?.ArticleCode)?.id
+                const lineitemId = getExistingLineItemId(row?.ArticleCode)
                 setOpenSetVariationItems(true)
                 setSelectedSetLineitem(lineitemId as string)
                 if (row?.setInfo) {
@@ -395,10 +401,37 @@ export default function BulkItems(props: BulkItemsProps) {
             />
           )
         }
+        if (row?.serialData && row?.serialData?.length > 0) {
+          actions.push(
+            <GridActionsCellItem
+              icon={<BatchPredictionOutlined color='primary' fontSize="small" />}
+              label="Manage Batch"
+              onClick={() => {
+                const lineitemId = getExistingLineItemId(row?.ArticleCode)
+                handleOpenBatchControl && handleOpenBatchControl(lineitemId as string, row?.ArticleCode as string, row?.ArticleName as string, row?.serialData.map((sd: any) => ({ ...sd, code: sd?.serialDefCode })))
+              }}
+            />
+          )
+        }
+        if (enableWarrantyDate && handleWarantyModalOpen) {
+          actions.push(
+            <GridActionsCellItem
+              icon={
+                row?.warrantyEndDate ? <EventAvailable color={'success'} fontSize="small" /> : <DateRangeRounded color={'primary'} fontSize="small" />
+              }
+              label="Add Warranty End Date"
+              onClick={() => {
+                const lineitemId = getExistingLineItemId(row?.ArticleCode)
+                handleWarantyModalOpen(lineitemId as string, row?.warrantyEndDate)
+              }}
+            />
+          )
+        }
         return actions
       }
     },
   ];
+  // const [selectedItemsColumns, setSelectedItemColumns] = useState<GridColDef[]>(initialSelectedItemsColumns)
   const { data: categories } = useQuery({
     queryKey: ['category',],
     queryFn: () => getCategories({
@@ -450,9 +483,8 @@ export default function BulkItems(props: BulkItemsProps) {
     // new insertion to selected items
     if (selectedItems.length === 0) {
       const selectedItemDetails = itemDetails?.filter((item: any) => rowSelectionModel?.includes(item?.article_info?.code))
-      console.log('rowSelectionModel', rowSelectionModel)
-      console.log('selectedItemDetails', selectedItemDetails)
       setSelectedItems(selectedItemDetails?.map((item: any) => {
+        console.log('item', item)
         const substitutes = item?.article_info?.replacement
         let itemSubs: any[] = []
         if (Array.isArray(substitutes) && substitutes?.length > 0) {
@@ -506,12 +538,23 @@ export default function BulkItems(props: BulkItemsProps) {
           }
         )) || []
         const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+        let itemSerialDetail: SerialData[] | undefined = undefined
+        if (Array.isArray(item?.serial_definition) && item?.serial_definition?.length > 0) {
+          itemSerialDetail = item?.serial_definition?.map((serial: any) => {
+            return {
+              id: randomId(),
+              serialNumber: '',
+              serialDefCode: serial?.code,
+              description: serial?.description,
+            }
+          })
+        }
         return {
           ArticleCode: item?.article_info?.code,
           ArticleName: item?.article_info?.name,
           qty: 1,
-          basePrice: item?.article_info?.value || 0,
-          defaultPriceValue: item?.article_info?.value || 0,
+          basePrice: item?.article_info?.priceValue || 0,
+          defaultPriceValue: item?.article_info?.priceValue || 0,
           uomCode: item?.article_info?.uom,
           uomDesc: item?.article_info?.description,
           taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
@@ -526,17 +569,18 @@ export default function BulkItems(props: BulkItemsProps) {
           },
           itemImages,
           uoms: itemUoms,
+          serialData: itemSerialDetail
         }
       }))
       if (addLineItemWithValues) {
         const values = selectedItemDetails?.map((selectedItem: any) => {
-          const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.value || 0) / (1 + selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : Number(selectedItem?.article_info?.value || 0)
+          const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.priceValue || 0) / (1 + selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : Number(selectedItem?.article_info?.priceValue || 0)
           const taxAmount = valueType === 'NotApplicable' ? 0 :
             valueIsTaxInclusive ?
-              (Number(selectedItem?.article_info?.value || 0)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) * (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)
+              (Number(selectedItem?.article_info?.priceValue || 0)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) * (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)
               :
-              (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100) * (Number(selectedItem?.article_info?.value || 0))
-          const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.value)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : (Number(selectedItem?.article_info?.value))
+              (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100) * (Number(selectedItem?.article_info?.priceValue || 0))
+          const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.priceValue)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : (Number(selectedItem?.article_info?.priceValue))
           const substitutes = selectedItem?.article_info?.replacement
           let itemSubs: any[] = []
           if (Array.isArray(substitutes) && substitutes?.length > 0) {
@@ -573,8 +617,8 @@ export default function BulkItems(props: BulkItemsProps) {
           }
           const articleType = selectedItem?.article_info?.gslType
           return {
-            unitAmnt: selectedItem?.article_info?.value || 0,
-            defaultPrice: selectedItem?.article_info?.value,
+            unitAmnt: selectedItem?.article_info?.priceValue || 0,
+            defaultPrice: selectedItem?.article_info?.priceValue,
             itemCategory: selectedItem?.article_info?.prefdescription,
             itemCode: selectedItem?.article_info?.code,
             uomCode: selectedItem?.article_info?.uom,
@@ -668,12 +712,23 @@ export default function BulkItems(props: BulkItemsProps) {
         }
       )) || []
       const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+      let itemSerialDetail: SerialData[] | undefined = undefined
+      if (Array.isArray(item?.serial_definition) && item?.serial_definition?.length > 0) {
+        itemSerialDetail = item?.serial_definition?.map((serial: any) => {
+          return {
+            id: randomId(),
+            serialNumber: '',
+            serialDefCode: serial?.code,
+            description: serial?.description,
+          }
+        })
+      }
       return {
         ArticleCode: item?.article_info?.code,
         ArticleName: item?.article_info?.name,
         qty: 1,
-        basePrice: item?.article_info?.value,
-        defaultPriceValue: item?.article_info?.value,
+        basePrice: item?.article_info?.priceValue,
+        defaultPriceValue: item?.article_info?.priceValue,
         uomCode: item?.article_info?.uom,
         uomDesc: item?.article_info?.description,
         taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
@@ -687,7 +742,8 @@ export default function BulkItems(props: BulkItemsProps) {
           variantItems: setVariantItems,
         },
         itemImages,
-        uoms: itemUoms
+        uoms: itemUoms,
+        serialData: itemSerialDetail
       }
     })
     setSelectedItems([...selectedItems, ...newItemDetails])
@@ -732,6 +788,66 @@ export default function BulkItems(props: BulkItemsProps) {
       setShowSelectedItemsOnSmScreen(false);
     }
   }, [clearItems])
+  // useEffect(() => {
+  //   if (enableSerialNumber && viewMode === 'inPage') {
+  //     const serialColumn: GridColDef = {
+  //       field: 'serialData',
+  //       headerName: 'Serial #',
+  //       flex: 1,
+  //       valueGetter: (value: any) => {
+  //         const serialData = Array.isArray(value) && value?.length > 0 ? value?.map((data: any) => data?.serialNumber) : []
+  //         return serialData.join(', ')
+  //       }
+  //     }
+  //     const columnsCopy = [...initialSelectedItemsColumns]
+  //     columnsCopy.splice(-1, 0, serialColumn)
+  //     setSelectedItemColumns(columnsCopy)
+  //   }
+  // }, [enableSerialNumber, viewMode])
+  useEffect(() => {
+    if (enableSerialNumber && viewMode === 'inPage') {
+      const someItemsHasSerialDetail = existingLineItems?.some((item) => item?.serialData && item?.serialData?.length > 0)
+      const selectedItemsCopy = [...selectedItems]
+      if (someItemsHasSerialDetail) {
+        const itemsWithSerialDetail = existingLineItems?.filter((item) => item?.serialData && item?.serialData?.length > 0)
+        itemsWithSerialDetail?.forEach((exItem) => {
+          const itemCode = exItem.itemCode
+          const selectedItem = selectedItemsCopy?.find((sItem) => sItem.ArticleCode === itemCode)
+          const selectedItemIndex = selectedItemsCopy?.findIndex((sItem) => sItem.ArticleCode === itemCode)
+          if (selectedItem) {
+            selectedItemsCopy.splice(selectedItemIndex, 1, {
+              ...selectedItem,
+              serialData: exItem.serialData
+            })
+          }
+
+        })
+      }
+      setSelectedItems(selectedItemsCopy)
+    }
+  }, [existingLineItems, viewMode, enableSerialNumber])
+  useEffect(() => {
+    if (enableWarrantyDate && viewMode === 'inPage') {
+      const someItemsHasWarantyEndDate = existingLineItems?.some((item) => item?.warrantyEndDate)
+      const selectedItemsCopy = [...selectedItems]
+      if (someItemsHasWarantyEndDate) {
+        const itemsWithWarantyEndDate = existingLineItems?.filter((item) => item?.warrantyEndDate)
+        itemsWithWarantyEndDate?.forEach((exItem) => {
+          const itemCode = exItem.itemCode
+          const selectedItem = selectedItemsCopy?.find((sItem) => sItem.ArticleCode === itemCode)
+          const selectedItemIndex = selectedItemsCopy?.findIndex((sItem) => sItem.ArticleCode === itemCode)
+          if (selectedItem) {
+            selectedItemsCopy.splice(selectedItemIndex, 1, {
+              ...selectedItem,
+              warrantyEndDate: exItem?.warrantyEndDate
+            })
+          }
+
+        })
+      }
+      setSelectedItems(selectedItemsCopy)
+    }
+  }, [existingLineItems, viewMode, enableWarrantyDate])
   return (
     <>
       <Box

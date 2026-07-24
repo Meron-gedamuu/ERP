@@ -84,9 +84,9 @@ export default function StockBalanceReport() {
     gslType: type,
   }
   const { data: stockBalances, refetch, isFetching, isSuccess } = useQuery({
-    queryKey: ['stock_balance', includeWac, store, categoryFromQuery],
+    queryKey: ['stock_balance', includeWac, categoryFromQuery, storeFromQuery],
     queryFn: () => getStockBalanceReport({ ...queryData, includeValue: includeWac }),
-    enabled: Boolean(activeBranch) && store.length > 0
+    enabled: Boolean(storeFromQuery)
   })
   const theme = useTheme()
   const { data: stores } = useQuery({
@@ -131,11 +131,8 @@ export default function StockBalanceReport() {
         setStore([storeFromQueryDetail])
         return;
       }
-      if (defaultStore) {
-        setStore([defaultStore])
-      }
-      // if(Array.isArray(stores) && stores?.length > 0){
-      //   setStore(stores)
+      // if (defaultStore) {
+      //   setStore([defaultStore])
       // }
     }
   }, [stores])
@@ -144,16 +141,16 @@ export default function StockBalanceReport() {
       addSearchParam('date', dayjs.utc(filterDate).format('YYYY-MM-DD'))
     }
   }, [filterDate])
-  useEffect(() => {
-    if (store.length > 0 && (!storeFromQuery || storeFromQuery === 'undefined')) {
-      addSearchParam('store', store?.at(0)?.code)
-    }
-  }, [store])
-  useEffect(() => {
-    if (isSuccess) {
-      setHideFilter(true)
-    }
-  }, [isSuccess])
+  // useEffect(() => {
+  //   if (store.length > 0 && (!storeFromQuery || storeFromQuery === 'undefined')) {
+  //     addSearchParam('store', store?.at(0)?.code)
+  //   }
+  // }, [store])
+  // useEffect(() => {
+  //   if (isSuccess) {
+  //     setHideFilter(true)
+  //   }
+  // }, [isSuccess])
   return (
     <Stack
       spacing={1}

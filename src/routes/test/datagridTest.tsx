@@ -92,7 +92,7 @@ const DatagridTestPage = () => {
                 columns={columns}
                 data={data}
                 exportFileName="system-audit-report"
-                onSelectionChange={(selected) => console.log('Selected Rows:', selected)}
+                onSelectionChange={(selectedIds) => console.log('Selected Row IDs:', selectedIds)}
             />
         </Box>
     );

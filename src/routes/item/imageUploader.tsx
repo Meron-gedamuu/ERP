@@ -229,7 +229,7 @@ export default function ImageUploader(props: ImageUploaderPops) {
           view: ({ index }) => setIndex(index),
         }}
       />
-      <Toaster />
+      {/* <Toaster /> */}
     </>
   )
 }

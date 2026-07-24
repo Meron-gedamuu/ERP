@@ -1,13 +1,14 @@
 import axios from '../axios'
 import BASE_URL from '../apiConfig'
-async function getActiveVoucherDefinitions() {
-    let url = `${BASE_URL}voucherDefinition`
+async function getUsersOnly() {
     try {
-        const { data } = await axios.get(url)
+        const { data } = await axios.get(
+            `${BASE_URL}user/usersOnly`
+        )
         return data
     } catch (error: any) {
         console.log(error)
         throw new Error(error?.response.data.message)
     }
 }
-export default getActiveVoucherDefinitions
+export default getUsersOnly

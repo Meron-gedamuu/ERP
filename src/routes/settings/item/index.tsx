@@ -1,7 +1,11 @@
-export default function ItemSettings(){
+interface ItemSettingProps {
+    type: 1 | 2,
+    description: string
+}
+export default function ItemSettings({ type, description }: ItemSettingProps) {
     return (
         <h2>
-            Item Settings
+            {description}
         </h2>
     )
 }

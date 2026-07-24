@@ -51,10 +51,22 @@ import {
 import * as XLSX from 'xlsx';
 
 // Custom Global Search Filter Function
-const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
+const fuzzyFilter: FilterFn<any> = (row, columnId, value) => {
     const itemValue = row.getValue(columnId);
+    // Skip null / undefined
     if (itemValue == null) return false;
-    return String(itemValue).toLowerCase().includes(String(value).toLowerCase());
+    // Stringify robustly: arrays and objects become JSON, primitives become strings
+    let strValue: string;
+    if (typeof itemValue === 'object') {
+        try {
+            strValue = JSON.stringify(itemValue);
+        } catch {
+            strValue = String(itemValue);
+        }
+    } else {
+        strValue = String(itemValue);
+    }
+    return strValue.toLowerCase().includes(String(value).toLowerCase());
 };
 
 function Filter({
@@ -136,7 +148,10 @@ interface CustomDataGridProps<TData> {
     columns: ColumnDef<TData, any>[];
     data: TData[];
     loading?: boolean;
-    onSelectionChange?: (selectedRows: TData[]) => void;
+    onSelectionChange?: (selectedRowIds: string[]) => void;
+    selectedRowIds?: string[];
+    isRowSelectable?: (row: TData) => boolean;
+    enableRowSelection?: boolean;
     onRowDoubleClick?: (row: TData) => void;
     getRowId?: (row: TData) => string;
     getRowSx?: (row: TData) => any;
@@ -151,6 +166,9 @@ export default function CustomDataGrid<TData>({
     data,
     loading = false,
     onSelectionChange,
+    selectedRowIds,
+    isRowSelectable,
+    enableRowSelection = true,
     onRowDoubleClick,
     getRowId,
     getRowSx,
@@ -164,35 +182,56 @@ export default function CustomDataGrid<TData>({
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
+    // Map selectedRowIds prop to RowSelectionState if provided, otherwise use local rowSelection state
+    const activeRowSelection = useMemo<RowSelectionState>(() => {
+        if (selectedRowIds !== undefined) {
+            const sel: RowSelectionState = {};
+            selectedRowIds.forEach(id => {
+                sel[id] = true;
+            });
+            return sel;
+        }
+        return rowSelection;
+    }, [selectedRowIds, rowSelection]);
+
+    // Track selected IDs efficiently
+    const selectedIds = useMemo(() => {
+        return Object.keys(activeRowSelection).filter(key => activeRowSelection[key]);
+    }, [activeRowSelection]);
+
     // Add Select Checkbox Column
-    const columns = useMemo<ColumnDef<TData, any>[]>(() => [
-        {
-            id: 'select',
-            header: ({ table }) => (
-                <Checkbox
-                    checked={table.getIsAllRowsSelected()}
-                    indeterminate={table.getIsSomeRowsSelected()}
-                    onChange={table.getToggleAllRowsSelectedHandler()}
-                    size="small"
-                    sx={{ color: 'inherit' }}
-                />
-            ),
-            cell: ({ row }) => (
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    disabled={!row.getCanSelect()}
-                    indeterminate={row.getIsSomeSelected()}
-                    onChange={row.getToggleSelectedHandler()}
-                    size="small"
-                />
-            ),
-            size: 50,
-            enableResizing: false,
-            enableSorting: false,
-            enableHiding: false,
-        },
-        ...userColumns,
-    ], [userColumns]);
+    const columns = useMemo<ColumnDef<TData, any>[]>(() => {
+        if (!enableRowSelection) return userColumns;
+        return [
+            {
+                id: 'select',
+                header: ({ table }) => (
+                    <Checkbox
+                        checked={table.getIsAllRowsSelected()}
+                        indeterminate={table.getIsSomeRowsSelected()}
+                        onChange={table.getToggleAllRowsSelectedHandler()}
+                        size="small"
+                        sx={{ color: 'inherit' }}
+                    />
+                ),
+                cell: ({ row }) => (
+                    <Checkbox
+                        checked={row.getIsSelected()}
+                        disabled={!row.getCanSelect()}
+                        indeterminate={row.getIsSomeSelected()}
+                        onChange={row.getToggleSelectedHandler()}
+                        size="small"
+                    />
+                ),
+                size: 50,
+                enableResizing: false,
+                enableSorting: false,
+                enableHiding: false,
+            },
+            ...userColumns,
+        ];
+    }, [userColumns, enableRowSelection]);
 
     const table = useReactTable({
         data,
@@ -201,15 +240,27 @@ export default function CustomDataGrid<TData>({
             sorting,
             columnFilters,
             globalFilter,
-            rowSelection,
+            rowSelection: activeRowSelection,
         },
         getRowId: getRowId as any,
-        enableRowSelection: true,
-        onRowSelectionChange: setRowSelection,
+        enableRowSelection: enableRowSelection ? (isRowSelectable ? (row) => isRowSelectable(row.original) : true) : false,
+        onRowSelectionChange: (updater) => {
+            if (selectedRowIds !== undefined) {
+                const nextSelection = typeof updater === 'function' ? updater(activeRowSelection) : updater;
+                const nextIds = Object.keys(nextSelection).filter(key => nextSelection[key]);
+                onSelectionChange?.(nextIds);
+            } else {
+                setRowSelection(updater);
+            }
+        },
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         onGlobalFilterChange: setGlobalFilter,
         globalFilterFn: fuzzyFilter,
+        // Override the default which samples only the first row's value type —
+        // that causes columns with null/undefined in the first row to be skipped
+        // entirely even when other rows have searchable values.
+        getColumnCanGlobalFilter: (column) => !!column.accessorFn,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
@@ -219,13 +270,22 @@ export default function CustomDataGrid<TData>({
         columnResizeMode: 'onChange',
     });
 
-    // Notify selection changes
+    const prevSelectedIdsRef = useRef<string[]>([]);
+
+    // Notify selection changes (only in uncontrolled mode)
     useEffect(() => {
-        if (onSelectionChange) {
-            const selectedRows = table.getSelectedRowModel().flatRows.map(row => row.original);
-            onSelectionChange(selectedRows);
+        if (selectedRowIds === undefined && onSelectionChange) {
+            // Compare with previous selection to avoid redundant updates
+            const isSame =
+                selectedIds.length === prevSelectedIdsRef.current.length &&
+                selectedIds.every((id, idx) => id === prevSelectedIdsRef.current[idx]);
+
+            if (!isSame) {
+                prevSelectedIdsRef.current = selectedIds;
+                onSelectionChange(selectedIds);
+            }
         }
-    }, [rowSelection, onSelectionChange, table]);
+    }, [selectedIds, onSelectionChange, selectedRowIds]);
 
     // Handle Excel Export
     const handleExport = () => {
@@ -272,7 +332,7 @@ export default function CustomDataGrid<TData>({
             sx={{
                 width: '100%',
                 overflow: 'hidden',
-                borderRadius: 4,
+                borderRadius: 2,
                 border: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
                 background: alpha(theme.palette.background.paper, 0.7),
                 backdropFilter: 'blur(20px)',
@@ -581,7 +641,7 @@ export default function CustomDataGrid<TData>({
             </TableContainer>
 
             {/* Footer with stats */}
-            {!loading && data.length > 0 && (
+            {/* {!loading && data.length > 0 && (
                 <Box sx={{
                     p: 2,
                     px: 3,
@@ -594,7 +654,7 @@ export default function CustomDataGrid<TData>({
                     <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: '0.8rem' }}>
                         Showing <b>{rows.length}</b> of <b>{data.length}</b> entries
                     </Typography>
-                    {Object.keys(rowSelection).length > 0 && (
+                    {selectedIds.length > 0 && (
                         <Box sx={{
                             backgroundColor: alpha(theme.palette.primary.main, 0.1),
                             px: 1.5,
@@ -603,12 +663,12 @@ export default function CustomDataGrid<TData>({
                             border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`
                         }}>
                             <Typography variant="body2" color="primary" sx={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                                {Object.keys(rowSelection).length} SELECTED
+                                {selectedIds.length} SELECTED
                             </Typography>
                         </Box>
                     )}
                 </Box>
-            )}
+            )} */}
         </Paper>
     );
 }
