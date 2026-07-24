@@ -5,6 +5,7 @@ import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import DoDisturbOnOutlinedIcon from '@mui/icons-material/DoDisturbOnOutlined';
+import AddIcon from '@mui/icons-material/Add';
 import { BatchRow, StyledTableCell, StyledTableRow, TableTextField } from './documentPrepareForm';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
@@ -30,16 +31,18 @@ interface BatchControlProps {
   itemCode: string;
   itemName: string;
   lifeSpanData: any;
-  handleAddSerialInfo: (item: any) => void,
+  handleAddSerialInfo: (item: any) => void;
   batchRows: {
     lineItemRowId: string;
     serialDefData: BatchRow[];
-  }[],
-  handleBatchRowChange: (lineitemRowId: string, batchRowId: string, name: string, value: string) => void
+  }[];
+  handleBatchRowChange: (lineitemRowId: string, batchRowId: string, name: string, value: string) => void;
+  handleAddBatchRow?: (lineitemRowId: string) => void;
+  handleRemoveBatchRow?: (lineitemRowId: string, batchRowId: string) => void;
   serialInputMode: string;
   store: string | undefined;
-  lineItems: ROW[]
-  allowMultipleSelection?: boolean,
+  lineItems: ROW[];
+  allowMultipleSelection?: boolean;
 }
 
 function CustomTabPanel(props: TabPanelProps) {
@@ -77,6 +80,8 @@ export default function BatchControl(props: BatchControlProps) {
     handleAddSerialInfo,
     batchRows,
     handleBatchRowChange,
+    handleAddBatchRow,
+    handleRemoveBatchRow,
     serialInputMode,
     store,
     lineItems,
@@ -168,6 +173,20 @@ export default function BatchControl(props: BatchControlProps) {
           </Tabs>
         </Box>
         <CustomTabPanel value={activeTab} index={0}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+            <Typography variant="body2" color="text.secondary">
+              Enter serial number details below.
+            </Typography>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => handleAddBatchRow?.(lineItemRowId)}
+              sx={{ borderRadius: 1.5, textTransform: 'none' }}
+            >
+              Add Row
+            </Button>
+          </Box>
           <TableContainer>
             <Table size="small">
               <TableHead>
@@ -194,6 +213,7 @@ export default function BatchControl(props: BatchControlProps) {
                   <StyledTableCell>
                     Expiration Date
                   </StyledTableCell>
+                  <StyledTableCell />
                 </StyledTableRow>
               </TableHead>
               <TableBody>
@@ -267,7 +287,7 @@ export default function BatchControl(props: BatchControlProps) {
                       <TableCell>
 
                         <IconButton
-
+                          onClick={() => handleRemoveBatchRow?.(lineItemRowId, row.id)}
                         >
                           <DoDisturbOnOutlinedIcon sx={{ fontSize: '1rem' }} color="error" fontSize="small" />
                         </IconButton>
@@ -350,7 +370,7 @@ export default function BatchControl(props: BatchControlProps) {
                         {data?.quantity}
                       </TableCell>
                       <TableCell>
-                        {data?.serialDefDes}
+                        {serialDefValues.find((value) => value?.value === data?.serialDefDes)?.label || data?.serialDefDes}
                       </TableCell>
                       <TableCell>
                         {

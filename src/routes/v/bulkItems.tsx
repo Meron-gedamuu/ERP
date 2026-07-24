@@ -118,7 +118,7 @@ interface BulkItemsProps {
   handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void
 }
 const columns: GridColDef[] = [
-  // { field: 'ArticleCode', headerName: 'Code',width:100},
+  { field: 'ArticleCode', headerName: 'Code', width: 100, valueGetter: (_, value) => value?.article_info?.code },
   { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
 ];
 export default function BulkItems(props: BulkItemsProps) {
@@ -484,6 +484,7 @@ export default function BulkItems(props: BulkItemsProps) {
     if (selectedItems.length === 0) {
       const selectedItemDetails = itemDetails?.filter((item: any) => rowSelectionModel?.includes(item?.article_info?.code))
       setSelectedItems(selectedItemDetails?.map((item: any) => {
+        console.log('item', item)
         const substitutes = item?.article_info?.replacement
         let itemSubs: any[] = []
         if (Array.isArray(substitutes) && substitutes?.length > 0) {
@@ -552,8 +553,8 @@ export default function BulkItems(props: BulkItemsProps) {
           ArticleCode: item?.article_info?.code,
           ArticleName: item?.article_info?.name,
           qty: 1,
-          basePrice: item?.article_info?.value || 0,
-          defaultPriceValue: item?.article_info?.value || 0,
+          basePrice: item?.article_info?.priceValue || 0,
+          defaultPriceValue: item?.article_info?.priceValue || 0,
           uomCode: item?.article_info?.uom,
           uomDesc: item?.article_info?.description,
           taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
@@ -573,13 +574,13 @@ export default function BulkItems(props: BulkItemsProps) {
       }))
       if (addLineItemWithValues) {
         const values = selectedItemDetails?.map((selectedItem: any) => {
-          const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.value || 0) / (1 + selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : Number(selectedItem?.article_info?.value || 0)
+          const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.priceValue || 0) / (1 + selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : Number(selectedItem?.article_info?.priceValue || 0)
           const taxAmount = valueType === 'NotApplicable' ? 0 :
             valueIsTaxInclusive ?
-              (Number(selectedItem?.article_info?.value || 0)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) * (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)
+              (Number(selectedItem?.article_info?.priceValue || 0)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) * (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)
               :
-              (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100) * (Number(selectedItem?.article_info?.value || 0))
-          const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.value)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : (Number(selectedItem?.article_info?.value))
+              (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100) * (Number(selectedItem?.article_info?.priceValue || 0))
+          const totalAmount = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.priceValue)) / (1 + (selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : (Number(selectedItem?.article_info?.priceValue))
           const substitutes = selectedItem?.article_info?.replacement
           let itemSubs: any[] = []
           if (Array.isArray(substitutes) && substitutes?.length > 0) {
@@ -616,8 +617,8 @@ export default function BulkItems(props: BulkItemsProps) {
           }
           const articleType = selectedItem?.article_info?.gslType
           return {
-            unitAmnt: selectedItem?.article_info?.value || 0,
-            defaultPrice: selectedItem?.article_info?.value,
+            unitAmnt: selectedItem?.article_info?.priceValue || 0,
+            defaultPrice: selectedItem?.article_info?.priceValue,
             itemCategory: selectedItem?.article_info?.prefdescription,
             itemCode: selectedItem?.article_info?.code,
             uomCode: selectedItem?.article_info?.uom,
@@ -726,8 +727,8 @@ export default function BulkItems(props: BulkItemsProps) {
         ArticleCode: item?.article_info?.code,
         ArticleName: item?.article_info?.name,
         qty: 1,
-        basePrice: item?.article_info?.value,
-        defaultPriceValue: item?.article_info?.value,
+        basePrice: item?.article_info?.priceValue,
+        defaultPriceValue: item?.article_info?.priceValue,
         uomCode: item?.article_info?.uom,
         uomDesc: item?.article_info?.description,
         taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,

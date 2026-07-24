@@ -1,4 +1,4 @@
-import { Paper, Stack, Button, Divider, IconButton, Menu, MenuItem, Typography, Modal, Box, Autocomplete, TextField, createFilterOptions, useTheme, FormControl, InputLabel, Select, SelectChangeEvent } from "@mui/material";
+import { Paper, Stack, Button, Divider, IconButton, Menu, MenuItem, Typography, Modal, Box, Autocomplete, TextField, createFilterOptions, useTheme, FormControl, InputLabel, Select, SelectChangeEvent, Drawer } from "@mui/material";
 import Refresh from '@mui/icons-material/Refresh';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import React from 'react';
@@ -13,9 +13,12 @@ import getItems from "../../api/Warehouse/item/getItems";
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { BranchContext } from "../../components/context/branchContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
+import { DatePicker, DesktopDatePicker } from "@mui/x-date-pickers";
+import { DrawerHeader } from "../root";
+import DocumentPreview3 from "../../components/V/preview/documentPreview3";
 const hasGrnPrevilage = sampleDocuments?.find((d: any) => d?.voucherDef === '126')
 
 const mergeByItemCode = (items: any[]): any[] => {
@@ -24,6 +27,11 @@ const mergeByItemCode = (items: any[]): any[] => {
     const existing = map.get(item.materialType);
     if (existing) {
       existing.netWeight += item.netWeight;
+      if (existing?.weightBridgeVoucherCode) {
+        existing.weightBridgeVoucherCode += ", " + item.weightBridgeVoucherCode;
+      } else {
+        existing.weightBridgeVoucherCode = item.weightBridgeVoucherCode;
+      }
     } else {
       map.set(item.materialType, { ...item });
     }
@@ -61,123 +69,143 @@ function RowActions({ row }: { row: WeighbridgeRow }) {
     </>
   )
 }
-const columns: GridColDef[] = [
-  // {
-  //   field: 'id',
-  //   headerName: 'ID',
-  //   width: 50,
-  // },
-  {
-    field: 'plateNumber',
-    headerName: 'Plate#',
-    flex: 1
-  },
-  {
-    field: 'vehicleType',
-    headerName: 'Type',
-    flex: 1,
-  },
-  {
-    field: 'itemName',
-    headerName: 'Item',
-    flex: 1
-  },
-  {
-    field: 'storeName',
-    headerName: 'Store',
-    flex: 1,
-  },
-  {
-    field: 'supplierName',
-    headerName: 'Supplier',
-    width: 150,
-  },
-  {
-    field: 'createdAt',
-    headerName: 'GW time',
-    description: 'Gross Weight measurement time',
-    width: 150,
-    valueFormatter: (value) =>
-      dayjs(value).isValid() ?
-        dayjs(value).isSame(dayjs(), 'day')
-          ? dayjs(value).format('HH:mm')
-          : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
-  },
-  {
-    field: 'updatedAt',
-    headerName: 'TW time',
-    description: 'Tare Weight measurement time',
-    width: 150,
-    valueFormatter: (value) =>
-      dayjs(value).isValid() ?
-        dayjs(value).isSame(dayjs(), 'day')
-          ? dayjs(value).format('HH:mm')
-          : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
-  },
-  {
-    field: 'firstWeight',
-    headerName: 'GW',
-    description: 'Gross Weight',
-    type: 'number',
-    width: 100,
-  },
-  {
-    field: 'lastWeight',
-    headerName: 'TW',
-    description: 'Tare Weight',
-    type: 'number',
-    width: 100,
-  },
-  {
-    field: 'netWeight',
-    headerName: 'NW',
-    description: 'Net Weight',
-    type: 'number',
-    width: 100,
-  },
-  // {
-  //   field: 'status',
-  //   headerName: 'Status',
-  //   width: 100,
 
-  // },
-  {
-    field: 'grn',
-    headerName: 'GRN#',
-    width: 100,
-
-  },
-  {
-    field: 'actions',
-    headerName: 'Actions',
-    width: 70,
-    sortable: false,
-    filterable: false,
-    disableColumnMenu: true,
-    renderCell: ({ row }) => (
-      <RowActions row={row} />
-    )
-  }
-
-]
 export default function WeightBridge() {
   const navigate = useNavigate();
-  const { data: weighBridgeMeasurmentsList, isFetching, refetch } = useQuery({
-    queryKey: ['recordedWeightBridgeMeasurments'],
-    queryFn: () => getRecordedWeightBridgeMeasurments({
-      materialType: item?.ArticleCode,
-      supplier: supplier?.OrganizationCode,
-      plateNumber: plateNumber,
-      status,
-
-    })
-  })
+  const [startDate, setStartDate] = React.useState<Dayjs | null>(null);
+  const [endDate, setEndDate] = React.useState<Dayjs | null>(null);
   const theme = useTheme()
   const [openFilter, setOpenFilter] = React.useState(false)
   const [openItems, setOpenItems] = React.useState(false)
   const [openSuppliers, setOpenSuppliers] = React.useState(false)
   const { activeBranch } = React.useContext(BranchContext)
   const [selectedItems, setSelectedItems] = React.useState<any[]>([])
+  console.log(selectedItems)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const params = new URLSearchParams(searchParams.toString());
+  const addSearchParam = (name: string, value: string) => {
+    params.set(name, value);
+    setSearchParams(params);
+  };
+  const removePrams = (name: string,) => {
+    params.delete(name);
+    setSearchParams(params);
+  };
+  const [showDocumentDetail, setShowDocumentDetail] = React.useState(false)
+  const handlePreviewClose = () => {
+    setShowDocumentDetail(false)
+    removePrams('detailOpen')
+    removePrams('selectedDocument')
+  }
+  const columns: GridColDef[] = [
+    {
+      field: 'id',
+      headerName: 'ID',
+      width: 50,
+    },
+    {
+      field: 'plateNumber',
+      headerName: 'Plate#',
+      flex: 1
+    },
+    {
+      field: 'vehicleType',
+      headerName: 'Type',
+      flex: 1,
+    },
+    {
+      field: 'itemName',
+      headerName: 'Item',
+      flex: 1
+    },
+    {
+      field: 'storeName',
+      headerName: 'Store',
+      flex: 1,
+    },
+    {
+      field: 'supplierName',
+      headerName: 'Supplier',
+      width: 150,
+    },
+    {
+      field: 'createdAt',
+      headerName: 'GW time',
+      description: 'Gross Weight measurement time',
+      width: 150,
+      valueFormatter: (value) =>
+        dayjs(value).isValid() ?
+          dayjs(value).isSame(dayjs(), 'day')
+            ? dayjs(value).format('HH:mm')
+            : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
+    },
+    {
+      field: 'updatedAt',
+      headerName: 'TW time',
+      description: 'Tare Weight measurement time',
+      width: 150,
+      valueFormatter: (value) =>
+        dayjs(value).isValid() ?
+          dayjs(value).isSame(dayjs(), 'day')
+            ? dayjs(value).format('HH:mm')
+            : dayjs(value).format('DD/MM/YYYY HH:mm') : '-',
+    },
+    {
+      field: 'firstWeight',
+      headerName: 'GW',
+      description: 'Gross Weight',
+      type: 'number',
+      width: 100,
+    },
+    {
+      field: 'lastWeight',
+      headerName: 'TW',
+      description: 'Tare Weight',
+      type: 'number',
+      width: 100,
+    },
+    {
+      field: 'netWeight',
+      headerName: 'NW',
+      description: 'Net Weight',
+      type: 'number',
+      width: 100,
+    },
+    {
+      field: 'grnVoucherCode',
+      headerName: 'GRN#',
+      width: 120,
+      renderCell: ({ value }) => {
+        return (
+          <Button
+            onClick={() => {
+              if (hasGrnPrevilage) {
+                setShowDocumentDetail(true)
+                addSearchParam('detailOpen', 'true')
+                addSearchParam('selectedDocument', value?.trim())
+              }
+            }}
+            disabled={!hasGrnPrevilage}
+            variant="text" size="small" color="inherit" sx={{ textDecoration: 'underline' }}>
+            {value}
+          </Button>
+        )
+      }
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      width: 70,
+      sortable: false,
+      filterable: false,
+      disableColumnMenu: true,
+      renderCell: ({ row }) => (
+        <RowActions row={row} />
+      )
+    }
+
+  ]
+
   const { data: items, isFetching: itemsLoading } = useQuery({
     queryKey: ['allItems'],
     queryFn: () => getItems({ type: 1, branch: activeBranch }),
@@ -209,6 +237,17 @@ export default function WeightBridge() {
     setStatus(event.target.value as string);
   };
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
+  const { data: weighBridgeMeasurmentsList, isFetching, refetch } = useQuery({
+    queryKey: ['recordedWeightBridgeMeasurments'],
+    queryFn: () => getRecordedWeightBridgeMeasurments({
+      materialType: item?.ArticleCode,
+      supplier: supplier?.OrganizationCode,
+      plateNumber: plateNumber,
+      status,
+      startDate: startDate ? startDate.format('YYYY-MM-DD') : undefined,
+      endDate: endDate ? endDate.format('YYYY-MM-DD') : undefined,
+    })
+  })
   const selectedRowsDetail = React.useMemo(() => {
     return weighBridgeMeasurmentsList?.filter((item: any) => rowSelectionModel?.includes(item?.id))
   }, [rowSelectionModel])
@@ -218,6 +257,9 @@ export default function WeightBridge() {
         state: {
           items: selectedItems.map((sItem: any) => ({ ...sItem, Qty: sItem.netWeight, ArticleCode: sItem?.materialType, ArticleName: sItem?.itemName })),
           consignee: selectedItems[0]?.supplier,
+          destinationStore: selectedItems[0]?.store,
+          referredVoucherDefn: selectedItems[0]?.weightBridgeVoucherDefition,
+          referencedDocumentCode: selectedItems[0]?.weightBridgeVoucherCode
         }
       }
     )
@@ -313,20 +355,23 @@ export default function WeightBridge() {
             loading={isFetching}
             density="compact"
             rowSelectionModel={rowSelectionModel}
-            isRowSelectable={(params: GridRowParams) => params.row.status === 'Close' && params.row.netWeight > 0}
+            isRowSelectable={(params: GridRowParams) => params.row.status === 'Close' && params.row.netWeight > 0 && !Boolean(params.row?.grnVoucherCode)}
             onRowSelectionModelChange={(newRowSelectionModel) => {
               if (newRowSelectionModel?.length <= 1) {
                 setRowSelectionModel(newRowSelectionModel)
                 return;
               }
-              const lastSelected = newRowSelectionModel?.at(-1);
+              const lastSelected = newRowSelectionModel?.at(0);
               const lastSelectedDetail = weighBridgeMeasurmentsList?.find((item: any) => item?.id === lastSelected)
-              const rowWithTheSameSupplierExists = selectedRowsDetail?.some((item: any) => item?.supplier === lastSelectedDetail?.supplier)
-              if (rowWithTheSameSupplierExists) {
-                setRowSelectionModel(newRowSelectionModel);
+              const newSelectedRowsDetail = weighBridgeMeasurmentsList?.filter((item: any) => newRowSelectionModel?.includes(item?.id))
+              const rowWithTheSameSupplierAndStoreExists = newSelectedRowsDetail?.some((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (item?.store === lastSelectedDetail?.store)))
+              if (rowWithTheSameSupplierAndStoreExists) {
+                const selectableRows = newSelectedRowsDetail?.filter((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (item?.store === lastSelectedDetail?.store)))
+                const selectedRowIds = selectableRows?.map((sr: any) => sr?.id)
+                setRowSelectionModel(selectedRowIds)
               }
               else {
-                setRowSelectionModel(newRowSelectionModel.filter((item: any) => item !== lastSelected))
+                setRowSelectionModel(newRowSelectionModel);
               }
             }}
             columnGroupingModel={[{
@@ -510,6 +555,51 @@ export default function WeightBridge() {
                 <MenuItem value={'Close'}>Close</MenuItem>
               </Select>
             </FormControl>
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+            >
+              <DesktopDatePicker
+                label='From'
+                value={startDate}
+                onChange={(date) => setStartDate(date)}
+                sx={{ flex: 1 }}
+
+              />
+              {
+                startDate && (
+                  <IconButton
+                    onClick={() => setStartDate(null)}
+                    size="small"
+                  >
+                    <CloseIcon color="error" fontSize="small" />
+                  </IconButton>
+                )
+              }
+            </Stack>
+            <Stack
+              direction={'row'}
+              alignItems={'center'}
+              spacing={1}
+            >
+              <DesktopDatePicker
+                label='To'
+                value={endDate}
+                onChange={(date) => setEndDate(date)}
+                sx={{ flex: 1 }}
+              />
+              {
+                endDate && (
+                  <IconButton
+                    onClick={() => setEndDate(null)}
+                    size="small"
+                  >
+                    <CloseIcon color="error" fontSize="small" />
+                  </IconButton>
+                )
+              }
+            </Stack>
             <Divider />
             <Stack
               direction={'row'}
@@ -539,6 +629,20 @@ export default function WeightBridge() {
           </Stack>
         </Box>
       </Modal>
+      {
+        <Drawer
+          anchor="right"
+          open={showDocumentDetail}
+          onClose={handlePreviewClose}
+        >
+          <DrawerHeader />
+          <DocumentPreview3
+            handlePreviewClose={handlePreviewClose}
+            origin={'documentBrowser'}
+            type={'L'}
+          />
+        </Drawer>
+      }
     </>
   )
 }

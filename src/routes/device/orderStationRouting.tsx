@@ -80,7 +80,7 @@ const OrderStationRouting: React.FC = () => {
   });
   const { data: printers, isLoading: printersLoading } = useQuery({
     queryKey: ['orderPrinters'],
-    queryFn: () => getDevicesByType('PREFE000000036')
+    queryFn: () => getDevicesByType('PREFE000000036,PREFE000000037')
   });
   const { data: orderStation, isLoading: orderStationLoading } = useQuery({
     queryKey: ['orderStation'],

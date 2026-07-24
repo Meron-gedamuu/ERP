@@ -296,7 +296,7 @@ export default function Root() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -637,7 +637,6 @@ export default function Root() {
       socket.emit('register', userDetail?.at(0)?.usercode)
     }
   }, [userDetail, setUserDetail])
-
   React.useEffect(() => {
     if (branch?.code) {
       if (setActiveBranch) {
@@ -645,7 +644,6 @@ export default function Root() {
       }
     }
   }, [branch])
-
   React.useEffect(() => {
     if (Array.isArray(companyInfo) && companyInfo?.length > 0) {
       if (setCompanyDetail) {
@@ -725,8 +723,8 @@ export default function Root() {
   const drawerContent = (
     <Box sx={{ height: '100vh', }}>
       <DrawerHeader sx={{ padding: '8px 16px', minHeight: '64px' }}>
-        {!isMobile && open && <img src='/4loopLogo.svg' width={90} height={80} />}
-        {isMobile && <img src='/4loopLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
+        {!isMobile && open && <img src='/mianLogo.svg' width={90} height={80} />}
+        {isMobile && <img src='/mianLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
         {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
       </DrawerHeader>
 

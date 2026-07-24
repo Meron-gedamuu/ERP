@@ -1,5 +1,5 @@
 import { Box, Divider, Grid, IconButton, Stack, Table, TableBody, TableContainer, TableHead, Typography } from "@mui/material"
-import {useContext, useRef } from "react"
+import { useContext, useRef } from "react"
 import { BranchContext } from "../../components/context/branchContext"
 import { useQuery } from "@tanstack/react-query"
 import getBranchAddressDetail from "../../api/common/getBranchAddressDetail"
@@ -8,64 +8,64 @@ import { StyledTableCell, StyledTableRow } from "./itemDetail"
 import { useReactToPrint } from "react-to-print"
 import { Close, Print } from "@mui/icons-material"
 interface FormulationToPrintProps {
-    items:IRawMaterialsRow[]
-    productName:string
-    onClose:()=>void
+  items: IRawMaterialsRow[]
+  productName: string
+  onClose: () => void
 }
-const  FormulationToPrint = (props:FormulationToPrintProps)=>{
-    const {items,productName,onClose} = props
-    const {activeBranch,companyDetail} = useContext(BranchContext)
-    const {data:address_info} = useQuery({
-        queryKey:['addressInfo',activeBranch],
-        queryFn:()=>getBranchAddressDetail(activeBranch),
-        enabled:!!activeBranch,
-    })
-     const printRef = useRef(null);
-     const handlePrinting = useReactToPrint({
-            content:()=>printRef.current,
-            copyStyles:true,
-    
-          })
-    return(
-     <Stack spacing={1}>
-        <Stack
+const FormulationToPrint = (props: FormulationToPrintProps) => {
+  const { items, productName, onClose } = props
+  const { activeBranch, companyDetail } = useContext(BranchContext)
+  const { data: address_info } = useQuery({
+    queryKey: ['addressInfo', activeBranch],
+    queryFn: () => getBranchAddressDetail(activeBranch),
+    enabled: !!activeBranch,
+  })
+  const printRef = useRef(null);
+  const handlePrinting = useReactToPrint({
+    content: () => printRef.current,
+    copyStyles: true,
+
+  })
+  return (
+    <Stack spacing={1}>
+      <Stack
         direction={'row'}
         alignItems={'center'}
         alignSelf={'flex-end'}
         spacing={1}
-        >
+      >
         <IconButton
-         onClick={()=>handlePrinting()}
+          onClick={() => handlePrinting()}
         >
-         <Print/>
+          <Print />
         </IconButton>
-        <Divider orientation="vertical" flexItem/>
+        <Divider orientation="vertical" flexItem />
         <IconButton
-         onClick={onClose}
+          onClick={onClose}
         >
-            <Close color="error"/>
+          <Close color="error" />
         </IconButton>
-        </Stack>
-         <Box
-    sx={{
-        display:'flex',
-        flexDirection:'column',
-        px:1,
-        gap:2,
-        minHeight: '100vh',
-    }}    
-    ref={printRef}
-    >
+      </Stack>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          px: 1,
+          gap: 2,
+          minHeight: '100vh',
+        }}
+        ref={printRef}
+      >
         <img
-           src="/logo_small2.png"
-           height={60}
-           style={{
-            objectFit:'contain',
-            alignSelf:'center'
-           }}
-          />
-    <Divider/>
-    <Grid
+          src="/documentLogo.png"
+          height={60}
+          style={{
+            objectFit: 'contain',
+            alignSelf: 'center'
+          }}
+        />
+        <Divider />
+        <Grid
           container
           alignItems={'flex-end'}
           columnSpacing={1}
@@ -75,25 +75,25 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
             xs={12}
             sm={4}
           >
-          <Stack>
-          <Typography 
-          fontWeight={'bold'}
-          >
-            {companyDetail?.name}
-            
-            </Typography>
-            <Typography variant='body2'>
+            <Stack>
+              <Typography
+                fontWeight={'bold'}
+              >
+                {companyDetail?.name}
+
+              </Typography>
+              <Typography variant='body2'>
                 {
                   `Tin : ${companyDetail?.TIN}`
                 }
-            </Typography>
-            <Typography variant='body2'>
-              {
-              `Address : ${companyDetail?.cityAddress || 'Addis Abbaba Ethiopia'}`
-              }
-            
-            </Typography>
-        </Stack>
+              </Typography>
+              <Typography variant='body2'>
+                {
+                  `Address : ${companyDetail?.cityAddress || 'Addis Abbaba Ethiopia'}`
+                }
+
+              </Typography>
+            </Stack>
           </Grid>
           <Grid
             item
@@ -101,120 +101,120 @@ const  FormulationToPrint = (props:FormulationToPrintProps)=>{
             sm={8}
           >
             <Grid
-            container
-            spacing={.5}
-            columnSpacing={3}
+              container
+              spacing={.5}
+              columnSpacing={3}
             >
               {
-            address_info?.map((addressInfo:any)=>(
-              <Grid
-                item
-                xs={12}
-                sm={6}
-              >
-              <Typography 
-              variant='body2'
-              >
-                {`${addressInfo?.description} : ${addressInfo?.value}`}
-              </Typography>
-              </Grid>
-            ))
-          }
+                address_info?.map((addressInfo: any) => (
+                  <Grid
+                    item
+                    xs={12}
+                    sm={6}
+                  >
+                    <Typography
+                      variant='body2'
+                    >
+                      {`${addressInfo?.description} : ${addressInfo?.value}`}
+                    </Typography>
+                  </Grid>
+                ))
+              }
             </Grid>
           </Grid>
-        </Grid>  
-          <Divider
-                 sx={{
-                  "&::before, &::after": {
-                    border: "solid black",
-                    borderWidth:'thin'
-                  },
-                }}
-                 >
-                 <Typography 
-                 variant='h6'
-                 sx={{
-                  p:.5,
-                 }}
-                 >
-                    Product Formulation
-                  </Typography>
-      </Divider>
-        <Stack
-         spacing={1}
-         sx={{
-            px:2
-         }}
+        </Grid>
+        <Divider
+          sx={{
+            "&::before, &::after": {
+              border: "solid black",
+              borderWidth: 'thin'
+            },
+          }}
         >
-              <Typography fontWeight={'bold'}>
+          <Typography
+            variant='h6'
+            sx={{
+              p: .5,
+            }}
+          >
+            Product Formulation
+          </Typography>
+        </Divider>
+        <Stack
+          spacing={1}
+          sx={{
+            px: 2
+          }}
+        >
+          <Typography fontWeight={'bold'}>
             {
-                `Product : ${productName}`
+              `Product : ${productName}`
             }
-        </Typography>
-        <Typography fontWeight={'bold'}>
+          </Typography>
+          <Typography fontWeight={'bold'}>
             Raw Materials :
-        </Typography>
-        <TableContainer>
+          </Typography>
+          <TableContainer>
             <Table size='small'>
-            <TableHead>
-            <StyledTableRow>
-                <StyledTableCell>
+              <TableHead>
+                <StyledTableRow>
+                  <StyledTableCell>
                     Item
-                </StyledTableCell>
-                <StyledTableCell>
+                  </StyledTableCell>
+                  <StyledTableCell>
                     Qty
-                </StyledTableCell>
-                 <StyledTableCell>
+                  </StyledTableCell>
+                  <StyledTableCell>
                     Uom
-                </StyledTableCell>
-                <StyledTableCell>
+                  </StyledTableCell>
+                  <StyledTableCell>
                     Unit Cost
-                </StyledTableCell>
-                 <StyledTableCell>
+                  </StyledTableCell>
+                  <StyledTableCell>
                     Total Cost
-                </StyledTableCell>
-            </StyledTableRow>
-            </TableHead>
-            <TableBody>
-            {
-                items?.map((item,index:number)=>(
+                  </StyledTableCell>
+                </StyledTableRow>
+              </TableHead>
+              <TableBody>
+                {
+                  items?.map((item, index: number) => (
                     <StyledTableRow
-                    key={item?.itemCode}
+                      key={item?.itemCode}
                     >
-                        <StyledTableCell>
-                            {
-                                item.itemName
-                            }
-                        </StyledTableCell>
-                        <StyledTableCell>
-                            {
-                                item?.qty
-                            }
-                        </StyledTableCell>
-                        <StyledTableCell>
-                            {
-                                item?.uomDesc
-                            }
-                        </StyledTableCell>
-                        <StyledTableCell>
-                            {
-                                item?.unitCost
-                            }
-                        </StyledTableCell>
-                        <StyledTableCell>
-                            {
-                                item?.totalCost
-                            }
-                        </StyledTableCell>
+                      <StyledTableCell>
+                        {
+                          item.itemName
+                        }
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        {
+                          item?.qty
+                        }
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        {
+                          item?.uomDesc
+                        }
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        {
+                          item?.unitCost
+                        }
+                      </StyledTableCell>
+                      <StyledTableCell>
+                        {
+                          item?.totalCost
+                        }
+                      </StyledTableCell>
                     </StyledTableRow>
-                ))
-            }
-            </TableBody>
+                  ))
+                }
+              </TableBody>
             </Table>
-        </TableContainer>
+          </TableContainer>
         </Stack>
-    </Box>
-     </Stack>
-    )
+      </Box>
+    </Stack>
+  )
 }
 export default FormulationToPrint

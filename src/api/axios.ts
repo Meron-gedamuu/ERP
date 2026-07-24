@@ -7,11 +7,13 @@ const axiosInstance = axios.create({
 axiosInstance.interceptors.response.use(
   response => response,
   error => {
+    console.log('error message', error);
     if (error.response?.status === 401) {
+      console.log('401');
       // Trigger logout logic here
       const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
       localStorage.clear();
-      // window.location.href = `/auth/signin?redirect=${encodeURIComponent(currentUrl)}`;
+      window.location.href = `/auth/signin?redirect=${encodeURIComponent(currentUrl)}`;
     }
     return Promise.reject(error);
   }

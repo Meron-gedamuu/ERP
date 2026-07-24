@@ -102,9 +102,14 @@ export default function ExcelImportModal({
           sheetHeaders.push(val);
         }
 
-        // Validation: must have exactly 3 columns: 'Item', 'quantity', and 'serial'
+        // Validation: must have required columns: 'Item', 'quantity', and 'serial'. 'cost' is optional.
         const required = ['Item', 'quantity', 'serial'];
-        const valid = sheetHeaders.length === 3 && required.every(col => sheetHeaders.includes(col));
+        const hasRequired = required.every(col => sheetHeaders.includes(col));
+        const hasCost = sheetHeaders.includes('cost');
+        const valid = hasRequired && (
+          (sheetHeaders.length === 3 && !hasCost) ||
+          (sheetHeaders.length === 4 && hasCost)
+        );
 
         // Convert worksheet rows to JSON
         const jsonData = XLSX.utils.sheet_to_json<any>(worksheet, { raw: false });
@@ -177,7 +182,8 @@ export default function ExcelImportModal({
     : [
       { field: 'Item', headerName: 'Item', flex: 1 },
       { field: 'quantity', headerName: 'quantity', flex: 1 },
-      { field: 'serial', headerName: 'serial', flex: 1 }
+      { field: 'serial', headerName: 'serial', flex: 1 },
+      { field: 'cost', headerName: 'cost', flex: 1 }
     ];
 
   const rowsWithIds = previewData.rows.map((row, idx) => ({
@@ -254,7 +260,7 @@ export default function ExcelImportModal({
         {/* Validation Error Message */}
         {!previewData.isValid && (
           <Alert severity="error">
-            Invalid Excel format. The sheet must have exactly 3 columns: <strong>'Item'</strong>, <strong>'quantity'</strong>, and <strong>'serial'</strong> (case-sensitive).
+            Invalid Excel format. The sheet must have either 3 columns (<strong>'Item'</strong>, <strong>'quantity'</strong>, and <strong>'serial'</strong>) or 4 columns (including optional <strong>'cost'</strong>) (case-sensitive).
             {previewData.headers.length > 0 && (
               <Box sx={{ mt: 0.5 }}>
                 Found columns: {previewData.headers.map(h => h ? `'${h}'` : "''").join(', ')}

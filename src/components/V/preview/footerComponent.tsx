@@ -21,12 +21,13 @@ function removeDuplicates(activityHistory: any[]) {
 const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   const { activity_data, documentDef, totalItems } = props
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
     "endurance.4loop.tech",
     "imperial.4loop.tech",
+    'app.nabusinessventures.com',
   ].includes(window.location.hostname);
   const { data: documetnSates } = useQuery({
     queryKey: ['document_states', documentDef],
@@ -144,7 +145,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
         </Grid>
       </Box>
       {
-        !dontShow4loopInfo && (
+        !dontShow4loopInfo && false && (
           <>
             <Divider
               sx={{

@@ -22,7 +22,7 @@ import useSmallScreen from '../../../Utils/hooks/useSmallScreen';
 import getConfiguration from '../../../api/common/getConfigurationSetting';
 import PreviewFooterComponent from './footerComponent';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Folder, FolderOpen, Launch, LaunchOutlined, LocalShipping, SwapHoriz, Upload } from '@mui/icons-material';
+import { Add, ArrowBack, AttachFile, DeleteOutlineOutlined, Folder, FolderOpen, FormatListNumberedRtlOutlined, Launch, LaunchOutlined, LocalShipping, SwapHoriz, Upload } from '@mui/icons-material';
 import { useDropzone } from 'react-dropzone';
 import getDocumentReferenceInfo from '../../../api/document/getDocumentReferenceInfo';
 import getLineItemReferenceHistory from '../../../api/document/getLineItemReferenceHistory';
@@ -115,7 +115,7 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
@@ -146,6 +146,7 @@ const DocumentPreview3 = (props: previewProps) => {
   }
   const [openQuickEditModal, setOpenQuickEditModal] = React.useState(false)
   const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+  const [hideItemSpecification, setHideItemSpecification] = React.useState(false)
   const { data: documentAttachmentInfo, isFetching, isSuccess: documentAttachmentInfoSuccess } = useQuery({
     queryKey: ['document_info', documentCode],
     queryFn: () => getDocumentInfoByCode(documentCode),
@@ -182,6 +183,8 @@ const DocumentPreview3 = (props: previewProps) => {
   const hideVatColumn = configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
   const showReferenceColumn = configuration?.find((conf: any) => conf?.attribute == 'Capture Value Tag')?.currentValue === 'True'
   const showAncestorReference = configuration?.find((conf: any) => conf?.attribute == 'Enable Transaction Type')?.currentValue === 'True'
+  const showOnlyGrandTotal = configuration?.find((conf: any) => conf?.attribute == 'Enable Consignee Extension Mapping')?.currentValue === 'True'
+  const targetCharacterToHideItemSpecification = configuration?.find((conf: any) => conf?.attribute == 'Watermark Content')?.currentValue
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
   const [openShipment, setOpenShipment] = React.useState(false)
@@ -927,7 +930,7 @@ const DocumentPreview3 = (props: previewProps) => {
       const activitiesToFilter = [
         'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE"
       ]
-      const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+      const actionableActivities = activities?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription) && ra?.remark !== 'nonaction')
       setFilteredActiviteis(actionableActivities)
     }
   }, [activities])
@@ -935,7 +938,7 @@ const DocumentPreview3 = (props: previewProps) => {
     const userDocumentDefs = sampleDocuments?.map((sample: any) => sample?.voucherDef)
     if (Array.isArray(documentReferenceInfo)) {
       const allowedReferences = documentReferenceInfo?.filter((refInfo: any) => userDocumentDefs?.includes(refInfo?.voucherDefinition))
-      const directReferenceEligiable = allowedReferences?.filter((info: any) => info?.isFullyConsumed === 'false')
+      const directReferenceEligiable = allowedReferences?.filter((info: any) => (info?.isFullyConsumed === 'false' || info?.isFullyConsumed === false))
       // const uniqueDirectReferenceEligiable = Array.from(
       //   new Set(directReferenceEligiable.map((obj) => obj.voucherDefinition))) // Create a Set of unique IDs
       //   .map((id) => directReferenceEligiable.find((obj) => obj.voucherDefinition === id))
@@ -1039,19 +1042,15 @@ const DocumentPreview3 = (props: previewProps) => {
     }
   }, [documentAttachmentInfo])
   useEffect(() => {
-    // if (providedDocumentCode) {
-    //   setDId(providedDocumentCode)
-    //   return;
-    // }
+    if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
+      setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
+      return;
+    }
     if (documentTitle) {
       const def = sampleDocuments?.find((sample: any) => sample.name === documentTitle.replace(/-/g, ' '))?.voucherDef
       if (def) {
         setDId(String(def))
       }
-      return;
-    }
-    if (documentAttachmentInfo?.voucher_data?.voucherDefinition) {
-      setDId(String(documentAttachmentInfo?.voucher_data?.voucherDefinition))
     }
 
   }, [providedDocumentCode, documentAttachmentInfo])
@@ -1183,13 +1182,13 @@ const DocumentPreview3 = (props: previewProps) => {
                                     <Stack spacing={0}>
                                       {(() => {
                                         const attachments: any[] = documentAttachmentInfo?.attachment ?? []
-                                        const ungrouped = attachments.filter((att: any) => !att?.type)
+                                        const ungrouped = attachments.filter((att: any) => !att?.folder)
                                         const grouped: Record<string, any[]> = {}
                                         attachments
-                                          .filter((att: any) => att?.type)
+                                          .filter((att: any) => att?.folder)
                                           .forEach((att: any) => {
-                                            if (!grouped[att.type]) grouped[att.type] = []
-                                            grouped[att.type].push(att)
+                                            if (!grouped[att.folder]) grouped[att.folder] = []
+                                            grouped[att.folder].push(att)
                                           })
                                         const folderEntries = Object.entries(grouped)
                                         const canDelete = activities?.activity?.find((activity: any) => activity?.objectstate === 'Delete Attachment')
@@ -1590,59 +1589,61 @@ const DocumentPreview3 = (props: previewProps) => {
                       >
                         {
                           (activities?.activity?.find((activity: any) => activity?.objectstateCode === 'OSD000000051')) && (
-                            <Button
-                              size="small"
-                              variant="text"
-                              disabled={
-                                documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
-                              }
-                              onClick={() => {
-                                if (documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045') {
-                                  return;
+                            <>
+                              <Button
+                                size="small"
+                                variant="text"
+                                disabled={
+                                  documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045' || documentAttachmentInfo?.voucher_data?.isVoid
                                 }
-                                if (customEditHandler) {
-                                  if (!documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
-                                    toast.error(
-                                      'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
-                                      {
-                                        position: 'top-right'
-                                      }
-                                    )
-                                    return
+                                onClick={() => {
+                                  if (documentAttachmentInfo?.voucher_data?.latestObj === 'OSD000000045') {
+                                    return;
                                   }
-                                  customEditHandler({ isPostApproval: false })
+                                  if (customEditHandler) {
+                                    if (!documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid)) {
+                                      toast.error(
+                                        'This document is currently referenced by other documents and cannot be edited directly. Please consider creating a new version or revising documents that reference this one.',
+                                        {
+                                          position: 'top-right'
+                                        }
+                                      )
+                                      return
+                                    }
+                                    customEditHandler({ isPostApproval: false })
+                                    return;
+                                  }
+                                  // if (onEdit) {
+                                  if (origin === 'documentCreation') {
+                                    handlePreviewClose();
+                                  }
+                                  onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
                                   return;
-                                }
-                                // if (onEdit) {
-                                if (origin === 'documentCreation') {
-                                  handlePreviewClose();
-                                }
-                                onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
-                                return;
 
-                                // if (origin === 'documentCreation') {
-                                //   handlePreviewClose();
-                                // }
-                                // navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
-                              }}
-                              sx={{
-                                display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
-                                '&:hover': {
-                                  color: theme.palette.primary.main
-                                }
-                              }}
-                            >
-                              <Typography variant="body1">
-                                Edit
-                              </Typography>
-                              <ModeEditOutlineOutlinedIcon sx={{ fontSize: '1rem' }} fontSize="small" />
-                            </Button>
+                                  // if (origin === 'documentCreation') {
+                                  //   handlePreviewClose();
+                                  // }
+                                  // navigate(`/document/${documentTitle}/${documentCode}/edit`, { state: { documentViewState: location?.search } })
+                                }}
+                                sx={{
+                                  display: 'flex', alignItems: 'center', gap: .4, color: '#535252',
+                                  '&:hover': {
+                                    color: theme.palette.primary.main
+                                  }
+                                }}
+                              >
+                                <Typography variant="body1">
+                                  Edit
+                                </Typography>
+                                <ModeEditOutlineOutlinedIcon sx={{ fontSize: '1rem' }} fontSize="small" />
+                              </Button>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                            </>
                           )
                         }
                         {
                           (isEmbaskuDomain ? activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') : true) && (
                             <>
-                              <Divider orientation="vertical" variant="middle" flexItem />
                               <ButtonGroup>
                                 <Button
                                   onClick={() => {
@@ -1688,24 +1689,38 @@ const DocumentPreview3 = (props: previewProps) => {
                                 }}
                               >
                               </Popover>
+                              <Divider orientation="vertical" variant="middle" flexItem />
                             </>
                           )
                         }
                         {
                           !userHasViewWorkFlow && (
                             <>
-                              <Divider orientation="vertical" variant="middle" flexItem />
                               <Tooltip title="Hide Amount Information">
                                 <IconButton
                                   onClick={() => setShowAmountInfo(!showAmountInfo)}
                                 >
-                                  <HideSourceIcon />
+                                  <HideSourceIcon color={showAmountInfo ? 'primary' : 'inherit'} />
                                 </IconButton>
                               </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
                             </>
                           )
                         }
-                        <Divider orientation="vertical" variant="middle" flexItem />
+                        {
+                          targetCharacterToHideItemSpecification && (
+                            <>
+                              <Tooltip title="Hide Item Specification">
+                                <IconButton
+                                  onClick={() => setHideItemSpecification(!hideItemSpecification)}
+                                >
+                                  <FormatListNumberedRtlOutlined color={hideItemSpecification ? 'primary' : 'inherit'} />
+                                </IconButton>
+                              </Tooltip>
+                              <Divider orientation="vertical" variant="middle" flexItem />
+                            </>
+                          )
+                        }
                         {
                           activities?.activity.find((ra: any) => ra?.ADdescription === 'Substitute')
                           && !isVoid && (
@@ -1767,10 +1782,10 @@ const DocumentPreview3 = (props: previewProps) => {
                                 }}
                               >
                                 {
-                                  directReferenceEligiableDocuments?.map((directRef) => (
+                                  directReferenceEligiableDocuments?.map((directRef, index: number) => (
                                     <Stack
                                       spacing={.5}
-                                      key={directRef?.documentDef}
+                                      key={`${directRef?.documentDef}-${index}`}
                                     >
                                       {
                                         directRef?.type === "LKUP000000910" ? (
@@ -1976,6 +1991,9 @@ const DocumentPreview3 = (props: previewProps) => {
                           showAncestorReference={showAncestorReference}
                           enableLineitemRemoval={enableLineitemRemoval}
                           showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                          showOnlyGrandTotal={showOnlyGrandTotal}
+                          hideItemSpecification={hideItemSpecification}
+                          targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
                         />
                       </Content>
                       <PrintFooter>

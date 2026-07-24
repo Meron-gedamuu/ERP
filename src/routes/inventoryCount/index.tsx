@@ -410,7 +410,7 @@ export default function InventoryCount() {
       store: store?.code,
       userId: localStorage.getItem('code'),
       count: !salesMode,
-      type: 'LKUP000000783',
+      type: countType?.code,
     }
 
     if (!salesMode) {

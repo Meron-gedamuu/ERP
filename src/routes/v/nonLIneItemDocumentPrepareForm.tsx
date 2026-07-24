@@ -208,7 +208,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const [period, setPeriod] = React.useState('')
   const queryClient = useQueryClient()
   const dId: any = providedDocumentId ? providedDocumentId : sampleDocuments?.find((sample: any) => sample.name === title!.replace(/-/g, ' '))?.voucherDef
-  const { data: documentInfo, isLoading: documentInfoLoading } = useQuery({
+  const { data: documentInfo, isLoading: documentInfoLoading, isSuccess: documentInfoSuccess } = useQuery({
     queryKey: ['document_info'],
     queryFn: () => getDocumentToUpdateInfo(providedDocumentCode ? providedDocumentCode.split(',')?.at(0) || '' : documentCode as string),
     enabled: !!documentCode
@@ -345,7 +345,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
     queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
-    enabled: enablePaymentOption
+    enabled: enablePaymentOption && (mode === 'EDIT' ? documentInfoSuccess : true)
   })
   const { data: dateExtns, } = useQuery({
     queryKey: ['dateExtns'],
@@ -365,6 +365,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
       description: ''
     }
   ])
+  console.log('paymentRows', paymentRows)
   const onlyOnePaymentRowLeft = paymentRows?.length === 1
   const handlePaymentRowRemove = (id: string) => {
     if (onlyOnePaymentRowLeft) {
@@ -981,7 +982,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     setExtenssionValidationErrors(extenssionError)
   }, [voucherExtenssions, documentSettings])
   React.useEffect(() => {
-    if (documentCode && mode !== 'CREATE') {
+    if (Boolean(documentCode) && (mode !== 'CREATE')) {
       const prodIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
       const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
       const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
@@ -1013,7 +1014,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
           amount: paymentDetail?.amount,
           referenceNumber: paymentDetail?.depositRef ? paymentDetail?.depositRef : '',
           remark: '',
-          description: '',
+          description: paymentDetail?.description,
         })))
       }
       setIssueDate(prodIdedIssueDate)
@@ -1096,7 +1097,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     }
   }, [documentsToReferLoading])
   React.useEffect(() => {
-    if (enablePaymentOption) {
+    if (enablePaymentOption && mode === 'CREATE') {
       const stateCopy = [...paymentRows]
       const firstEl = stateCopy[0]
       const updatedRow = { ...firstEl, amount: String(amount) }
@@ -1109,7 +1110,7 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
     else {
       setZeroAmountError('Amount Can not be zero')
     }
-  }, [amount])
+  }, [amount, mode])
   React.useEffect(() => {
     if (Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {
       if (rowSelectionModel.length === 0) {
@@ -1176,12 +1177,11 @@ export default function NonLineItemDocumentForm(props: NonLineItemDocumentFormPr
         const totalPaidAmount = providedNonLineitemReference
           ?.filter(ref => ref.selected)
           ?.reduce((acc: number, cv: any) => acc + (Number(cv.paidAmount) || 0), 0);
-        setAmount(totalPaidAmount?.toFixed(3));
+        setAmount(totalPaidAmount?.toFixed(3))
         return;
       }
-      setAmount('0');
+      // setAmount('0');
     }
-    // }
   }, [selectedDocumentDetail, providedNonLineitemReference])
   React.useEffect(() => {
     if (mode === 'REFERENCE' && Array.isArray(documentsToRefer) && documentsToRefer.length > 0) {

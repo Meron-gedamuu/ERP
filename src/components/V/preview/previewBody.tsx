@@ -68,6 +68,9 @@ interface IPreviewBodyProps {
   showAncestorReference?: boolean,
   enableLineitemRemoval?: boolean
   showItemCodeInsteadOfName?: boolean
+  showOnlyGrandTotal?: boolean
+  targetCharacterToHideItemSpecification?: string,
+  hideItemSpecification?: boolean,
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -86,6 +89,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     showAncestorReference,
     enableLineitemRemoval,
     showItemCodeInsteadOfName,
+    showOnlyGrandTotal,
+    targetCharacterToHideItemSpecification,
+    hideItemSpecification
   } = props
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
@@ -112,7 +118,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -152,7 +158,25 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
       }))
       const uniqueCats: any[] = Array.from(new Map(cats?.map((c: any) => [c.code, c])).values())
       setCategories(uniqueCats)
-      setLineItems(documentAttachment?.line_item_data)
+
+      let processedLineItems = documentAttachment?.line_item_data;
+      if (hideItemSpecification && targetCharacterToHideItemSpecification) {
+        processedLineItems = processedLineItems.map((item: any) => {
+          let articleName = item?.articleName;
+          if (articleName) {
+            const index = articleName.indexOf(targetCharacterToHideItemSpecification);
+            if (index !== -1) {
+              articleName = articleName.substring(0, index);
+            }
+          }
+          return {
+            ...item,
+            articleName
+          };
+        });
+      }
+      setLineItems(processedLineItems)
+
       if (Array.isArray(documentAttachment?.referedBy) && [...new Set(documentAttachment?.referedBy)]?.length > 3) {
         setShowMoreReferredBy(true)
       }
@@ -160,7 +184,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         setShowMoreReferences(true)
       }
     }
-  }, [documentAttachment])
+  }, [documentAttachment, hideItemSpecification, targetCharacterToHideItemSpecification])
   return (
     <>
       <Box sx={{
@@ -176,14 +200,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           !isEmbasku && (
             <>
               <img
-                src={isEmbaskuDomain ? '/logo_endurance.png' : '/logo_small2.png'}
+                src={isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png'}
                 height={60}
                 style={{
                   objectFit: 'contain',
                   alignSelf: 'center'
                 }}
               />
-
               <Divider />
             </>
           )
@@ -681,19 +704,23 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                         <TableRow>
                           <StyledTableCell >#</StyledTableCell>
                           <StyledTableCell>Description</StyledTableCell>
-                          <StyledTableCell align='center'>Qty</StyledTableCell>
                           {
-                            hasReferenceColumn && (
+                            !showOnlyGrandTotal && (
+                              <StyledTableCell align='center'>Qty</StyledTableCell>
+                            )
+                          }
+                          {
+                            hasReferenceColumn && !showOnlyGrandTotal && (
                               <StyledTableCell align='center'>Ref. Qty</StyledTableCell>
                             )
                           }
                           {
-                            !(printValues === 'None') && (
+                            !(printValues === 'None') && !showOnlyGrandTotal && (
                               <StyledTableCell align='center'>Unit Amount</StyledTableCell>
                             )
                           }
                           {
-                            !(printValues === 'None') && !hideVatColumn && (
+                            !(printValues === 'None') && !hideVatColumn && !showOnlyGrandTotal && (
                               <StyledTableCell align='center'>Tax Amount</StyledTableCell>
                             )
                           }
@@ -796,22 +823,26 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         </StyledTableCell>
 
                                         {/* Qty (but override with shipping-place quantity) */}
-                                        <StyledTableCell align='center'>
-                                          <Stack spacing={.2}>
-                                            <Typography variant='caption'>
-                                              {`${quantity} ${lt.unit?.toLowerCase()}`}
-                                            </Typography>
+                                        {
+                                          !showOnlyGrandTotal && (
+                                            <StyledTableCell align='center'>
+                                              <Stack spacing={.2}>
+                                                <Typography variant='caption'>
+                                                  {`${quantity} ${lt.unit?.toLowerCase()}`}
+                                                </Typography>
 
-                                            {lt?.conversion && (
-                                              <Typography variant='caption' textTransform={'lowercase'}>
-                                                {`[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`}
-                                              </Typography>
-                                            )}
-                                          </Stack>
-                                        </StyledTableCell>
+                                                {lt?.conversion && (
+                                                  <Typography variant='caption' textTransform={'lowercase'}>
+                                                    {`[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`}
+                                                  </Typography>
+                                                )}
+                                              </Stack>
+                                            </StyledTableCell>
+                                          )
+                                        }
 
                                         {/* Reference column */}
-                                        {hasReferenceColumn && (
+                                        {hasReferenceColumn && !showOnlyGrandTotal && (
                                           <StyledTableCell>
                                             {Array.isArray(lt?.referenced_info) &&
                                               lt.referenced_info.length > 0 ? (
@@ -837,14 +868,14 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         )}
 
                                         {/* Unit Amount */}
-                                        {printValues !== 'None' && (
+                                        {printValues !== 'None' && !showOnlyGrandTotal && (
                                           <StyledTableCell align='center'>
                                             {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(lt.unitAmt)}
                                           </StyledTableCell>
                                         )}
 
                                         {/* Tax Amount */}
-                                        {printValues !== 'None' && !hideVatColumn && (
+                                        {printValues !== 'None' && !hideVatColumn && !showOnlyGrandTotal && (
                                           <StyledTableCell align='center'>
                                             {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(lt.taxAmount)}
                                           </StyledTableCell>
@@ -976,31 +1007,35 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           }
                                         </Stack>
                                       </StyledTableCell>
-                                      <StyledTableCell align='center'>
-                                        <Stack
-                                          spacing={.2}
-                                        >
-                                          <Typography
-                                            variant='caption'
-                                          >
-                                            {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
-                                          </Typography>
-                                          {
-                                            lt?.conversion && (
+                                      {
+                                        !showOnlyGrandTotal && (
+                                          <StyledTableCell align='center'>
+                                            <Stack
+                                              spacing={.2}
+                                            >
                                               <Typography
                                                 variant='caption'
-                                                textTransform={'lowercase'}
                                               >
-                                                {
-                                                  `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
-                                                }
+                                                {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
                                               </Typography>
-                                            )
-                                          }
-                                        </Stack>
-                                      </StyledTableCell>
+                                              {
+                                                lt?.conversion && (
+                                                  <Typography
+                                                    variant='caption'
+                                                    textTransform={'lowercase'}
+                                                  >
+                                                    {
+                                                      `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]`
+                                                    }
+                                                  </Typography>
+                                                )
+                                              }
+                                            </Stack>
+                                          </StyledTableCell>
+                                        )
+                                      }
                                       {
-                                        hasReferenceColumn && (
+                                        hasReferenceColumn && !showOnlyGrandTotal && (
                                           <StyledTableCell>
                                             {
                                               Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length > 0 ? (
@@ -1035,7 +1070,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         )
                                       }
                                       {
-                                        !(printValues === 'None') && (
+                                        !(printValues === 'None') && !showOnlyGrandTotal && (
                                           <StyledTableCell align='center'>{
                                             new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(lt?.unitAmt)
                                           }
@@ -1043,7 +1078,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         )
                                       }
                                       {
-                                        !(printValues === 'None') && !hideVatColumn && (
+                                        !(printValues === 'None') && !hideVatColumn && !showOnlyGrandTotal && (
                                           <StyledTableCell align='center'>{
                                             new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(lt?.taxAmount)
                                           }
@@ -1216,7 +1251,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <Table size='small'>
                         <TableBody>
                           {
-                            (printValues !== 'None' || showGrandTotalInfo) && (
+                            (printValues !== 'None' || showGrandTotalInfo) && !showOnlyGrandTotal && (
                               <StyledTableRow>
                                 <StyledTableCell colSpan={2}>Subtotal</StyledTableCell>
                                 <StyledTableCell>
@@ -1228,7 +1263,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                             )
                           }
                           {
-                            (printValues !== 'None' || showGrandTotalInfo) && (
+                            (printValues !== 'None' || showGrandTotalInfo) && !showOnlyGrandTotal && (
                               <>
                                 {
                                   documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType !== 6)?.map((tax: any) => (

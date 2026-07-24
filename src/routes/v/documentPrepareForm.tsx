@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery, Collapse } from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery, Collapse, Chip } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -72,7 +72,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { Add, ArrowBack, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
+import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
@@ -85,6 +85,7 @@ import LineItemSubstitutes from './lineItemSubstitutes';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import getRemainingTime from '../../Utils/getRemainingTime';
 import splitLineItemsBySerial from '../../Utils/splitLineitemsBySerialData';
+import getStockBalanceReport from '../../api/report/stock report/getStockBalanceReport';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -181,6 +182,13 @@ export interface BatchRow {
   productionDate?: string;
   expairyDate?: string;
   // lineItemRowId:string;
+}
+export interface ItemStockBalanceDetail {
+  article: string
+  currentBalance: number,
+  articleName: string,
+  storeCode: string,
+  conversion?: { uomCode: string, balance: number }[]
 }
 export const TableTextField = styled(TextField)(({ theme }) => ({
   '& .MuiInput-underline:after': {
@@ -513,9 +521,10 @@ export default function MainDocumentForm(props: DocumentProps) {
   const setVariantSelectionMandatory = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Label Printing').currentValue === 'True'
   const applyDiscountOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Apply Discount on unit price').currentValue === 'True'
   const applyAdditionOnUnitPrice = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Flexible Additional Charge').currentValue === 'True'
-  const enforcePriceUpdateCheck = false;
+  const showOnlyGrandTotal = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Consignee Extension Mapping').currentValue === 'True'
+  const enforcePriceUpdateCheck = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Remote Distribution').currentValue === 'True';
   const spreadLineitemsBasedOnSerialData = true;
-  const enableWarrantyDate = true;
+  const enableWarrantyDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Seasonal message')?.currentValue === 'True'
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -901,6 +910,48 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }
 
+  const handleAddBatchRow = (lineitemRowId: string) => {
+    setBatchRows((prev) => {
+      return prev.map((row) => {
+        if (row.lineItemRowId === lineitemRowId) {
+          // Find unique definitions in existing data to duplicate them
+          const uniqueDefs = Array.from(
+            new Map(row.serialDefData.map((d) => [d.serialDefCode, d])).values()
+          );
+          const newRows = uniqueDefs.map((d) => ({
+            id: randomId(),
+            serialDefCode: d.serialDefCode,
+            isMandatory: d.isMandatory,
+            description: d.description,
+            serialNumber: '',
+            remark: '',
+            productionDate: '',
+            expairyDate: '',
+          }));
+          return {
+            ...row,
+            serialDefData: [...row.serialDefData, ...newRows],
+          };
+        }
+        return row;
+      });
+    });
+  };
+
+  const handleRemoveBatchRow = (lineitemRowId: string, batchRowId: string) => {
+    setBatchRows((prev) => {
+      return prev.map((row) => {
+        if (row.lineItemRowId === lineitemRowId) {
+          return {
+            ...row,
+            serialDefData: row.serialDefData.filter((r) => r.id !== batchRowId),
+          };
+        }
+        return row;
+      });
+    });
+  };
+
   const handleAddSerialInformation = (serialInfo: any) => {
     const { lineItemRowId, serialDefData } = serialInfo
     const stateCopy = [...lineItemRows]
@@ -922,6 +973,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   }, [doucmentTitle])
   const navigate = useNavigate();
   const location = useLocation();
+  console.log('location state', location.state)
   const isPostApproval = query.get('isPostApproval') === 'true' || location?.state?.isPostApproval
   const [documentViewState, setDocumentViewState] = React.useState('')
   const initialRowState: ROW[] = [
@@ -955,27 +1007,115 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
   const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
   const [WarantyEndDate, setWarantEndDate] = React.useState<Dayjs | null>(null)
+  const [warrantyDurationText, setWarrantyDurationText] = React.useState('');
+
+  const parseWarrantyDuration = (text: string): Dayjs | null => {
+    if (!text || !text.trim()) return null;
+
+    const clean = text.toLowerCase().trim();
+    let date = dayjs();
+    let matched = false;
+
+    const regex = /(\d+(?:\.\d+)?)\s*(year|yr|y|month|mon|mo|m|week|wk|w|day|d)s?/g;
+    let match;
+    while ((match = regex.exec(clean)) !== null) {
+      matched = true;
+      const value = parseFloat(match[1]);
+      const unit = match[2];
+
+      if (unit.startsWith('y')) {
+        date = date.add(value, 'year');
+      } else if (unit.startsWith('m') && !unit.startsWith('d')) {
+        date = date.add(value, 'month');
+      } else if (unit.startsWith('w')) {
+        date = date.add(value, 'week');
+      } else if (unit.startsWith('d')) {
+        date = date.add(value, 'day');
+      }
+    }
+
+    if (!matched && /^\d+(?:\.\d+)?$/.test(clean)) {
+      const value = parseFloat(clean);
+      date = date.add(value, 'year');
+      matched = true;
+    }
+
+    return matched ? date : null;
+  };
+
+  const getRelativeDiffString = (targetDate: Dayjs | null) => {
+    if (!targetDate) return '';
+    const now = dayjs();
+    const diffYears = targetDate.diff(now, 'year');
+    const tempDate = now.add(diffYears, 'year');
+    const diffMonths = targetDate.diff(tempDate, 'month');
+    const tempDate2 = tempDate.add(diffMonths, 'month');
+    const diffDays = targetDate.diff(tempDate2, 'day');
+
+    const parts = [];
+    if (diffYears > 0) parts.push(`${diffYears} year${diffYears > 1 ? 's' : ''}`);
+    if (diffMonths > 0) parts.push(`${diffMonths} month${diffMonths > 1 ? 's' : ''}`);
+    if (diffDays > 0) parts.push(`${diffDays} day${diffDays > 1 ? 's' : ''}`);
+
+    if (parts.length === 0) return 'today';
+    return parts.join(', ');
+  };
+
   const handleWarantyModalOpen = (id: string, warantyEndDate?: string) => {
     if (warantyEndDate) {
-      setWarantEndDate(dayjs(warantyEndDate))
+      const parsedDate = dayjs(warantyEndDate);
+      setWarantEndDate(parsedDate);
+
+      const now = dayjs();
+      const diffYears = parsedDate.diff(now, 'year');
+      const tempDate = now.add(diffYears, 'year');
+      const diffMonths = parsedDate.diff(tempDate, 'month');
+
+      let initialText = '';
+      if (diffYears > 0 && diffMonths === 0) {
+        initialText = `${diffYears} year${diffYears > 1 ? 's' : ''}`;
+      } else if (diffMonths > 0 && diffYears === 0) {
+        initialText = `${diffMonths} month${diffMonths > 1 ? 's' : ''}`;
+      } else if (diffYears > 0 && diffMonths > 0) {
+        initialText = `${diffYears} year${diffYears > 1 ? 's' : ''} and ${diffMonths} month${diffMonths > 1 ? 's' : ''}`;
+      }
+      setWarrantyDurationText(initialText);
+    } else {
+      setWarantEndDate(null);
+      setWarrantyDurationText('');
     }
     setOpenWarantyDateModal(true)
     setLineitemIdForWarantyEndDate(id)
   }
+
   const handleWarantyModalClsoe = () => {
     setOpenWarantyDateModal(false)
     setLineitemIdForWarantyEndDate('')
     setWarantEndDate(null);
+    setWarrantyDurationText('');
   }
+
   const handleAddWarantyEndDateToLineitem = () => {
     const lineitemDetail = lineItemRows.find((lt) => lt?.id === lineitemIdForWarantyEndDate)
     const lineitemDetailIndex = lineItemRows.findIndex((lt) => lt?.id === lineitemIdForWarantyEndDate)
     if (lineitemDetail && WarantyEndDate) {
       const copy = [...lineItemRows]
-      lineitemDetail.warrantyEndDate = dayjs(WarantyEndDate).format('YYYY-MM-DD')
-      copy.splice(lineitemDetailIndex, 1, lineitemDetail)
+      const updatedLineitem = { ...lineitemDetail, warrantyEndDate: dayjs(WarantyEndDate).format('YYYY-MM-DD') }
+      copy.splice(lineitemDetailIndex, 1, updatedLineitem)
       setLineItemRows(copy)
       handleWarantyModalClsoe();
+    }
+  }
+
+  const handleClearWarantyEndDate = (id: string) => {
+    const lineitemDetail = lineItemRows.find((lt) => lt?.id === id)
+    const lineitemDetailIndex = lineItemRows.findIndex((lt) => lt?.id === id)
+    if (lineitemDetail) {
+      const copy = [...lineItemRows]
+      const updatedLineitem = { ...lineitemDetail }
+      delete updatedLineitem.warrantyEndDate
+      copy.splice(lineitemDetailIndex, 1, updatedLineitem)
+      setLineItemRows(copy)
     }
   }
   const [deliveryDetailsOpen, setDeliveryDetailsOpen] = React.useState(false);
@@ -1020,28 +1160,30 @@ export default function MainDocumentForm(props: DocumentProps) {
   }
 
   const getBalanceOnSourceStore = (itemCode: string, uom?: string, qty?: number) => {
-    if (!(Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0)) {
+    if (lineItemStockDetails?.length === 0) {
       return;
     }
     let stockBalance;
     let currentQty = 0
-    const balances = multipleItemDetails?.map((itemDetail: any) => itemDetail?.stock_balance?.at(0))
-    const itemBalance = balances?.find((balance: any) => balance?.article === itemCode)
-    if (mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued) {
-      currentQty = qty
-    }
-    if (uom) {
-      if (Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0) {
-        const converted = itemBalance?.conversion?.find((conv: any) => conv?.uomCode === uom)
-        if (converted) {
-          stockBalance = converted?.balance + currentQty
+    const balances = lineItemStockDetails
+    const itemBalance = balances?.find((balance) => balance?.article === itemCode)
+    if (itemBalance) {
+      if (mode === 'EDIT' && qty && documentInfo?.voucher_data?.isIssued && isStoreMoving) {
+        currentQty = qty
+      }
+      if (uom) {
+        if (Array.isArray(itemBalance?.conversion) && itemBalance?.conversion?.length > 0) {
+          const converted = itemBalance?.conversion?.find((conv) => conv?.uomCode === uom)
+          if (converted) {
+            stockBalance = converted?.balance + currentQty
+          }
+          else {
+            stockBalance = itemBalance?.currentBalance + currentQty
+          }
         }
         else {
           stockBalance = itemBalance?.currentBalance + currentQty
         }
-      }
-      else {
-        stockBalance = itemBalance?.currentBalance + currentQty
       }
     }
     return stockBalance
@@ -1464,23 +1606,25 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }
   // get details for mulitiple items
-
   const { data: multipleItemDetails, isLoading: multipleItemDetailsLoading } = useQuery({
-    queryKey: ['multiple_item_details', sourceStore, itemsInRowWithoutRefered, item],
+    queryKey: ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered],
     queryFn: () => getItemDetailForDocument({
-      itemCodes: item ? item?.ArticleCode : itemsInRowWithoutRefered?.map(item => item?.item)?.join(','),
+      itemCodes: item ? item?.ArticleCode : (mode === 'EDIT' ? (lineItemRows?.map((item) => item?.itemCode)?.join(',')) : itemsInRowWithoutRefered?.map(item => item?.item)?.join(',')),
       documentDef: dId,
       store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
-      // (destinationStore && stockBalanceViewOption !== 'NotApplicable') ? destinationStore?.store : undefined
     }),
-    enabled: (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0 || Boolean(item))
-    // enabled:(valueType!=='NotApplicable' || enableUomConversion || enableSerialNumber)
-    // && (Boolean(item) || itemsInRowWithoutRefered?.length > 0)
+    enabled: Boolean(item) || (mode === 'EDIT' ? (useOnlyAvailableArticle && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
   })
-  // const {data:uoms,isLoading:uomsLoading} = useQuery({
-  //   queryKey:['units'],
-  //   queryFn:()=>getLookups('Unit of Measurement','CoMP000000003'),
-  //   enabled:enableUomConversion
+  const [lineItemStockDetails, setlineItemStockDetails] = React.useState<ItemStockBalanceDetail[]>([])
+  // const { data: stockBalances, isLoading: stockBalanceLoading } = useQuery({
+  //   queryKey: ['stock_balances', sourceStore, lineItemRows],
+  //   queryFn: () => getStockBalanceReport({
+  //     article: lineItemRows?.map(item => item?.itemCode)?.join(','),
+  //     store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false,
+  //     includeValue: false,
+  //     date: date.format('YYYY-MM-DD'),
+  //   }),
+  //   enabled: mode === 'EDIT' && useOnlyAvailableArticle && lineItemRows.every(item => Boolean(item?.itemCode) && Boolean(item?.lineitemCodeToEdit))
   // })
   const { data: itemInfo, isFetching: itemInfoLoading } = useQuery({
     queryKey: ['item', activeBranch],
@@ -1489,17 +1633,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   })
   // load detail of the document that's saved if automatic document preveiew is on 
   const [documentToPreview, setDocumentToPreview] = React.useState('')
-  // const [showAttachment,setShowAttachment] = React.useState(false)
-  // const {data:documentAttachmentInfo,isSuccess:previewSuccess} = useQuery({
-  //   queryKey:['document_info',documentToPreview,enableAttachment],
-  //   queryFn:()=>getDocumentInfoByCode(documentToPreview),
-  //   enabled:Boolean(documentToPreview) && enableAttachment
-  // })
-  // React.useEffect(()=>{
-  //   if(previewSuccess){
-  //     setShowAttachment(true);
-  //   }
-  // },[previewSuccess])
   const handleDocumentPreviewClose = () => {
     setDocumentToPreview('');
     removePrams('detailOpen');
@@ -1509,9 +1642,29 @@ export default function MainDocumentForm(props: DocumentProps) {
       handleGoBack();
     }
   }
-
   React.useEffect(() => {
     if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0) {
+      let stockDetails: ItemStockBalanceDetail[] = []
+      multipleItemDetails.forEach((iDetail: any) => {
+        const stockBalance = iDetail?.stock_balance || []
+        if (stockBalance?.length > 0) {
+          const balance = stockBalance[0]
+          const articleExists = lineItemStockDetails.find((detail) => detail?.article === balance?.article)
+          if (!articleExists) {
+            stockDetails.push({
+              article: balance?.article,
+              articleName: balance?.articleName,
+              storeCode: balance?.storeCode,
+              currentBalance: balance?.currentBalance,
+              conversion: balance?.conversion ? balance?.coversion?.map((c: any) => ({
+                uomCode: c?.uomCode,
+                balance: c?.balance,
+              })) : undefined
+            })
+          }
+        }
+      })
+      setlineItemStockDetails(pre => [...pre, ...stockDetails])
       if (multipleItemDetails?.length === 1) {
         const code = multipleItemDetails?.at(0)?.article_info?.code
         const articleType = multipleItemDetails?.at(0)?.article_info?.gslType
@@ -1554,7 +1707,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
         const itemDetail = multipleItemDetails?.at(0)
         const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
-        const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
+        const itemValue = (itemDetail?.article_info?.priceValue * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
         const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
@@ -1604,7 +1757,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'conversionFactor', value: conversionFactor },
           { name: 'uoms', value: itemUoms },
           { name: 'articleType', value: articleType },
-          { name: 'defaultPrice', value: itemDetail?.article_info?.value },
+          { name: 'defaultPrice', value: itemDetail?.article_info?.priceValue },
           { name: 'setInfo', value: { baseItems: setBaseItems, variantItems: setVariantItems } },
           { name: 'itemSubs', value: itemSubs }
         )
@@ -1621,7 +1774,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
         const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
         const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
-        const itemValue = (itemDetail?.article_info?.value * conversionFactor) || 0
+        const itemValue = (itemDetail?.article_info?.priceValue * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
         const itemTaxDescription = itemDetail?.article_info?.tax?.at(0)?.taxDescription
         const itemTaxId = itemDetail?.article_info?.tax?.at(0)?.taxCode
@@ -1696,7 +1849,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             uomDesc: defaultUomDescription,
             uomCode: defaultUomCode,
             uoms: itemUoms,
-            defaultPrice: itemDetail?.article_info?.value,
+            defaultPrice: itemDetail?.article_info?.priceValue,
             articleType,
           })
           return
@@ -1721,7 +1874,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           taxValue: existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
           conversionFactor: conversionFactor,
           uoms: itemUoms,
-          defaultPrice: itemDetail?.article_info?.value,
+          defaultPrice: itemDetail?.article_info?.priceValue,
           articleType,
           setInfo: { baseItems: setBaseItems, variantItems: setVariantItems },
           itemSubs: itemSubs
@@ -1733,7 +1886,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [multipleItemDetails])
   React.useEffect(() => {
-    if (!isQuickEdit && mode !== 'EDIT') {
+    if (!isQuickEdit) {
       if (paymentRows?.length === 1) {
         const stateCopy = [...paymentRows]
         const firstEl = stateCopy[0]
@@ -1742,7 +1895,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         setPaymentRows(stateCopy)
       }
     }
-  }, [total, withHoldAmnt, mode])
+  }, [total, withHoldAmnt, isQuickEdit])
   const getDetailOfItem = (itemCode: string) => {
     if (multipleItemDetailsLoading) {
       return;
@@ -2020,7 +2173,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       // const conversionUomCodes1  = itemDetail?.conversion_definition?.map((conversion:any)=>conversion.fromUOM)||[]
       // const conversionUomCodes = enableUomConversion ? [...conversionUomCodes1,defaultItemUomCode] : []
       const conversionUomCodes: any[] = []
-      const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
+      // const defaultUomCode = enableUomConversion ? conversionUomCodes?.at(0) || '' : defaultItemUomCode
+      const defaultUomCode = defaultItemUomCode
       const defaultUomDescription = defaultItemUomDescription
       lineItemDetail.push({
         id: randomId(),
@@ -2217,8 +2371,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       branch: activeBranch,
       voucher_data: {
         code: mode !== 'EDIT' ? documentSettings?.voucher_code : documentCode,
-        referredVoucherDefn: internalRefDocumentDef ? internalRefDocumentDef : referedDocumentDef ? referedDocumentDef : null,
-        referencedDocumentCode: (internalRefDocument && !(referencedDocuments?.length > 0 || referredDocuments.length > 0)) ? [internalRefDocument] : referencedDocuments?.length > 0 ? internalRefDocument ? [...referencedDocuments, internalRefDocument] : referencedDocuments : referredDocuments.length > 0 ? internalRefDocument ? [...referredDocuments, internalRefDocument] : referredDocuments : null,
+        referredVoucherDefn: location.state?.referredVoucherDefn ? location?.state?.referredVoucherDefn : (internalRefDocumentDef ? internalRefDocumentDef : referedDocumentDef ? referedDocumentDef : null),
+        referencedDocumentCode: location?.state?.referencedDocumentCode ? location?.state?.referencedDocumentCode?.split(',') : (internalRefDocument && !(referencedDocuments?.length > 0 || referredDocuments.length > 0)) ? [internalRefDocument] : referencedDocuments?.length > 0 ? internalRefDocument ? [...referencedDocuments, internalRefDocument] : referencedDocuments : referredDocuments.length > 0 ? internalRefDocument ? [...referredDocuments, internalRefDocument] : referredDocuments : null,
         voucherDefinition: Number(dId),
         consignee: consignee?.code,
         IssuedDate: computedIssueDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
@@ -2505,7 +2659,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   // - Added proper dependency array to prevent stale closures
   const validateLineItems = React.useCallback(() => {
     if (!lineItemRows?.length) return null;
-
     const validItems = lineItemRows.filter(row => row?.itemCode);
     return {
       invalidItemName: lineItemRows.some(row => !row?.itemCode),
@@ -2520,7 +2673,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         Number(row?.Qty) > row?.serialData?.reduce((acc: number, cv: SerialData) => acc + (cv?.selectedBatchBalance ?? 0), 0)
       )
     };
-  }, [lineItemRows, valueType, serialInputType, getBalanceOnSourceStore]);
+  }, [lineItemRows, valueType, serialInputType, getBalanceOnSourceStore, sourceStore]);
   const validationResults = React.useMemo(() => validateLineItems(), [validateLineItems, lineItemRows]);
   // Consolidated error state
   const [lineItemErrors, setLineItemErrors] = React.useState({
@@ -2530,7 +2683,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     invalidUom: false,
     insufficientBalance: false
   });
-
   React.useEffect(() => {
     if (!validationResults) return;
     const {
@@ -2549,23 +2701,22 @@ export default function MainDocumentForm(props: DocumentProps) {
       invalidUom: !!invalidUom,
       insufficientBalance: !!(insufficientBalances || insufficientBatchBalances) && useOnlyAvailableArticle
     };
-
     // Only update if errors have changed
     if (JSON.stringify(newErrors) !== JSON.stringify(lineItemErrors)) {
       setLineItemErrors(newErrors);
 
       // Update individual error states for backward compatibility
-      if (newErrors.invalidItemName) {
-        handleValidationErrors({ name: 'invalidItemName', errorDescription: 'Enter a valid item Description' });
-      } else {
-        const currentErrorStateCopy = [...validationErrors];
-        const invalidItemErrorIndex = validationErrors.findIndex((error) => error.name === 'invalidItemName');
-        if (invalidItemErrorIndex !== -1) {
-          currentErrorStateCopy.splice(invalidItemErrorIndex, 1);
-          setValidationErros(currentErrorStateCopy);
-        }
-      }
-
+      // if (newErrors.invalidItemName) {
+      //   handleValidationErrors({ name: 'invalidItemName', errorDescription: 'Enter a valid item Description' });
+      // }
+      // else {
+      //   const currentErrorStateCopy = [...validationErrors];
+      //   const invalidItemErrorIndex = validationErrors.findIndex((error) => error.name === 'invalidItemName');
+      //   if (invalidItemErrorIndex !== -1) {
+      //     currentErrorStateCopy.splice(invalidItemErrorIndex, 1);
+      //     setValidationErros(currentErrorStateCopy);
+      //   }
+      // }
       if (newErrors.insufficientBalance) {
         setInsuffcientBalanceError([{ name: 'insuffcientBalance', errorDescription: 'Some Selected Items have Insufficient Balance in Store' }]);
       } else {
@@ -2590,7 +2741,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         setInvalidUomError([]);
       }
     }
-  }, [validationResults, lineItemErrors, useOnlyAvailableArticle, validationErrors, handleValidationErrors, setValidationErros, setInsuffcientBalanceError, setZeroPriceError, setZeroQtyError, setInvalidUomError])
+  }, [validationResults, lineItemRows, lineItemErrors, useOnlyAvailableArticle, validationErrors, handleValidationErrors, setValidationErros, setInsuffcientBalanceError, setZeroPriceError, setZeroQtyError, setInvalidUomError])
   React.useEffect(() => {
     if ((!sourceStore) && mandatorySourceStore && enableSourceStore) {
       handleValidationErrors({
@@ -3038,6 +3189,10 @@ export default function MainDocumentForm(props: DocumentProps) {
       const consignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === location?.state?.consignee)
       setConsignee(consignee)
     }
+    if (location?.state?.destinationStore && mode === 'CREATE') {
+      const destinationStore = documentSettings?.destination_store?.find((store: any) => store.store === location?.state?.destinationStore)
+      setDestinationStore(destinationStore)
+    }
   }, [location, documentSettings, mode])
   // open serial Drawer if serial is mandatory for the selected item
   React.useEffect(() => {
@@ -3063,7 +3218,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       return;
     }
     if (Array.isArray(paymentMethods) && paymentMethods.length > 0) {
-      const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault)
+      const defaultPaymentMethod = paymentMethods?.find((method: any) => method?.isDefault) || paymentMethods[0]
       if (defaultPaymentMethod) {
         setSelectedPaymentMethod(defaultPaymentMethod)
         setDefaultPaymentMethod(defaultPaymentMethod)
@@ -4469,7 +4624,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                             {
                                                               row?.warrantyEndDate && (
                                                                 <Tooltip title="Clear selected waranty end date">
-                                                                  <IconButton onClick={() => setWarantEndDate(null)}>
+                                                                  <IconButton onClick={() => handleClearWarantyEndDate(row?.id)}>
                                                                     <Close />
                                                                   </IconButton>
                                                                 </Tooltip>
@@ -5771,199 +5926,145 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           borderRadius: '8px',
                                         }}
                                       >
-                                        <Box
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between'
-                                          }}
-                                        >
-                                          <Typography variant="body2">
-                                            Sub Total
-                                          </Typography>
-                                          <Typography fontWeight={'bold'}>
-                                            {
-                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(subTotal)
-                                            }
-                                          </Typography>
-                                        </Box>
                                         {
-                                          discountedSubTotal > 0 && (
-                                            <Box
-                                              sx={{
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'space-between'
-                                              }}
-                                            >
-                                              <Typography variant="body2">
-                                                Sub Total After Discount
-                                              </Typography>
-                                              <Typography fontWeight={'bold'}>
+                                          !showOnlyGrandTotal && (
+                                            <>
+
+                                              <Box
+                                                sx={{
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  justifyContent: 'space-between'
+                                                }}
+                                              >
+                                                <Typography variant="body2">
+                                                  Sub Total
+                                                </Typography>
+                                                <Typography fontWeight={'bold'}>
+                                                  {
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(subTotal)
+                                                  }
+                                                </Typography>
+                                              </Box>
+                                              <>
                                                 {
-                                                  new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(discountedSubTotal)
+                                                  discountedSubTotal > 0 && (
+                                                    <Box
+                                                      sx={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'space-between'
+                                                      }}
+                                                    >
+                                                      <Typography variant="body2">
+                                                        Sub Total After Discount
+                                                      </Typography>
+                                                      <Typography fontWeight={'bold'}>
+                                                        {
+                                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(discountedSubTotal)
+                                                        }
+                                                      </Typography>
+                                                    </Box>
+                                                  )
                                                 }
-                                              </Typography>
-                                            </Box>
+                                              </>
+                                              <Box
+                                                sx={{
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  justifyContent: 'space-between'
+                                                }}
+                                              >
+                                                <Typography variant="body2">
+                                                  Tax
+                                                </Typography>
+                                                <Typography fontWeight={'bold'}>
+                                                  {
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(taxAmnt)
+                                                  }
+                                                </Typography>
+                                              </Box>
+                                              <Box
+                                                sx={{
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  justifyContent: 'space-between'
+                                                }}
+                                              >
+                                                <Stack
+                                                  spacing={1}
+                                                  alignItems={'center'}
+                                                  direction={'row'}
+                                                >
+                                                  <Typography variant="body2">
+                                                    {
+                                                      `Withholding [3%]`
+                                                    }
+                                                  </Typography>
+                                                  <Checkbox value={enableWithHolding} onChange={(e) => setEnableWithHolding(e.target.checked)} />
+                                                </Stack>
+                                                <Typography fontWeight={'bold'}>
+                                                  {
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(withHoldAmnt)
+                                                  }
+                                                </Typography>
+                                              </Box>
+                                              <Box
+                                                sx={{
+                                                  display: 'flex',
+                                                  alignItems: 'center',
+                                                  justifyContent: 'space-between',
+                                                  gap: 1,
+                                                }}
+                                              >
+                                                <Stack
+                                                  direction={'row'}
+                                                  alignItems={'center'}
+                                                  spacing={1}
+                                                >
+                                                  <Typography variant="body2">
+                                                    {
+                                                      `Discount`
+                                                    }
+                                                  </Typography>
+                                                  <Tooltip
+                                                    title={'Discount will be applied to the total amount of the document 👇'}
+                                                  >
+                                                    <HelpIcon
+                                                      fontSize='small'
+                                                      sx={{
+                                                        fontSize: '1rem'
+                                                      }}
+                                                    />
+                                                  </Tooltip>
+                                                </Stack>
+                                                <Paper
+                                                  component="form"
+                                                  sx={{ display: 'flex', alignItems: 'center', p: .2, }}
+                                                >
+                                                  <InputBase
+                                                    sx={{ ml: 1, flex: 1 }}
+                                                    placeholder="Discount"
+                                                    inputProps={{ 'aria-label': 'discount amount', }}
+                                                    disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (total === 0)}
+                                                    onChange={(e) => {
+                                                      const value = e.target.value
+                                                      const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                      handleTransactionLevelDiscountChange(sanitizedValue)
+                                                    }}
+                                                    value={transactionLevelDiscount}
+                                                  />
+
+                                                </Paper>
+                                                <Typography fontWeight={'bold'}>
+                                                  {
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
+                                                  }
+                                                </Typography>
+                                              </Box>
+                                            </>
                                           )
                                         }
-                                        <Box
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between'
-                                          }}
-                                        >
-                                          <Typography variant="body2">
-                                            Tax
-                                          </Typography>
-                                          <Typography fontWeight={'bold'}>
-                                            {
-                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(taxAmnt)
-                                            }
-                                          </Typography>
-                                        </Box>
-                                        <Box
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between'
-                                          }}
-                                        >
-                                          <Stack
-                                            spacing={1}
-                                            alignItems={'center'}
-                                            direction={'row'}
-                                          >
-                                            <Typography variant="body2">
-                                              {
-                                                `Withholding [3%]`
-                                              }
-                                            </Typography>
-                                            <Checkbox value={enableWithHolding} onChange={(e) => setEnableWithHolding(e.target.checked)} />
-                                          </Stack>
-                                          <Typography fontWeight={'bold'}>
-                                            {
-                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(withHoldAmnt)
-                                            }
-                                          </Typography>
-                                        </Box>
-                                        <Box
-                                          sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            gap: 1,
-                                          }}
-                                        >
-                                          <Stack
-                                            direction={'row'}
-                                            alignItems={'center'}
-                                            spacing={1}
-                                          >
-                                            <Typography variant="body2">
-                                              {
-                                                `Discount`
-                                              }
-                                            </Typography>
-                                            <Tooltip
-                                              title={'Discount will be applied to the total amount of the document 👇'}
-                                            >
-                                              <HelpIcon
-                                                fontSize='small'
-                                                sx={{
-                                                  fontSize: '1rem'
-                                                }}
-                                              />
-                                            </Tooltip>
-                                          </Stack>
-                                          {/* Unit Amount Adjustment moved to header near Item Table */}
-                                          <Paper
-                                            component="form"
-                                            sx={{ display: 'flex', alignItems: 'center', p: .2, }}
-                                          >
-                                            <InputBase
-                                              sx={{ ml: 1, flex: 1 }}
-                                              placeholder="Discount"
-                                              inputProps={{ 'aria-label': 'discount amount', }}
-                                              disabled={(lineItemRows?.filter((lt) => lt?.itemCode).length === 0) || (total === 0)}
-                                              onChange={(e) => {
-                                                const value = e.target.value
-                                                const sanitizedValue = value.replace(/[^0-9.]/g, '');
-                                                handleTransactionLevelDiscountChange(sanitizedValue)
-                                              }}
-                                              value={transactionLevelDiscount}
-                                            />
-
-                                            {/* <Divider sx={{ height: 28, m: 0.5 }} orientation="vertical" />
-       <Stack
-       direction={'row'}
-       alignItems={'center'}
-       >
-        <Typography variant='body2'>
-            {
-              `${selectedDiscountType}`
-            }
-        </Typography>
-        <IconButton 
-            size='small' 
-            sx={{ p:.5}} 
-            aria-label="choose witholding percentage" 
-            aria-describedby={discountPopoverId} 
-            onClick={handleDicountdingClick}
-            disabled={(lineItemRows?.filter((lt)=>lt?.itemCode).length === 0) || (total === 0)}
-            >
-        <KeyboardArrowDown fontSize='small'/>
-      </IconButton>
-      <Popover
-        id={discountPopoverId}
-        open={discountOpen}
-        anchorEl={discountanchorEl}
-        onClose={handleDiscountClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
-      >
-        <List>
-          {
-            discountTypes?.map((value)=>(
-              <ListItem disablePadding key={value}>
-                <ListItemButton
-                selected={value === selectedDiscountType}
-                sx={{
-                   '&.Mui-selected':{
-                    color:'white',
-                    background:theme.palette.primary.main,
-                    '&:hover':{
-                      color:'white',
-                      background:theme.palette.primary.main
-                     }
-                   },
-                  
-                }}
-                onClick={()=>{
-                  handleDiscountTypeChange(value)
-                  handleDiscountClose();
-                }}
-                >
-                {
-                  `${value}`
-                }
-                </ListItemButton>
-              </ListItem>
-            ))
-          }
-        </List>
-      </Popover>
-       </Stack> */}
-                                          </Paper>
-                                          <Typography fontWeight={'bold'}>
-                                            {
-                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
-                                            }
-                                          </Typography>
-                                        </Box>
                                         <Divider />
                                         <Box
                                           sx={{
@@ -7287,6 +7388,8 @@ export default function MainDocumentForm(props: DocumentProps) {
                 lineItemRowId={lineItemRowId}
                 batchRows={batchRows}
                 handleBatchRowChange={handleBatchRowChange}
+                handleAddBatchRow={handleAddBatchRow}
+                handleRemoveBatchRow={handleRemoveBatchRow}
                 serialInputMode={serialInputType}
                 store={sourceStore?.store}
                 lineItems={lineItemRows}
@@ -7831,18 +7934,140 @@ export default function MainDocumentForm(props: DocumentProps) {
           </DialogActions>
         </form>
       </Dialog>
-      <Dialog open={openWarantyDateModal} onClose={handleWarantyModalClsoe}>
-        <DialogTitle>Waranty end date</DialogTitle>
-        <DialogContent>
-          <DatePicker
-            value={WarantyEndDate}
-            onChange={(value) => setWarantEndDate(value)}
-          />
+      <Dialog open={openWarantyDateModal} onClose={handleWarantyModalClsoe} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarMonth color="primary" />
+          Warranty End Date
+        </DialogTitle>
+        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 1.5 }}>
+          <Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Enter warranty duration in numbers or words (e.g. <strong>2 years</strong>, <strong>6 months</strong>, <strong>1 year 3 months</strong>). We will calculate the expiration date automatically.
+            </Typography>
+            <TextField
+              autoFocus
+              margin="dense"
+              label="Warranty Duration"
+              placeholder="e.g., 1 year and 6 months"
+              fullWidth
+              value={warrantyDurationText}
+              onChange={(e) => {
+                const text = e.target.value;
+                setWarrantyDurationText(text);
+                const parsed = parseWarrantyDuration(text);
+                if (parsed) {
+                  setWarantEndDate(parsed);
+                } else if (!text) {
+                  setWarantEndDate(null);
+                }
+              }}
+              variant="outlined"
+              InputProps={{
+                startAdornment: (
+                  <IconButton size="small" edge="start" sx={{ mr: 0.5, pointerEvents: 'none' }}>
+                    <AccessTime color="action" />
+                  </IconButton>
+                ),
+              }}
+            />
+          </Box>
+
+          <Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, fontWeight: 'bold' }}>
+              QUICK PRESETS
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {[
+                { label: '6 Months', value: '6 months' },
+                { label: '1 Year', value: '1 year' },
+                { label: '2 Years', value: '2 years' },
+                { label: '3 Years', value: '3 years' },
+                { label: '5 Years', value: '5 years' },
+              ].map((preset) => (
+                <Chip
+                  key={preset.value}
+                  label={preset.label}
+                  onClick={() => {
+                    setWarrantyDurationText(preset.value);
+                    const parsed = parseWarrantyDuration(preset.value);
+                    if (parsed) {
+                      setWarantEndDate(parsed);
+                    }
+                  }}
+                  variant={warrantyDurationText === preset.value ? 'filled' : 'outlined'}
+                  color={warrantyDurationText === preset.value ? 'primary' : 'default'}
+                  size="small"
+                  sx={{ borderRadius: '16px', fontWeight: 500, cursor: 'pointer' }}
+                />
+              ))}
+            </Box>
+          </Box>
+
+          {WarantyEndDate && (
+            <Box
+              sx={{
+                p: 2,
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: '#c8e6c9',
+                background: 'linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%)',
+                color: '#1b5e20',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 0.5,
+              }}
+            >
+              <Typography variant="caption" sx={{ fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                Calculated Expiration Date
+              </Typography>
+              <Typography variant="h6" sx={{ fontWeight: 'bold', lineHeight: 1.2 }}>
+                {dayjs(WarantyEndDate).format('MMMM DD, YYYY')}
+              </Typography>
+              <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                ({getRelativeDiffString(WarantyEndDate)} from today)
+              </Typography>
+            </Box>
+          )}
+
+          <Divider sx={{ my: 0.5 }}>
+            <Chip label="OR SELECT CALENDAR DATE" size="small" variant="outlined" sx={{ fontSize: '10px', fontWeight: 'bold' }} />
+          </Divider>
+
+          <Box>
+            <DatePicker
+              value={WarantyEndDate}
+              onChange={(value) => {
+                setWarantEndDate(value);
+                if (value) {
+                  const now = dayjs();
+                  const diffYears = value.diff(now, 'year');
+                  const tempDate = now.add(diffYears, 'year');
+                  const diffMonths = value.diff(tempDate, 'month');
+
+                  let txt = '';
+                  if (diffYears > 0 && diffMonths === 0) {
+                    txt = `${diffYears} year${diffYears > 1 ? 's' : ''}`;
+                  } else if (diffMonths > 0 && diffYears === 0) {
+                    txt = `${diffMonths} month${diffMonths > 1 ? 's' : ''}`;
+                  } else if (diffYears > 0 && diffMonths > 0) {
+                    txt = `${diffYears} year${diffYears > 1 ? 's' : ''} and ${diffMonths} month${diffMonths > 1 ? 's' : ''}`;
+                  }
+                  setWarrantyDurationText(txt);
+                } else {
+                  setWarrantyDurationText('');
+                }
+              }}
+              slotProps={{ textField: { fullWidth: true, size: 'small' } }}
+            />
+          </Box>
         </DialogContent>
-        <DialogActions>
-          <Button variant='text' color='inherit' size='small' onClick={handleWarantyModalClsoe}>Cancel</Button>
-          <Button size='small'
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button variant='outlined' color='inherit' size='small' onClick={handleWarantyModalClsoe} sx={{ borderRadius: 1.5 }}>Cancel</Button>
+          <Button variant='contained' size='small'
             onClick={handleAddWarantyEndDateToLineitem}
+            disabled={!WarantyEndDate}
+            sx={{ borderRadius: 1.5 }}
           >
             Done
           </Button>

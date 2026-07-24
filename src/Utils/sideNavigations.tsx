@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory, Tv } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -34,6 +34,7 @@ const hasProductGeneralTab = access?.find((acc: any) => acc.description === 'Pro
 const hasProductCategoryAccess = access?.find((acc: any) => acc.description === 'Product Category')
 const hasRmsDeviceAccess = access?.find((acc: any) => acc.description === 'RMS Device')
 const hasOrderPrinterDeviceAccess = access?.find((acc: any) => acc.description === 'Order Printer')
+const hasKdsDeviceAccess = true
 const hasRestaurantTableMgmtAccess = access?.find((acc: any) => acc.description === 'Table Management')
 const hasHrSessionAccess = access?.find((acc: any) => acc.description === 'Session')
 const hasHrShiftAccess = access?.find((acc: any) => acc.description === 'Shift')
@@ -162,6 +163,14 @@ const sideNavs = [
                 path: '/device/order-printer',
                 name: 'order_printer',
                 hidden: !hasOrderPrinterDeviceAccess,
+                dataToPass: null,
+            },
+            {
+                description: "KDS",
+                icon: <Tooltip placement='right' title="KDS"><Tv fontSize='small' color='inherit' /></Tooltip>,
+                path: '/device/kds',
+                name: 'kds',
+                hidden: !hasKdsDeviceAccess,
                 dataToPass: null,
             },
             {

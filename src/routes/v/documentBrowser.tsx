@@ -7,7 +7,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import Grid from '@mui/material/Grid'
-import { useTheme } from '@mui/material/styles'
+import { useTheme, alpha } from '@mui/material/styles'
 import AddIcon from '@mui/icons-material/Add';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import useDate from '../../Utils/hooks/useDate';
@@ -36,7 +36,6 @@ import utc from 'dayjs/plugin/utc'
 import getFieldFormat from '../../api/consignees/getFieldFormat';
 import { FadingBalls } from 'react-cssfx-loading';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
-import { StyledDataGrid } from '../../components/common/styledDataGrid';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
 import { Refresh } from '@mui/icons-material';
@@ -60,7 +59,7 @@ import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
 import SearchIcon from '@mui/icons-material/Search';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import CustomDataGrid from '../../components/common/customDatagrid';
-import { ColumnDef } from '@tanstack/react-table';
+import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
@@ -72,7 +71,7 @@ declare module '@mui/x-data-grid' {
     clearLoggedInUser: () => void;
   }
 }
-
+const columnHelper = createColumnHelper();
 // Custom Toolbar Component
 function CustomToolbar(props: GridToolbarProps) {
   const {
@@ -143,9 +142,10 @@ export default function DocumentBrowser() {
   const [columns2, setColumns2] = React.useState<ColumnDef<unknown, any>[]>([])
   const stateUpdateMutation = useMutation({
     mutationFn: updateVoucherState,
-    onSuccess: () => {
+    onSuccess: (data, variables, context) => {
+      const { ids } = variables as { ids: string[] }
+      setRowSelectionModel(prev => prev.filter(id => !ids.includes(id as string)))
       setNotficationSeverity('success')
-      setRowSelectionModel([])
       setOpenVoidReason(false);
       setVoidActivityDefn('');
       setVoidReason('');
@@ -276,7 +276,6 @@ export default function DocumentBrowser() {
   const userAllowedActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === dId)?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasPreparePrevilage = userAllowedActivites?.includes("OSD000000043")
   const [code, setCode] = React.useState('')
-  const [codeSearchInput, setCodeSearchInput] = React.useState('')
   const [openAdvancedFilter, setOpenAdvancedFilter] = React.useState(false)
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -397,15 +396,23 @@ export default function DocumentBrowser() {
   }
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const [page, setPage] = React.useState(1);
-  const [pageSize, setPageSize] = React.useState(100)
+  const [pageSize, setPageSize] = React.useState(2000)
+  const [tempPageSize, setTempPageSize] = React.useState(pageSize.toString())
+  React.useEffect(() => {
+    setTempPageSize(pageSize.toString());
+  }, [pageSize]);
+  const handleCustomPageSizeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = Number(tempPageSize);
+    if (!isNaN(val) && val > 0) {
+      setPageSize(val);
+      setPage(1);
+    }
+  };
   const [hasNonDateFilters, setHasNonDateFilters] = React.useState(false);
   const handlePaginationChange = (event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
     // addSearchParam('page', value.toString())
-  };
-  const handlePageSizeChange = (event: React.ChangeEvent<unknown>, value: number) => {
-    setPageSize(value);
-    // addSearchParam('pageSize', value.toString())
   };
   const [selectedDocumentsDiscountSum, setSelectedDocumentsDiscountSum] = React.useState(0);
   const { data: documentReferenceInfo, isFetching: documentReferenceInfoLoading } = useQuery({
@@ -493,7 +500,7 @@ export default function DocumentBrowser() {
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
-      user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
+      // user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
       issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       Source: sourceStore?.code,
@@ -586,11 +593,59 @@ export default function DocumentBrowser() {
         header: format?.caption,
         cell: ({ getValue }) => {
           if (format?.fieldComponent === 'IssuedDate') {
-            return dayjs(getValue<string>()).format('YYYY-MM-DD HH:mm:ss')
+            return dayjs(getValue<string>()).utc().format('YYYY-MM-DD HH:mm:ss')
+          }
+          if (format?.fieldComponent === 'referring' || format?.fieldComponent === 'referenced') {
+            const codes = getValue()?.map((r: any) => r?.code) as string[]
+            return (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }}>
+                {codes.map((code, idx) => (
+                  <span key={code}>
+                    <span
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setDocumentToPreview(code.trim())
+                        setDocumentIdToPreview(String(dId))
+                        setShowDocumentDetail(true)
+                        addSearchParam('detailOpen', 'true')
+                        addSearchParam('selectedDocument', code.trim())
+                      }}
+                      style={{
+                        color: 'inherit',
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                        fontSize: 'inherit',
+                      }}
+                    >
+                      {code.trim()}
+                    </span>
+                    {idx < codes.length - 1 && <span style={{ color: 'inherit' }}>,&nbsp;</span>}
+                  </span>
+                ))}
+              </Box>
+            )
           }
           return getValue<string>()
         },
       }))
+      if (dId == '209') {
+        setColumns2([...cols2,
+        columnHelper.display({
+          id: 'actions',
+          cell: (props) => (
+            <IconButton
+              onClick={() => {
+                window.open(`${BASE_URL}render/agreement/${props.row.original?.voucherCode}`, '_blank', 'noopener,noreferrer')
+              }}
+            >
+              <HandshakeIcon color="primary" />
+            </IconButton>
+          ),
+        })
+        ])
+        return;
+      }
+      setColumns2(cols2)
       if (dId === '209') {
         setColumns([...cols, {
           field: 'actions',
@@ -609,7 +664,6 @@ export default function DocumentBrowser() {
         return;
       }
       setColumns(cols)
-      setColumns2(cols2)
     }
   }, [fieldFormat, dId])
   React.useEffect(() => {
@@ -634,7 +688,7 @@ export default function DocumentBrowser() {
       const activitiesToFilter = [
         'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE"
       ]
-      const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription))
+      const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription) && ra?.remark !== 'nonaction')
       setFilteredActiviteis(actionableActivities)
     }
   }, [activityPrevilages])
@@ -909,7 +963,7 @@ export default function DocumentBrowser() {
                     )
                       :
                       (
-                        documentReferenceInfo?.filter((ref: any) => ref?.isFullyConsumed === 'false')?.map((ref: any) => (
+                        documentReferenceInfo?.filter((ref: any) => (ref?.isFullyConsumed === 'false' || ref?.isFullyConsumed === false))?.map((ref: any) => (
                           <MenuItem
                             key={ref.id}
                             onClick={() => {
@@ -934,7 +988,7 @@ export default function DocumentBrowser() {
                   }
                 </Menu>
               </Box>
-              <Box
+              {/* <Box
                 sx={{
                   height: 'calc(100vh - 195px)',
                   background: 'white'
@@ -1029,13 +1083,16 @@ export default function DocumentBrowser() {
                   getRowId={(row: any) => row?.voucherCode}
                   isRowSelectable={(params) => params.row?.LastObjectStateDesc !== 'VOID'}
                   getRowClassName={(params) => `row-style--${params.row.LastObjectStateDesc?.replace(/\s+/g, '')}`}
-                />
-              </Box>
-              {/* <CustomDataGrid
+                /> 
+
+              </Box> */}
+              <CustomDataGrid
                 columns={columns2}
                 data={Array.isArray(documents?.data) ? documents?.data : []}
                 loading={isLoading || isRefetching || stateUpdateMutation.isPending}
                 getRowId={(row: any) => row.voucherCode}
+                isRowSelectable={(row: any) => row?.LastObjectStateDesc !== 'VOID'}
+                selectedRowIds={rowSelectionModel as string[]}
                 onRowDoubleClick={(row: any) => {
                   setIsVoid(row.IsVoid)
                   setShowDocumentDetail(true)
@@ -1047,15 +1104,139 @@ export default function DocumentBrowser() {
                 }}
                 getRowSx={(row: any) => ({
                   color: row?.color ? row?.color?.toLowerCase() : 'inherit',
+                  textDecoration: row?.LastObjectStateDesc === 'VOID' ? 'line-through' : 'none'
                 })}
                 height={'calc(100vh - 195px)'}
-              /> */}
-              <Paper variant='outlined' sx={{ p: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {
-                  Array.isArray(documents?.data) && documents?.data?.length > 0 && (
-                    <Pagination sx={{ alignSelf: 'center' }} count={Math.ceil(Number(documents?.totalCount) / pageSize)} page={page} onChange={handlePaginationChange} />
-                  )
-                }
+                onSelectionChange={(selectedIds) => {
+                  setRowSelectionModel(selectedIds);
+                }}
+              />
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 1.5,
+                  px: 3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  flexWrap: 'wrap',
+                  borderRadius: 3,
+                  borderColor: 'divider',
+                  backgroundColor: (theme) => theme.palette.background.paper,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+                }}
+              >
+                {/* Left: Row Count Info */}
+                {Array.isArray(documents?.data) && documents?.data?.length > 0 && (
+                  <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                    Showing <b>{(page - 1) * pageSize + 1}</b> to <b>{Math.min(page * pageSize, Number(documents?.totalCount))}</b> of <b>{documents?.totalCount}</b> records
+                  </Typography>
+                )}
+
+                {/* Center: Pagination */}
+                {Array.isArray(documents?.data) && documents?.data?.length > 0 && (
+                  <Pagination
+                    count={Math.ceil(Number(documents?.totalCount) / pageSize)}
+                    page={page}
+                    onChange={handlePaginationChange}
+                    color="primary"
+                    size="medium"
+                    showFirstButton
+                    showLastButton
+                    sx={{
+                      alignSelf: 'center',
+                      '& .MuiPaginationItem-root': {
+                        fontWeight: 600,
+                        borderRadius: 2,
+                      }
+                    }}
+                  />
+                )}
+
+                {/* Right: Page Size Selector */}
+                {Array.isArray(documents?.data) && documents?.data?.length > 0 && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                    {/* Numeric Input for Custom Value */}
+                    <Box
+                      component="form"
+                      onSubmit={handleCustomPageSizeSubmit}
+                      sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                    >
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
+                        Rows per page:
+                      </Typography>
+                      <TextField
+                        size="small"
+                        type="number"
+                        value={tempPageSize}
+                        onChange={(e) => setTempPageSize(e.target.value)}
+                        inputProps={{
+                          min: 1,
+                          max: 100000,
+                          enterKeyHint: 'go',
+                          style: {
+                            fontWeight: 700,
+                            textAlign: 'center',
+                            width: '55px',
+                            padding: '6px 8px',
+                            fontSize: '0.85rem'
+                          }
+                        }}
+                        sx={{
+                          width: '85px',
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                            backgroundColor: (theme) => alpha(theme.palette.action.hover, 0.4),
+                            '& fieldset': {
+                              borderColor: 'transparent',
+                            },
+                            '&:hover fieldset': {
+                              borderColor: 'divider',
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: 'primary.main',
+                            },
+                          },
+                        }}
+                      />
+                    </Box>
+
+                    {/* Presets */}
+                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                      {[1000, 2000, 3000, 4000, 5000].map((size) => {
+                        const active = pageSize === size;
+                        return (
+                          <Chip
+                            key={size}
+                            label={`${size}`}
+                            onClick={() => {
+                              setPageSize(size);
+                              setPage(1);
+                            }}
+                            variant={active ? "filled" : "outlined"}
+                            color={active ? "primary" : "default"}
+                            size="small"
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
+                              borderRadius: 1.5,
+                              cursor: 'pointer',
+                              transition: 'all 0.2s',
+                              ...(active ? {
+                                boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+                              } : {
+                                '&:hover': {
+                                  backgroundColor: (theme) => alpha(theme.palette.action.hover, 0.8),
+                                }
+                              })
+                            }}
+                          />
+                        );
+                      })}
+                    </Box>
+                  </Box>
+                )}
               </Paper>
               <Menu
                 open={contextMenu !== null}

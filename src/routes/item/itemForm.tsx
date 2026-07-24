@@ -124,10 +124,11 @@ export default function ItemForm(props: ItemFormProps) {
   const { code } = useParams()
   const navigate = useNavigate();
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    'endurance.4loopes.com',
+    '72.62.21.78',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
     "imperial.4loop.tech",
+    "localhost",
   ].includes(window.location.hostname);
   const { activeBranch } = React.useContext(BranchContext)
   const [enableSerial, setEnableSerial] = React.useState(false)
@@ -150,7 +151,7 @@ export default function ItemForm(props: ItemFormProps) {
   const [uoms, setUoms] = React.useState([])
   const { data: ItemDetail, isLoading: itemDetailLoading } = useQuery({
     queryKey: ['item_detail', code, activeBranch],
-    queryFn: () => getItemDetail(code as string, activeBranch),
+    queryFn: () => getItemDetail(code as string, isEmbaskuDomain ? undefined : activeBranch),
     enabled: Boolean(code)
   })
   const { data: branches } = useQuery({
