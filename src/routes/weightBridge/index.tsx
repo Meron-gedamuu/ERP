@@ -27,11 +27,7 @@ const mergeByItemCode = (items: any[]): any[] => {
     const existing = map.get(item.materialType);
     if (existing) {
       existing.netWeight += item.netWeight;
-      if (existing?.weightBridgeVoucherCode) {
-        existing.weightBridgeVoucherCode += ", " + item.weightBridgeVoucherCode;
-      } else {
-        existing.weightBridgeVoucherCode = item.weightBridgeVoucherCode;
-      }
+      existing.id += "," + String(item.id);
     } else {
       map.set(item.materialType, { ...item });
     }
@@ -75,12 +71,12 @@ export default function WeightBridge() {
   const [startDate, setStartDate] = React.useState<Dayjs | null>(null);
   const [endDate, setEndDate] = React.useState<Dayjs | null>(null);
   const theme = useTheme()
+  const itemsWithSameStoreShouldBeSelected = false
   const [openFilter, setOpenFilter] = React.useState(false)
   const [openItems, setOpenItems] = React.useState(false)
   const [openSuppliers, setOpenSuppliers] = React.useState(false)
   const { activeBranch } = React.useContext(BranchContext)
   const [selectedItems, setSelectedItems] = React.useState<any[]>([])
-  console.log(selectedItems)
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
   const addSearchParam = (name: string, value: string) => {
@@ -258,8 +254,9 @@ export default function WeightBridge() {
           items: selectedItems.map((sItem: any) => ({ ...sItem, Qty: sItem.netWeight, ArticleCode: sItem?.materialType, ArticleName: sItem?.itemName })),
           consignee: selectedItems[0]?.supplier,
           destinationStore: selectedItems[0]?.store,
-          referredVoucherDefn: selectedItems[0]?.weightBridgeVoucherDefition,
-          referencedDocumentCode: selectedItems[0]?.weightBridgeVoucherCode
+          referredVoucherDefn: 341,
+          // selectedItems[0]?.weightBridgeVoucherDefition,
+          referencedDocumentCode: selectedItems[0]?.id
         }
       }
     )
@@ -364,9 +361,9 @@ export default function WeightBridge() {
               const lastSelected = newRowSelectionModel?.at(0);
               const lastSelectedDetail = weighBridgeMeasurmentsList?.find((item: any) => item?.id === lastSelected)
               const newSelectedRowsDetail = weighBridgeMeasurmentsList?.filter((item: any) => newRowSelectionModel?.includes(item?.id))
-              const rowWithTheSameSupplierAndStoreExists = newSelectedRowsDetail?.some((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (item?.store === lastSelectedDetail?.store)))
+              const rowWithTheSameSupplierAndStoreExists = newSelectedRowsDetail?.some((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (itemsWithSameStoreShouldBeSelected ? item?.store === lastSelectedDetail?.store : true)))
               if (rowWithTheSameSupplierAndStoreExists) {
-                const selectableRows = newSelectedRowsDetail?.filter((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (item?.store === lastSelectedDetail?.store)))
+                const selectableRows = newSelectedRowsDetail?.filter((item: any) => ((item?.supplier === lastSelectedDetail?.supplier) && (itemsWithSameStoreShouldBeSelected ? item?.store === lastSelectedDetail?.store : true)))
                 const selectedRowIds = selectableRows?.map((sr: any) => sr?.id)
                 setRowSelectionModel(selectedRowIds)
               }

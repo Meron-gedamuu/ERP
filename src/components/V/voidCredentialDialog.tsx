@@ -10,6 +10,7 @@ import { Alert, Autocomplete, } from '@mui/material';
 import toast from 'react-hot-toast';
 import getVoidPrevilagedUsers from '../../api/User/getVoidPrevillagedUsers';
 import voidProduct from '../../api/document/voidProduct';
+import { BranchContext } from '../context/branchContext';
 interface IVoidCredentialDialog {
     open: boolean,
     item: {
@@ -26,7 +27,7 @@ interface IVoidCredentialDialog {
 }
 export default function VoidCredentialDialog(props: IVoidCredentialDialog) {
     const { open, handleClose, item, orderCode } = props
-    console.log(item)
+    const { activeBranch } = React.useContext(BranchContext)
     const upperBound = item.quantity
     const [user, setUser] = React.useState<{ user: string, userName: string } | null>(null)
     const [userInputValue, setUserInputValue] = React.useState('')
@@ -68,7 +69,7 @@ export default function VoidCredentialDialog(props: IVoidCredentialDialog) {
             }],
             voucher: orderCode,
             activity_data: {
-                orgUnitDef: localStorage.getItem('branch'),
+                orgUnitDef: activeBranch,
                 device: localStorage.getItem('device'),
                 user: user?.user,
                 remark: `${Number(qtyTovoid)}x ${item.name}`
