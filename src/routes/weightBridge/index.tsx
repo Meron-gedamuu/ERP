@@ -256,7 +256,7 @@ export default function WeightBridge() {
           destinationStore: selectedItems[0]?.store,
           referredVoucherDefn: 341,
           // selectedItems[0]?.weightBridgeVoucherDefition,
-          referencedDocumentCode: selectedItems[0]?.id
+          referencedDocumentCode: selectedItems.map((sItem: any) => sItem.id).join(',')
         }
       }
     )
