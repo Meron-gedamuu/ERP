@@ -9,7 +9,7 @@ import {
   RouterProvider
 } from 'react-router-dom'
 import '@fontsource/poppins';
-import { CssBaseline, Table } from '@mui/material';
+import { CssBaseline } from '@mui/material';
 import './index.css'
 import GlobalProvider from './components/context/branchContext';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -19,7 +19,6 @@ import AuthLayout from './components/layout/authLayout';
 import Loading from './components/common/loading';
 import NonLineItemDocumentForm from './routes/v/nonLIneItemDocumentPrepareForm';
 import registerServiceWorker from './registerServiceWorker';
-import { MyPrintableComponent } from './routes/test/printTest';
 import Signin from './routes/auth/signin';
 import { Toaster } from 'react-hot-toast';
 import EmployeeForm from './routes/employee/employeeForm';
@@ -28,8 +27,6 @@ import HrShift from './routes/hr/shift';
 import HrShiftForm from './routes/hr/shift/shiftForm';
 import AttendanceLog from './routes/hr/attendanceSheet/attendanceLog';
 import DeviceManagement from './routes/device/DeviceManagement';
-import OrderStationRouting from './routes/device/orderStationRouting';
-import ManualConsumption from './components/V/manualConsumption';
 import Category from './routes/warehouse/category';
 import AttendanceAnalysis from './routes/hr/attendanceSheet/attendanceAnlaysis';
 import HrRules from './routes/hr/rules';
@@ -37,13 +34,13 @@ import TableManagement from './routes/restaurant/TableManagement';
 import WaiterManagement from './routes/restaurant/WaiterManagement';
 import UOM from './routes/uom';
 import WeightBridge from './routes/weightBridge';
-import WeightBridgeForm from './routes/weightBridge/weightBridgeForm';
 import { userAcceses } from './Utils/sideNavigations'
 import Error from './components/common/error';
 import EInvoiceSample from './components/V/preview/einvoiceSample';
 import SalesReceiptEinvoiceSample from './components/V/preview/salesReceiptEinvoiceSample';
 import DatagridTestPage from './routes/test/datagridTest';
 import SettingProvider from './routes/settings/settingContext';
+import PdfTest from './routes/test/pdfTest';
 // const ReportList = React.lazy(()=>import('./routes/reports/stockReport/reportList'))
 const ItemList = React.lazy(() => import('./routes/item'))
 const SetList = React.lazy(() => import('./routes/warehouse/sets'))
@@ -57,7 +54,6 @@ const ItemForm = React.lazy(() => import('./routes/item/itemForm'))
 const SetForm = React.lazy(() => import('./routes/warehouse/sets/setForm'))
 const Orders = React.lazy(() => import('./routes/orders'))
 const OrderForm = React.lazy(() => import('./routes/orders/orderForm'))
-const CategoryList = React.lazy(() => import('./routes/warehouse/category/categoryLIst'))
 const ReportCenter = React.lazy(() => import('./routes/reports'))
 const SummerizedSalesReport = React.lazy(() => import('./routes/reports/planASalesReport/summerizedSalesReport'))
 const DetailedSalesReport = React.lazy(() => import('./routes/reports/planASalesReport/detailedSalesReport'))
@@ -71,9 +67,9 @@ const ItemSettings = React.lazy(() => import('./routes/settings/item'))
 const DocumentSetting = React.lazy(() => import('./routes/settings/documents'))
 const Users = React.lazy(() => import('./routes/settings/users'))
 const Roles = React.lazy(() => import('./routes/settings/roles'))
+const Branding = React.lazy(() => import('./routes/settings/branding'))
 const MainDocumentForm = React.lazy(() => import('./routes/v/documentPrepareForm'))
 const OrganaizationProfile = React.lazy(() => import('./routes/settings/orgnProfile'))
-const Test = React.lazy(() => import('./routes/test/pdfTest'))
 const ConsigneeForm = React.lazy(() => import('./routes/consignee/consigneeForm'))
 const AttendanceAnalysisSummary = React.lazy(() => import('./routes/hr/attendanceSheet/attendanceAnlaysisSummary'))
 const OT = React.lazy(() => import('./routes/hr/attendanceSheet/ot'))
@@ -82,11 +78,13 @@ const OTApproval = React.lazy(() => import('./routes/hr/attendanceSheet/ot/otApp
 const LeaveDefinitionForm = React.lazy(() => import('./routes/hr/attendanceSheet/leave/leaveDefinitionForm'))
 const HrItemsList = React.lazy(() => import('./routes/hr/hrItems'))
 const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+    }
+  },
   queryCache: new QueryCache({
     onError: (error) => {
-      // if(query.state.data !== undefined){
-      // toast.error(`Something went Wrong : ${error.message}`,{position:'top-right'})
-      // }
     }
   }),
 })
@@ -102,7 +100,6 @@ const {
   hasDocumentReportAccess,
   hasCountPrevilage,
   hasAttendanceAnalysisAccess,
-  hasAttendanceAnalysisSummaryAccess,
   hasAttendanceLogAccess,
   hasEmployeeGeneralAccess,
   hasCustomerGeneralAccess,
@@ -130,7 +127,7 @@ const router = createBrowserRouter(
         },
         {
           path: 'pdfTest',
-          element: <AuthLayout><MyPrintableComponent /></AuthLayout>
+          element: <AuthLayout><PdfTest /></AuthLayout>
         },
         {
           path: 'datagridTest',
@@ -196,11 +193,15 @@ const router = createBrowserRouter(
         },
         {
           path: 'items',
-          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemList reference={1} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemList reference={1} description='Items' /></AuthLayout>
         },
         {
           path: 'products',
-          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemList reference={2} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemList reference={2} description='Products' /></AuthLayout>
+        },
+        {
+          path: 'properties',
+          element: <AuthLayout routeGuard={true}><ItemList reference={4} description='Properties' /></AuthLayout>
         },
         {
           path: 'sets',
@@ -208,19 +209,19 @@ const router = createBrowserRouter(
         },
         {
           path: 'items/category',
-          element: <AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={1} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasCategoryAccess)}><Category reference={1} description={'Item Category'} /></AuthLayout>
         },
         {
           path: 'products/category',
-          element: <AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasProductCategoryAccess)}><Category reference={2} description={'Product Category'} /></AuthLayout>
         },
         {
           path: 'items/newItem',
-          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode="CREATE" reference={1} description={'Item'} /></AuthLayout>
         },
         {
           path: 'items/editItem/:code',
-          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode='EDIT' reference={1} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasItemGeneralTab)}><ItemForm mode='EDIT' reference={1} description={'Item'} /></AuthLayout>
         },
         {
           path: 'sets/newSet',
@@ -231,12 +232,24 @@ const router = createBrowserRouter(
           element: <AuthLayout routeGuard={true}><SetForm mode='EDIT' /></AuthLayout>
         },
         {
+          path: 'properties/newProperty',
+          element: <AuthLayout routeGuard={true}><ItemForm reference={4} mode="CREATE" description={'Property'} /></AuthLayout>
+        },
+        {
+          path: 'properties/editProperty/:code',
+          element: <AuthLayout routeGuard={true}><ItemForm mode='EDIT' reference={4} description={'Property'} /></AuthLayout>
+        },
+        {
+          path: 'properties/category',
+          element: <AuthLayout routeGuard={true}><Category reference={4} description={'Property Category'} /></AuthLayout>
+        },
+        {
           path: 'products/newProduct',
-          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode="CREATE" reference={2} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode="CREATE" reference={2} description={'Product'} /></AuthLayout>
         },
         {
           path: 'products/editProduct/:code',
-          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2} /></AuthLayout>
+          element: <AuthLayout routeGuard={Boolean(hasProductGeneralTab)}><ItemForm mode='EDIT' reference={2} description={'Product'} /></AuthLayout>
         },
         {
           path: 'hr/hrItems',
@@ -356,10 +369,7 @@ const router = createBrowserRouter(
           path: 'weightBridge',
           element: <AuthLayout><WeightBridge /></AuthLayout>
         },
-        {
-          path: 'weightBridge/form',
-          element: <AuthLayout><WeightBridgeForm mode='IN' /></AuthLayout>
-        },
+
         {
           path: 'einvoiceSample',
           element: <AuthLayout><EInvoiceSample /></AuthLayout>
@@ -377,7 +387,7 @@ const router = createBrowserRouter(
     },
     {
       path: 'settings',
-      element: <AuthLayout><SettingsRoot /></AuthLayout>,
+      element: <AuthLayout><SettingProvider><SettingsRoot /></SettingProvider></AuthLayout>,
       children: [
         {
           index: true,
@@ -410,6 +420,10 @@ const router = createBrowserRouter(
             {
               path: 'roles',
               element: <AuthLayout><Roles /></AuthLayout>
+            },
+            {
+              path: 'branding',
+              element: <AuthLayout><Branding /></AuthLayout>
             }
           ]
         }
@@ -425,11 +439,9 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <ThemeContextProvider>
           <CssBaseline />
           <GlobalProvider>
-            <SettingProvider>
-              <Suspense fallback={<Loading />}>
-                <RouterProvider router={router} />
-              </Suspense>
-            </SettingProvider>
+            <Suspense fallback={<Loading />}>
+              <RouterProvider router={router} />
+            </Suspense>
           </GlobalProvider>
         </ThemeContextProvider>
       </LocalizationProvider>

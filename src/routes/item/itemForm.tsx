@@ -108,6 +108,7 @@ export const MenuProps = {
 interface ItemFormProps {
   mode: 'EDIT' | 'CREATE',
   reference: number
+  description: string
 }
 export interface IFormulationData {
   id: string,
@@ -120,11 +121,11 @@ export interface IFormulationData {
   productCode?: string
 }
 export default function ItemForm(props: ItemFormProps) {
-  const { mode, reference } = props
+  const { mode, reference, description } = props
   const { code } = useParams()
   const navigate = useNavigate();
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
     "imperial.4loop.tech",
@@ -142,6 +143,9 @@ export default function ItemForm(props: ItemFormProps) {
   const [conversionData, setConversionData] = React.useState<any>([])
   const [defaultPrice, setDefaultPrice] = React.useState('')
   const [weight, setWeight] = React.useState('')
+  const [height, setHeight] = React.useState('')
+  const [width, setWidth] = React.useState('')
+  const [length, setLength] = React.useState('')
   const [formulationData, setFormulationData] = React.useState<IFormulationData[]>([])
   const { data: itemInfo, isFetching: itemInfoLoading, refetch: refetchItemInfo, error } = useQuery({
     queryKey: ['item', activeBranch, reference],
@@ -297,8 +301,12 @@ export default function ItemForm(props: ItemFormProps) {
     formData.append('objectStateDefinition', JSON.stringify(selectedStates))
     formData.append('user', localStorage.getItem('code') as string)
     formData.append('branch', JSON.stringify(branch?.map((branch: any) => branch?.code)))
-    if (weight) {
-      formData.append('physicalDimension', JSON.stringify({ weight: weight }))
+    if (weight || height || width || length) {
+      const weightValue = weight ? Number(weight) : 0
+      const heightValue = height ? Number(height) : 0
+      const widthValue = width ? Number(width) : 0
+      const lengthValue = length ? Number(length) : 0
+      formData.append('physicalDimension', JSON.stringify({ weight: weightValue, height: heightValue, width: widthValue, length: lengthValue }))
     }
     if (selectedImages?.length > 0) {
       selectedImages?.forEach((image: any, index: number) => {
@@ -392,7 +400,8 @@ export default function ItemForm(props: ItemFormProps) {
           fromQty: data?.fromQty,
           toUom: data?.toUnit?.code,
           toQty: data?.toQty,
-          index: data?.index
+          index: data?.index,
+          consignee: data?.consignee || ''
         }))
       ))
     }
@@ -417,6 +426,9 @@ export default function ItemForm(props: ItemFormProps) {
       const providedTimeFactor = ItemDetail?.life_time?.at(0)
       const providedDefaultPriceValue = ItemDetail?.value?.find((pv: any) => pv?.isDefault)
       const providedWeight = ItemDetail?.physical_dimension?.weight
+      const providedHeight = ItemDetail?.physical_dimension?.height
+      const providedWidth = ItemDetail?.physical_dimension?.width
+      const providedLength = ItemDetail?.physical_dimension?.length
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       const providedFormulationData = ItemDetail?.formulation
@@ -450,6 +462,15 @@ export default function ItemForm(props: ItemFormProps) {
       }
       if (providedWeight) {
         setWeight(providedWeight || '')
+      }
+      if (providedHeight) {
+        setHeight(providedHeight || '')
+      }
+      if (providedWidth) {
+        setWidth(providedWidth || '')
+      }
+      if (providedLength) {
+        setLength(providedLength || '')
       }
       if (providedCode) {
         setItemCode(providedCode)
@@ -485,7 +506,9 @@ export default function ItemForm(props: ItemFormProps) {
             fromUnit,
             toUnit,
             fromQty: conversion?.fromQty,
-            toQty: conversion?.toQty
+            toQty: conversion?.toQty,
+            consignee: conversion?.consignee,
+            consigneeName: conversion?.consigneeName
           }
         })
         setEnableConversionDef(true)
@@ -663,8 +686,7 @@ export default function ItemForm(props: ItemFormProps) {
                     }}>
                   <Typography>
                     {
-
-                      mode === 'EDIT' ? `Edit ${reference === 1 ? 'Item' : 'Product'}` : `New ${reference === 1 ? 'Item' : 'Product'}`
+                      mode === 'EDIT' ? `Edit ${description}` : `New ${description}`
                     }
                   </Typography>
                   <IconButton
@@ -773,7 +795,7 @@ export default function ItemForm(props: ItemFormProps) {
                                       Code
                                     </Typography>
                                     <TextField
-                                      InputProps={{ readOnly: true }}
+                                      InputProps={{ readOnly: mode === 'EDIT' }}
                                       value={itemCode}
                                       onChange={(e) => setItemCode(e.target.value)}
                                       required
@@ -1164,6 +1186,69 @@ export default function ItemForm(props: ItemFormProps) {
                               </Fade>
                             </TrapFocus>
                           </Stack>
+                          {
+                            true && (
+                              <CustomCollapse
+                                title='Setup Physical Dimensions for this item'
+                                defaultOpen={reference === 4}
+                              >
+                                <Stack spacing={1} sx={{ p: 1, }}>
+
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Width
+                                    </Typography>
+                                    <TextField
+                                      value={width}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setWidth(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Length
+                                    </Typography>
+                                    <TextField
+                                      value={length}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setLength(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Hieght
+                                    </Typography>
+                                    <TextField
+                                      value={height}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setWeight(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                </Stack>
+                              </CustomCollapse>
+                            )
+                          }
                           {
                             true && (
                               <CustomCollapse

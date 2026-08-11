@@ -2,10 +2,11 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import getStores from "../../api/Warehouse/store/getStores";
-import { forwardRef, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { Box, Button, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography, useMediaQuery } from "@mui/material";
+import { Box, Button, FormControlLabel, IconButton, Modal, Paper, Snackbar, Stack, Switch, Typography, useMediaQuery, CircularProgress, LinearProgress } from "@mui/material";
+import { useVirtualizer } from '@tanstack/react-virtual';
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { useTheme } from '@mui/material'
@@ -45,6 +46,7 @@ import { FilterAlt, FilterAltOff, GridOn, Upload, ViewList } from "@mui/icons-ma
 import getCategories from "../../api/Warehouse/category/getCategories";
 import getLookups from "../../api/common/getLookups";
 import ExcelImportModal from "./excelImportModal";
+import CountItemCard from "./countItemCard";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -98,6 +100,7 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   },
 
 }));
+
 export default function InventoryCount() {
   const [store, setStore] = useState<any>(null)
   const [period, setPeriod] = useState<any>(null)
@@ -187,21 +190,18 @@ export default function InventoryCount() {
       width: 150
     },
     {
-      field: 'count',
+      field: 'totalCount',
       headerName: salesMode ? (salesType === 'return' ? 'Sales Return' : 'Sales') : 'Count',
       type: 'number',
       editable: true,
       width: 150,
-      valueGetter: (_, row) => {
-        return row.count?.at(0)?.quantity
-      },
     },
     {
       field: 'diffrence',
       headerName: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
       width: 150,
       valueGetter: (_, row) => {
-        return salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+        return salesMode ? Math.abs(Number(row.totalCount) - Number(row.balance)) : Number(row.totalCount) - Number(row.balance)
       },
     },
     {
@@ -245,9 +245,7 @@ export default function InventoryCount() {
         renderCell: ({ row }) => {
           return (
             <div>
-              {
-                row.count?.at(0)?.quantity
-              }
+              {row.totalCount}
             </div>
           )
         }
@@ -260,7 +258,7 @@ export default function InventoryCount() {
           return (
             <div>
               {
-                salesMode ? Math.abs(Number(row.count?.at(0)?.quantity) - Number(row.balance)) : Number(row.count?.at(0)?.quantity) - Number(row.balance)
+                salesMode ? Math.abs(Number(row.totalCount) - Number(row.balance)) : Number(row.totalCount) - Number(row.balance)
               }
             </div>
           )
@@ -342,9 +340,12 @@ export default function InventoryCount() {
       const data: any = {
         ...newRow,
         store: store?.code,
+        type: countType?.code,
         period: dayjs.utc(date).format('YYYY-MM-DD'),
-        count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }]
+        count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }],
+        code: newRow?.code
       }
+      console.log(data)
       // if(priceType){
       //     data.type = priceType.storeSpecialization
       // }
@@ -362,6 +363,59 @@ export default function InventoryCount() {
   const [notificationSeverity, setNotficationSeverity] = useState<'error' | 'success' | undefined>()
   const { smallScreen, mediumScreen } = useSmallScreen();
   const [viewMode, setViewMode] = useState<'card' | 'table'>(smallScreen || mediumScreen ? 'card' : 'table')
+
+  const [searchTerm, setSearchTerm] = useState('')
+  const cardParentRef = useRef<HTMLDivElement>(null)
+
+  const cardColumns = smallScreen ? 1 : mediumScreen ? 2 : 3;
+
+  const preparedItems = useMemo(() => {
+    if (!balanceInfo || !Array.isArray(balanceInfo)) return [];
+    return (balanceInfo as any[]).map((item: any) => {
+      const defaultUomBalance = {
+        uomCode: item?.uom,
+        uomDesc: item?.uomDescription,
+        qty: item?.conversion?.reduce((acc: number, cv: any) => (acc + cv?.remaining), 0)
+      };
+      const conversionBalance = item?.conversion?.map((cv: any) => ({
+        uomCode: cv?.uomCode,
+        uomDesc: cv?.uom,
+        qty: cv?.balance
+      })) || [];
+
+      return {
+        ...item,
+        computedBalance: [defaultUomBalance, ...conversionBalance],
+        computedCount: item?.count?.map((c: any) => ({
+          uomCode: c?.uom,
+          uomDesc: c?.uomName,
+          qty: c?.quantity
+        })) || []
+      };
+    });
+  }, [balanceInfo]);
+
+  const filteredItems = useMemo(() => {
+    const term = searchTerm.toLowerCase().trim();
+    if (!term) return preparedItems;
+    return preparedItems.filter((item: any) => {
+      return (
+        item.article?.toLowerCase().includes(term) ||
+        item.name?.toLowerCase().includes(term) ||
+        item.categoryName?.toLowerCase().includes(term)
+      );
+    });
+  }, [preparedItems, searchTerm]);
+
+  const cardRowCount = Math.ceil(filteredItems.length / cardColumns);
+
+  const cardVirtualizer = useVirtualizer({
+    count: cardRowCount,
+    getScrollElement: () => cardParentRef.current,
+    estimateSize: () => 220,
+    overscan: 10,
+    getItemKey: (index) => index,
+  });
   const handleNotificationSnackbarClose = () => {
     setNotificationSnackbarOpen(false)
   }
@@ -956,57 +1010,155 @@ export default function InventoryCount() {
                   }}
                   variant="outlined"
                 >
-                  <StyledDataGrid
-                    density="compact"
-                    disableColumnFilter
-                    disableColumnSelector
-                    disableDensitySelector
-                    disableRowSelectionOnClick
-                    rowSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-                    checkboxSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
-                    rows={balanceInfo && store && date
-                      ?
-                      balanceInfo as any
-                      :
-                      []
-                    }
-                    loading={isFetching}
-                    columns={columns}
-                    getRowId={(row) => row?.article}
-                    processRowUpdate={processRowUpdate}
-                    onProcessRowUpdateError={handleProcessRowUpdateError}
-                    slots={{ toolbar: GridToolbar }}
-                    rowSelectionModel={rowSelectionModel}
-                    onRowSelectionModelChange={handleRowSelection}
-                    slotProps={{
-                      toolbar: {
-                        showQuickFilter: true,
-                        printOptions: {
-                          disableToolbarButton: true
-                        },
-                        csvOptions: {
-                          utf8WithBom: true,
-                          fileName: `${period ? period?.periodName : "today's"} count`
+                  {
+                    viewMode === 'table' ? (
+                      <StyledDataGrid
+                        density="compact"
+                        disableColumnFilter
+                        disableColumnSelector
+                        disableDensitySelector
+                        disableRowSelectionOnClick
+                        rowSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+                        checkboxSelection={!salesMode && (userHasCommitPrevilage || userHasRemoveCountPrevilage)}
+                        rows={balanceInfo && store && date
+                          ?
+                          balanceInfo as any
+                          :
+                          []
                         }
+                        loading={isFetching}
+                        columns={columns}
+                        getRowId={(row) => row?.article}
+                        processRowUpdate={processRowUpdate}
+                        onProcessRowUpdateError={handleProcessRowUpdateError}
+                        slots={{ toolbar: GridToolbar }}
+                        rowSelectionModel={rowSelectionModel}
+                        onRowSelectionModelChange={handleRowSelection}
+                        slotProps={{
+                          toolbar: {
+                            showQuickFilter: true,
+                            printOptions: {
+                              disableToolbarButton: true
+                            },
+                            csvOptions: {
+                              utf8WithBom: true,
+                              fileName: `${period ? period?.periodName : "today's"} count`
+                            }
 
-                      }
-                    }}
-                    isRowSelectable={(params) => params.row?.batch !== 'CLOSED' && Boolean(params.row?.remark)}
-                    isCellEditable={(params) => params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
-                    getRowClassName={(params) => `row-style--${params?.row.batch === 'CLOSED' ? params?.row.batch : params?.row.remark ? 'OPEN' : '-'}`}
+                          }
+                        }}
+                        isRowSelectable={(params) => params.row?.batch !== 'CLOSED' && Boolean(params.row?.remark)}
+                        isCellEditable={(params) => params.row.batch !== 'CLOSED' && (userHasCountPreparePrevilage || userHasSalesReturnEntryPrevilage)}
+                        getRowClassName={(params) => `row-style--${params?.row.batch === 'CLOSED' ? params?.row.batch : params?.row.remark ? 'OPEN' : '-'}`}
+                      />
+                    )
+                      :
+                      (
+                        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: '#f4f6f8', overflow: 'hidden' }}>
+                          {/* Search bar */}
+                          <Box sx={{ p: 1.5, pb: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', gap: 1, alignItems: 'center' }}>
+                            <TextField
+                              size="small"
+                              placeholder="Search by category, name, or code..."
+                              value={searchTerm}
+                              onChange={(e) => setSearchTerm(e.target.value)}
+                              fullWidth
+                              variant="outlined"
+                              sx={{
+                                "& .MuiOutlinedInput-root": {
+                                  borderRadius: 2,
+                                  bgcolor: 'background.default'
+                                }
+                              }}
+                            />
+                          </Box>
 
-                  />
-                  {/* <ReactDataGrid
-       columns={columns2}
-       rows={balanceInfo && store && date
-        ?
-        balanceInfo
-        :
-        []
-    }
-      rowKeyGetter={(row:any)=>row?.article}
-      
-     /> */}
+                          {/* Linear progress bar at the top during queries */}
+                          {isFetching && <LinearProgress sx={{ height: 3, width: '100%' }} />}
+
+                          {/* Virtual list wrapper */}
+                          <Box
+                            ref={cardParentRef}
+                            sx={{
+                              flex: 1,
+                              overflowY: 'auto',
+                              overflowX: 'hidden',
+                              p: 1.5,
+                              position: 'relative',
+                              WebkitOverflowScrolling: 'touch'
+                            }}
+                          >
+                            {isFetching && filteredItems.length === 0 ? (
+                              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80%' }}>
+                                <CircularProgress />
+                              </Box>
+                            ) : filteredItems.length === 0 ? (
+                              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80%' }}>
+                                <Typography color="text.secondary">No items found</Typography>
+                              </Box>
+                            ) : (
+                              <Box
+                                style={{
+                                  height: `${cardVirtualizer.getTotalSize()}px`,
+                                  width: '100%',
+                                  position: 'relative',
+                                }}
+                              >
+                                {cardVirtualizer.getVirtualItems().map((virtualRow) => {
+                                  const startIndex = virtualRow.index * cardColumns;
+                                  const rowItems = filteredItems.slice(startIndex, startIndex + cardColumns);
+
+                                  return (
+                                    <div
+                                      key={virtualRow.key}
+                                      data-index={virtualRow.index}
+                                      ref={cardVirtualizer.measureElement}
+                                      style={{
+                                        position: 'absolute',
+                                        top: 0,
+                                        left: 0,
+                                        width: '100%',
+                                        transform: `translateY(${virtualRow.start}px)`,
+                                        display: 'flex',
+                                        gap: '12px',
+                                        paddingBottom: '16px',
+                                        boxSizing: 'border-box',
+                                        willChange: 'transform'
+                                      }}
+                                    >
+                                      {rowItems.map((item: any) => (
+                                        <Box key={item.article} sx={{ flex: 1, minWidth: 0 }}>
+                                          <CountItemCard
+                                            itemCode={item.article}
+                                            itemName={item.name}
+                                            category={item.categoryName}
+                                            status={item?.batch === 'CLOSED' ? item?.batch : item?.remark ? 'OPEN' : '-'}
+                                            balance={item.computedBalance}
+                                            count={item.computedCount}
+                                            type={countType?.code}
+                                            batch={item?.batch}
+                                            store={store?.code}
+                                            period={dayjs.utc(date).format('YYYY-MM-DD')}
+                                            wac={item?.wac ? String(item?.wac) : "0"}
+                                            code={item?.code}
+                                          />
+                                        </Box>
+                                      ))}
+                                      {/* Fill extra empty columns with spacer elements */}
+                                      {rowItems.length < cardColumns &&
+                                        Array.from({ length: cardColumns - rowItems.length }).map((_, idx) => (
+                                          <Box key={`spacer-${idx}`} sx={{ flex: 1 }} />
+                                        ))
+                                      }
+                                    </div>
+                                  );
+                                })}
+                              </Box>
+                            )}
+                          </Box>
+                        </Box>
+                      )
+                  }
                 </Paper>
               </Stack>
 

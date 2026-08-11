@@ -452,7 +452,10 @@ export default function MainDocumentForm(props: DocumentProps) {
     inputValue?: string,
     name: string,
     idNumber?: string,
-  }>();
+    code?: string,
+  }>({
+    stringify: (option) => `${option.name || ''} ${option.code || ''} ${option.idNumber || ''}`
+  });
   const articleFilterOptions = createFilterOptions({
     stringify: (option: any) => option.ArticleName + option.ArticleCode
   });
@@ -525,6 +528,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const enforcePriceUpdateCheck = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Remote Distribution').currentValue === 'True';
   const spreadLineitemsBasedOnSerialData = true;
   const enableWarrantyDate = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Print Seasonal message')?.currentValue === 'True'
+  const showCodeColumnOnBulkSelection = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable Consignee OrganizationUnit')?.currentValue === 'True'
+
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -1606,12 +1611,17 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }
   // get details for mulitiple items
+  const itemDetailQueryKeys = ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered]
+  if (enableUomConversion && consignee) {
+    itemDetailQueryKeys.push(consignee)
+  }
   const { data: multipleItemDetails, isLoading: multipleItemDetailsLoading } = useQuery({
-    queryKey: ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered],
+    queryKey: itemDetailQueryKeys,
     queryFn: () => getItemDetailForDocument({
       itemCodes: item ? item?.ArticleCode : (mode === 'EDIT' ? (lineItemRows?.map((item) => item?.itemCode)?.join(',')) : itemsInRowWithoutRefered?.map(item => item?.item)?.join(',')),
       documentDef: dId,
-      store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false
+      store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false,
+      consignee: (enableUomConversion && consignee) ? consignee?.code : undefined
     }),
     enabled: Boolean(item) || (mode === 'EDIT' ? (useOnlyAvailableArticle && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
   })
@@ -3487,7 +3497,6 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             }
                                             return filtered;
                                           }}
-                                          // onChange={handleConsigneeChange}
                                           onChange={(event, newValue) => {
                                             if (typeof newValue === 'string' && documentSettings?.first_consignee?.gslType === 6) {
                                               // timeout to avoid instant validation of the dialog's form.
@@ -4349,6 +4358,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             userHasPriceUpdatePrevilage={userHasPriceUpdatePrevilage}
                                             enableWarrantyDate={enableWarrantyDate}
                                             handleWarantyModalOpen={handleWarantyModalOpen}
+                                            showCodeColumn={showCodeColumnOnBulkSelection}
                                           />
                                         ) :
                                           (
@@ -4580,7 +4590,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                               const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
                                                               const codeParts = parse(option.ArticleCode, codeMatches);
                                                               return (
-                                                                <Box component='li' sx={{ display: 'flex' }} {...props}>
+                                                                <Box component='li' sx={{ display: 'flex' }} {...props} key={option?.ArticleCode}>
                                                                   <li style={{ flexGrow: 1 }}>
                                                                     <div>
                                                                       {nameParts.map((part: any, index: number) => (
@@ -5248,8 +5258,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                   const codeMatches = match(option.ArticleCode, inputValue, { insideWords: true });
                                                                   const codeParts = parse(option.ArticleCode, codeMatches);
                                                                   return (
-
-                                                                    <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                                    <Box component='li' sx={{ display: "flex" }} {...props} key={option?.ArticleCode}>
                                                                       <li style={{ flexGrow: 1 }}>
                                                                         <div>
                                                                           {nameParts.map((part: any, index: number) => (

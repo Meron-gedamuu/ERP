@@ -1,126 +1,208 @@
 import {
-    Stack, Typography, IconButton, Button, Paper, Fade, CircularProgress,
-    Box, Grid, Tooltip, Card, CardContent, Avatar, Alert,
-    Drawer
+    Stack,
+    Typography,
+    IconButton,
+    Button,
+    Paper,
+    Fade,
+    CircularProgress,
+    Box,
+    Grid,
+    Card,
+    CardContent,
+    Avatar,
+    Drawer,
+    MenuItem
 } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close';
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useState } from 'react';
-import { BranchContext } from "../../components/context/branchContext";
-import getItems from "../../api/Warehouse/item/getItems";
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
-import parse from 'autosuggest-highlight/parse';
-import match from 'autosuggest-highlight/match';
 import { useTheme } from '@mui/material';
-import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import {
-    Scale, PlayArrow, CheckCircle,
-     Inventory, Business, DirectionsCar,
-    AddCircleOutline
+    Scale, CheckCircle,
+    Inventory, Business, DirectionsCar,
+    AddCircleOutline,
+    FireTruckSharp
 } from "@mui/icons-material";
-import { DrawerHeader, drawerStateContext, drawerWidth } from "../root";
-import ConsigneeForm from "../consignee/consigneeForm";
 import { useNavigate } from "react-router-dom";
-import readWeighBridgeData from "../../api/weighbridge/readWeighBridgeData";
-import saveWeightBridgeData from "../../api/weighbridge/saveWeightBridgeData";
-import toast from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast'
+import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
+import ConsigneeForm from "../consignee/consigneeForm";
+import getStores from "../../api/Warehouse/store/getStores";
+import getItemsWithBalance from "../../api/Warehouse/item/getItemWithBalances";
+import updateWeightBridgeData from "../../api/weighbridge/updateWeighBridgeRecord";
 interface WeightBridgeFormProps {
-    mode:'IN'|'OUT'
+    updateData: any,
+    onClose: () => void,
 }
 export default function WeightBridgeForm(props: WeightBridgeFormProps) {
-    const {mode} = props
+    const { updateData, onClose } = props
     const theme = useTheme()
-    const { activeBranch } = React.useContext(BranchContext)
     const navigate = useNavigate();
-    const { open: navDrawerOpened } = React.useContext(drawerStateContext)
-    const [openItems,setOpenItems] = useState(false)
-    const [openSuppliers,setOpenSuppliers] = useState(false)
-    const { data: items,isLoading:itemsLoading } = useQuery({
-        queryKey: ['allItems', activeBranch],
-        queryFn: () => getItems({ branch: activeBranch }),
-        enabled:openItems
-    })
+    const queryClient = useQueryClient();
+    const [openSuppliers, setOpenSuppliers] = useState(false)
+    const [openTransporters, setOpenTransporters] = useState(false)
     const articleFilterOptions = createFilterOptions({
-        stringify: (option: any) => option.ArticleName + option.ArticleCode
+        stringify: (option: any) => option.name + option.article
     });
-    const { data: suppliers,isLoading:suppliersLoading } = useQuery({
-        queryKey: ['consigneeList'],
-        queryFn: () => getConsigneesForDocumentBrowser({
-            gslType: 7,
-        }),
-        enabled:openSuppliers
+    const { data: suppliers, isLoading: suppliersLoading } = useQuery({
+        queryKey: ['suppliers', updateData],
+        queryFn: () => getConsigneesForDocumentBrowser({ gslType: 7 }),
+        enabled: openSuppliers || Boolean(updateData?.supplier)
     })
-    const [openNewSupplier,setOpenNewSupplier] = useState(false);
+    const { data: transporters, isLoading: transportersLoading } = useQuery({
+        queryKey: ['transporters', updateData],
+        queryFn: () => getConsigneesForDocumentBrowser({ gslType: 8 }),
+        enabled: openTransporters || Boolean(updateData?.transporter)
+    })
+    const [openNewSupplier, setOpenNewSupplier] = useState(false);
+    const [consigneeType, setConsigneeType] = useState<7 | 8>(7)
     const [item, setItem] = React.useState<any>(null);
+    const [itemTestValue, setItemTestValue] = React.useState('');
     const [itemInputValue, setItemInputValue] = React.useState('');
     const [supplier, setSupplier] = React.useState<any>(null);
     const [supplierInputValue, setSupplierInputValue] = React.useState('');
+    const [transporter, setTransporter] = React.useState<any>(null);
+    const [transporterInputValue, setTransporterInputValue] = React.useState('');
     const handleItemValueChange = (_: any, newValue: any) => {
         setItem(newValue);
     };
     const handleItemInputValueChange = (_: any, newInputValue: any) => {
         setItemInputValue(newInputValue);
     };
+    const [VehicleType, setVeichleType] = useState('')
     const [plateNumber, setPlateNumber] = React.useState('');
     const [inWeight, setInWeight] = React.useState('');
     const [outWeight, setOutWeight] = React.useState('');
     const netWeight = inWeight && outWeight ? Math.abs(Number(inWeight) - Number(outWeight)) : 0;
-    const {data:weighBridgeData,isRefetching,isLoading,isFetching,refetch:handleStartWeighing} = useQuery({
-        queryKey:['weighBridgeData'],
-        queryFn:()=>readWeighBridgeData(),
-        enabled:false
+    const [store, setStore] = React.useState<any>(null);
+    const [supplierDeliveryCode, setSupplierDeliveryCode] = React.useState('');
+    const [storeInputValue, setStoreInputValue] = React.useState('');
+    const [mineralNumber, setMineralNumber] = useState('')
+    const [source, setSource] = useState('')
+
+    const { data: stores } = useQuery({
+        queryFn: () => getStores(),
+        queryKey: ['store'],
     })
-    const isWeighing = isRefetching || isLoading || isFetching
-    const weightBridgeMutation = useMutation({
-        mutationFn:saveWeightBridgeData,
-        onSuccess:()=>{
+    const { data: items, isLoading: itemsLoading } = useQuery({
+        queryKey: ['allItems', location, store],
+        queryFn: () => getItemsWithBalance({ store: store?.code || '' }),
+        enabled: Boolean(store)
+    })
+
+    const weightBridgeUpdateMutation = useMutation({
+        mutationFn: updateWeightBridgeData,
+        onSuccess: () => {
             toast.success('Weight Bridge Data Saved Successfully')
+            queryClient.invalidateQueries({ queryKey: ['recordedWeightBridgeMeasurments'] })
         },
-        onError:(error)=>{
+        onError: (error) => {
             toast.error(error.message)
         }
     })
-    const handleSave = () => {
-       if(isWeighing || weightBridgeMutation.isPending) {
-        return;
-       }
-       const payload =  {
-                plateNumber,
-                weighBridge: 'bridge-1',
-                item: item?.ArticleCode,
-                supplier: supplier ?  supplier?.OrganizationCode : null,
-                firstWeight: Number(inWeight),
-                status: 'Open',
-                recordType: 'Inbound'
-            }
-       weightBridgeMutation.mutate(payload)
+
+    const handleUpdate = () => {
+        if (weightBridgeUpdateMutation.isPending) {
+            return;
+        }
+
+        const payload = {
+            plateNumber,
+            weighBridge: 'bridge-1',
+            item: item?.article,
+            supplier: supplier ? supplier?.OrganizationCode : null,
+            recordType: 'Inbound',
+            store: store?.code,
+            qcStatus: itemTestValue,
+            source: source,
+            mineralNumber: mineralNumber,
+            transporter: transporter?.OrganizationCode,
+            supplierDeliveryCode: supplierDeliveryCode,
+            id: updateData?.id
+        }
+        weightBridgeUpdateMutation.mutate(payload)
     }
-    useEffect(()=>{
-        if(weighBridgeData){
-            if(mode === 'IN'){
-                setInWeight(weighBridgeData.inWeight)
+    useEffect(() => {
+        if (updateData) {
+            setPlateNumber(updateData?.plateNumber)
+        }
+    }, [updateData])
+    useEffect(() => {
+        if (updateData) {
+            if (updateData?.firstWeight) {
+                setInWeight(String(updateData?.firstWeight))
             }
-            else {
-                setOutWeight(weighBridgeData.outWeight)
+            if (updateData?.lastWeight) {
+                setOutWeight(String(updateData?.lastWeight))
             }
         }
-    },[weighBridgeData])
+    }, [updateData])
+    useEffect(() => {
+        if (updateData?.materialType) {
+            const selectedItem = items?.find((item: any) => item.article === updateData?.materialType)
+            if (selectedItem) {
+                setItem(selectedItem)
+            }
+        }
+    }, [items, updateData])
+    useEffect(() => {
+        if (updateData?.supplier) {
+            const selectedSupplier = suppliers?.find((supplier: any) => supplier.OrganizationCode === updateData?.supplier)
+            if (selectedSupplier) {
+                setSupplier(selectedSupplier)
+            }
+        }
+    }, [suppliers, updateData])
+    useEffect(() => {
+        if (updateData?.store) {
+            const selectedStore = stores?.find((store: any) => store.code === updateData?.store)
+            if (selectedStore) {
+                setStore(selectedStore)
+            }
+        }
+    }, [stores, updateData])
+    useEffect(() => {
+        if (updateData) {
+            if (updateData?.source) {
+                setSource(updateData?.source)
+            }
+            if (updateData?.supplierDeliveryCode) {
+                setSupplierDeliveryCode(updateData?.supplierDeliveryCode)
+            }
+            if (updateData?.mineralNumber) {
+                setMineralNumber(updateData?.mineralNumber)
+            }
+            if (updateData?.vehicleType) {
+                setVeichleType(updateData?.vehicleType)
+            }
+        }
+    }, [updateData])
+    useEffect(() => {
+        if (updateData?.transporter) {
+            const selectedTransporter = transporters?.find((transporter: any) => transporter.OrganizationCode === updateData?.transporter)
+            if (selectedTransporter) {
+                setTransporter(selectedTransporter)
+            }
+        }
+    }, [transporters, updateData])
     return (
-     <>
-        <Box sx={{overflowY:'auto'}}>
-            {/* Header */}
-                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{p:1}}>
+        <>
+            <Box sx={{ overflowY: 'auto', width: 900 }}>
+                {/* Header */}
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 1 }}>
                     <Stack direction="row" alignItems="center">
                         <Box>
-                            <Typography >     
-                                New Weight Bridge Record
+                            <Typography >
+                                Update Weigh Bridge Record
                             </Typography>
                         </Box>
                     </Stack>
                     <IconButton
-                        onClick={()=>navigate(-1)}
+                        onClick={onClose}
                         sx={{
                             bgcolor: 'rgba(255,255,255,0.1)',
                             '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
@@ -130,356 +212,390 @@ export default function WeightBridgeForm(props: WeightBridgeFormProps) {
                         <CloseIcon />
                     </IconButton>
                 </Stack>
-            {/* Main Content */}
-            <Box sx={{ p: 1, height: 'calc(100vh - 180px)', overflowY: 'auto' }}>
-                <Grid container spacing={3}>
-                    <Grid item xs={12} md={6}>
-                        <Card elevation={3} sx={{height: '100%' }}>
-                            <CardContent sx={{ p: 2}}>
-                                <Stack direction="row" alignItems="center" spacing={2} mb={3}>
-                                    <Avatar sx={{ bgcolor: theme.palette.warning.main }}>
-                                        <Inventory />
-                                    </Avatar>
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Cargo Information
-                                    </Typography>
-                                </Stack>
-
-                                <Stack spacing={3}>
-                                    <Autocomplete
-                                        options={items?.filter((obj: any, index: any, self: any) =>
-                                        index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) || []}
-                                        renderInput={(params) =>
-                                            <TextField
-                                                {...params}
-                                                label="Select Item/Material"
-                                                variant="outlined"
-                                                InputProps={{
-                                                    ...params.InputProps,
-                                                    startAdornment: <Inventory sx={{ mr: 1, color: 'action.active' }} />
-                                                }}
-                                            />
-                                        }
-                                        value={item}
-                                        open={openItems}
-                                        onOpen={()=>setOpenItems(true)}
-                                        onClose={()=>setOpenItems(false)}
-                                        loading={itemsLoading}
-                                        inputValue={itemInputValue}
-                                        onInputChange={handleItemInputValueChange}
-                                        filterOptions={articleFilterOptions}
-                                        onChange={handleItemValueChange}
-                                        getOptionLabel={(option: any) => `${option.ArticleName}`}
-                                        renderOption={(props, option, { inputValue }) => {
-                                            const nameMatches = match(option.ArticleName, inputValue, { insideWords: true });
-                                            const nameParts = parse(option.ArticleName, nameMatches);
-                                            return (
-                                                <Box component='li' {...props} sx={{ p: 2 }}>
-                                                    <Stack>
-                                                        <Typography>
-                                                            {nameParts.map((part: any, index: number) => (
-                                                                <span
-                                                                    key={index}
-                                                                    style={{
-                                                                        fontWeight: part.highlight ? 700 : 400,
-                                                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                                    }}
-                                                                >
-                                                                    {part.text}
-                                                                </span>
-                                                            ))}
-                                                        </Typography>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            Code: {option.ArticleCode}
-                                                        </Typography>
-                                                    </Stack>
-                                                </Box>
-                                            );
-                                        }}
-                                    />
-
-                                    <Stack
-                                      direction={'row'}
-                                      alignItems={'center'}
-                                      spacing={1}
-                                    >
-                                      <Autocomplete
-                                        options={suppliers || []}
-                                        open={openSuppliers}
-                                        onOpen={()=>setOpenSuppliers(true)}
-                                        onClose={()=>setOpenSuppliers(false)}
-                                        loading={suppliersLoading}
-                                        renderInput={(params) =>
-                                            <TextField
-                                                {...params}
-                                                label="Select Supplier"
-                                                variant="outlined"
-                                                InputProps={{
-                                                    ...params.InputProps,
-                                                    startAdornment: <Business sx={{ mr: 1, color: 'action.active' }} />
-                                                }}
-                                            />
-                                        }
-                                        value={supplier}
-                                        inputValue={supplierInputValue}
-                                        onInputChange={(_, newInputValue) => setSupplierInputValue(newInputValue)}
-                                        onChange={(_, newValue) => setSupplier(newValue)}
-                                        getOptionLabel={(option: any) => `${option?.tradeName}`}
-                                        renderOption={(props, option, { inputValue }) => {
-                                            const nameMatches = match(option?.tradeName, inputValue, { insideWords: true });
-                                            const nameParts = parse(option?.tradeName, nameMatches);
-                                            return (
-                                                <Box component='li' {...props} sx={{ p: 2 }}>
-                                                    <Typography>
-                                                        {nameParts.map((part: any, index: number) => (
-                                                            <span
-                                                                key={index}
-                                                                style={{
-                                                                    fontWeight: part.highlight ? 700 : 400,
-                                                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                                }}
-                                                            >
-                                                                {part.text}
-                                                            </span>
-                                                        ))}
-                                                    </Typography>
-                                                </Box>
-                                            );
-                                        }}
-                                        sx={{flexGrow:1,}}
-                                    />
-                                    <IconButton 
-                                    color="primary"
-                                    onClick={()=>setOpenNewSupplier(true)}
-                                    >
-                                        <AddCircleOutline/>
-                                    </IconButton>
+                {/* Main Content */}
+                <Box sx={{ p: 1, height: 'calc(100vh - 180px)', overflowY: 'auto' }}>
+                    <Grid container spacing={3}>
+                        <Grid
+                            item
+                            xs={12}
+                            sm={6}
+                        >
+                            <Card elevation={3} sx={{ height: '100%' }}>
+                                <CardContent sx={{ p: 2 }}>
+                                    <Stack direction="row" alignItems="center" spacing={2} mb={3}>
+                                        <Avatar sx={{ bgcolor: theme.palette.warning.main }}>
+                                            <Inventory />
+                                        </Avatar>
+                                        <Typography variant="h6" fontWeight="bold">
+                                            Cargo Information
+                                        </Typography>
                                     </Stack>
 
-                                    <TextField
-                                        label="Vehicle Plate Number"
-                                        value={plateNumber}
-                                        onChange={(e) => setPlateNumber(e.target.value)}
-                                        fullWidth
-                                        variant="outlined"
-                                        placeholder="e.g., ABC-1234"
-                                        InputProps={{
-                                            startAdornment: <DirectionsCar sx={{ mr: 1, color: 'action.active' }} />
-                                        }}
-                                    />
-                                </Stack>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-
-                    {/* Weight Measurement */}
-                    <Grid item xs={12} md={6}>
-                        <Card elevation={3} sx={{height: '100%' }}>
-                            <CardContent sx={{ p: 2 }}>
-                                <Stack direction="row" alignItems="center" spacing={2} mb={3}>
-                                    <Avatar sx={{ bgcolor: theme.palette.success.main }}>
-                                        <Scale />
-                                    </Avatar>
-                                    <Typography variant="h6" fontWeight="bold">
-                                        Weight Measurements
-                                    </Typography>
-                                </Stack>
-
-                                <Stack spacing={3}>
-                                    {/* Gross Weight (In) */}
-                                    <Paper
-                                        variant="outlined"
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: 2,
-                                            bgcolor: isWeighing && mode === 'IN' ? 'action.hover' : 'background.paper'
-                                        }}
-                                    >
-                                        <Stack direction="row" alignItems="center" justifyContent="space-between">
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="body2" color="primary">
-                                                    Gross Weight
-                                                </Typography>
-                                                <Typography variant="h3" fontWeight={800}>
-                                                    {inWeight ? `${Number(inWeight).toLocaleString()} kg` : '--'}
-                                                </Typography>
-                                            </Stack>
-                                            <Tooltip title="Start Weighing">
-                                                <span>
-                                                    <IconButton
-                                                        color="primary"
-                                                        onClick={() => {
-                                                            handleStartWeighing()
+                                    <Stack spacing={3}>
+                                        <Autocomplete
+                                            options={stores || []}
+                                            value={store}
+                                            onChange={(_, newValue: any) => setStore(newValue)}
+                                            inputValue={storeInputValue}
+                                            onInputChange={(_, newInputValue: any) => setStoreInputValue(newInputValue)}
+                                            renderInput={(params) => <TextField {...params} label="Store" />}
+                                            getOptionLabel={(option: any) => option?.description}
+                                        />
+                                        <Autocomplete
+                                            options={items?.filter((obj: any, index: any, self: any) =>
+                                                index === self.findIndex((t: any) => t.article === obj.article)) || []}
+                                            renderInput={(params) =>
+                                                <TextField
+                                                    {...params}
+                                                    label="Select Item/Material"
+                                                    variant="outlined"
+                                                    InputProps={{
+                                                        ...params.InputProps,
+                                                        startAdornment: <Inventory sx={{ mr: 1, color: 'action.active' }} />
+                                                    }}
+                                                />
+                                            }
+                                            value={item}
+                                            loading={itemsLoading}
+                                            inputValue={itemInputValue}
+                                            onInputChange={handleItemInputValueChange}
+                                            filterOptions={articleFilterOptions}
+                                            onChange={handleItemValueChange}
+                                            getOptionLabel={(option: any) => `${option.name}`}
+                                        />
+                                        {/* <TextField
+                                      name="item_test_value"
+                                      label="Item Test Value"
+                                      value={itemTestValue}
+                                      onChange={(e) => setItemTestValue(e.target.value)}
+                                      fullWidth
+                                      variant="outlined"
+                                    /> */}
+                                        <Stack
+                                            direction={'row'}
+                                            alignItems={'center'}
+                                            spacing={1}
+                                        >
+                                            <Autocomplete
+                                                options={suppliers || []}
+                                                open={openSuppliers}
+                                                onOpen={() => setOpenSuppliers(true)}
+                                                onClose={() => setOpenSuppliers(false)}
+                                                loading={suppliersLoading}
+                                                renderInput={(params) =>
+                                                    <TextField
+                                                        {...params}
+                                                        label="Select Supplier"
+                                                        variant="outlined"
+                                                        InputProps={{
+                                                            ...params.InputProps,
+                                                            startAdornment: <Business sx={{ mr: 1, color: 'action.active' }} />
                                                         }}
-                                                        disabled={isWeighing || mode === 'OUT'}
-                                                    >
-                                                        {isWeighing && mode === 'IN' ? <CircularProgress size={20} /> : <PlayArrow />}
-                                                    </IconButton>
-                                                </span>
-                                            </Tooltip>
+                                                    />
+                                                }
+                                                value={supplier}
+                                                inputValue={supplierInputValue}
+                                                onInputChange={(_, newInputValue) => setSupplierInputValue(newInputValue)}
+                                                onChange={(_, newValue) => setSupplier(newValue)}
+                                                getOptionLabel={(option: any) => `${option?.tradeName}`}
+                                                sx={{ flexGrow: 1, }}
+                                            />
+                                            <IconButton
+                                                color="primary"
+                                                onClick={() => {
+                                                    setConsigneeType(7)
+                                                    setOpenNewSupplier(true)
+                                                }}
+                                            >
+                                                <AddCircleOutline />
+                                            </IconButton>
                                         </Stack>
-                                        {isWeighing && mode === 'IN' && (
-                                            <Alert severity="info" sx={{ mt: 1 }}>
-                                                Weighing in progress... Please wait.
-                                            </Alert>
-                                        )}
-                                    </Paper>
-
-                                    {/* Tare Weight (Out) */}
-                                    <Paper
-                                        variant="outlined"
-                                        sx={{
-                                            p: 2,
-                                            borderRadius: 2,
-                                            bgcolor: isWeighing && mode === 'OUT' ? 'action.hover' : 'background.paper'
-                                        }}
-                                    >
-                                        <Stack direction="row" alignItems="center" justifyContent="space-between">
-                                            <Stack spacing={0.5}>
-                                                <Typography variant="body2" color="primary">
-                                                    Tare Weight
-                                                </Typography>
-                                                <Typography variant="h3" fontWeight={800}>
-                                                    {outWeight ? `${Number(outWeight).toLocaleString()} kg` : '--'}
-                                                </Typography>
-                                            </Stack>
-                                            <Tooltip title="Start Weighing">
-                                                <span>
-                                                    <IconButton
-                                                        color="primary"
-                                                        onClick={() => {
-                                                            handleStartWeighing()
+                                        <TextField
+                                            name="supplier_deliver_code"
+                                            label="Supplier Delivery Code"
+                                            value={supplierDeliveryCode}
+                                            onChange={(e) => setSupplierDeliveryCode(e.target.value)}
+                                            fullWidth
+                                            variant="outlined"
+                                        />
+                                        <TextField
+                                            name="mineral_number"
+                                            label="Mineral Number"
+                                            value={mineralNumber}
+                                            onChange={(e) => setMineralNumber(e.target.value)}
+                                            fullWidth
+                                            variant="outlined"
+                                        />
+                                        <TextField
+                                            name="source"
+                                            label="Source"
+                                            value={source}
+                                            onChange={(e) => setSource(e.target.value)}
+                                            fullWidth
+                                            variant="outlined"
+                                        />
+                                        <Stack
+                                            direction={'row'}
+                                            alignItems={'center'}
+                                            spacing={1}
+                                        >
+                                            <Autocomplete
+                                                options={transporters || []}
+                                                open={openTransporters}
+                                                onOpen={() => setOpenTransporters(true)}
+                                                onClose={() => setOpenTransporters(false)}
+                                                loading={transportersLoading}
+                                                renderInput={(params) =>
+                                                    <TextField
+                                                        {...params}
+                                                        label="Select Transporter"
+                                                        variant="outlined"
+                                                        InputProps={{
+                                                            ...params.InputProps,
+                                                            startAdornment: <Business sx={{ mr: 1, color: 'action.active' }} />
                                                         }}
-                                                        disabled={isWeighing || mode === 'IN'}
-                                                    >
-                                                        {isWeighing && mode === 'OUT' ? <CircularProgress size={20} /> : <PlayArrow />}
-                                                    </IconButton>
-                                                </span>
-                                            </Tooltip>
+                                                    />
+                                                }
+                                                value={transporter}
+                                                inputValue={transporterInputValue}
+                                                onInputChange={(_, newInputValue) => setTransporterInputValue(newInputValue)}
+                                                onChange={(_, newValue) => setTransporter(newValue)}
+                                                getOptionLabel={(option: any) => `${option?.tradeName}`}
+                                                sx={{ flexGrow: 1, }}
+                                            />
+                                            <IconButton
+                                                color="primary"
+                                                onClick={() => {
+                                                    setConsigneeType(8)
+                                                    setOpenNewSupplier(true)
+                                                }}
+                                            >
+                                                <AddCircleOutline />
+                                            </IconButton>
                                         </Stack>
-                                        {isWeighing && mode === 'OUT' && (
-                                            <Alert severity="info" sx={{ mt: 1 }}>
-                                                Weighing in progress... Please wait.
-                                            </Alert>
-                                        )}
-                                    </Paper>
+                                        <TextField
+                                            select
+                                            label="Vehicle Type"
+                                            value={VehicleType}
+                                            onChange={(e) => setVeichleType(e.target.value)}
+                                            fullWidth
+                                            variant="outlined"
+                                            InputProps={{
+                                                startAdornment: <FireTruckSharp sx={{ mr: 1, color: 'action.active' }} />
+                                            }}
+                                        >
+                                            {['Sino Truck', 'Isuzu', 'Low Bed', 'Tanker', 'Pick up', 'Other'].map((type) => (
+                                                <MenuItem key={type} value={type}>
+                                                    {type}
+                                                </MenuItem>
+                                            ))}
+                                        </TextField>
+                                        <TextField
+                                            label="Vehicle Plate Number"
+                                            value={plateNumber}
+                                            onChange={(e) => setPlateNumber(e.target.value)}
+                                            fullWidth
+                                            variant="outlined"
+                                            placeholder="e.g., ABC-1234"
+                                            InputProps={{
+                                                startAdornment: <DirectionsCar sx={{ mr: 1, color: 'action.active' }} />
+                                            }}
+                                        />
+                                    </Stack>
+                                </CardContent>
+                            </Card>
+                        </Grid>
 
-                                    {/* Net Weight Display */}
-                                    {netWeight > 0 && (
+                        {/* Weight Measurement */}
+                        <Grid
+                            item
+                            xs={12}
+                            sm={6}
+                        >
+                            <Card elevation={3} sx={{ height: '100%' }}>
+                                <CardContent sx={{ p: 2 }}>
+                                    <Stack direction="row" alignItems="center" spacing={2} mb={3}>
+                                        <Avatar sx={{ bgcolor: theme.palette.success.main }}>
+                                            <Scale />
+                                        </Avatar>
+                                        <Typography variant="h6" fontWeight="bold">
+                                            Weight Measurements
+                                        </Typography>
+                                    </Stack>
+
+                                    <Stack spacing={3}>
+                                        {/* Gross Weight (In) */}
                                         <Paper
+                                            variant="outlined"
                                             sx={{
-                                                p: 3,
+                                                p: 2,
                                                 borderRadius: 2,
-                                                bgcolor: theme.palette.success.light,
-                                                border: `2px solid ${theme.palette.success.main}`
+                                                bgColor: 'background.paper',
                                             }}
                                         >
                                             <Stack direction="row" alignItems="center" justifyContent="space-between">
-                                                <Stack direction="row" alignItems="center" spacing={2}>
-                                                    <CheckCircle color="success" />
-                                                    <Typography variant="h6" fontWeight="bold">
-                                                        Net Weight
+                                                <Stack spacing={0.5}>
+                                                    <Typography variant="body2" color="primary">
+                                                        Gross Weight
                                                     </Typography>
+                                                    <Typography variant="h3" fontWeight={800}>
+                                                        {inWeight ? `${Number(inWeight).toLocaleString()} kg` : '--'}
+                                                    </Typography>
+                                                    {inWeight && Number(inWeight) >= 1000 && (
+                                                        <Typography variant="h6" color="text.secondary" fontWeight={600}>
+                                                            {`${(Number(inWeight) / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tons`}
+                                                        </Typography>
+                                                    )}
                                                 </Stack>
-                                                <Typography variant="h3" fontWeight={800}>
-                                                    {`${netWeight.toLocaleString()} kg`}
-                                                </Typography>
+
                                             </Stack>
                                         </Paper>
-                                    )}
-                                </Stack>
-                            </CardContent>
-                        </Card>
+
+                                        {/* Tare Weight (Out) */}
+                                        <Paper
+                                            variant="outlined"
+                                            sx={{
+                                                p: 2,
+                                                borderRadius: 2,
+                                                bgcolor: 'background.paper'
+                                            }}
+                                        >
+                                            <Stack direction="row" alignItems="center" justifyContent="space-between">
+                                                <Stack spacing={0.5}>
+                                                    <Typography variant="body2" color="primary">
+                                                        Tare Weight
+                                                    </Typography>
+                                                    <Typography variant="h3" fontWeight={800}>
+                                                        {outWeight ? `${Number(outWeight).toLocaleString()} kg` : '--'}
+                                                    </Typography>
+                                                    {outWeight && Number(outWeight) >= 1000 && (
+                                                        <Typography variant="h6" color="text.secondary" fontWeight={600}>
+                                                            {`${(Number(outWeight) / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tons`}
+                                                        </Typography>
+                                                    )}
+                                                </Stack>
+                                            </Stack>
+                                        </Paper>
+
+                                        {/* Net Weight Display */}
+                                        {netWeight > 0 && (
+                                            <Paper
+                                                sx={{
+                                                    p: 3,
+                                                    borderRadius: 2,
+                                                    bgcolor: theme.palette.success.light,
+                                                    border: `2px solid ${theme.palette.success.main}`
+                                                }}
+                                            >
+                                                <Stack direction="row" alignItems="center" justifyContent="space-between">
+                                                    <Stack direction="row" alignItems="center" spacing={2}>
+                                                        <CheckCircle color="success" />
+                                                        <Typography variant="h6" fontWeight="bold">
+                                                            Net Weight
+                                                        </Typography>
+                                                    </Stack>
+                                                    <Stack spacing={0.5} sx={{ textAlign: 'right' }}>
+                                                        <Typography variant="h3" fontWeight={800}>
+                                                            {`${netWeight.toLocaleString()} kg`}
+                                                        </Typography>
+                                                        {netWeight >= 1000 && (
+                                                            <Typography variant="h6" color="success.dark" fontWeight={600}>
+                                                                {`${(netWeight / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tons`}
+                                                            </Typography>
+                                                        )}
+                                                    </Stack>
+                                                </Stack>
+                                            </Paper>
+                                        )}
+                                    </Stack>
+                                </CardContent>
+                            </Card>
+                        </Grid>
                     </Grid>
-                </Grid>
+                </Box>
+                {/* Action Footer */}
+                <TrapFocus open disableAutoFocus disableEnforceFocus>
+                    <Fade appear={false} in>
+                        <Paper
+                            role="dialog"
+                            aria-modal="false"
+                            aria-label="Cookie banner"
+                            square
+                            variant="outlined"
+                            tabIndex={-1}
+                            sx={{
+                                position: 'fixed',
+                                bottom: 0,
+                                left: 'calc(100vw - 900px)',
+                                right: 0,
+                                m: 0,
+                                p: 2,
+                                borderWidth: 0,
+                                borderTopWidth: 1,
+                                height: 40,
+                                pb: 5,
+
+                            }}
+                        >
+                            <Stack
+                                gap={2}
+                                direction={{
+                                    xs: 'row-reverse',
+                                    sm: 'row',
+                                }}
+                                sx={{
+                                    flexShrink: 0,
+                                    alignSelf: { xs: 'flex-end', sm: 'center' },
+                                }}
+                            >
+                                <Button
+                                    size="small" variant="contained"
+                                    onClick={() => {
+                                        handleUpdate()
+                                    }}
+                                    disabled={weightBridgeUpdateMutation.isPending}
+                                    sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                                >
+                                    <Typography variant='body2'>
+                                        {
+                                            weightBridgeUpdateMutation.isPending ? 'Saving' : 'Save'
+                                        }
+                                    </Typography>
+                                    {
+                                        weightBridgeUpdateMutation.isPending && (<CircularProgress size={'1rem'} color='inherit' />)
+                                    }
+                                </Button>
+                                <Button
+                                    sx={{
+                                        color: 'black'
+                                    }}
+                                    variant="text" size="small"
+                                    onClick={onClose}
+                                >
+                                    Cancel
+                                </Button>
+                            </Stack>
+                        </Paper>
+                    </Fade>
+                </TrapFocus>
             </Box>
-            {/* Action Footer */}
-              <TrapFocus open disableAutoFocus disableEnforceFocus>
-                           <Fade appear={false} in={true}>
-                             <Paper
-                               role="dialog"
-                               aria-modal="false"
-                               aria-label="Cookie banner"
-                               square
-                               variant="outlined"
-                               tabIndex={-1}
-                               sx={{
-                                 position: 'fixed',
-                                 bottom: 0,
-                                  left: navDrawerOpened ? drawerWidth : `calc(${theme.spacing(7)} + 1px)`,
-                                 right: 0,
-                                 m: 0,
-                                 p: 2,
-                                 borderWidth: 0,
-                                 borderTopWidth: 1,
-                                 height: 60,
-                               }}
-                             >
-                               <Stack
-                                 direction={{ xs: 'column', sm: 'row' }}
-                                 justifyContent="space-between"
-                                 gap={2}
-                               >
-           
-                                 <Stack
-                                   gap={2}
-                                   direction={{
-                                     xs: 'row-reverse',
-                                     sm: 'row',
-                                   }}
-                                   sx={{
-                                     flexShrink: 0,
-                                     alignSelf: { xs: 'flex-end', sm: 'center' },
-                                   }}
-                                 >
-                                   <Button
-                                     size="small" variant="contained"
-                                     onClick={handleSave}
-                                     sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
-                                   >
-                                     <Typography variant='body2'>
-                                       {
-                                         weightBridgeMutation.isPending ? 'Saving' : 'Save'
-                                       }
-                                     </Typography>
-                                     {
-                                       weightBridgeMutation.isPending && (<CircularProgress size={'1rem'} color='inherit' />)
-                                     }
-                                   </Button>
-                                   <Button
-                                     sx={{
-                                       color: 'black'
-                                     }}
-                                     variant="text" size="small"
-                                     onClick={()=>navigate(-1)}
-                                   >
-                                     Cancel
-                                   </Button>
-                                 </Stack>
-                                
-                               </Stack>
-                             </Paper>
-                           </Fade>
-                         </TrapFocus>
-        </Box>
-         <Drawer
-        open={openNewSupplier}
-        anchor="right"
-        onClose={()=>setOpenNewSupplier(false)}
-        PaperProps={{
-          sx: {
-            width: 500,
-          }
-        }}
-      >
-        <DrawerHeader />
-        <ConsigneeForm
-            closeForm={()=>setOpenNewSupplier(false)}
-            type={7}
-            mode='CREATE'
-            displayMode='DRAWER'
-        />
-      </Drawer>
-     </>
+            <Drawer
+                open={openNewSupplier}
+                anchor="right"
+                onClose={() => setOpenNewSupplier(false)}
+                PaperProps={{
+                    sx: {
+                        width: 500,
+                    }
+                }}
+            >
+                <ConsigneeForm
+                    closeForm={() => setOpenNewSupplier(false)}
+                    displayMode='DRAWER'
+                    type={consigneeType}
+                />
+            </Drawer>
+            <Toaster />
+        </>
     )
 }

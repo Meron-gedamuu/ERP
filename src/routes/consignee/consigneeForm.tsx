@@ -77,7 +77,7 @@ type formProps = {
   // optional doucment id and branch if invalidation of document initialization is wanted
   documentId?: string,
   branch?: string,
-  type: 6 | 7,
+  type: 6 | 7 | 8,
   mode?: 'EDIT' | 'CREATE',
   displayMode?: 'PAGE' | 'DRAWER'
 }

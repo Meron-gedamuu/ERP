@@ -47,13 +47,13 @@ interface DeviceFormData {
   port?: string;
 }
 
-const DeviceForm: React.FC<DeviceFormProps> = ({ 
-  deviceType, 
-  deviceTypeCode, 
-  mode, 
-  initialValues, 
+const DeviceForm: React.FC<DeviceFormProps> = ({
+  deviceType,
+  deviceTypeCode,
+  mode,
+  initialValues,
   selectedBranch,
-  onClose 
+  onClose
 }) => {
   const theme = useTheme();
   const queryClient = useQueryClient();
@@ -69,6 +69,7 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
     ipAddress: '',
     port: ''
   });
+  console.log('formdata: ', formData)
   // Autocomplete states
   const [branchInputValue, setBranchInputValue] = React.useState('');
   const [employeeInputValue, setEmployeeInputValue] = React.useState('');
@@ -106,7 +107,7 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
 
   // Fetch branches
   const { data: branches, isLoading: branchesLoading } = useQuery({
-    queryKey: ['branches',openBranch],
+    queryKey: ['branches', openBranch],
     queryFn: () => getOrganizationDef('LKUP000000491'),
     enabled: openBranch
   });
@@ -115,12 +116,12 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
     queryFn: () => getUsers(),
-    enabled: openEmployee
+    enabled: openEmployee || mode === 'EDIT'
   });
 
   // Fetch existing devices for host selection
   const { data: existingDevices, isLoading: devicesLoading } = useQuery({
-    queryKey: ['existing_devices',openHost],
+    queryKey: ['existing_devices', openHost],
     queryFn: () => getDevicesByType('PREFE000000027'),
     enabled: openHost
   });
@@ -135,7 +136,7 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
           description: initialValues.organizationUnitName
         } : null,
         connectionType: initialValues.device?.connectionType || 'LKUP000000169',
-        assignedEmployee: initialValues.user?.[0] ? {
+        assignedEmployee: Array.isArray(initialValues.user) && initialValues.user.length > 0 ? {
           userCode: initialValues.user[0].userCode,
           fullName: initialValues.user[0].fullName,
           personCode: initialValues.user[0].personCode,
@@ -182,18 +183,18 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
 
   return (
     <Box p={3}>
-     <Stack
-     direction="row"
-     justifyContent="space-between"
-     alignItems="center"
-     >
-     <Typography  gutterBottom>
-        {mode === 'CREATE' ? 'Register New' : 'Edit'} {deviceType}
-      </Typography>
-       <IconButton onClick={handleCancel}>
-        <Close color='error'/>
-       </IconButton>
-     </Stack>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+      >
+        <Typography gutterBottom>
+          {mode === 'CREATE' ? 'Register New' : 'Edit'} {deviceType}
+        </Typography>
+        <IconButton onClick={handleCancel}>
+          <Close color='error' />
+        </IconButton>
+      </Stack>
       <Divider sx={{ mb: 3 }} />
 
       <Grid container spacing={3}>
@@ -333,9 +334,9 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
             <Select
               value={formData.connectionType}
               label="Connection Type"
-              onChange={(e) => setFormData({ 
-                ...formData, 
-                connectionType: e.target.value as 'LKUP000000167' | 'LKUP000000169' | 'LKUP000000166' 
+              onChange={(e) => setFormData({
+                ...formData,
+                connectionType: e.target.value as 'LKUP000000167' | 'LKUP000000169' | 'LKUP000000166'
               })}
               disabled={saveMutation.isPending}
             >
@@ -361,7 +362,7 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
               setEmployeeInputValue(newInputValue);
             }}
             options={users || []}
-            getOptionLabel={(option) => `${option.firstName} ${option.lastName||''}`}
+            getOptionLabel={(option) => `${option.firstName} ${option.lastName || ''}`}
             loading={usersLoading}
             disabled={saveMutation.isPending}
             renderInput={(params) => (
@@ -374,7 +375,7 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
               />
             )}
             renderOption={(props, option, { inputValue }) => {
-              const fullName = `${option.firstName} ${option.lastName||''}`;
+              const fullName = `${option.firstName} ${option.lastName || ''}`;
               const matches = match(fullName, inputValue, { insideWords: true });
               const parts = parse(fullName, matches);
 
@@ -400,27 +401,27 @@ const DeviceForm: React.FC<DeviceFormProps> = ({
         </Grid>
 
 
-            {/* IP Address */}
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="IP Address"
-                value={formData.ipAddress}
-                onChange={(e) => setFormData({ ...formData, ipAddress: e.target.value })}
-                placeholder="192.168.1.100"
-                disabled={saveMutation.isPending}
-              />
-            </Grid>
-            {/* Port for TCP/IP */}
-            <Grid item xs={12} md={6}>
-              <TextField
-                fullWidth
-                label="Port"
-                value={formData.port}
-                onChange={(e) => setFormData({ ...formData, port: e.target.value })}
-                disabled={saveMutation.isPending}
-              />
-            </Grid>
+        {/* IP Address */}
+        <Grid item xs={12} md={6}>
+          <TextField
+            fullWidth
+            label="IP Address"
+            value={formData.ipAddress}
+            onChange={(e) => setFormData({ ...formData, ipAddress: e.target.value })}
+            placeholder="192.168.1.100"
+            disabled={saveMutation.isPending}
+          />
+        </Grid>
+        {/* Port for TCP/IP */}
+        <Grid item xs={12} md={6}>
+          <TextField
+            fullWidth
+            label="Port"
+            value={formData.port}
+            onChange={(e) => setFormData({ ...formData, port: e.target.value })}
+            disabled={saveMutation.isPending}
+          />
+        </Grid>
       </Grid>
 
       {/* Action Buttons */}

@@ -208,7 +208,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                     <IconButton
                       size="small"
                       onClick={() => {
-                        navigate(reference === 1 ? `/items/editItem/${itemCode}` : `/products/editProduct/${itemCode}`)
+                        navigate(reference === 1 ? `/items/editItem/${itemCode}` : reference === 2 ? `/products/editProduct/${itemCode}` : `/properties/editProperty/${itemCode}`)
                       }}
                     >
                       <EditOutlinedIcon
@@ -456,6 +456,154 @@ export default function ItemDetail(props: ItemDetailProps) {
                               </Grid>
                             </Grid>
                           </Box>
+                          {
+                            (
+                              ItemDetail?.physical_dimension?.weight ||
+                              ItemDetail?.physical_dimension?.height ||
+                              ItemDetail?.physical_dimension?.width ||
+                              ItemDetail?.physical_dimension?.length
+                            ) && (
+                              <>
+                                <Typography>
+                                  Physical Dimension
+                                </Typography>
+                                <Box>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Weight
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.weight
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Height
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.height
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Width
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.width
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Length
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.length
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                </Box>
+                              </>
+                            )
+                          }
                         </Box>
                       </Grid>
                       <Grid

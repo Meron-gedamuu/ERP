@@ -50,13 +50,13 @@ const initialColumns = [
   { field: 'ObjectStateDefnDesc', headerName: 'State', flex: 0.5 },
   { field: 'weight', headerName: 'Weight', flex: 0.5 },
 ]
-export default function ItemList(props: { reference: number }) {
-  const { reference } = props
+export default function ItemList(props: { reference: number, description: string }) {
+  const { reference, description } = props
   const queryClient = useQueryClient();
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasItemValueAccess = access?.find((acc: any) => acc.description === 'Item Price Tab')
   const hasProductValueAccess = access?.find((acc: any) => acc.description === 'Product Price Tab')
-  const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance')
+  const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance') || true
   const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
   const [enablePriceUpdateOnRow, setEnablePriceUpdateRow] = useState(false)
   const [enableWeightUpdateOnRow, setEnableWeightUpdateOnRow] = useState(false)
@@ -166,7 +166,7 @@ export default function ItemList(props: { reference: number }) {
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'test.4loopes.com',
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
@@ -577,7 +577,7 @@ export default function ItemList(props: { reference: number }) {
 
               >
                 {
-                  reference === 1 ? 'Items' : 'Products'
+                  description
                 }
               </Typography>
             )
@@ -667,7 +667,7 @@ export default function ItemList(props: { reference: number }) {
             onChange={handleFileChange}
           />
           {
-            (reference === 1 ? canMantainItem : reference === 2 ? canMantainProduct : false) && (
+            (reference === 1 ? canMantainItem : reference === 2 ? canMantainProduct : reference === 4 ? true : false) && (
               <Button
                 sx={{
                   display: 'flex',
@@ -675,7 +675,7 @@ export default function ItemList(props: { reference: number }) {
                   gap: .5,
                 }}
                 size='small'
-                onClick={() => navigate(reference === 1 ? '/items/newItem' : '/products/newProduct')}
+                onClick={() => navigate(reference === 1 ? '/items/newItem' : reference === 2 ? '/products/newProduct' : '/properties/newProperty')}
               >
                 <AddIcon fontSize='small' />
                 <Typography

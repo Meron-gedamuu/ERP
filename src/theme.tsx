@@ -1,8 +1,12 @@
 import { createTheme } from '@mui/material/styles';
+
+// Static theme configuration. 
+// Note: Dynamic branding colors (Primary, Secondary, Text) are loaded asynchronously 
+// and applied via the ThemeContextProvider in src/contexts/ThemeContext.tsx.
 export const theme = createTheme({
     palette: {
         primary: {
-            main: '#239B56',
+            main: '#239B56', // Default fallback primary color
         }
     },
     components:{

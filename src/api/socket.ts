@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
-// const URL = 'http://127.0.0.1:5000'
-// const URL = 'http://72.62.21.78:5000'
-const URL = 'https://cheru-api.4loop.tech'
+const URL = 'http://127.0.0.1:5000'
+// const URL = 'http://153.92.209.128:5000'
+// const URL = 'https://test-api.4loop.tech'
 // const URL = 'https://app-api.nabusinessventures.com'
 // const URL = 'http://72.62.2.101:5001'
 export const socket = io(URL, { autoConnect: false })

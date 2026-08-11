@@ -11,6 +11,8 @@ import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import { styled as styled2 } from '@mui/material/styles';
 import useReactRouterQuery from '../../../Utils/hooks/useQuery';
+import { useQuery } from '@tanstack/react-query';
+import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { sampleDocuments } from '../../../Utils/sampleDocuments';
@@ -71,6 +73,7 @@ interface IPreviewBodyProps {
   showOnlyGrandTotal?: boolean
   targetCharacterToHideItemSpecification?: string,
   hideItemSpecification?: boolean,
+  printArticleCode?: boolean,
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -91,10 +94,18 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     showItemCodeInsteadOfName,
     showOnlyGrandTotal,
     targetCharacterToHideItemSpecification,
-    hideItemSpecification
+    hideItemSpecification,
+    printArticleCode
   } = props
+  const userLoggedIn = localStorage.getItem('code')
   const categoryCodes = category?.map((c: any) => c?.code)
   const theme = useTheme()
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: Boolean(userLoggedIn)
+  })
   const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext: any) => ext?.name === 'Z')?.number
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext: any) => ext?.name === 'Deposit')?.number
   const documentExpirationDate = documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === "Valid Untill")
@@ -118,7 +129,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -195,12 +206,26 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
       }}
         ref={ref}
       >
+        {brandingDetails?.headerImageUrl && (
+          <Box
+            component="img"
+            src={brandingDetails.headerImageUrl}
+            alt="Header Banner"
+            sx={{
+              width: '100%',
+              height: 'auto',
+              maxHeight: 120,
+              objectFit: 'cover',
+              mb: 1
+            }}
+          />
+        )}
 
         {
           !isEmbasku && (
             <>
               <img
-                src={isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png'}
+                src={brandingDetails?.documentLogoUrl || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')}
                 height={60}
                 style={{
                   objectFit: 'contain',
@@ -703,6 +728,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <TableHead>
                         <TableRow>
                           <StyledTableCell >#</StyledTableCell>
+                          {
+                            printArticleCode && (
+                              <StyledTableCell >Code</StyledTableCell>
+                            )
+                          }
                           <StyledTableCell>Description</StyledTableCell>
                           {
                             !showOnlyGrandTotal && (
@@ -779,6 +809,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         }}
                                       >
                                         <StyledTableCell>{index + 1}</StyledTableCell>
+                                        {
+                                          printArticleCode && (
+                                            <StyledTableCell>
+                                              {lt?.articleCode}
+                                            </StyledTableCell>
+                                          )
+                                        }
 
                                         {/* Description */}
                                         <StyledTableCell>
@@ -966,6 +1003,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                       <StyledTableCell component="th" scope="row">
                                         {index + 1}
                                       </StyledTableCell>
+                                      {
+                                        printArticleCode && (
+                                          <StyledTableCell>
+                                            {lt?.articleCode}
+                                          </StyledTableCell>
+                                        )
+                                      }
                                       <StyledTableCell >
                                         <Stack spacing={.5}>
                                           <Typography variant='caption' fontWeight={Array.isArray(lt?.package_info) && lt?.package_info?.filter((packInfo: any) => !packInfo?.is_base_item).length > 0 ? 'bold' : 'normal'}>
@@ -1541,6 +1585,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               </Box>
             )
           }
+
         </Box>
       </Box>
       {

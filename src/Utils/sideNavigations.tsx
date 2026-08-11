@@ -15,7 +15,7 @@ import GradingIcon from '@mui/icons-material/GradingOutlined';
 import CategoryIcon from '@mui/icons-material/Category';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
-import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory, Tv } from '@mui/icons-material';
+import { CalendarMonth, Diversity1, PunchClock, DeviceHub, PointOfSale, ReceiptLong, AccessTime, ListAlt, SafetyCheck, Rule, Restaurant as RestaurantIcon, TableRestaurant as TableIcon, Newspaper, Receipt, LocalShipping, Fingerprint, Scale, Summarize, Public, MoreTime, AlarmOn, WorkHistory, AddTask, GroupWork, WavingHand, Article, Diversity3, Factory, Tv, LocationCity, Domain, DomainAdd } from '@mui/icons-material';
 const access = JSON.parse(localStorage.getItem('access') as string)
 const hasStockReportAccess = access?.find((acc: any) => acc.description === 'Stock Management Report')
 const hasDocumentReportAccess = access?.find((acc: any) => acc.description === 'Voucher Report')
@@ -44,6 +44,8 @@ const hasAttendanceAnalysisSummaryAccess = access?.find((acc: any) => acc.descri
 const hasAttendanceAnalysisAccess = access?.find((acc: any) => acc.description === 'Attendance Analysis Summary')
 const hasAttendanceMachineAccess = access?.find((acc: any) => acc.description === 'Attendance Machine')
 const hasWeighBridgeAccess = access?.find((acc: any) => acc.description === 'Weigh Bridge')
+const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance')
+const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
 const sideNavs = [
     {
         description: "Dashboard",
@@ -88,7 +90,7 @@ const sideNavs = [
                 hidden: !hasItemGeneralTab,
                 dataToPass: null,
                 addNewPath: `/items/newItem`,
-                hasNewPrevilage: true,
+                hasNewPrevilage: canMantainItem,
             },
             {
                 description: "Category",
@@ -107,10 +109,38 @@ const sideNavs = [
                 hidden: !hasCategoryAccess,
                 dataToPass: null,
                 addNewPath: `/sets/newSet`,
-                hasNewPrevilage: true,
-            }
+                hasNewPrevilage: canMantainProduct,
+            },
         ]
     },
+    // {
+    //     description: 'Property',
+    //     icon: <Tooltip placement='right' title="Properties"><LocationCity fontSize='small' color='inherit' /></Tooltip>,
+    //     path: '*',
+    //     name: 'property',
+    //     dataToPass: null,
+    //     hidden: false,
+    //     children: [
+    //         {
+    //             description: "Properties",
+    //             icon: <Tooltip placement='right' title="Properties"><Domain fontSize='small' color='inherit' /></Tooltip>,
+    //             path: 'properties',
+    //             name: 'properties',
+    //             hidden: false,
+    //             dataToPass: null,
+    //             addNewPath: `/properties/newProperty`,
+    //             hasNewPrevilage: true,
+    //         },
+    //         {
+    //             description: "Category",
+    //             icon: <Tooltip placement='right' title="property categories"><DomainAdd fontSize='small' color='inherit' /></Tooltip>,
+    //             path: 'properties/category',
+    //             name: 'properties',
+    //             hidden: false,
+    //             dataToPass: null,
+    //         }
+    //     ]
+    // },
     {
         description: "Production",
         icon: <Tooltip placement='right' title="Production"><Factory fontSize='small' color='inherit' /></Tooltip>,
@@ -365,7 +395,8 @@ const sideNavs = [
                 icon: <Tooltip placement='right' title="supplier"><CorporateFareOutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/suppliers',
                 name: 'supplier',
-                hidden: !hasSupplierGeneralAccess,
+                // hidden: !hasSupplierGeneralAccess,
+                hidden: false,
                 dataToPass: null,
                 addNewPath: '/suppliers/new',
                 hasNewPrevilage: true,

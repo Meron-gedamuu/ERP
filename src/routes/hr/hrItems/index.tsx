@@ -72,7 +72,7 @@ export default function HrItemsList() {
     const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
     const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
-        '72.62.21.78',
+        '72.62.21.78', '153.92.209.128',
         'endurance.technotrendset.net',
         'test.4loopes.com',
         "endurance.4loop.tech",
