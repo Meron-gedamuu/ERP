@@ -4,7 +4,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import React, { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import getRecordedWeightBridgeMeasurments from "../../api/weighbridge/getRecordedWeightBridgeMeasurments";
-import { GridActionsCellItem, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
+import { GridActionsCellItem, GridColDef, GridRowParams, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import { Business, DirectionsCar, Edit, FilterAlt, Inventory, PostAdd } from "@mui/icons-material";
 import CloseIcon from '@mui/icons-material/Close';
@@ -78,6 +78,11 @@ export default function WeightBridge() {
       flex: 1
     },
     {
+      field: 'transporterName',
+      headerName: 'Transporter',
+      flex: .5
+    },
+    {
       field: 'vehicleType',
       headerName: 'Type',
       flex: 1,
@@ -93,8 +98,23 @@ export default function WeightBridge() {
       flex: 1,
     },
     {
+      field: 'mineralNumber',
+      headerName: 'Mineral#',
+      flex: .5,
+    },
+    {
+      field: 'source',
+      headerName: 'Source',
+      flex: .5,
+    },
+    {
       field: 'supplierName',
       headerName: 'Supplier',
+      width: 150,
+    },
+    {
+      field: 'supplierDeliveryCode',
+      headerName: 'Supplier DV#',
       width: 150,
     },
     {
@@ -332,6 +352,8 @@ export default function WeightBridge() {
             rows={weighBridgeMeasurmentsList || []}
             checkboxSelection
             disableRowSelectionOnClick
+            disableColumnFilter
+            disableDensitySelector
             loading={isFetching}
             density="compact"
             rowSelectionModel={rowSelectionModel}
@@ -372,11 +394,26 @@ export default function WeightBridge() {
                 },
                 {
                   field: 'plateNumber'
+                },
+                {
+                  field: 'transporterName'
                 }
               ]
             }
             ]}
             getRowClassName={(params) => `row-style--wbStatus-${params.row.status}`}
+            initialState={{
+              columns: {
+                columnVisibilityModel: {
+                  supplierDeliveryCode: false,
+                  source: false,
+                  mineralNumber: false,
+                  transporterName: false,
+                  vehicleType: false,
+                },
+              },
+            }}
+            slots={{ toolbar: GridToolbar }}
           />
         </Paper>
       </Stack>
