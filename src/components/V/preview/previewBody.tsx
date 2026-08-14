@@ -711,6 +711,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <TableHead>
                         <TableRow>
                           <StyledTableCell >#</StyledTableCell>
+                          {
+                            printArticleCode && (
+                              <StyledTableCell >Code</StyledTableCell>
+                            )
+                          }
                           <StyledTableCell>Description</StyledTableCell>
                           {
                             !showOnlyGrandTotal && (
