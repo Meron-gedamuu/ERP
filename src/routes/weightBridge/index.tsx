@@ -78,6 +78,11 @@ export default function WeightBridge() {
       flex: 1
     },
     {
+      field: 'transporterName',
+      headerName: 'Transporter',
+      flex: .5
+    },
+    {
       field: 'vehicleType',
       headerName: 'Type',
       flex: 1,
@@ -93,8 +98,23 @@ export default function WeightBridge() {
       flex: 1,
     },
     {
+      field: 'mineralNumber',
+      headerName: 'Mineral#',
+      flex: .5,
+    },
+    {
+      field: 'source',
+      headerName: 'Source',
+      flex: .5,
+    },
+    {
       field: 'supplierName',
       headerName: 'Supplier',
+      width: 150,
+    },
+    {
+      field: 'supplierDeliveryCode',
+      headerName: 'Supplier DV#',
       width: 150,
     },
     {
@@ -332,6 +352,8 @@ export default function WeightBridge() {
             rows={weighBridgeMeasurmentsList || []}
             checkboxSelection
             disableRowSelectionOnClick
+            disableColumnFilter
+            disableDensitySelector
             loading={isFetching}
             density="compact"
             rowSelectionModel={rowSelectionModel}
@@ -372,27 +394,26 @@ export default function WeightBridge() {
                 },
                 {
                   field: 'plateNumber'
+                },
+                {
+                  field: 'transporterName'
                 }
               ]
             }
             ]}
             getRowClassName={(params) => `row-style--wbStatus-${params.row.status}`}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                printOptions: {
-                  disableToolbarButton: true
+            initialState={{
+              columns: {
+                columnVisibilityModel: {
+                  supplierDeliveryCode: false,
+                  source: false,
+                  mineralNumber: false,
+                  transporterName: false,
+                  vehicleType: false,
                 },
-                csvOptions: {
-                  utf8WithBom: true,
-                  fileName: `weigh bridge measurments`
-                }
-              }
+              },
             }}
             slots={{ toolbar: GridToolbar }}
-            disableColumnFilter
-            disableColumnSelector
-            disableDensitySelector
           />
         </Paper>
       </Stack>
