@@ -414,6 +414,20 @@ export default function WeightBridge() {
               },
             }}
             slots={{ toolbar: GridToolbar }}
+            slotProps={
+              {
+                toolbar: {
+                  showQuickFilter: true,
+                  printOptions: {
+                    disableToolbarButton: true
+                  },
+                  csvOptions: {
+                    utf8WithBom: true,
+                    fileName: `weighbridge measurments`
+                  }
+                }
+              }
+            }
           />
         </Paper>
       </Stack>
