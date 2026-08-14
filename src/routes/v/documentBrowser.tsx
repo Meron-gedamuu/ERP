@@ -273,7 +273,7 @@ export default function DocumentBrowser() {
       selectedRow
     )
   }
-  const enableCheckForAnomalies = false
+  const enableCheckForAnomalies = true
   const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
   const { title } = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
