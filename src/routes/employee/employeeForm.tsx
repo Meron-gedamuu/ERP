@@ -501,7 +501,7 @@ export default function EmployeeForm(props: formProps) {
       gender: gender,
       objectStateDefinition: selectedStates,
       activitiyDefinition: 'AD-000000012',
-      organizationUnit: 'OUD000000049',
+      organizationUnit: activeBranch,
       preference: "PREFE000000811",
       password,
       userId: localStorage.getItem('code'),

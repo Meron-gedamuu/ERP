@@ -6,8 +6,9 @@ import Link from '@mui/material/Link';
 import Paper from '@mui/material/Paper';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import loginUser from '../../api/User/loginUser';
+import getBrandingDetails from '../../api/settings/branding/getBrandingDetails';
 import CustomAlert from '../../components/common/alert';
 import { FadingBalls } from "react-cssfx-loading";
 import { useTheme } from '@mui/material/styles';
@@ -34,8 +35,15 @@ function Copyright(props: any) {
 
 export default function Signin() {
   const location = useLocation();
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: false,
+  });
+
   const dontShowCopyright = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
@@ -117,10 +125,16 @@ export default function Signin() {
           }}
         >
           <Avatar
-            src='/mianLogo.svg'
+            src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'}
+            variant={brandingDetails?.mainLogoUrl ? 'square' : 'circular'}
             sx={{
-              width: 100,
+              width: brandingDetails?.mainLogoUrl ? 'auto' : 100,
               height: 100,
+              maxWidth: 240,
+              mb: 1.5,
+              '& img': {
+                objectFit: 'contain'
+              }
             }}
           />
           <Typography

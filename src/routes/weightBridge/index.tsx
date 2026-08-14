@@ -1,12 +1,12 @@
 import { Paper, Stack, Button, Divider, IconButton, Menu, MenuItem, Typography, Modal, Box, Autocomplete, TextField, createFilterOptions, useTheme, FormControl, InputLabel, Select, SelectChangeEvent, Drawer } from "@mui/material";
 import Refresh from '@mui/icons-material/Refresh';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import getRecordedWeightBridgeMeasurments from "../../api/weighbridge/getRecordedWeightBridgeMeasurments";
-import { GridColDef, GridRowParams, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
+import { GridActionsCellItem, GridColDef, GridRowParams, GridRowSelectionModel } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
-import { Business, DirectionsCar, FilterAlt, Inventory, PostAdd } from "@mui/icons-material";
+import { Business, DirectionsCar, Edit, FilterAlt, Inventory, PostAdd } from "@mui/icons-material";
 import CloseIcon from '@mui/icons-material/Close';
 import getConsigneesForDocumentBrowser from "../../api/consignees/getConsigneesForDocumentBrowser";
 import getItems from "../../api/Warehouse/item/getItems";
@@ -16,9 +16,10 @@ import { BranchContext } from "../../components/context/branchContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
 import dayjs, { Dayjs } from "dayjs";
-import { DatePicker, DesktopDatePicker } from "@mui/x-date-pickers";
+import { DesktopDatePicker } from "@mui/x-date-pickers";
 import { DrawerHeader } from "../root";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
+import WeightBridgeForm from "./weightBridgeForm";
 const hasGrnPrevilage = sampleDocuments?.find((d: any) => d?.voucherDef === '126')
 
 const mergeByItemCode = (items: any[]): any[] => {
@@ -34,43 +35,15 @@ const mergeByItemCode = (items: any[]): any[] => {
   }
   return Array.from(map.values());
 };
-type WeighbridgeRow = { status?: string; netWeight?: number | string | null; lastWeight?: number | string | null };
-function RowActions({ row }: { row: WeighbridgeRow }) {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-  const handleOpen = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
-  const handleClose = () => setAnchorEl(null);
-  const numeric = (v: unknown) => {
-    const n = Number(v);
-    return !Number.isNaN(n) ? n : 0;
-  }
-  const status = String(row?.status || '').toLowerCase();
-  const netWeight = numeric(row?.netWeight);
-  const tareWeight = numeric(row?.lastWeight);
-  const canCreateGrn = netWeight > 0;
-  const canWeighTare = status === 'open' && (!row?.lastWeight || tareWeight === 0);
-  return (
-    <>
-      <IconButton size="small" onClick={handleOpen}>
-        <MoreVertIcon fontSize="small" />
-      </IconButton>
-      <Menu anchorEl={anchorEl} open={open} onClose={handleClose} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        {canCreateGrn && (
-          <MenuItem onClick={handleClose}>Create GRN</MenuItem>
-        )}
-        {!canCreateGrn && !canWeighTare && (
-          <MenuItem disabled>No actions</MenuItem>
-        )}
-      </Menu>
-    </>
-  )
-}
+
 
 export default function WeightBridge() {
   const navigate = useNavigate();
   const [startDate, setStartDate] = React.useState<Dayjs | null>(null);
   const [endDate, setEndDate] = React.useState<Dayjs | null>(null);
   const theme = useTheme()
+  const [openUpdateForm, setOpenUpdateForm] = useState(false)
+  const [updateRow, setUpdateRow] = useState<any>(null)
   const itemsWithSameStoreShouldBeSelected = false
   const [openFilter, setOpenFilter] = React.useState(false)
   const [openItems, setOpenItems] = React.useState(false)
@@ -191,13 +164,23 @@ export default function WeightBridge() {
     {
       field: 'actions',
       headerName: 'Actions',
-      width: 70,
-      sortable: false,
-      filterable: false,
-      disableColumnMenu: true,
-      renderCell: ({ row }) => (
-        <RowActions row={row} />
-      )
+      type: 'actions',
+      getActions: ({ row }) => {
+        if (!row?.grnVoucherCode) {
+          return [
+            <GridActionsCellItem
+              key="update"
+              icon={<Edit />}
+              label="Update"
+              onClick={() => {
+                setUpdateRow(row)
+                setOpenUpdateForm(true)
+              }}
+            />
+          ]
+        }
+        return []
+      }
     }
 
   ]
@@ -656,6 +639,17 @@ export default function WeightBridge() {
           />
         </Drawer>
       }
+      <Drawer
+        open={openUpdateForm}
+        onClose={() => setOpenUpdateForm(false)}
+        anchor="right"
+      >
+        <DrawerHeader />
+        <WeightBridgeForm
+          updateData={updateRow}
+          onClose={() => setOpenUpdateForm(false)}
+        />
+      </Drawer>
     </>
   )
 }

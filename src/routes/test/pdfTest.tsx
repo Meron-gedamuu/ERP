@@ -1,5 +1,6 @@
 import React from "react";
-import { Page, Document, StyleSheet, View, Text, pdf } from "@react-pdf/renderer";
+import { Page, Document, StyleSheet, View, Text, pdf, PDFViewer } from "@react-pdf/renderer";
+import { Stack } from "@mui/material";
 
 // Define styles
 const styles = StyleSheet.create({
@@ -105,33 +106,38 @@ const ItemTable = () => {
 
 // PDF document
 const MyDocument = () => (
-   <Document>
+  <Document>
     <Page size="A4" style={styles.page}>
       <Text>List of Items</Text>
       <ItemTable />
     </Page>
   </Document>
 );
-const PdfTest = ()=>{
- const openPrintPreview = async () => {
-  const blob = await pdf(<MyDocument />).toBlob();
-  const url = URL.createObjectURL(blob);
+const PdfTest = () => {
+  const openPrintPreview = async () => {
+    const blob = await pdf(<MyDocument />).toBlob();
+    const url = URL.createObjectURL(blob);
 
-  // Create an iframe and embed the PDF
-  const iframe = document.createElement("iframe");
-  iframe.style.display = "none";
-  iframe.src = url;
-  document.body.appendChild(iframe);
+    // Create an iframe and embed the PDF
+    const iframe = document.createElement("iframe");
+    iframe.style.display = "none";
+    iframe.src = url;
+    document.body.appendChild(iframe);
 
-  // Wait for the PDF to load
-  iframe.onload = () => {
-    iframe.contentWindow?.print(); // Trigger print preview
+    // Wait for the PDF to load
+    iframe.onload = () => {
+      iframe.contentWindow?.print(); // Trigger print preview
+    };
   };
-};
   return (
-    <button onClick={openPrintPreview}>
-      Print/Pdf
-    </button>
+    <Stack spacing={1}>
+      <button onClick={openPrintPreview}>
+        Print/Pdf
+      </button>
+      <PDFViewer style={{ height: 'calc(100vh - 200px)' }}>
+        <MyDocument />
+      </PDFViewer>
+    </Stack>
   )
 }
 export default PdfTest;

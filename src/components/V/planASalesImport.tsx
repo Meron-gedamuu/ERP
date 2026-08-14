@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import { GridColDef } from '@mui/x-data-grid';
 import { StyledDataGrid } from '../common/styledDataGrid';
-import { Close } from '@mui/icons-material';
+import { Close, FilterAlt, FilterAltOff } from '@mui/icons-material';
 import { BranchContext } from '../context/branchContext';
 import match from 'autosuggest-highlight/match';
 import parse from 'autosuggest-highlight/parse';
@@ -44,6 +44,7 @@ interface PlanAImportRows {
 export default function PlanAImport(props: PlanAImportProps) {
     const { onClose, documentDef } = props
     const theme = useTheme();
+    const [hideFilterSection, setHideFilterSection] = React.useState(false)
     const { activeBranch, userDetail } = React.useContext(BranchContext)
     const [rows, setRows] = useState<PlanAImportRows[]>([]);
     const [error, setError] = useState<string>('');
@@ -98,7 +99,7 @@ export default function PlanAImport(props: PlanAImportProps) {
         ]);
         return [header, ...rows].map(r => r.join(',')).join('\n');
     };
-    const total = rows.reduce((acc, cv) => acc + (cv?.netAmount || 0), 0)
+    const total = rows.reduce((acc, cv) => acc + (Number(cv?.netAmount) || 0), 0)
     const subTotal = total / 1.15
     const taxAmount = total - subTotal
     // --- File Validation and Processing Logic with Type-Safety ---
@@ -210,141 +211,155 @@ export default function PlanAImport(props: PlanAImportProps) {
                     <Typography>
                         Import Sales
                     </Typography>
-                    <IconButton onClick={handleClose}>
-                        <Close color='error' />
-                    </IconButton>
+                    <Stack direction='row' alignItems='center' gap={1}>
+                        <IconButton onClick={() => setHideFilterSection(prev => !prev)}>
+                            {hideFilterSection ? <FilterAlt /> : <FilterAltOff />}
+                        </IconButton>
+                        <Divider orientation='vertical' flexItem />
+                        <IconButton onClick={handleClose}>
+                            <Close color='error' />
+                        </IconButton>
+                    </Stack>
                 </Stack>
                 <Divider />
+                {
+                    !hideFilterSection && (
+                        <>
+                            {/* --- Controls Section --- */}
+                            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr 1fr' }, gap: 3, alignItems: 'center' }}>
+                                <Autocomplete
+                                    disabled={branchSelectionOff}
+                                    value={branch}
+                                    onChange={(event: any, newValue: any) => {
+                                        setBranch(newValue);
+                                    }}
+                                    inputValue={branchInputValue}
+                                    disableClearable
+                                    onInputChange={(event, newInputValue) => {
+                                        setBranchInputValue(newInputValue);
+                                    }}
+                                    options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
+                                    getOptionLabel={(option: any) => option?.branchdesc}
+                                    renderInput={(params) => (
+                                        <TextField
+                                            {...params}
+                                            label="Branch"
+                                        />
+                                    )}
+                                    renderOption={(props, option, { inputValue }) => {
+                                        const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                                        const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                                        return (
 
-                {/* --- Controls Section --- */}
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' }, gap: 3, alignItems: 'center' }}>
-                    <Autocomplete
-                        disabled={branchSelectionOff}
-                        value={branch}
-                        onChange={(event: any, newValue: any) => {
-                            setBranch(newValue);
-                        }}
-                        inputValue={branchInputValue}
-                        disableClearable
-                        onInputChange={(event, newInputValue) => {
-                            setBranchInputValue(newInputValue);
-                        }}
-                        options={userDetail?.organizationunitdefinition ? userDetail?.organizationunitdefinition : []}
-                        getOptionLabel={(option: any) => option?.branchdesc}
-                        renderInput={(params) => (
-                            <TextField
-                                {...params}
-                                label="Branch"
-                            />
-                        )}
-                        renderOption={(props, option, { inputValue }) => {
-                            const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                            const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                            return (
+                                            <Box component='li' sx={{ display: "flex" }} {...props} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                    <div>
+                                                        {descriptionParts?.map((part: any, index: number) => (
+                                                            <span
+                                                                key={index}
+                                                                style={{
+                                                                    fontWeight: part.highlight ? 700 : 400,
+                                                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                }}
+                                                            >
+                                                                {part.text.toLowerCase()}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </li>
+                                            </Box>
 
-                                <Box component='li' sx={{ display: "flex" }} {...props} >
-                                    <li style={{ flexGrow: 1 }}>
-                                        <div>
-                                            {descriptionParts?.map((part: any, index: number) => (
-                                                <span
-                                                    key={index}
-                                                    style={{
-                                                        fontWeight: part.highlight ? 700 : 400,
-                                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                    }}
-                                                >
-                                                    {part.text.toLowerCase()}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </li>
-                                </Box>
+                                        );
+                                    }}
+                                />
+                                <Autocomplete
+                                    disableCloseOnSelect
+                                    options={consignees?.consignee ? consignees?.consignee : []}
+                                    getOptionLabel={(option: any) => option?.name}
+                                    renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
+                                    value={consignee}
+                                    inputValue={consigneeInputValue}
+                                    onInputChange={handleConsigneeInputChange}
+                                    filterOptions={supplierFilterOptions}
+                                    onChange={handleConsigneeChange}
+                                    renderOption={(props, option, { selected, inputValue }) => {
+                                        const { key, ...restProps } = props as any;
+                                        const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                                        const nameParts = parse(option?.name, nameMatches);
+                                        const codeMatches = match(option?.code, inputValue, { insideWords: true });
+                                        const codeParts = parse(option?.code, codeMatches);
+                                        return (
+                                            <Box key={option.code} component='li' sx={{ display: "flex" }} {...restProps} >
+                                                <li style={{ flexGrow: 1 }}>
+                                                    <div>
+                                                        {nameParts.map((part: any, index: number) => (
+                                                            <span
+                                                                key={index}
+                                                                style={{
+                                                                    fontWeight: part.highlight ? 700 : 400,
+                                                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                }}
+                                                            >
+                                                                {part.text.toLowerCase()}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </li>
 
-                            );
-                        }}
-                    />
-                    <Autocomplete
-                        disableCloseOnSelect
-                        options={consignees?.consignee ? consignees?.consignee : []}
-                        getOptionLabel={(option: any) => option?.name}
-                        renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
-                        value={consignee}
-                        inputValue={consigneeInputValue}
-                        onInputChange={handleConsigneeInputChange}
-                        filterOptions={supplierFilterOptions}
-                        onChange={handleConsigneeChange}
-                        renderOption={(props, option, { selected, inputValue }) => {
-                            const { key, ...restProps } = props as any;
-                            const nameMatches = match(option?.name, inputValue, { insideWords: true });
-                            const nameParts = parse(option?.name, nameMatches);
-                            const codeMatches = match(option?.code, inputValue, { insideWords: true });
-                            const codeParts = parse(option?.code, codeMatches);
-                            return (
-                                <Box key={option.code} component='li' sx={{ display: "flex" }} {...restProps} >
-                                    <li style={{ flexGrow: 1 }}>
-                                        <div>
-                                            {nameParts.map((part: any, index: number) => (
-                                                <span
-                                                    key={index}
-                                                    style={{
-                                                        fontWeight: part.highlight ? 700 : 400,
-                                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                    }}
-                                                >
-                                                    {part.text.toLowerCase()}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </li>
+                                                <li>
+                                                    <div>
+                                                        {codeParts.map((part: any, index: number) => (
+                                                            <span
+                                                                key={index}
+                                                                style={{
+                                                                    fontWeight: part.highlight ? 700 : 400,
+                                                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                                                }}
+                                                            >
+                                                                {part.text}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </li>
 
-                                    <li>
-                                        <div>
-                                            {codeParts.map((part: any, index: number) => (
-                                                <span
-                                                    key={index}
-                                                    style={{
-                                                        fontWeight: part.highlight ? 700 : 400,
-                                                        color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                                    }}
-                                                >
-                                                    {part.text}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </li>
+                                            </Box>
 
-                                </Box>
+                                        );
+                                    }}
+                                />
+                                <TextField
+                                    label="Fs# Range"
+                                    value={fsRange}
+                                    onChange={(e) => setFsRange(e.target.value)}
+                                />
+                                <Stack direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
+                                    <Button
+                                        variant="contained"
+                                        component="label"
+                                        color="primary"
+                                    >
+                                        Import Excel File
+                                        <input
+                                            type="file"
+                                            hidden
+                                            accept=".xlsx, .csv"
+                                            onChange={handleFileUpload}
+                                        />
+                                    </Button>
 
-                            );
-                        }}
-                    />
-                    <TextField
-                        label="Fs# Range"
-                        value={fsRange}
-                        onChange={(e) => setFsRange(e.target.value)}
-                    />
-                    <Button
-                        variant="contained"
-                        component="label"
-                        color="primary"
-                    >
-                        Import Excel File
-                        <input
-                            type="file"
-                            hidden
-                            accept=".xlsx, .csv"
-                            onChange={handleFileUpload}
-                        />
-                    </Button>
-                </Box>
+                                </Stack>
+                            </Box>
 
-                {/* --- File Name and Error Display --- */}
-                {fileName && (
-                    <Typography variant="body1">
-                        <strong>File:</strong> {fileName}
-                    </Typography>
-                )}
+                            {/* --- File Name and Error Display --- */}
+                            {fileName && (
+                                <Typography variant="body1">
+                                    <strong>File:</strong> {fileName}
+                                </Typography>
+                            )}
 
+                        </>
+                    )
+                }
                 {error && (
                     <Alert severity="error" sx={{ mb: 2 }}>
                         {error}
@@ -355,11 +370,11 @@ export default function PlanAImport(props: PlanAImportProps) {
 
             </Paper>
 
-            <Box sx={{ width: '100%', backgroundColor: 'white', p: 1, py: 2 }}>
+            <Box sx={{ width: '100%', backgroundColor: 'white', p: 1 }}>
                 <Typography gutterBottom sx={{ mb: 2, color: 'text.secondary' }}>
                     Imported Data Preview
                 </Typography>
-                <Box sx={{ height: `calc(100vh - ${rows.length === 0 ? '322px' : '450px'})` }}>
+                <Box sx={{ height: `calc(100vh - ${rows.length === 0 ? hideFilterSection ? '200px' : '245px' : hideFilterSection ? '240px' : '320px'})` }}>
                     <StyledDataGrid
                         rows={rows}
                         columns={columns}
@@ -372,21 +387,21 @@ export default function PlanAImport(props: PlanAImportProps) {
             {
                 rows.length > 0 && (
                     <Paper sx={{ p: 1 }}>
-                        <Stack spacing={.5} alignItems={'flex-end'}>
+                        <Stack spacing={.5} alignItems={'center'} direction={'row'} justifyContent={'flex-end'}>
                             <Typography variant='body2'>
-                                {
-                                    `Sub Total -  ${formatNumber(subTotal)}`
-                                }
+                                Sub Total - <Box component='span' fontWeight={'bold'} sx={{ textDecoration: 'underline' }}>
+                                    {formatNumber(subTotal)}
+                                </Box>
                             </Typography>
                             <Typography variant='body2'>
-                                {
-                                    `Tax Amount - ${formatNumber(taxAmount)}`
-                                }
+                                Tax Amount - <Box component='span' fontWeight={'bold'} sx={{ textDecoration: 'underline' }}>
+                                    {formatNumber(taxAmount)}
+                                </Box>
                             </Typography>
-                            <Typography>
-                                {
-                                    `Total - ${formatNumber(total)}`
-                                }
+                            <Typography variant='body2'>
+                                Total - <Box component='span' fontWeight={'bold'} sx={{ textDecoration: 'underline' }}>
+                                    {formatNumber(total)}
+                                </Box>
                             </Typography>
                         </Stack>
                     </Paper>

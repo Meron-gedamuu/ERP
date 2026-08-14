@@ -25,8 +25,9 @@ import { useContext } from 'react';
 import { BranchContext } from '../components/context/branchContext';
 import logout from '../api/User/logoutUser';
 import { sampleDocuments } from '../Utils/sampleDocuments';
-import { SettingsOutlined, LightMode, DarkMode, Password, AssuredWorkload, DateRange } from '@mui/icons-material';
+import { SettingsOutlined, LightMode, DarkMode, Password, AssuredWorkload, DateRange, QrCode } from '@mui/icons-material';
 import { useThemeMode } from '../contexts/ThemeContext';
+import getBrandingDetails from '../api/settings/branding/getBrandingDetails';
 import { useMediaQuery } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
@@ -44,6 +45,7 @@ import { Chip } from '@mui/material';
 import DocumentPreview3 from '../components/V/preview/documentPreview3';
 import PaymentReferenceLookup from '../components/common/PaymentReferenceLookup';
 import WarrantyLookup from '../components/common/WarrantyLookup';
+import { CbeReceiptScannerDialog } from '../components/common/CbeReceiptScannerDialog';
 
 export const drawerWidth = 240;
 export const drawerStateContext = React.createContext({
@@ -293,10 +295,11 @@ const NotificationBadge = styled(Badge)`
 export default function Root() {
   const { setActiveBranch, setCompanyDetail, setUserDetail, userDetail: userDetailContext, companyDetail, activeBranch } = useContext(BranchContext)
   const theme = useTheme();
+  const userLoggedIn = localStorage.getItem('code')
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -314,6 +317,12 @@ export default function Root() {
     queryKey: ['companyInfo'],
     queryFn: () => getConsigneesForDocumentBrowser({ gslType: 0 }),
     enabled: !companyDetail
+  })
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: Boolean(userLoggedIn),
   })
   const { data: userDetail, isLoading: userDetailLoading } = useQuery({
     queryKey: ['userDetail'],
@@ -609,6 +618,7 @@ export default function Root() {
   const handleCloseChangePasswordForm = () => {
     setOpenChangePasswordForm(false)
   }
+  const [openScanner, setOpenScanner] = React.useState(false);
 
   React.useEffect(() => {
     setOpenSearch(false);
@@ -723,8 +733,8 @@ export default function Root() {
   const drawerContent = (
     <Box sx={{ height: '100vh', }}>
       <DrawerHeader sx={{ padding: '8px 16px', minHeight: '64px' }}>
-        {!isMobile && open && <img src='/mianLogo.svg' width={90} height={80} />}
-        {isMobile && <img src='/mianLogo.svg' style={{ maxWidth: '100%', maxHeight: '48px' }} />}
+        {!isMobile && open && <img src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'} width={90} height={80} style={{ objectFit: 'contain' }} />}
+        {isMobile && <img src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'} style={{ maxWidth: '100%', maxHeight: '48px', objectFit: 'contain' }} />}
         {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
       </DrawerHeader>
 
@@ -1107,6 +1117,15 @@ export default function Root() {
                   onClose={handleNotificationClose}
                 />
               </Popover>
+              <Tooltip title="Scan CBE receipt" placement='bottom'>
+                <IconButton
+                  onClick={() => setOpenScanner(true)}
+                  sx={{ color: 'white' }}
+                  size={isMobile ? 'small' : 'medium'}
+                >
+                  <QrCode color='inherit' />
+                </IconButton>
+              </Tooltip>
               <Tooltip title="Settings" placement='bottom'>
                 <IconButton
                   onClick={() => navigate('/settings')}
@@ -1241,6 +1260,10 @@ export default function Root() {
           <PasswordChangeForm closeForm={handleCloseChangePasswordForm} />
         </Box>
       </Modal>
+      <CbeReceiptScannerDialog
+        open={openScanner}
+        onClose={() => setOpenScanner(false)}
+      />
     </>
   );
 }

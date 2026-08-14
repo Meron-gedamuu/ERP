@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { PaletteMode } from '@mui/material';
+import { useQuery } from '@tanstack/react-query';
+import getBrandingDetails from '../api/settings/branding/getBrandingDetails';
 
 interface ThemeContextType {
   mode: PaletteMode;
@@ -27,7 +29,7 @@ export const ThemeContextProvider: React.FC<ThemeContextProviderProps> = ({ chil
     const savedMode = localStorage.getItem('themeMode');
     return (savedMode as PaletteMode) || 'light';
   });
-
+  const userLoggedIn = localStorage.getItem('code')
   // Save theme preference to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('themeMode', mode);
@@ -37,23 +39,41 @@ export const ThemeContextProvider: React.FC<ThemeContextProviderProps> = ({ chil
     setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
   };
 
-  // Create theme based on current mode
+  // Query branding details dynamically
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: Boolean(userLoggedIn),
+  });
+
+  // Dynamic branding colors
+  const primaryColor = brandingDetails?.primaryColor || '#239B56';
+  const secondaryColor = brandingDetails?.secondaryColor || '#1e293b';
+  const textColor = brandingDetails?.textColor || (mode === 'dark' ? '#ffffff' : '#1f2937');
+
+  // Create theme based on current mode and branding configuration
   const theme = createTheme({
     palette: {
       mode,
       primary: {
-        main: '#239B56',
+        main: primaryColor,
       },
-      ...(mode === 'dark' && {
+      text: {
+        primary: textColor,
+        secondary: mode === 'dark' ? '#b3b3b3' : '#6b7280',
+      },
+      ...(mode === 'dark' ? {
         background: {
           default: '#121212',
           paper: '#1e1e1e',
-        },
-        text: {
-          primary: '#ffffff',
-          secondary: '#b3b3b3',
-        },
-      }),
+        }
+      } : {
+        background: {
+          default: '#ebedef',
+          paper: '#ffffff',
+        }
+      })
     },
     components: {
       MuiCssBaseline: {
@@ -121,7 +141,7 @@ export const ThemeContextProvider: React.FC<ThemeContextProviderProps> = ({ chil
             '& .MuiOutlinedInput-root': {
               backgroundColor: mode === 'dark' ? '#1e1e1e' : 'white',
               '&.Mui-focused fieldset': {
-                borderColor: '#239B56',
+                borderColor: primaryColor,
                 borderWidth: 'thin',
               },
             },

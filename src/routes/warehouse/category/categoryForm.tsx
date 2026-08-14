@@ -158,13 +158,10 @@ export default function CategoryForm(props: formProps) {
     onSuccess: () => {
       setNotficationSeverity('success')
       clearFields();
-      // queryClient.invalidateQueries({
-      //   predicate:(query)=>{
-      //     return query.queryKey[0] === 'category_list' && query.queryKey[1] === `${reference}`
-      //   }
-      // })
       queryClient.invalidateQueries({
-        queryKey: ['category_list']
+        predicate: (query) => {
+          return query.queryKey[0] === 'category' && query.queryKey[1] === `${reference}`
+        }
       })
     },
     onError: () => {
@@ -206,11 +203,13 @@ export default function CategoryForm(props: formProps) {
   }
   React.useEffect(() => {
     const selectedParent = categories?.find((cat: any) => cat.code === selectedCategory?.parent)
-    setDescription(selectedCategory?.description)
-    setRemark(selectedCategory?.remark)
-    setIsActive(selectedCategory?.isActive)
+    if (selectedCategory) {
+      setSelectedCategoryInputValue(selectedCategory?.description || '')
+      setDescription(selectedCategory?.description)
+      setRemark(selectedCategory?.remark)
+      setIsActive(selectedCategory?.isActive)
+    }
     setParent(selectedParent)
-    setSelectedCategoryInputValue(selectedCategory?.description || '')
     setParentValue(selectedParent?.description || '')
     if (Array.isArray(selectedCategory?.orderStationMap) && selectedCategory?.orderStationMap.length > 0) {
       setOrderStationMap(
@@ -352,7 +351,11 @@ export default function CategoryForm(props: formProps) {
                 spacing={1}
               >
                 <Typography>Is Active ?</Typography>
-                <Checkbox checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+                <Checkbox
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  inputProps={{ 'aria-label': 'controlled' }}
+                />
               </Stack>
             </Box>
           </CustomTabPanel>

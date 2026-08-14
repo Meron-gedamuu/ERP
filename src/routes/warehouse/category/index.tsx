@@ -29,8 +29,8 @@ function a11yProps(index: number) {
     'aria-controls': `device-tabpanel-${index}`,
   };
 }
-export default function Category(props: { reference: number }) {
-  const { reference } = props
+export default function Category(props: { reference: number, description: string }) {
+  const { reference, description } = props
   const [openDrawer, setOpenDrawer] = React.useState(false)
   const [categoryToEdit, setCategoryToEdit] = React.useState<any>(null)
 
@@ -70,9 +70,7 @@ export default function Category(props: { reference: number }) {
           }}
         >
           <Typography>
-            {
-              reference === 1 ? 'Item Category' : 'Product Category'
-            }
+            {description}
           </Typography>
           <Stack direction='row' spacing={1}>
             {

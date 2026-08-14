@@ -38,7 +38,7 @@ import { FadingBalls } from 'react-cssfx-loading';
 import DocumentPreview3 from '../../components/V/preview/documentPreview3';
 import HandshakeIcon from '@mui/icons-material/Handshake';
 import BASE_URL from '../../api/apiConfig';
-import { Refresh } from '@mui/icons-material';
+import { Check, Refresh } from '@mui/icons-material';
 import Slide from '@mui/material/Slide';
 import { TransitionProps } from '@mui/material/transitions';
 import ManualConsumption from '../../components/V/manualConsumption';
@@ -61,6 +61,7 @@ import getConfiguration from '../../api/common/getConfigurationSetting';
 import CustomDataGrid from '../../components/common/customDatagrid';
 import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
+import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -188,10 +189,16 @@ export default function DocumentBrowser() {
   const handleClosePlanASalesImport = () => {
     setOpenPlanASalesImport(false);
   };
-
+  const [openAnomalies, setOpenAnomalies] = React.useState(false);
+  const handleClickOpenAnomalies = () => {
+    setOpenAnomalies(true);
+  };
+  const handleCloseAnomalies = () => {
+    setOpenAnomalies(false);
+  };
   const [referenceError, setReferenceError] = React.useState({
     error: false,
-    errorMessage: 'Test Error',
+    errorMessage: 'Reference Error',
   })
   // const queryClient = useQueryClient();
   const [selectedRow, setSelectedRow] = React.useState<string>()
@@ -266,9 +273,7 @@ export default function DocumentBrowser() {
       selectedRow
     )
   }
-  const [isIssued, setIsissued] = React.useState(true)
-  const [isVoid, setIsVoid] = React.useState(false)
-  const [documentToPreview, setDocumentToPreview] = React.useState('')
+  const enableCheckForAnomalies = false
   const [documentIdToPreview, setDocumentIdToPreview] = React.useState('')
   const { title } = useParams()
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
@@ -565,7 +570,6 @@ export default function DocumentBrowser() {
                     <span
                       onClick={(e) => {
                         e.stopPropagation()
-                        setDocumentToPreview(code.trim())
                         setDocumentIdToPreview(String(dId))
                         setShowDocumentDetail(true)
                         addSearchParam('detailOpen', 'true')
@@ -604,7 +608,6 @@ export default function DocumentBrowser() {
                     <span
                       onClick={(e) => {
                         e.stopPropagation()
-                        setDocumentToPreview(code.trim())
                         setDocumentIdToPreview(String(dId))
                         setShowDocumentDetail(true)
                         addSearchParam('detailOpen', 'true')
@@ -880,6 +883,24 @@ export default function DocumentBrowser() {
                       </Button>
                     )
                   }
+                  {
+                    dId === '120' && enableCheckForAnomalies && (
+                      <Button
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: .5
+                        }}
+                        onClick={handleClickOpenAnomalies}
+                        size='small'
+                      >
+                        <Check fontSize='small' />
+                        <Typography variant='body2'>
+                          Check For Anomalies
+                        </Typography>
+                      </Button>
+                    )
+                  }
                 </Stack>
               </Paper>
               <Box>
@@ -1094,12 +1115,9 @@ export default function DocumentBrowser() {
                 isRowSelectable={(row: any) => row?.LastObjectStateDesc !== 'VOID'}
                 selectedRowIds={rowSelectionModel as string[]}
                 onRowDoubleClick={(row: any) => {
-                  setIsVoid(row.IsVoid)
                   setShowDocumentDetail(true)
-                  setIsissued(row.IsIssued)
                   addSearchParam('detailOpen', `${true}`)
                   addSearchParam('selectedDocument', `${row.voucherCode}`)
-                  setDocumentToPreview(row.voucherCode)
                   setDocumentIdToPreview(row.voucherDefinition)
                 }}
                 getRowSx={(row: any) => ({
@@ -1825,6 +1843,16 @@ export default function DocumentBrowser() {
       >
         <ManualConsumption
           onClose={handleCloseManualConsumption}
+        />
+      </Dialog>
+      <Dialog
+        fullScreen
+        open={openAnomalies}
+        onClose={handleCloseAnomalies}
+        TransitionComponent={Transition}
+      >
+        <ConsumptionAnomalies
+          onClose={handleCloseAnomalies}
         />
       </Dialog>
       <Dialog

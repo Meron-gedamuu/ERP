@@ -2,6 +2,7 @@ import { Box, Divider, Grid, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
+import getBrandingDetails from "../../../api/settings/branding/getBrandingDetails";
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
@@ -20,8 +21,9 @@ function removeDuplicates(activityHistory: any[]) {
 }
 const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   const { activity_data, documentDef, totalItems } = props
+  const userLoggedIn = localStorage.getItem('code')
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
@@ -34,6 +36,12 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
     queryFn: () => getDocumentStates(String(documentDef)),
     enabled: Boolean(documentDef)
   })
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: Boolean(userLoggedIn)
+  })
 
   const getIsManualStates = () => {
     const activityDefs = Array.from(new Set(activity_data?.map((history: any) => history?.activitiyDefinition)))
@@ -44,7 +52,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   }
 
   return (
-    <Box sx={{ m: 1 }} ref={ref}>
+    <Box sx={{ m: 1, position: 'relative', display: 'flex', flexDirection: 'column' }} ref={ref}>
       {
         totalItems && totalItems > 0 ? (
           <Typography
@@ -162,6 +170,36 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
           </>
         )
       }
+      {brandingDetails?.stampUrl && (
+        <Box
+          component="img"
+          src={brandingDetails.stampUrl}
+          alt="Authorized Stamp"
+          sx={{
+            width: 200,
+            height: 200,
+            objectFit: 'contain',
+            transform: 'rotate(-10deg)',
+            opacity: 0.85,
+            pointerEvents: 'none',
+            alignSelf: 'center'
+          }}
+        />
+      )}
+      {brandingDetails?.footerImageUrl && (
+        <Box
+          component="img"
+          src={brandingDetails.footerImageUrl}
+          alt="Footer Banner"
+          sx={{
+            width: '100%',
+            height: 'auto',
+            maxHeight: 80,
+            objectFit: 'cover',
+            mt: 4
+          }}
+        />
+      )}
     </Box>
   )
 })

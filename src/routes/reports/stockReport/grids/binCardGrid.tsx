@@ -17,6 +17,9 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
 import { StyledTableRow, StyledTableCell } from '../../../v/documentPrepareForm';
 import DocumentPreview3 from '../../../../components/V/preview/documentPreview3';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc'
+dayjs.extend(utc)
 function Row(props: any) {
   const { row, documentData, store, expanded, totalInfo } = props;
   const [previewOpen, setPreviewOpen] = React.useState(false)
@@ -131,7 +134,11 @@ function Row(props: any) {
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
-                    <StyledTableCell>Beginning</StyledTableCell>
+                    <StyledTableCell>
+                      {
+                        documentData?.previous_balacne?.typeDescription
+                      }
+                    </StyledTableCell>
                     <StyledTableCell>{
                       documentData?.previous_balacne?.PeriodEnd ? new Date(documentData?.previous_balacne?.PeriodEnd).toLocaleDateString() : '-'
                     }</StyledTableCell>
@@ -187,7 +194,7 @@ function Row(props: any) {
                             {modifiedData?.VoucherDefName}
                           </StyledTableCell>
                           <StyledTableCell>
-                            {new Date(modifiedData?.IssuedDate).toLocaleDateString()}
+                            {dayjs(modifiedData?.IssuedDate).utc().format('DD/MM/YYYY HH:mm')}
                           </StyledTableCell>
                           <StyledTableCell>
                             {modifiedData?.unitAmt}

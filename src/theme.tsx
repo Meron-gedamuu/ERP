@@ -1,12 +1,16 @@
 import { createTheme } from '@mui/material/styles';
+
+// Static theme configuration. 
+// Note: Dynamic branding colors (Primary, Secondary, Text) are loaded asynchronously 
+// and applied via the ThemeContextProvider in src/contexts/ThemeContext.tsx.
 export const theme = createTheme({
     palette: {
         primary: {
             main: '#000000',
-            contrastText:'#FFFF00'
+            contrastText: '#FFFF00'
         }
     },
-    components:{
+    components: {
         MuiCssBaseline: {
             // styleOverrides: {
             //   body: {
@@ -31,46 +35,46 @@ export const theme = createTheme({
             // },
             styleOverrides: {
                 '::-webkit-scrollbar': {
-                  width: '8px',
+                    width: '8px',
                 },
                 '::-webkit-scrollbar-track': {
-                  background: '#f1f1f1',
-                //   borderRadius: '10px',
+                    background: '#f1f1f1',
+                    //   borderRadius: '10px',
                 },
                 '::-webkit-scrollbar-thumb': {
-                  background: '#888',
-                //   borderRadius: '10px',
+                    background: '#888',
+                    //   borderRadius: '10px',
                 },
                 '::-webkit-scrollbar-thumb:hover': {
-                  background: '#555',
+                    background: '#555',
                 },
-              },
-          },
-        MuiAppBar:{
-            styleOverrides:{
-                root:{
-                    boxShadow:'none',
-                    borderBottom:'1px solid #EEEEEE'
+            },
+        },
+        MuiAppBar: {
+            styleOverrides: {
+                root: {
+                    boxShadow: 'none',
+                    borderBottom: '1px solid #EEEEEE'
                 }
             }
         },
-        MuiButton:{
-            defaultProps:{
-                variant:'contained'
+        MuiButton: {
+            defaultProps: {
+                variant: 'contained'
             },
-            styleOverrides:{
-                root:{
-                    textTransform:'none',
+            styleOverrides: {
+                root: {
+                    textTransform: 'none',
                 }
             }
         },
-        MuiAutocomplete:{
-            defaultProps:{
-                size:'small',
-                clearOnEscape:true,
+        MuiAutocomplete: {
+            defaultProps: {
+                size: 'small',
+                clearOnEscape: true,
             },
-            styleOverrides:{
-                root:{
+            styleOverrides: {
+                root: {
                     // '& .MuiInputBase-root':{
 
                     // }
@@ -78,58 +82,58 @@ export const theme = createTheme({
             }
 
         },
-        MuiDrawer:{
-        defaultProps:{
-            hideBackdrop:false
-        }
-        },
-        MuiSelect:{
-            defaultProps:{
-                size:'small'
-            },
-          styleOverrides:{
-            root:{
-                backgroundColor:'white'
+        MuiDrawer: {
+            defaultProps: {
+                hideBackdrop: false
             }
-          }
         },
-        MuiTextField:{
-            defaultProps:{
-                size:'small',
-                autoComplete:'off'
+        MuiSelect: {
+            defaultProps: {
+                size: 'small'
             },
-            styleOverrides:{
-                root:{
+            styleOverrides: {
+                root: {
+                    backgroundColor: 'white'
+                }
+            }
+        },
+        MuiTextField: {
+            defaultProps: {
+                size: 'small',
+                autoComplete: 'off'
+            },
+            styleOverrides: {
+                root: {
                     '& .MuiOutlinedInput-root': {
-                        backgroundColor:'white',
-                       '&.Mui-focused fieldset': {
-                         borderColor: '#239B56',
-                         borderWidth:'thin',
-                       },
-                     },
+                        backgroundColor: 'white',
+                        '&.Mui-focused fieldset': {
+                            borderColor: '#239B56',
+                            borderWidth: 'thin',
+                        },
+                    },
                 }
             }
         },
-        MuiTooltip:{
-            defaultProps:{
-                arrow:false
+        MuiTooltip: {
+            defaultProps: {
+                arrow: false
             }
         },
-        MuiTab:{
-            styleOverrides:{
-                root:{
-                    textTransform:'none'
+        MuiTab: {
+            styleOverrides: {
+                root: {
+                    textTransform: 'none'
                 }
             }
         },
-        MuiSkeleton:{
-            defaultProps:{
-                animation:'wave'
+        MuiSkeleton: {
+            defaultProps: {
+                animation: 'wave'
             }
         },
-        MuiCircularProgress:{
-            defaultProps:{
-                size:'1.5rem'
+        MuiCircularProgress: {
+            defaultProps: {
+                size: '1.5rem'
             }
         }
     }

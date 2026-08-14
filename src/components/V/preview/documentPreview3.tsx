@@ -114,12 +114,11 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78',
+    '72.62.21.78', '153.92.209.128',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
-    "imperial.4loop.tech",
-    'localhost'
+    "imperial.4loop.tech"
   ].includes(window.location.hostname);
   const location = useLocation()
   const query = useReactRouterQuery()
@@ -183,6 +182,7 @@ const DocumentPreview3 = (props: previewProps) => {
   const showReferenceColumn = configuration?.find((conf: any) => conf?.attribute == 'Capture Value Tag')?.currentValue === 'True'
   const showAncestorReference = configuration?.find((conf: any) => conf?.attribute == 'Enable Transaction Type')?.currentValue === 'True'
   const showOnlyGrandTotal = configuration?.find((conf: any) => conf?.attribute == 'Enable Consignee Extension Mapping')?.currentValue === 'True'
+  const printArticleCode = configuration?.find((conf: any) => conf?.attribute == 'Print Article Code')?.currentValue === 'True'
   const targetCharacterToHideItemSpecification = configuration?.find((conf: any) => conf?.attribute == 'Watermark Content')?.currentValue
   const [notificationSnackbarOpen, setNotificationSnackbarOpen] = React.useState(false)
   const [notificationSeverity, setNotficationSeverity] = React.useState<'error' | 'success' | undefined>()
@@ -1993,6 +1993,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           showOnlyGrandTotal={showOnlyGrandTotal}
                           hideItemSpecification={hideItemSpecification}
                           targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
+                          printArticleCode={printArticleCode}
                         />
                       </Content>
                       <PrintFooter>

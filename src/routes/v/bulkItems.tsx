@@ -115,12 +115,10 @@ interface BulkItemsProps {
   userHasPriceUpdatePrevilage?: boolean;
   handleOpenBatchControl?: (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => void
   enableWarrantyDate?: boolean;
-  handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void
+  handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void,
+  showCodeColumn?: boolean
 }
-const columns: GridColDef[] = [
-  { field: 'ArticleCode', headerName: 'Code', width: 100, valueGetter: (_, value) => value?.article_info?.code },
-  { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
-];
+
 export default function BulkItems(props: BulkItemsProps) {
   const {
     handleClose, handleAddItemsInbulk, documentDef, viewMode,
@@ -137,8 +135,15 @@ export default function BulkItems(props: BulkItemsProps) {
     enableSerialNumber,
     handleOpenBatchControl,
     enableWarrantyDate,
-    handleWarantyModalOpen
+    handleWarantyModalOpen,
+    showCodeColumn
   } = props
+  const columns: GridColDef[] = [
+    { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
+  ];
+  if (showCodeColumn) {
+    columns.unshift({ field: 'ArticleCode', headerName: 'Code', width: 100, valueGetter: (_, value) => value?.article_info?.code });
+  }
   const theme = useTheme()
   const [openSubstituteItems, setOpenSubstituteItems] = useState(false)
   const [selectedSubstituteLineitem, setSelectedSubstituteLineitem] = useState('')
@@ -483,95 +488,97 @@ export default function BulkItems(props: BulkItemsProps) {
     // new insertion to selected items
     if (selectedItems.length === 0) {
       const selectedItemDetails = itemDetails?.filter((item: any) => rowSelectionModel?.includes(item?.article_info?.code))
-      setSelectedItems(selectedItemDetails?.map((item: any) => {
-        console.log('item', item)
-        const substitutes = item?.article_info?.replacement
-        let itemSubs: any[] = []
-        if (Array.isArray(substitutes) && substitutes?.length > 0) {
-          itemSubs = substitutes?.map((sub: any) => ({
-            code: sub?.code,
-            name: sub?.name,
-            id: randomId(),
-          }))
-        }
-        const set = item?.article_info?.package
-        let setBaseItems: SetBaseItem[] = [];
-        let setVariantItems: SetVariant[] = []
-        if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
-          setBaseItems = set?.package_item?.map((pItem: any) => ({
-            code: pItem?.code,
-            name: pItem?.name,
-            quantity: pItem?.quantity,
-          }))
-        }
-        if (Array.isArray(set?.variation) && set?.variation?.length > 0) {
-          setVariantItems = set?.variation?.map((v: any) => (
-            {
-              id: v?.id,
-              description: v?.description,
-              items: v?.items?.map((vItem: any) => ({
-                id: randomId(),
-                code: vItem?.code,
-                name: vItem?.name,
-                uom: vItem?.uomDescription,
-                quantity: vItem?.quantity
-              }))
-            }
-          ))
-        }
-        const images = item?.article_info?.attachment
-        let itemImages: string[] = []
-        if (Array.isArray(images) && images?.length > 0) {
-          itemImages = images?.map((sub: any) => sub?.url)
-        }
-        const articleType = item?.article_info?.gslType
-        const defaultUomDetail = {
-          description: item?.article_info?.description,
-          value: item?.article_info?.uom,
-          conversionFactor: 1,
-        }
-        const conversionUomsDetail = item?.conversion_definition?.map((conv: any) => (
-          {
-            description: conv?.description,
-            value: conv?.fromUOM,
-            conversionFactor: conv?.toQty,
-          }
-        )) || []
-        const itemUoms = [...conversionUomsDetail, defaultUomDetail]
-        let itemSerialDetail: SerialData[] | undefined = undefined
-        if (Array.isArray(item?.serial_definition) && item?.serial_definition?.length > 0) {
-          itemSerialDetail = item?.serial_definition?.map((serial: any) => {
-            return {
+      setSelectedItems(
+        selectedItemDetails?.map((item: any) => {
+          const substitutes = item?.article_info?.replacement
+          let itemSubs: any[] = []
+          if (Array.isArray(substitutes) && substitutes?.length > 0) {
+            itemSubs = substitutes?.map((sub: any) => ({
+              code: sub?.code,
+              name: sub?.name,
               id: randomId(),
-              serialNumber: '',
-              serialDefCode: serial?.code,
-              description: serial?.description,
+            }))
+          }
+          const set = item?.article_info?.package
+          let setBaseItems: SetBaseItem[] = [];
+          let setVariantItems: SetVariant[] = []
+          if (Array.isArray(set?.package_item) && set?.package_item?.length > 0) {
+            setBaseItems = set?.package_item?.map((pItem: any) => ({
+              code: pItem?.code,
+              name: pItem?.name,
+              quantity: pItem?.quantity,
+            }))
+          }
+          if (Array.isArray(set?.variation) && set?.variation?.length > 0) {
+            setVariantItems = set?.variation?.map((v: any) => (
+              {
+                id: v?.id,
+                description: v?.description,
+                items: v?.items?.map((vItem: any) => ({
+                  id: randomId(),
+                  code: vItem?.code,
+                  name: vItem?.name,
+                  uom: vItem?.uomDescription,
+                  quantity: vItem?.quantity
+                }))
+              }
+            ))
+          }
+          const images = item?.article_info?.attachment
+          let itemImages: string[] = []
+          if (Array.isArray(images) && images?.length > 0) {
+            itemImages = images?.map((sub: any) => sub?.url)
+          }
+          const articleType = item?.article_info?.gslType
+          const defaultUomDetail = {
+            description: item?.article_info?.description,
+            value: item?.article_info?.uom,
+            conversionFactor: 1,
+            isDefault: true,
+          }
+          const conversionUomsDetail = item?.conversion_definition?.map((conv: any) => (
+            {
+              description: conv?.description,
+              value: conv?.fromUOM,
+              conversionFactor: conv?.toQty,
+              isDefault: conv?.remark === 'default'
             }
-          })
-        }
-        return {
-          ArticleCode: item?.article_info?.code,
-          ArticleName: item?.article_info?.name,
-          qty: 1,
-          basePrice: item?.article_info?.priceValue || 0,
-          defaultPriceValue: item?.article_info?.priceValue || 0,
-          uomCode: item?.article_info?.uom,
-          uomDesc: item?.article_info?.description,
-          taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
-          taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
-          taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
-          preferenceDesc: item?.article_info?.prefdescription,
-          articleType,
-          itemSubs,
-          setInfo: {
-            baseItems: setBaseItems,
-            variantItems: setVariantItems,
-          },
-          itemImages,
-          uoms: itemUoms,
-          serialData: itemSerialDetail
-        }
-      }))
+          )) || []
+          const itemUoms = [...conversionUomsDetail, { ...defaultUomDetail, isDefault: !conversionUomsDetail.some((uom: any) => uom.isDefault) }]
+          let itemSerialDetail: SerialData[] | undefined = undefined
+          if (Array.isArray(item?.serial_definition) && item?.serial_definition?.length > 0) {
+            itemSerialDetail = item?.serial_definition?.map((serial: any) => {
+              return {
+                id: randomId(),
+                serialNumber: '',
+                serialDefCode: serial?.code,
+                description: serial?.description,
+              }
+            })
+          }
+          return {
+            ArticleCode: item?.article_info?.code,
+            ArticleName: item?.article_info?.name,
+            qty: 1,
+            basePrice: item?.article_info?.priceValue || 0,
+            defaultPriceValue: item?.article_info?.priceValue || 0,
+            uomCode: itemUoms.find((uom: any) => uom.isDefault)?.value,
+            uomDesc: itemUoms.find((uom: any) => uom.isDefault)?.description,
+            taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
+            taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
+            taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,
+            preferenceDesc: item?.article_info?.prefdescription,
+            articleType,
+            itemSubs,
+            setInfo: {
+              baseItems: setBaseItems,
+              variantItems: setVariantItems,
+            },
+            itemImages,
+            uoms: itemUoms,
+            serialData: itemSerialDetail
+          }
+        }))
       if (addLineItemWithValues) {
         const values = selectedItemDetails?.map((selectedItem: any) => {
           const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(selectedItem?.article_info?.priceValue || 0) / (1 + selectedItem?.article_info?.tax?.at(0)?.taxAmount / 100)) : Number(selectedItem?.article_info?.priceValue || 0)
@@ -616,20 +623,35 @@ export default function BulkItems(props: BulkItemsProps) {
             ))
           }
           const articleType = selectedItem?.article_info?.gslType
+          const defaultUomDetail = {
+            description: selectedItem?.article_info?.description,
+            value: selectedItem?.article_info?.uom,
+            conversionFactor: 1,
+            isDefault: true,
+          }
+          const conversionUomsDetail = selectedItem?.conversion_definition?.map((conv: any) => (
+            {
+              description: conv?.description,
+              value: conv?.fromUOM,
+              conversionFactor: conv?.toQty,
+              isDefault: conv?.remark === 'default'
+            }
+          )) || []
+          const itemUoms = [...conversionUomsDetail, { ...defaultUomDetail, isDefault: !conversionUomsDetail.some((uom: any) => uom.isDefault) }]
           return {
             unitAmnt: selectedItem?.article_info?.priceValue || 0,
             defaultPrice: selectedItem?.article_info?.priceValue,
             itemCategory: selectedItem?.article_info?.prefdescription,
             itemCode: selectedItem?.article_info?.code,
-            uomCode: selectedItem?.article_info?.uom,
-            uomDesc: selectedItem?.article_info?.description,
+            uomCode: itemUoms.find((uom: any) => uom.isDefault)?.value,
+            uomDesc: itemUoms.find((uom: any) => uom.isDefault)?.description,
             taxableAmount: totalAmount,
             taxAmount: taxAmount,
             totalAmount: totalAmount,
             taxValue: selectedItem?.article_info?.tax?.at(0)?.taxAmount,
             taxId: selectedItem?.article_info?.tax?.at(0)?.taxCode,
             unitPrice: calculatedUnitPrice,
-            defaultUomCode: selectedItem?.article_info?.uom,
+            defaultUomCode: itemUoms.find((uom: any) => uom.isDefault)?.value,
             description: selectedItem?.article_info?.name,
             itemSubs: itemSubs,
             setInfo: {
@@ -703,15 +725,17 @@ export default function BulkItems(props: BulkItemsProps) {
         description: item?.article_info?.description,
         value: item?.article_info?.uom,
         conversionFactor: 1,
+        isDefault: true,
       }
       const conversionUomsDetail = item?.conversion_definition?.map((conv: any) => (
         {
           description: conv?.description,
           value: conv?.fromUOM,
           conversionFactor: conv?.toQty,
+          isDefault: conv?.remark === 'default'
         }
       )) || []
-      const itemUoms = [...conversionUomsDetail, defaultUomDetail]
+      const itemUoms = [...conversionUomsDetail, { ...defaultUomDetail, isDefault: !conversionUomsDetail.some((uom: any) => uom.isDefault) }]
       let itemSerialDetail: SerialData[] | undefined = undefined
       if (Array.isArray(item?.serial_definition) && item?.serial_definition?.length > 0) {
         itemSerialDetail = item?.serial_definition?.map((serial: any) => {
@@ -729,8 +753,8 @@ export default function BulkItems(props: BulkItemsProps) {
         qty: 1,
         basePrice: item?.article_info?.priceValue,
         defaultPriceValue: item?.article_info?.priceValue,
-        uomCode: item?.article_info?.uom,
-        uomDesc: item?.article_info?.description,
+        uomCode: itemUoms.find((uom: any) => uom.isDefault)?.value,
+        uomDesc: itemUoms.find((uom: any) => uom.isDefault)?.description,
         taxTypeCode: item?.article_info?.tax?.at(0)?.taxCode,
         taxTypeDesc: item?.article_info?.tax?.at(0)?.taxDescription,
         taxTypeValue: item?.article_info?.tax?.at(0)?.taxAmount,

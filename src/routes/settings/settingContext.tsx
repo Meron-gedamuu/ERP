@@ -30,7 +30,7 @@ function SettingProvider({ children }: { children: React.ReactNode }) {
     const { data: voucherDefinitions } = useQuery({
         queryKey: ['voucherDefinitions'],
         queryFn: () => getActiveDocumentDefinitions(),
-        staleTime: 15 * 60 * 1000,
+        staleTime: Infinity,
         enabled: Boolean(userLoggedIn)
     })
     const [documentSettings, setDocumentSettings] = React.useState<{

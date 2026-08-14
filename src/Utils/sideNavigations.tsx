@@ -47,6 +47,8 @@ const hasAttendanceAnalysisSummaryAccess = access?.find((acc: any) => acc.descri
 const hasAttendanceAnalysisAccess = access?.find((acc: any) => acc.description === 'Attendance Analysis Summary')
 const hasAttendanceMachineAccess = access?.find((acc: any) => acc.description === 'Attendance Machine')
 const hasWeighBridgeAccess = access?.find((acc: any) => acc.description === 'Weigh Bridge')
+const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance')
+const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
 const sideNavs = [
     {
         description: "Dashboard",
@@ -91,7 +93,7 @@ const sideNavs = [
                 hidden: !hasItemGeneralTab,
                 dataToPass: null,
                 addNewPath: `/items/newItem`,
-                hasNewPrevilage: true,
+                hasNewPrevilage: canMantainItem,
             },
             {
                 description: "Category",
@@ -368,7 +370,8 @@ const sideNavs = [
                 icon: <Tooltip placement='right' title="supplier"><CorporateFareOutlinedIcon fontSize='small' color='inherit' /></Tooltip>,
                 path: '/suppliers',
                 name: 'supplier',
-                hidden: !hasSupplierGeneralAccess,
+                // hidden: !hasSupplierGeneralAccess,
+                hidden: false,
                 dataToPass: null,
                 addNewPath: '/suppliers/new',
                 hasNewPrevilage: true,
