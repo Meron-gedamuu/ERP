@@ -955,7 +955,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             </StyledTableCell>
 
                                             <StyledTableCell align='center'>
-                                              {`${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}`}
+                                              {
+                                                Array.isArray(rLineitem?.lineitemConversions) && rLineitem?.lineitemConversions?.length > 0 ? `${rLineitem?.lineitemConversions.map((q: any) => `${q.quantity} ${q.uomDescription.toLowerCase()}`).join(', ')} [${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}]` : `${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}`
+                                              }
                                             </StyledTableCell>
 
                                             {hasReferenceColumn && <StyledTableCell />}
@@ -1060,7 +1062,9 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                               <Typography
                                                 variant='caption'
                                               >
-                                                {`${lt?.quantity} ${lt.unit?.toLowerCase()}`}
+                                                {
+                                                  Array.isArray(lt?.lineitemConversions) && lt?.lineitemConversions?.length > 0 ? `${lt?.lineitemConversions.map((q: any) => `${q.quantity} ${q.uomDescription.toLowerCase()}`).join(', ')} [${lt?.quantity} ${lt?.unit?.toLowerCase()}]` : `${lt?.quantity} ${lt?.unit?.toLowerCase()}`
+                                                }
                                               </Typography>
                                               {
                                                 lt?.conversion && (
@@ -1277,15 +1281,17 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               alignItems={'center'}
               justifyContent={'space-between'}
             >
-              {
-                (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal > 0 && type === 'L' && (
-                  <Box sx={{ mt: 1, width: 300, }}>
-                    <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'}>
-                      {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
-                    </Typography>
-                  </Box>
-                )
-              }
+              <div>
+                {
+                  (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal > 0 && type === 'L' && (
+                    <Box sx={{ mt: 1, width: 300, }}>
+                      <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'}>
+                        {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
+                      </Typography>
+                    </Box>
+                  )
+                }
+              </div>
               {
                 type === 'L' && (
                   <Box sx={{ mt: 1, }}>

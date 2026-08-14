@@ -370,11 +370,6 @@ export default function DocumentBrowser() {
     queryFn: () => getConsigneeOfDocumentDef(dId),
     enabled: openConsignees && Boolean(dId)
   })
-  const { data: configuration, isFetching: configurationFetching, isSuccess: configurationSuccess, isError: configurationError } = useQuery({
-    queryKey: ['configuration_settings', dId],
-    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Sync LineItem Reference Mandatory' }),
-    enabled: Boolean(activeBranch) && Boolean(dId) && false
-  })
   const { data: importSetting, isFetching: importSettingFetching, isSuccess: importSettingSuccess } = useQuery({
     queryKey: ['configuration_settings', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
@@ -505,23 +500,18 @@ export default function DocumentBrowser() {
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
-      // user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
       issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       Source: sourceStore?.code,
       Destination: destinationStore?.code,
       ObjectStateDescription: state?.objectstateDefCode,
       consignee: consignee?.map((c: any) => c?.code)?.join(','),
-      // consignee: consignee.length > 0 ? consignee[0].code : undefined,
       branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
       pageSize: hasNonDateFilters ? undefined : pageSize,
-      // page: hasNonDateFilters ? undefined : (query.get('page') ? Number(query.get('page')) : page),
       page: hasNonDateFilters ? undefined : page,
 
-      // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
     }),
-    // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-    enabled: (configurationSuccess || configurationError) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
+    enabled: (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
   })
   React.useEffect(() => {
     setConsignee([])
@@ -635,7 +625,7 @@ export default function DocumentBrowser() {
         setColumns2([...cols2,
         columnHelper.display({
           id: 'actions',
-          cell: (props) => (
+          cell: (props: any) => (
             <IconButton
               onClick={() => {
                 window.open(`${BASE_URL}render/agreement/${props.row.original?.voucherCode}`, '_blank', 'noopener,noreferrer')
@@ -696,25 +686,20 @@ export default function DocumentBrowser() {
     }
   }, [activityPrevilages])
   React.useEffect(() => {
-    if (Array.isArray(configuration) && configuration.length > 0) {
-      const conf = configuration[0]
-      if (conf?.currentValue === 'True') {
-        setShowLoggedUserDocuments(true)
-      }
-    }
-  }, [configuration])
-  React.useEffect(() => {
     if (Array.isArray(importSetting) && importSetting.length > 0) {
       const conf = importSetting[0]
       if (conf?.currentValue === 'True') {
         setEnableDataImportForPeachtree(true)
+      }
+      else {
+        setEnableDataImportForPeachtree(false)
       }
     }
   }, [importSetting])
   return (
     <Stack>
       {
-        (fieldFormatLoading || configurationFetching || importSettingFetching) ? (
+        (fieldFormatLoading || importSettingFetching) ? (
           <Box
             sx={{
               alignSelf: 'center'

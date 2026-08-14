@@ -181,7 +181,6 @@ const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProp
     return (
         <Card
             sx={{
-                mb: 1.5,
                 borderRadius: 2,
                 border: `1px solid ${theme.palette.divider}`,
                 boxShadow: `0 2px 8px ${alpha(theme.palette.common.black, 0.04)}`,

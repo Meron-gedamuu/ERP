@@ -342,7 +342,8 @@ export default function InventoryCount() {
         store: store?.code,
         type: countType?.code,
         period: dayjs.utc(date).format('YYYY-MM-DD'),
-        count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }],
+        // count: [{ quantity: Array.isArray(newRow?.count) ? newRow?.count?.at(0)?.quantity : newRow?.count, uom: newRow?.uom }],
+        count: [{ quantity: newRow?.totalCount, uom: newRow?.uom }],
         code: newRow?.code
       }
       console.log(data)
@@ -1054,7 +1055,7 @@ export default function InventoryCount() {
                     )
                       :
                       (
-                        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', bgcolor: '#f4f6f8', overflow: 'hidden' }}>
+                        <Box sx={{ height: `calc(100vh - ${hideFilter ? '170px' : '310px'})`, display: 'flex', flexDirection: 'column', bgcolor: '#f4f6f8', overflow: 'hidden' }}>
                           {/* Search bar */}
                           <Box sx={{ p: 1.5, pb: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', gap: 1, alignItems: 'center' }}>
                             <TextField
@@ -1085,7 +1086,7 @@ export default function InventoryCount() {
                               overflowX: 'hidden',
                               p: 1.5,
                               position: 'relative',
-                              WebkitOverflowScrolling: 'touch'
+                              WebkitOverflowScrolling: 'touch',
                             }}
                           >
                             {isFetching && filteredItems.length === 0 ? (
@@ -1103,6 +1104,7 @@ export default function InventoryCount() {
                                   width: '100%',
                                   position: 'relative',
                                 }}
+                                sx={{ pb: 2 }}
                               >
                                 {cardVirtualizer.getVirtualItems().map((virtualRow) => {
                                   const startIndex = virtualRow.index * cardColumns;

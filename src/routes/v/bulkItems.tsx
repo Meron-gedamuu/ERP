@@ -1,4 +1,4 @@
-import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, InputBase, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
 import toast from "react-hot-toast";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
@@ -12,15 +12,16 @@ import parse from "autosuggest-highlight/parse";
 import { GridActionsCellItem, GridColDef, GridRowModel, GridRowSelectionModel, GridToolbar } from "@mui/x-data-grid";
 import { StyledDataGrid } from "../../components/common/styledDataGrid";
 import TrapFocus from '@mui/material/Unstable_TrapFocus';
-import { LineitemSet, ROW, SerialData, SetBaseItem, SetVariant, Substitutes } from "./documentPrepareForm";
+import { IUomQty, LineitemSet, ROW, SerialData, SetBaseItem, SetVariant, Substitutes } from "./documentPrepareForm";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
-import { ArrowBack, BatchPredictionOutlined, DateRangeRounded, DoneAll, EventAvailable, GroupWork, Image, SwapVerticalCircle, SyncAlt } from "@mui/icons-material";
+import { AddCircle, ArrowBack, BatchPredictionOutlined, DateRangeRounded, DoneAll, EventAvailable, GroupWork, Image, ParaglidingTwoTone, RemoveCircle, SwapVerticalCircle, SyncAlt } from "@mui/icons-material";
 import { AnimatePresence, motion } from "framer-motion";
 import getItemDetailForDocument from "../../api/Warehouse/item/getItemDetailForDocument";
 import { randomId } from "@mui/x-data-grid-generator";
 import LineItemSubstitutes from "./lineItemSubstitutes";
 import SetVariantSelector from "./setVariantSelector";
 import ImagePreview from "../../components/image/imagePreview";
+import UomBasedQty from "./uomBasedQty";
 export interface ISelectedItems {
   ArticleName: string,
   ArticleCode: string,
@@ -40,6 +41,7 @@ export interface ISelectedItems {
   uoms?: { description: string, value: string, conversionFactor: number }[],
   serialData?: SerialData[],
   warrantyEndDate?: string,
+  uomQty?: IUomQty[],
 }
 interface BulkItemsProps {
   handleClose: () => void,
@@ -117,6 +119,7 @@ interface BulkItemsProps {
   enableWarrantyDate?: boolean;
   handleWarantyModalOpen?: (id: string, warantyEndDate?: string | undefined) => void,
   showCodeColumn?: boolean
+  allowUomBasedQtyEntry?: boolean
 }
 
 export default function BulkItems(props: BulkItemsProps) {
@@ -136,7 +139,8 @@ export default function BulkItems(props: BulkItemsProps) {
     handleOpenBatchControl,
     enableWarrantyDate,
     handleWarantyModalOpen,
-    showCodeColumn
+    showCodeColumn,
+    allowUomBasedQtyEntry
   } = props
   const columns: GridColDef[] = [
     { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
@@ -184,7 +188,6 @@ export default function BulkItems(props: BulkItemsProps) {
     if (newRow.defaultPriceValue !== oldRow.defaultPriceValue) {
       const newValue = Number(newRow.defaultPriceValue)
       const basePrice = Number(oldRow.basePrice) || 0
-
       if (!userHasPriceUpdatePrevilage) {
         if (newValue > basePrice && !userHasAdditionOnLineitemPrevillage) {
           toast.error('You do not have permission to increase price')
@@ -232,7 +235,7 @@ export default function BulkItems(props: BulkItemsProps) {
           { name: 'totalAmount', value: totalAmount },
           { name: 'taxableAmount', value: totalAmount },
           { name: 'uomCode', value: updatedRow?.uomCode },
-          { name: 'uomDesc', value: updatedRow?.uomDesc }
+          { name: 'uomDesc', value: updatedRow?.uomDesc },
         )
       }
     }
@@ -301,7 +304,32 @@ export default function BulkItems(props: BulkItemsProps) {
       }
     }
   };
-
+  const handleUomBasedQtyEntry = (detail: { uom: string, qty: number, rowId: string, uomDesc: string }) => {
+    const selectedItemsCopy = [...selectedItems]
+    const selectedItem = selectedItemsCopy.find((item) => item.ArticleCode === detail.rowId)
+    const selectedItemIndex = selectedItemsCopy.findIndex((item) => item.ArticleCode === detail.rowId)
+    if (selectedItem) {
+      const uomQtyDetail = selectedItem?.uomQty || []
+      const existingUOmQty = uomQtyDetail.find((uomQtyDetailItem) => uomQtyDetailItem.uomCode === detail.uom)
+      const id = existingLineItems?.find((item) => item?.itemCode === detail.rowId)?.id
+      if (existingUOmQty) {
+        const existingUomQtyIndex = uomQtyDetail.findIndex((uomQtyDetailItem) => uomQtyDetailItem.uomCode === detail.uom)
+        uomQtyDetail.splice(existingUomQtyIndex, 1, { ...existingUOmQty, quantity: detail.qty })
+        selectedItemsCopy.splice(selectedItemIndex, 1, { ...selectedItem, uomQty: uomQtyDetail })
+        if (setRowItemDetail && id) {
+          setRowItemDetail(id, { name: 'uomQty', value: uomQtyDetail })
+        }
+      }
+      else {
+        uomQtyDetail.push({ uomCode: detail.uom, quantity: detail.qty, uomDesc: detail?.uomDesc })
+        selectedItemsCopy.splice(selectedItemIndex, 1, { ...selectedItem, uomQty: uomQtyDetail })
+        if (setRowItemDetail && id) {
+          setRowItemDetail(id, { name: 'uomQty', value: uomQtyDetail })
+        }
+      }
+      setSelectedItems(selectedItemsCopy)
+    }
+  }
   const handleClearAll = () => {
     // Clear all selected items
     setSelectedItems([]);
@@ -324,8 +352,8 @@ export default function BulkItems(props: BulkItemsProps) {
   const getExistingLineItemId = (articleCode: string) => {
     return existingLineItems?.find((lt) => lt?.itemCode === articleCode)?.id
   }
-  const selectedItemsColumns: GridColDef[] = [
-    { field: 'ArticleName', headerName: 'Name', flex: smallScreen ? 1 : 1 },
+  const initialSelectedItemsColumns: GridColDef[] = [
+    { field: 'ArticleName', headerName: 'Name', flex: 1 },
     {
       field: 'uomDesc',
       headerName: 'UOM',
@@ -344,12 +372,23 @@ export default function BulkItems(props: BulkItemsProps) {
         </Stack>
       )
     },
-    { field: 'qty', headerName: 'Qty', flex: smallScreen ? 1 : 0.5, type: 'number', editable: true, },
-    { field: 'defaultPriceValue', headerName: 'Price', flex: smallScreen ? 1 : 0.5, editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage) },
+    {
+      field: 'qty',
+      headerName: 'Qty',
+      flex: smallScreen ? 1 : .5,
+      editable: true,
+    },
+    {
+      field: 'defaultPriceValue',
+      headerName: 'Price',
+      type: 'number',
+      flex: smallScreen ? 1 : 0.5,
+      editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage)
+    },
     {
       field: 'actions',
       type: 'actions',
-      flex: 1,
+      width: 50,
       getActions: ({ id, row }) => {
         const actions = [
           <GridActionsCellItem
@@ -436,7 +475,7 @@ export default function BulkItems(props: BulkItemsProps) {
       }
     },
   ];
-  // const [selectedItemsColumns, setSelectedItemColumns] = useState<GridColDef[]>(initialSelectedItemsColumns)
+  const [selectedItemsColumns, setSelectedItemColumns] = useState<GridColDef[]>(initialSelectedItemsColumns)
   const { data: categories } = useQuery({
     queryKey: ['category',],
     queryFn: () => getCategories({
@@ -477,6 +516,47 @@ export default function BulkItems(props: BulkItemsProps) {
       )
     }
   }
+  useEffect(() => {
+    const columnsCopy = [...initialSelectedItemsColumns]
+    if (allowUomBasedQtyEntry) {
+      const qtyColumnIndex = initialSelectedItemsColumns.findIndex((column) => column.field === 'qty')
+      const uomColumnIndex = initialSelectedItemsColumns.findIndex((column) => column.field === 'uomDesc')
+      if (qtyColumnIndex !== -1) {
+        columnsCopy[qtyColumnIndex] = {
+          field: 'qty',
+          headerName: 'Qty',
+          flex: 1,
+          renderCell: (params) => {
+            return (
+              <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{ py: .5, }}>
+                {
+                  params.row.uoms.map((uom: any, index: number) => (
+                    <>
+                      <UomBasedQty
+                        key={uom?.value + index}
+                        uomCode={uom?.value}
+                        uomDesc={uom?.description}
+                        rowId={params?.row.ArticleCode}
+                        onQtyChange={handleUomBasedQtyEntry}
+                      />
+                      {
+                        index < params.row.uoms.length - 1 &&
+                        <Divider orientation="vertical" flexItem />
+                      }
+                    </>
+                  ))
+                }
+              </Stack>
+            )
+          }
+        }
+        if (uomColumnIndex !== -1) {
+          columnsCopy.splice(1, uomColumnIndex)
+        }
+      }
+    }
+    setSelectedItemColumns(columnsCopy);
+  }, [allowUomBasedQtyEntry, valueType, selectedItems])
   useEffect(() => {
     if (rowSelectionModel.length === 0) {
       setSelectedItems([])
@@ -1090,6 +1170,7 @@ export default function BulkItems(props: BulkItemsProps) {
                               disableRowSelectionOnClick
                               editMode="row"
                               processRowUpdate={handleProcessRowUpdate}
+                              rowHeight={62}
                               initialState={
                                 {
                                   columns: {
@@ -1250,7 +1331,7 @@ export default function BulkItems(props: BulkItemsProps) {
                     >
 
                       <StyledDataGrid
-                        density='compact'
+                        density={allowUomBasedQtyEntry ? 'comfortable' : 'compact'}
                         disableColumnFilter
                         disableColumnSelector
                         disableDensitySelector
@@ -1260,7 +1341,7 @@ export default function BulkItems(props: BulkItemsProps) {
                         disableRowSelectionOnClick
                         editMode="row"
                         processRowUpdate={handleProcessRowUpdate}
-
+                        rowHeight={allowUomBasedQtyEntry ? 58 : 52}
                       />
 
                     </Box>
