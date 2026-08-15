@@ -30,30 +30,27 @@ import {
     TableBody,
     Switch,
     FormControlLabel,
-    Collapse,
     CircularProgress,
     Skeleton,
     useTheme
 } from "@mui/material";
-import { DatePicker, DesktopDatePicker } from '@mui/x-date-pickers';
+import { DesktopDatePicker } from '@mui/x-date-pickers';
 import {
     Close,
     Warning,
     CheckCircle,
     Search,
     CalendarToday,
-    Business,
     Refresh,
     Info,
     ContentCopy,
-    FilterList,
     KeyboardArrowRight,
-    KeyboardArrowDown,
-    Check
+    Check,
+    ArrowBack
 } from "@mui/icons-material";
 import toast from "react-hot-toast";
 
-// --- TypeScript Interfaces for Consumption Anomalies ---
+// --- TypeScript Interfaces for the Consumption Anomalies Schema ---
 
 export interface AnomalyItem {
     store: string;
@@ -66,8 +63,9 @@ export interface AnomalyItem {
     actual120Qty: number;
     discrepancyQty: number;
     hasAnomaly: boolean;
-    status: string; // "MATCH", "MISSING_120_VOUCHER", etc.
+    status: string; // "MATCH", "MISSING_120_VOUCHER", "ORPHAN_120_VOUCHER", "QUANTITY_MISMATCH" etc.
     existingVoucherCodes: string[];
+    plants: string[]; // List of plant codes mapping to this item (e.g. ["A"], ["B"])
 }
 
 export interface AnomalyDate {
@@ -80,18 +78,7 @@ export interface AnomalyDate {
     items: AnomalyItem[];
 }
 
-export interface AnomalyPlant {
-    plant: string;
-    hasAnomaly: boolean;
-    anomaliesCount: number;
-    totalExpectedQty: number;
-    totalActual120Qty: number;
-    dates: AnomalyDate[];
-}
-
 export interface AnomaliesSummary {
-    totalPlantsFound: number;
-    plantsWithAnomalies: number;
     totalDatesChecked: number;
     datesWithAnomalies: number;
     totalAnomaliesCount: number;
@@ -103,9 +90,9 @@ export interface AnomaliesSummary {
 export interface AnomaliesResponse {
     startDate: string;
     endDate: string;
-    sourcePlant: string;
+    sourcePlant: string | null;
     summary: AnomaliesSummary;
-    plants: AnomalyPlant[];
+    dates: AnomalyDate[];
 }
 
 interface ConsumptionAnomaliesProps {
@@ -119,15 +106,16 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
     // --- State Management ---
     const [startDate, setStartDate] = useState<Dayjs | null>(dayjs());
     const [endDate, setEndDate] = useState<Dayjs | null>(dayjs());
-    const [selectedPlant, setSelectedPlant] = useState<string | null>(null);
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
-    const [expandedPlants, setExpandedPlants] = useState<Record<string, boolean>>({});
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [onlyAnomalies, setOnlyAnomalies] = useState<boolean>(false);
+    
+    // mobileView handles switching between list view (dates tree) and detail view (items table/list) on mobile
+    const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
 
-    // --- React Query API call ---
+    // --- React Query API calls ---
     const { data: anomalies, isFetching, error, refetch } = useQuery<AnomaliesResponse>({
-        queryKey: ["consumptionAnomalies",],
+        queryKey: ["consumptionAnomalies"],
         queryFn: () => getConsumptionAnomalies({
             startDate: startDate?.format("YYYY-MM-DD") as string,
             endDate: endDate?.format("YYYY-MM-DD") as string,
@@ -157,60 +145,26 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
         });
     };
 
-    // --- Auto-expand and Selection Syncing ---
+    // --- Selection Syncing ---
     useEffect(() => {
-        if (anomalies && anomalies.plants && anomalies.plants.length > 0) {
-            const newExpanded: Record<string, boolean> = {};
-            let initialPlant: string | null = null;
+        if (anomalies && anomalies.dates && anomalies.dates.length > 0) {
             let initialDate: string | null = null;
 
-            // Find first plant & date with anomaly to expand and select
-            for (const p of anomalies.plants) {
-                if (p.hasAnomaly) {
-                    newExpanded[p.plant] = true;
-                    if (!initialPlant) {
-                        initialPlant = p.plant;
-                        const dateWithAnomaly = p.dates.find(d => d.hasAnomaly);
-                        if (dateWithAnomaly) {
-                            initialDate = dateWithAnomaly.date;
-                        } else if (p.dates.length > 0) {
-                            initialDate = p.dates[0].date;
-                        }
-                    }
-                }
+            // Find first date with anomaly to select initially
+            const dateWithAnomaly = anomalies.dates.find(d => d.hasAnomaly);
+            if (dateWithAnomaly) {
+                initialDate = dateWithAnomaly.date;
+            } else {
+                initialDate = anomalies.dates[0].date;
             }
 
-            // Fallback to first overall if none have anomalies
-            if (!initialPlant) {
-                initialPlant = anomalies.plants[0].plant;
-                newExpanded[initialPlant] = true;
-                if (anomalies.plants[0].dates && anomalies.plants[0].dates.length > 0) {
-                    initialDate = anomalies.plants[0].dates[0].date;
-                }
-            }
-
-            setExpandedPlants(prev => ({ ...newExpanded, ...prev }));
-
-            // Update selections if current selection is invalid or null
-            const plantExists = anomalies.plants.some(p => p.plant === selectedPlant);
-            const dateExists = anomalies.plants
-                .find(p => p.plant === selectedPlant)
-                ?.dates.some(d => d.date === selectedDate);
-
-            if (!selectedPlant || !plantExists || !selectedDate || !dateExists) {
-                setSelectedPlant(initialPlant);
+            // Update selection if current selection is invalid or null
+            const dateExists = anomalies.dates.some(d => d.date === selectedDate);
+            if (!selectedDate || !dateExists) {
                 setSelectedDate(initialDate);
             }
         }
     }, [anomalies]);
-
-    // --- Toggle plant expansion ---
-    const handleTogglePlant = (plantName: string) => {
-        setExpandedPlants(prev => ({
-            ...prev,
-            [plantName]: !prev[plantName]
-        }));
-    };
 
     // --- Quantity formatter ---
     const formatQty = (qty: number) => {
@@ -228,21 +182,20 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
 
     // --- Compute Selected Date Items ---
     const selectedDateItems = useMemo<AnomalyItem[]>(() => {
-        if (!anomalies || !selectedPlant || !selectedDate) return [];
-        const plant = anomalies.plants.find(p => p.plant === selectedPlant);
-        if (!plant) return [];
-        const dateObj = plant.dates.find(d => d.date === selectedDate);
+        if (!anomalies || !selectedDate) return [];
+        const dateObj = anomalies.dates.find(d => d.date === selectedDate);
         return dateObj ? dateObj.items : [];
-    }, [anomalies, selectedPlant, selectedDate]);
+    }, [anomalies, selectedDate]);
 
-    // --- Filter items based on search and toggle ---
+    // --- Filter items based on search query, plants, and anomaly status ---
     const filteredItems = useMemo<AnomalyItem[]>(() => {
         return selectedDateItems.filter(item => {
             const matchesSearch =
                 item.article.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 item.articleName.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 item.store.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                item.existingVoucherCodes.some(v => v.toLowerCase().includes(searchQuery.toLowerCase()));
+                item.existingVoucherCodes.some(v => v.toLowerCase().includes(searchQuery.toLowerCase())) ||
+                item.plants?.some(p => p.toLowerCase().includes(searchQuery.toLowerCase()));
 
             const matchesAnomaly = !onlyAnomalies || item.hasAnomaly;
             return matchesSearch && matchesAnomaly;
@@ -251,15 +204,50 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
 
     // --- Calculate selected date summary metrics ---
     const selectedDateMetrics = useMemo(() => {
-        if (!anomalies || !selectedPlant || !selectedDate) return null;
-        const plant = anomalies.plants.find(p => p.plant === selectedPlant);
-        if (!plant) return null;
-        return plant.dates.find(d => d.date === selectedDate) || null;
-    }, [anomalies, selectedPlant, selectedDate]);
+        if (!anomalies || !selectedDate) return null;
+        return anomalies.dates.find(d => d.date === selectedDate) || null;
+    }, [anomalies, selectedDate]);
 
-    // Dynamic brand elements
+    // Dynamic brand and status styles
     const primaryColor = theme.palette.primary.main;
     const isDark = theme.palette.mode === 'dark';
+
+    const getStatusStyles = (status: string) => {
+        const s = status.toUpperCase();
+        if (s === "MATCH") {
+            return {
+                backgroundColor: isDark ? "rgba(76, 175, 80, 0.2)" : "#E8F8F5",
+                color: isDark ? "#81c784" : "#117A65",
+                border: `1px solid ${isDark ? "rgba(76, 175, 80, 0.3)" : "#A3E4D7"}`
+            };
+        }
+        if (s === "MISSING_120_VOUCHER") {
+            return {
+                backgroundColor: isDark ? "rgba(239, 83, 80, 0.2)" : "#FDEDEC",
+                color: isDark ? "#e57373" : "#C0392B",
+                border: `1px solid ${isDark ? "rgba(239, 83, 80, 0.3)" : "#FADBD8"}`
+            };
+        }
+        if (s === "ORPHAN_120_VOUCHER") {
+            return {
+                backgroundColor: isDark ? "rgba(243, 156, 18, 0.2)" : "#FEF9E7",
+                color: isDark ? "#f8c471" : "#B7950B",
+                border: `1px solid ${isDark ? "rgba(243, 156, 18, 0.3)" : "#F9E79F"}`
+            };
+        }
+        if (s === "QUANTITY_MISMATCH") {
+            return {
+                backgroundColor: isDark ? "rgba(230, 126, 34, 0.2)" : "#FBEEE6",
+                color: isDark ? "#f5b041" : "#A04000",
+                border: `1px solid ${isDark ? "rgba(230, 126, 34, 0.3)" : "#F5CBA7"}`
+            };
+        }
+        return {
+            backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "#f5f5f5",
+            color: theme.palette.text.primary,
+            border: `1px solid ${isDark ? "#444" : "#ddd"}`
+        };
+    };
 
     return (
         <Box
@@ -272,7 +260,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                 overflow: "hidden"
             }}
         >
-            {/* --- Premium Header --- */}
+            {/* --- Header Panel --- */}
             <Paper
                 elevation={2}
                 sx={{
@@ -284,7 +272,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
             >
                 <Stack
                     direction={{ xs: "column", md: "row" }}
-                    spacing={2}
+                    spacing={1.5}
                     justifyContent="space-between"
                     alignItems={{ xs: "stretch", md: "center" }}
                 >
@@ -301,7 +289,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                             <Warning color="primary" sx={{ fontSize: 28 }} />
                         </Box>
                         <Box>
-                            <Typography variant="h6" sx={{ fontWeight: 700, color: theme.palette.text.primary }}>
+                            <Typography variant="h6" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: { xs: "1.1rem", md: "1.25rem" } }}>
                                 Consumption Anomalies Analyzer
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
@@ -311,18 +299,18 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                     </Stack>
 
                     {/* Controls & DatePickers */}
-                    <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+                    <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: { xs: 1, md: 0 } }}>
                         <DesktopDatePicker
                             label="Start Date"
                             value={startDate}
                             onChange={(val) => setStartDate(val)}
-                            slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
+                            slotProps={{ textField: { size: 'small', sx: { width: { xs: 120, md: 150 } } } }}
                         />
                         <DesktopDatePicker
                             label="End Date"
                             value={endDate}
                             onChange={(val) => setEndDate(val)}
-                            slotProps={{ textField: { size: 'small', sx: { width: 150 } } }}
+                            slotProps={{ textField: { size: 'small', sx: { width: { xs: 120, md: 150 } } } }}
                         />
                         <IconButton
                             onClick={() => refetch()}
@@ -374,23 +362,23 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                     overflow: "hidden",
                     display: "flex",
                     flexDirection: "column",
-                    p: 2,
-                    gap: 2
+                    p: { xs: 1, md: 2 },
+                    gap: { xs: 1, md: 2 }
                 }}
             >
-                {/* --- KPI Summary Area --- */}
+                {/* --- KPI Summary Area (Responsive Grid) --- */}
                 {isFetching && !anomalies ? (
-                    <Grid container spacing={2}>
+                    <Grid container spacing={1.5}>
                         {[1, 2, 3, 4].map((i) => (
-                            <Grid item xs={12} sm={6} md={3} key={i}>
-                                <Skeleton variant="rounded" height={90} sx={{ borderRadius: "12px" }} />
+                            <Grid item xs={6} sm={6} md={3} key={i}>
+                                <Skeleton variant="rounded" height={80} sx={{ borderRadius: "12px" }} />
                             </Grid>
                         ))}
                     </Grid>
                 ) : anomalies ? (
-                    <Grid container spacing={2}>
-                        {/* KPI 1: Plants & Dates Scope */}
-                        <Grid item xs={12} sm={6} md={3}>
+                    <Grid container spacing={1.5}>
+                        {/* KPI 1: Checked Dates Scope */}
+                        <Grid item xs={6} sm={6} md={3}>
                             <Card
                                 sx={{
                                     borderRadius: "12px",
@@ -401,20 +389,20 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         : "linear-gradient(135deg, #ffffff 0%, #f9fbfd 100%)"
                                 }}
                             >
-                                <CardContent sx={{ p: 1, "&:last-child": { pb: 2 } }}>
-                                    <Stack direction="row" spacing={2} alignItems="center">
-                                        <Box sx={{ p: 1, borderRadius: "8px", backgroundColor: isDark ? "rgba(33, 150, 243, 0.2)" : "rgba(33, 150, 243, 0.1)" }}>
-                                            <CalendarToday sx={{ color: theme.palette.info.main }} />
+                                <CardContent sx={{ p: 1, "&:last-child": { pb: 1 } }}>
+                                    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center">
+                                        <Box sx={{ p: 0.8, borderRadius: "8px", backgroundColor: isDark ? "rgba(33, 150, 243, 0.2)" : "rgba(33, 150, 243, 0.1)" }}>
+                                            <CalendarToday sx={{ color: theme.palette.info.main, fontSize: { xs: 18, md: 24 } }} />
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" color="text.secondary" >
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", display: "block" }}>
                                                 Scope Checked
                                             </Typography>
-                                            <Typography variant="h6">
-                                                {anomalies.summary.totalPlantsFound} Plant(s)
+                                            <Typography variant="h6" sx={{ fontSize: { xs: "0.95rem", md: "1.2rem" }, fontWeight: 700 }}>
+                                                {anomalies.summary.totalDatesChecked} Date(s)
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                Across {anomalies.summary.totalDatesChecked} checked date(s)
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: "0.65rem", md: "0.72rem" } }}>
+                                                {anomalies.summary.datesWithAnomalies} flagged
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -423,7 +411,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                         </Grid>
 
                         {/* KPI 2: Anomalies Found */}
-                        <Grid item xs={12} sm={6} md={3}>
+                        <Grid item xs={6} sm={6} md={3}>
                             <Card
                                 sx={{
                                     borderRadius: "12px",
@@ -437,29 +425,30 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         : (isDark ? "linear-gradient(135deg, #1e2e22 0%, #203d27 100%)" : "linear-gradient(135deg, #f3faf5 0%, #eafaf1 100%)")
                                 }}
                             >
-                                <CardContent sx={{ p: 1, "&:last-child": { pb: 2 } }}>
-                                    <Stack direction="row" spacing={2} alignItems="center">
+                                <CardContent sx={{ p: 1, "&:last-child": { pb: 1 } }}>
+                                    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center">
                                         <Box sx={{
-                                            p: 1,
+                                            p: 0.8,
                                             borderRadius: "8px",
                                             backgroundColor: anomalies.summary.totalAnomaliesCount > 0
                                                 ? "rgba(239, 83, 80, 0.2)"
                                                 : "rgba(76, 175, 80, 0.2)"
                                         }}>
                                             {anomalies.summary.totalAnomaliesCount > 0 ? (
-                                                <Warning sx={{ color: theme.palette.error.main }} />
+                                                <Warning sx={{ color: theme.palette.error.main, fontSize: { xs: 18, md: 24 } }} />
                                             ) : (
-                                                <CheckCircle sx={{ color: theme.palette.success.main }} />
+                                                <CheckCircle sx={{ color: theme.palette.success.main, fontSize: { xs: 18, md: 24 } }} />
                                             )}
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" color="text.secondary" >
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", display: "block" }}>
                                                 Anomalies Count
                                             </Typography>
                                             <Typography
                                                 variant="h6"
                                                 sx={{
-
+                                                    fontSize: { xs: "0.95rem", md: "1.2rem" },
+                                                    fontWeight: 700,
                                                     color: anomalies.summary.totalAnomaliesCount > 0
                                                         ? theme.palette.error.main
                                                         : theme.palette.success.main
@@ -467,8 +456,8 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                             >
                                                 {anomalies.summary.totalAnomaliesCount} Anomaly(s)
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {anomalies.summary.plantsWithAnomalies} plant(s) / {anomalies.summary.datesWithAnomalies} date(s) flagged
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: "0.65rem", md: "0.72rem" } }}>
+                                                In {anomalies.summary.datesWithAnomalies} dates
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -477,7 +466,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                         </Grid>
 
                         {/* KPI 3: Quantities Verified */}
-                        <Grid item xs={12} sm={6} md={3}>
+                        <Grid item xs={6} sm={6} md={3}>
                             <Card
                                 sx={{
                                     borderRadius: "12px",
@@ -488,19 +477,19 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         : "linear-gradient(135deg, #ffffff 0%, #f9fbfd 100%)"
                                 }}
                             >
-                                <CardContent sx={{ p: 1, "&:last-child": { pb: 2 } }}>
-                                    <Stack direction="row" spacing={2} alignItems="center">
-                                        <Box sx={{ p: 1, borderRadius: "8px", backgroundColor: isDark ? "rgba(156, 39, 176, 0.2)" : "rgba(156, 39, 176, 0.1)" }}>
-                                            <Info sx={{ color: theme.palette.secondary.main }} />
+                                <CardContent sx={{ p: 1, "&:last-child": { pb: 1 } }}>
+                                    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center">
+                                        <Box sx={{ p: 0.8, borderRadius: "8px", backgroundColor: isDark ? "rgba(156, 39, 176, 0.2)" : "rgba(156, 39, 176, 0.1)" }}>
+                                            <Info sx={{ color: theme.palette.secondary.main, fontSize: { xs: 18, md: 24 } }} />
                                         </Box>
                                         <Box sx={{ overflow: "hidden", textOverflow: "ellipsis", width: "100%" }}>
-                                            <Typography variant="caption" color="text.secondary" >
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", display: "block" }}>
                                                 Quantities Verified
                                             </Typography>
-                                            <Typography variant="body2" sx={{ whiteSpace: "nowrap" }}>
+                                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: { xs: "0.8rem", md: "0.88rem" }, whiteSpace: "nowrap" }}>
                                                 Exp: {formatQty(anomalies.summary.totalExpectedQty)}
                                             </Typography>
-                                            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.8rem", md: "0.88rem" }, whiteSpace: "nowrap" }}>
                                                 Act: {formatQty(anomalies.summary.totalActual120Qty)}
                                             </Typography>
                                         </Box>
@@ -510,7 +499,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                         </Grid>
 
                         {/* KPI 4: Net Discrepancy */}
-                        <Grid item xs={12} sm={6} md={3}>
+                        <Grid item xs={6} sm={6} md={3}>
                             <Card
                                 sx={{
                                     borderRadius: "12px",
@@ -524,10 +513,10 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         : (isDark ? "linear-gradient(135deg, #1e1e1e 0%, #252525 100%)" : "linear-gradient(135deg, #ffffff 0%, #f9fbfd 100%)")
                                 }}
                             >
-                                <CardContent sx={{ p: 1, "&:last-child": { pb: 2 } }}>
-                                    <Stack direction="row" spacing={2} alignItems="center">
+                                <CardContent sx={{ p: 1, "&:last-child": { pb: 1 } }}>
+                                    <Stack direction="row" spacing={{ xs: 1, md: 2 }} alignItems="center">
                                         <Box sx={{
-                                            p: 1,
+                                            p: 0.8,
                                             borderRadius: "8px",
                                             backgroundColor: Math.abs(anomalies.summary.netDiscrepancyQty) > 0.01
                                                 ? "rgba(243, 156, 18, 0.2)"
@@ -536,16 +525,19 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                             <Warning sx={{
                                                 color: Math.abs(anomalies.summary.netDiscrepancyQty) > 0.01
                                                     ? "#f39c12"
-                                                    : "text.secondary"
+                                                    : "text.secondary",
+                                                fontSize: { xs: 18, md: 24 }
                                             }} />
                                         </Box>
                                         <Box>
-                                            <Typography variant="caption" color="text.secondary" >
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem", display: "block" }}>
                                                 Net Discrepancy
                                             </Typography>
                                             <Typography
                                                 variant="h6"
                                                 sx={{
+                                                    fontSize: { xs: "0.95rem", md: "1.2rem" },
+                                                    fontWeight: 700,
                                                     color: anomalies.summary.netDiscrepancyQty < -0.01
                                                         ? theme.palette.error.main
                                                         : anomalies.summary.netDiscrepancyQty > 0.01
@@ -555,12 +547,8 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                             >
                                                 {formatQty(anomalies.summary.netDiscrepancyQty)}
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
-                                                {anomalies.summary.netDiscrepancyQty < -0.01
-                                                    ? "Shortfall in actual qty"
-                                                    : anomalies.summary.netDiscrepancyQty > 0.01
-                                                        ? "Excess in actual qty"
-                                                        : "Perfect quantities balance"}
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.62rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: { xs: 70, md: 150 }, display: "block" }}>
+                                                {anomalies.summary.netDiscrepancyQty < -0.01 ? "Voucher Shortage" : "Voucher Surplus"}
                                             </Typography>
                                         </Box>
                                     </Stack>
@@ -614,7 +602,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                         <CircularProgress />
                         <Typography color="text.secondary">Analyzing consumption anomalies...</Typography>
                     </Box>
-                ) : anomalies && (!anomalies.plants || anomalies.plants.length === 0) ? (
+                ) : anomalies && (!anomalies.dates || anomalies.dates.length === 0) ? (
                     // Empty state
                     <Box
                         sx={{
@@ -650,14 +638,14 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                             gap: 2
                         }}
                     >
-                        {/* --- LEFT EXPLORER SIDEBAR --- */}
+                        {/* --- LEFT EXPLORER SIDEBAR (Checked Dates) --- */}
                         <Paper
                             elevation={1}
                             sx={{
                                 width: { xs: "100%", md: 300 },
                                 flexShrink: 0,
                                 overflowY: "auto",
-                                display: "flex",
+                                display: { xs: mobileView === 'list' ? 'flex' : 'none', md: 'flex' },
                                 flexDirection: "column",
                                 borderRadius: "12px",
                                 border: `1px solid ${isDark ? "#333" : "#e0e0e0"}`
@@ -665,116 +653,71 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                         >
                             <Box sx={{ p: 2, borderBottom: `1px solid ${isDark ? "#333" : "#e0e0e0"}` }}>
                                 <Typography variant="subtitle2" sx={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 1 }}>
-                                    <Business sx={{ fontSize: 18, color: "text.secondary" }} />
-                                    Plants & Checked Dates
+                                    <CalendarToday sx={{ fontSize: 18, color: "text.secondary" }} />
+                                    Checked Dates Browser
                                 </Typography>
                             </Box>
 
                             <List component="nav" sx={{ p: 1 }}>
-                                {anomalies.plants.map((plantItem) => {
-                                    const hasPlantAnomaly = plantItem.hasAnomaly;
-                                    const isExpanded = expandedPlants[plantItem.plant];
+                                {anomalies.dates.map((dateObj) => {
+                                    const isSelected = selectedDate === dateObj.date;
 
                                     return (
-                                        <Box key={plantItem.plant} sx={{ mb: 1 }}>
-                                            {/* Plant Header Row */}
-                                            <ListItemButton
-                                                onClick={() => handleTogglePlant(plantItem.plant)}
-                                                sx={{
-                                                    borderRadius: "8px",
-                                                    mb: 0.5,
-                                                    backgroundColor: isExpanded
-                                                        ? (isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)")
-                                                        : "transparent"
-                                                }}
-                                            >
-                                                <ListItemIcon sx={{ minWidth: 32 }}>
-                                                    {isExpanded ? <KeyboardArrowDown /> : <KeyboardArrowRight />}
-                                                </ListItemIcon>
-                                                <ListItemText
-                                                    primary={
-                                                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                                                            Plant: {plantItem.plant}
-                                                        </Typography>
-                                                    }
+                                        <ListItemButton
+                                            key={dateObj.date}
+                                            onClick={() => {
+                                                setSelectedDate(dateObj.date);
+                                                setMobileView('detail');
+                                            }}
+                                            sx={{
+                                                borderRadius: "8px",
+                                                mb: 0.5,
+                                                backgroundColor: isSelected
+                                                    ? (isDark ? "rgba(35, 155, 86, 0.25)" : "rgba(35, 155, 86, 0.12)")
+                                                    : "transparent",
+                                                "&:hover": {
+                                                    backgroundColor: isSelected
+                                                        ? (isDark ? "rgba(35, 155, 86, 0.35)" : "rgba(35, 155, 86, 0.2)")
+                                                        : (isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)")
+                                                }
+                                            }}
+                                        >
+                                            <ListItemIcon sx={{ minWidth: 32 }}>
+                                                <CalendarToday sx={{ fontSize: 18, color: isSelected ? primaryColor : "text.secondary" }} />
+                                            </ListItemIcon>
+                                            <ListItemText
+                                                primary={
+                                                    <Typography
+                                                        variant="body2"
+                                                        sx={{
+                                                            fontWeight: isSelected ? 700 : 500,
+                                                            color: isSelected ? primaryColor : "text.primary"
+                                                        }}
+                                                    >
+                                                        {dayjs(dateObj.date).format("MMM DD, YYYY")}
+                                                    </Typography>
+                                                }
+                                                secondary={`Day ${dateObj.day}`}
+                                            />
+                                            {dateObj.hasAnomaly ? (
+                                                <Chip
+                                                    label={`${dateObj.anomaliesCount} anomalies`}
+                                                    size="small"
+                                                    color="error"
+                                                    sx={{
+                                                        height: 18,
+                                                        fontSize: "0.65rem",
+                                                        fontWeight: 700,
+                                                        px: 0.5
+                                                    }}
                                                 />
-                                                {hasPlantAnomaly && (
-                                                    <Chip
-                                                        label={`${plantItem.anomaliesCount} anomaly`}
-                                                        size="small"
-                                                        color="error"
-                                                        sx={{ height: 20, fontSize: "0.7rem", }}
-                                                    />
-                                                )}
-                                            </ListItemButton>
-
-                                            {/* Collapsed Dates Row */}
-                                            <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                                                <List component="div" disablePadding sx={{ pl: 1 }}>
-                                                    {plantItem.dates.map((dateObj) => {
-                                                        const isSelected =
-                                                            selectedPlant === plantItem.plant &&
-                                                            selectedDate === dateObj.date;
-
-                                                        return (
-                                                            <ListItemButton
-                                                                key={dateObj.date}
-                                                                onClick={() => {
-                                                                    setSelectedPlant(plantItem.plant);
-                                                                    setSelectedDate(dateObj.date);
-                                                                }}
-                                                                sx={{
-                                                                    pl: 4,
-                                                                    borderRadius: "6px",
-                                                                    mb: 0.5,
-                                                                    backgroundColor: isSelected
-                                                                        ? (isDark ? "rgba(35, 155, 86, 0.25)" : "rgba(35, 155, 86, 0.12)")
-                                                                        : "transparent",
-                                                                    "&:hover": {
-                                                                        backgroundColor: isSelected
-                                                                            ? (isDark ? "rgba(35, 155, 86, 0.35)" : "rgba(35, 155, 86, 0.2)")
-                                                                            : (isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)")
-                                                                    }
-                                                                }}
-                                                            >
-                                                                <ListItemText
-                                                                    primary={
-                                                                        <Typography
-                                                                            variant="body2"
-                                                                            sx={{
-                                                                                fontWeight: isSelected ? 700 : 500,
-                                                                                color: isSelected ? primaryColor : "text.primary"
-                                                                            }}
-                                                                        >
-                                                                            {dayjs(dateObj.date).format("MMM DD, YYYY")}
-                                                                        </Typography>
-                                                                    }
-                                                                    secondary={`Day ${dateObj.day}`}
-                                                                />
-                                                                {dateObj.hasAnomaly ? (
-                                                                    <Chip
-                                                                        label={dateObj.anomaliesCount}
-                                                                        size="small"
-                                                                        color="error"
-                                                                        sx={{
-                                                                            height: 18,
-                                                                            fontSize: "0.65rem",
-                                                                            fontWeight: 700,
-                                                                            minWidth: 18
-                                                                        }}
-                                                                    />
-                                                                ) : (
-                                                                    <CheckCircle
-                                                                        color="success"
-                                                                        sx={{ fontSize: 16 }}
-                                                                    />
-                                                                )}
-                                                            </ListItemButton>
-                                                        );
-                                                    })}
-                                                </List>
-                                            </Collapse>
-                                        </Box>
+                                            ) : (
+                                                <CheckCircle
+                                                    color="success"
+                                                    sx={{ fontSize: 16 }}
+                                                />
+                                            )}
+                                        </ListItemButton>
                                     );
                                 })}
                             </List>
@@ -786,7 +729,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                             sx={{
                                 flexGrow: 1,
                                 overflow: "hidden",
-                                display: "flex",
+                                display: { xs: mobileView === 'detail' ? 'flex' : 'none', md: 'flex' },
                                 flexDirection: "column",
                                 borderRadius: "12px",
                                 border: `1px solid ${isDark ? "#333" : "#e0e0e0"}`
@@ -796,7 +739,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                             {selectedDateMetrics && (
                                 <Box
                                     sx={{
-                                        p: 2,
+                                        p: { xs: 1.5, md: 2 },
                                         borderBottom: `1px solid ${isDark ? "#333" : "#e0e0e0"}`,
                                         backgroundColor: isDark ? "rgba(255,255,255,0.01)" : "#fcfcfc",
                                         display: "flex",
@@ -806,24 +749,34 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         gap: 2
                                     }}
                                 >
-                                    <Box>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                                            Plant {selectedPlant} — {dayjs(selectedDate).format("dddd, MMMM DD, YYYY")}
-                                        </Typography>
-                                        <Typography variant="body2" color="text.secondary">
-                                            Found {selectedDateMetrics.anomaliesCount} anomalies here. Net Discrepancy:{" "}
-                                            <span
-                                                style={{
-                                                    fontWeight: 700,
-                                                    color:
-                                                        selectedDateMetrics.totalActual120Qty - selectedDateMetrics.totalExpectedQty < -0.01
-                                                            ? theme.palette.error.main
-                                                            : "inherit"
-                                                }}
-                                            >
-                                                {formatQty(selectedDateMetrics.totalActual120Qty - selectedDateMetrics.totalExpectedQty)}
-                                            </span>
-                                        </Typography>
+                                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                        {/* Back Button on Mobile */}
+                                        <IconButton
+                                            onClick={() => setMobileView('list')}
+                                            sx={{ display: { xs: "inline-flex", md: "none" }, p: 0.5 }}
+                                            color="primary"
+                                        >
+                                            <ArrowBack />
+                                        </IconButton>
+                                        <Box>
+                                            <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: { xs: "0.92rem", md: "1.1rem" } }}>
+                                                Analysis for {dayjs(selectedDate).format("dddd, MMM DD")} (Day {selectedDateMetrics.day})
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.75rem", md: "0.875rem" } }}>
+                                                Found {selectedDateMetrics.anomaliesCount} anomalies here. Net Discrepancy:{" "}
+                                                <span
+                                                    style={{
+                                                        fontWeight: 700,
+                                                        color:
+                                                            selectedDateMetrics.totalActual120Qty - selectedDateMetrics.totalExpectedQty < -0.01
+                                                                ? theme.palette.error.main
+                                                                : "inherit"
+                                                    }}
+                                                >
+                                                    {formatQty(selectedDateMetrics.totalActual120Qty - selectedDateMetrics.totalExpectedQty)}
+                                                </span>
+                                            </Typography>
+                                        </Box>
                                     </Box>
 
                                     {/* Action items counter / search */}
@@ -859,7 +812,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                             >
                                 <TextField
                                     fullWidth
-                                    placeholder="Search by item, store, or document..."
+                                    placeholder="Search by item description, code, store, document, or plant..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     size="small"
@@ -880,13 +833,14 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                 />
                             </Box>
 
-                            {/* Details Table */}
-                            <TableContainer sx={{ flexGrow: 1, overflowY: "auto" }}>
+                            {/* Details Table (Desktop only) */}
+                            <TableContainer sx={{ flexGrow: 1, overflowY: "auto", display: { xs: "none", md: "block" } }}>
                                 <Table stickyHeader size="small">
                                     <TableHead>
                                         <TableRow>
                                             <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>Store</TableCell>
+                                            <TableCell sx={{ fontWeight: 700 }}>Plants</TableCell>
                                             <TableCell sx={{ fontWeight: 700 }}>Item Description</TableCell>
                                             <TableCell sx={{ fontWeight: 700, textAlign: "right" }}>Expected Qty</TableCell>
                                             <TableCell sx={{ fontWeight: 700, textAlign: "right" }}>Actual 120 Qty</TableCell>
@@ -897,7 +851,7 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                     <TableBody>
                                         {filteredItems.length === 0 ? (
                                             <TableRow>
-                                                <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
+                                                <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
                                                     <Info color="action" sx={{ fontSize: 32, mb: 1 }} />
                                                     <Typography variant="body2" color="text.secondary">
                                                         No matching items found for this selection.
@@ -907,7 +861,6 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                         ) : (
                                             filteredItems.map((item, index) => {
                                                 const hasItemAnomaly = item.hasAnomaly;
-                                                const isMatch = item.status === "MATCH";
 
                                                 return (
                                                     <TableRow
@@ -939,24 +892,34 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                                                     fontWeight: 700,
                                                                     fontSize: "0.7rem",
                                                                     borderRadius: "6px",
-                                                                    ...(isMatch
-                                                                        ? {
-                                                                            backgroundColor: isDark ? "rgba(76, 175, 80, 0.2)" : "#E8F8F5",
-                                                                            color: isDark ? "#81c784" : "#117A65",
-                                                                            border: `1px solid ${isDark ? "rgba(76, 175, 80, 0.3)" : "#A3E4D7"}`
-                                                                        }
-                                                                        : {
-                                                                            backgroundColor: isDark ? "rgba(239, 83, 80, 0.2)" : "#FDEDEC",
-                                                                            color: isDark ? "#e57373" : "#C0392B",
-                                                                            border: `1px solid ${isDark ? "rgba(239, 83, 80, 0.3)" : "#FADBD8"}`
-                                                                        })
+                                                                    ...getStatusStyles(item.status)
                                                                 }}
                                                             />
                                                         </TableCell>
 
                                                         {/* Store Code */}
-                                                        <TableCell >
+                                                        <TableCell>
                                                             {item.store}
+                                                        </TableCell>
+
+                                                        {/* Plants List */}
+                                                        <TableCell>
+                                                            <Stack direction="row" spacing={0.5} flexWrap="wrap">
+                                                                {item.plants?.map((p) => (
+                                                                    <Chip
+                                                                        key={p}
+                                                                        label={p}
+                                                                        size="small"
+                                                                        variant="outlined"
+                                                                        sx={{
+                                                                            height: 18,
+                                                                            fontSize: "0.65rem",
+                                                                            fontWeight: 700,
+                                                                            borderRadius: "4px"
+                                                                        }}
+                                                                    />
+                                                                )) || "-"}
+                                                            </Stack>
                                                         </TableCell>
 
                                                         {/* Article Code & Name */}
@@ -1051,6 +1014,141 @@ export default function ConsumptionAnomalies(props: ConsumptionAnomaliesProps) {
                                     </TableBody>
                                 </Table>
                             </TableContainer>
+
+                            {/* Details List Cards (Mobile only) */}
+                            <Box sx={{ display: { xs: "block", md: "none" }, overflowY: "auto", flexGrow: 1, p: 1 }}>
+                                {filteredItems.length === 0 ? (
+                                    <Box align="center" sx={{ py: 6 }}>
+                                        <Info color="action" sx={{ fontSize: 32, mb: 1 }} />
+                                        <Typography variant="body2" color="text.secondary">
+                                            No matching items found for this selection.
+                                        </Typography>
+                                    </Box>
+                                ) : (
+                                    filteredItems.map((item, index) => {
+                                        const hasItemAnomaly = item.hasAnomaly;
+                                        return (
+                                            <Paper
+                                                key={`${item.article}-${item.store}-${index}`}
+                                                elevation={1}
+                                                sx={{
+                                                    p: 1.5,
+                                                    mb: 1.5,
+                                                    borderRadius: "8px",
+                                                    border: `1px solid ${hasItemAnomaly ? theme.palette.error.light : (isDark ? "#333" : "#e0e0e0")}`,
+                                                    borderLeft: `4px solid ${hasItemAnomaly ? theme.palette.error.main : (isDark ? "#333" : "#e0e0e0")}`,
+                                                    backgroundColor: hasItemAnomaly
+                                                        ? (isDark ? "rgba(239, 83, 80, 0.05)" : "rgba(253, 237, 236, 0.4)")
+                                                        : theme.palette.background.paper
+                                                }}
+                                            >
+                                                {/* Status & Store */}
+                                                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+                                                    <Chip
+                                                        label={item.status.replace(/_/g, " ")}
+                                                        size="small"
+                                                        sx={{
+                                                            fontWeight: 700,
+                                                            fontSize: "0.65rem",
+                                                            borderRadius: "4px",
+                                                            ...getStatusStyles(item.status)
+                                                        }}
+                                                    />
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        Store: <strong>{item.store}</strong>
+                                                    </Typography>
+                                                </Stack>
+
+                                                {/* Plants */}
+                                                {item.plants && item.plants.length > 0 && (
+                                                    <Stack direction="row" spacing={0.5} sx={{ mb: 1 }} alignItems="center">
+                                                        <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5, fontSize: "0.72rem" }}>
+                                                            Plants:
+                                                        </Typography>
+                                                        {item.plants.map(p => (
+                                                            <Chip
+                                                                key={p}
+                                                                label={p}
+                                                                size="small"
+                                                                variant="outlined"
+                                                                sx={{ height: 16, fontSize: "0.6rem", borderRadius: "3px" }}
+                                                            />
+                                                        ))}
+                                                    </Stack>
+                                                )}
+
+                                                {/* Item Description */}
+                                                <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.2 }}>
+                                                    {item.articleName || <span style={{ fontStyle: "italic", opacity: 0.6 }}>(Blank Item Name)</span>}
+                                                </Typography>
+                                                <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontFamily: "monospace", mb: 1 }}>
+                                                    ID: {item.article}
+                                                </Typography>
+
+                                                <Divider sx={{ my: 1 }} />
+
+                                                {/* Quantities Grid */}
+                                                <Grid container spacing={1} sx={{ mb: 1 }}>
+                                                    <Grid item xs={4}>
+                                                        <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: "0.7rem" }}>Expected</Typography>
+                                                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: "0.82rem" }}>{formatQty(item.expectedTotalQty)}</Typography>
+                                                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.6rem" }}>
+                                                            Auto: {formatQty(item.expectedAutoQty)}
+                                                        </Typography>
+                                                    </Grid>
+                                                    <Grid item xs={4}>
+                                                        <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: "0.7rem" }}>Actual 120</Typography>
+                                                        <Typography variant="body2" sx={{ fontWeight: 700, fontSize: "0.82rem" }}>{formatQty(item.actual120Qty)}</Typography>
+                                                    </Grid>
+                                                    <Grid item xs={4}>
+                                                        <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: "0.7rem" }}>Discrepancy</Typography>
+                                                        <Typography
+                                                            variant="body2"
+                                                            sx={{
+                                                                fontWeight: 700,
+                                                                fontSize: "0.82rem",
+                                                                color: item.discrepancyQty < -0.01
+                                                                    ? theme.palette.error.main
+                                                                    : item.discrepancyQty > 0.01
+                                                                        ? "#f39c12"
+                                                                        : "text.primary"
+                                                            }}
+                                                        >
+                                                            {formatQty(item.discrepancyQty)}
+                                                        </Typography>
+                                                    </Grid>
+                                                </Grid>
+
+                                                {/* Vouchers */}
+                                                {item.existingVoucherCodes && item.existingVoucherCodes.length > 0 ? (
+                                                    <Box sx={{ mt: 1 }}>
+                                                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
+                                                            Existing Documents:
+                                                        </Typography>
+                                                        <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                                                            {item.existingVoucherCodes.map((code) => (
+                                                                <Chip
+                                                                    key={code}
+                                                                    label={code}
+                                                                    size="small"
+                                                                    onClick={() => copyToClipboard(code)}
+                                                                    onDelete={() => copyToClipboard(code)}
+                                                                    deleteIcon={<ContentCopy sx={{ width: 10, height: 10 }} />}
+                                                                    sx={{ cursor: "pointer", height: 20, fontSize: "0.68rem", borderRadius: "4px" }}
+                                                                />
+                                                            ))}
+                                                        </Stack>
+                                                    </Box>
+                                                ) : (
+                                                    <Typography variant="caption" color="text.secondary" sx={{ fontStyle: "italic", display: "block", mt: 1 }}>
+                                                        No Documents
+                                                    </Typography>
+                                                )}
+                                            </Paper>
+                                        );
+                                    })
+                                )}
+                            </Box>
                         </Paper>
                     </Box>
                 ) : null}
