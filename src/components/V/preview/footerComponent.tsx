@@ -23,7 +23,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   const { activity_data, documentDef, totalItems } = props
   const userLoggedIn = localStorage.getItem('code')
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
@@ -52,21 +52,40 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   }
 
   return (
-    <Box sx={{ m: 1, position: 'relative', display: 'flex', flexDirection: 'column' }} ref={ref}>
+    <Box
+      sx={{
+        m: 1,
+        mt: 0,
+        px: 1.5,
+        pb: 1.5,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: '#fbf6ee',
+        borderLeft: '8px solid #c45c26',
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
+      }}
+      ref={ref}
+    >
       {
         totalItems && totalItems > 0 ? (
           <Typography
             sx={{
-              textAlign: 'right'
+              textAlign: 'right',
+              fontSize: 12,
+              color: '#8c3a14',
+              fontWeight: 700,
+              letterSpacing: 0.6,
             }}
           >
             {
-              `Total Items: ${totalItems}`
+              `Total items  ${totalItems}`
             }
           </Typography>
         ) : null
       }
-      <Box sx={{ display: 'flex', gap: 4, mb: 3, mt: 2 }}>
+      <Box sx={{ display: 'flex', gap: 4, mb: 2, mt: 1.5 }}>
         <Grid
           container
           spacing={2}
@@ -80,32 +99,33 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                 md={4}
                 key={history?.code}
               >
-                <Box key={history?.id} sx={{ display: 'flex', gap: 1 }}>
-                  <Typography variant='body2'>
+                <Box key={history?.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
+                  <Typography
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 1.4,
+                      textTransform: 'uppercase',
+                      color: '#c45c26',
+                    }}
+                  >
                     {
                       `${history?.ActivitiyDefinition_Desc}`
                     }
                   </Typography>
-                  <Typography variant='body2'>
-                    By
-                  </Typography>
-                  <Typography variant='body2'>
-                    {
-                      history?.user_name
-                    }
-                  </Typography>
-                  {
-                    getIsManualStates()?.manualStatesHistoryIncluded?.find((mState: any) => mState?.code === history?.activitiyDefinition) && (
-                      <Box
-                        sx={{
-                          borderBottom: '1px solid black',
-                          width: '100%',
-                          // alignSelf:'flex-end'
-                          mt: .8
-                        }}
-                      />
-                    )
-                  }
+                  <Box
+                    sx={{
+                      borderBottom: '1px solid #c45c26',
+                      minHeight: 28,
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      pb: 0.4,
+                    }}
+                  >
+                    <Typography variant='body2' sx={{ color: '#1c1410', fontWeight: 600 }}>
+                      {history?.user_name}
+                    </Typography>
+                  </Box>
                 </Box>
               </Grid>
             ))
@@ -122,28 +142,27 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                 <Box
                   sx={{
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: 1
+                    flexDirection: 'column',
+                    gap: 0.6,
                   }}
                 >
                   <Typography
-                    variant='body2'
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 1.4,
+                      textTransform: 'uppercase',
+                      color: '#c45c26',
+                    }}
                   >
                     {
                       state?.ObjectState
                     }
                   </Typography>
-                  <Typography
-                    variant='body2'
-                  >
-                    By
-                  </Typography>
                   <Box
                     sx={{
-                      borderBottom: '1px solid black',
-                      width: '100%',
-                      // alignSelf:'flex-end'
-                      mt: .8
+                      borderBottom: '1px solid #c45c26',
+                      minHeight: 28,
                     }}
                   />
                 </Box>

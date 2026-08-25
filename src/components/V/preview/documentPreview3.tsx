@@ -59,11 +59,17 @@ const Transition = React.forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 const PrintContainer = styled.div`
-  padding:8px;
+  padding: 0;
+  background: #fbf6ee;
+  color: #1c1410;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
   @media print {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    padding: 0;
+    background: #fbf6ee;
   }
 `;
 
@@ -115,7 +121,7 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
