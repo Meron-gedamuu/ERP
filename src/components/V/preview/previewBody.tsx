@@ -129,6 +129,7 @@ interface IPreviewBodyProps {
   targetCharacterToHideItemSpecification?: string,
   hideItemSpecification?: boolean,
   printArticleCode?: boolean,
+  totalItems?: number,
 }
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
@@ -150,7 +151,8 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     showOnlyGrandTotal,
     targetCharacterToHideItemSpecification,
     hideItemSpecification,
-    printArticleCode
+    printArticleCode,
+    totalItems,
   } = props
   const userLoggedIn = localStorage.getItem('code')
   const categoryCodes = category?.map((c: any) => c?.code)
@@ -1677,6 +1679,34 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 </Typography>
               </Box>
             )
+          }
+          {
+            totalItems && totalItems > 0 ? (
+              <Box
+                sx={{
+                  mt: 2,
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  gap: 1,
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: 1.4,
+                    textTransform: 'uppercase',
+                    color: copper,
+                  }}
+                >
+                  Total items
+                </Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, color: ink }}>
+                  {totalItems}
+                </Typography>
+              </Box>
+            ) : null
           }
 
         </Box>

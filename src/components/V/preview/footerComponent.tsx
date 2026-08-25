@@ -6,7 +6,6 @@ import getBrandingDetails from "../../../api/settings/branding/getBrandingDetail
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
-  totalItems?: number
 }
 function removeDuplicates(activityHistory: any[]) {
   const uniqueCodes: any = {};
@@ -20,7 +19,7 @@ function removeDuplicates(activityHistory: any[]) {
   return result;
 }
 const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
-  const { activity_data, documentDef, totalItems } = props
+  const { activity_data, documentDef } = props
   const userLoggedIn = localStorage.getItem('code')
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
@@ -54,37 +53,21 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   return (
     <Box
       sx={{
-        m: 1,
-        mt: 0,
-        px: 1.5,
+        mt: 'auto',
+        px: 2.5,
+        pt: 2.5,
         pb: 1.5,
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: '#fbf6ee',
         borderLeft: '8px solid #c45c26',
+        borderTop: '1px dashed #c45c26',
         WebkitPrintColorAdjust: 'exact',
         printColorAdjust: 'exact',
       }}
       ref={ref}
     >
-      {
-        totalItems && totalItems > 0 ? (
-          <Typography
-            sx={{
-              textAlign: 'right',
-              fontSize: 12,
-              color: '#8c3a14',
-              fontWeight: 700,
-              letterSpacing: 0.6,
-            }}
-          >
-            {
-              `Total items  ${totalItems}`
-            }
-          </Typography>
-        ) : null
-      }
       <Box sx={{ display: 'flex', gap: 4, mb: 2, mt: 1.5 }}>
         <Grid
           container

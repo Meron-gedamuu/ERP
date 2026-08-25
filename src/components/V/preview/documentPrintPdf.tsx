@@ -1,0 +1,876 @@
+import { Document, Page, View, Text, Image, StyleSheet, pdf } from '@react-pdf/renderer'
+import dayjs from 'dayjs'
+import formatToBirr from '../../../Utils/formatInBirr'
+import TaxEnums from '../../../Utils/taxEnums'
+import convertToWords from '../../../Utils/towords'
+import groupByName from '../../../Utils/groupDocumentExtns'
+
+const ink = '#1c1410'
+const copper = '#b4532a'
+const copperDark = '#8c3a14'
+const muted = '#6b5848'
+const hairline = '#d9cbb8'
+const paper = '#ffffff'
+
+const styles = StyleSheet.create({
+  page: {
+    paddingTop: 28,
+    paddingHorizontal: 32,
+    paddingBottom: 108,
+    fontSize: 9.5,
+    color: ink,
+    backgroundColor: paper,
+    borderLeftWidth: 7,
+    borderLeftColor: copper,
+    borderLeftStyle: 'solid',
+  },
+  runningHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingBottom: 8,
+    marginBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: copper,
+    borderBottomStyle: 'solid',
+  },
+  runningTitle: {
+    fontSize: 8,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: copper,
+    fontWeight: 700,
+  },
+  runningMeta: {
+    fontSize: 8,
+    color: muted,
+  },
+  letterhead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+    gap: 12,
+  },
+  companyBlock: {
+    flexDirection: 'row',
+    gap: 10,
+    flex: 1,
+    paddingRight: 8,
+  },
+  logo: {
+    width: 56,
+    height: 56,
+  },
+  logoBox: {
+    width: 56,
+    height: 56,
+  },
+  companyName: {
+    fontSize: 11,
+    fontWeight: 700,
+    lineHeight: 1.3,
+  },
+  companyMeta: {
+    fontSize: 8.5,
+    color: muted,
+    marginTop: 3,
+    lineHeight: 1.4,
+  },
+  docTypeWrap: {
+    maxWidth: '42%',
+    alignItems: 'flex-end',
+  },
+  docTypeLabel: {
+    fontSize: 8,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: copper,
+    fontWeight: 700,
+    marginBottom: 2,
+  },
+  docType: {
+    fontSize: 18,
+    fontWeight: 700,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: copper,
+    textAlign: 'right',
+    lineHeight: 1.1,
+  },
+  ticketRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingBottom: 10,
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: copper,
+    borderBottomStyle: 'dashed',
+  },
+  ticketLabel: {
+    fontSize: 8,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: copperDark,
+    fontWeight: 700,
+  },
+  ticketValue: {
+    fontSize: 13,
+    fontWeight: 700,
+    marginTop: 2,
+  },
+  panels: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  panel: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: hairline,
+    borderStyle: 'solid',
+    borderLeftWidth: 3,
+    borderLeftColor: copper,
+    padding: 8,
+    paddingLeft: 10,
+  },
+  panelTitle: {
+    fontSize: 8,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: copper,
+    fontWeight: 700,
+    marginBottom: 6,
+  },
+  partyName: {
+    fontSize: 11,
+    fontWeight: 700,
+    marginBottom: 4,
+  },
+  metaLabel: {
+    fontSize: 7.5,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: copperDark,
+    fontWeight: 700,
+  },
+  metaValue: {
+    fontSize: 9,
+    fontWeight: 600,
+    marginBottom: 4,
+  },
+  table: {
+    width: '100%',
+    marginTop: 4,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    borderBottomWidth: 1.5,
+    borderBottomColor: copper,
+    borderBottomStyle: 'solid',
+    paddingBottom: 5,
+    marginBottom: 2,
+  },
+  th: {
+    fontSize: 8,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: copperDark,
+    fontWeight: 700,
+  },
+  tr: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 5,
+    borderBottomWidth: 0.6,
+    borderBottomColor: hairline,
+    borderBottomStyle: 'solid',
+  },
+  td: {
+    fontSize: 9,
+    color: ink,
+  },
+  tdMuted: {
+    fontSize: 8,
+    color: muted,
+    marginTop: 1,
+  },
+  totalsWrap: {
+    marginTop: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  words: {
+    flex: 1,
+    fontSize: 8.5,
+    fontStyle: 'italic',
+    color: muted,
+    paddingRight: 12,
+  },
+  totals: {
+    width: 210,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 3,
+  },
+  grandTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: copper,
+    color: '#fff',
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    marginTop: 4,
+  },
+  grandTotalText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 700,
+  },
+  extras: {
+    marginTop: 14,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: copper,
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  extraItem: {
+    minWidth: 120,
+  },
+  terms: {
+    marginTop: 14,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: hairline,
+    borderTopStyle: 'solid',
+  },
+  sectionTitle: {
+    fontSize: 8,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    color: copper,
+    fontWeight: 700,
+    marginBottom: 6,
+  },
+  note: {
+    marginTop: 10,
+    padding: 8,
+    paddingLeft: 10,
+    borderLeftWidth: 3,
+    borderLeftColor: copper,
+    borderLeftStyle: 'solid',
+  },
+  totalItemsRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
+  },
+  signaturesFooter: {
+    position: 'absolute',
+    left: 32,
+    right: 24,
+    bottom: 34,
+    flexDirection: 'row',
+    gap: 16,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: copper,
+    borderTopStyle: 'dashed',
+  },
+  signature: {
+    flex: 1,
+  },
+  signatureLine: {
+    borderBottomWidth: 1,
+    borderBottomColor: copper,
+    borderBottomStyle: 'solid',
+    minHeight: 22,
+    justifyContent: 'flex-end',
+    paddingBottom: 2,
+  },
+  pageFooter: {
+    position: 'absolute',
+    left: 32,
+    right: 24,
+    bottom: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 6,
+    borderTopWidth: 0.8,
+    borderTopColor: hairline,
+    borderTopStyle: 'solid',
+  },
+  footerText: {
+    fontSize: 8,
+    color: muted,
+  },
+})
+
+export interface DocumentPrintPdfProps {
+  documentAttachment: any
+  companyInfo: any
+  brandingDetails?: any
+  printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly'
+  hideVatColumn?: boolean
+  printArticleCode?: boolean
+  showItemCodeInsteadOfName?: boolean
+  showOnlyGrandTotal?: boolean
+  hideItemSpecification?: boolean
+  targetCharacterToHideItemSpecification?: string
+  isEmbasku?: boolean
+  isEmbaskuDomain?: boolean
+  type: 'L' | 'NL'
+  categoryCodes?: string[]
+  showTotalNumberOfItems?: boolean
+  paperSize?: string
+  logoSrc?: string
+  headerImageSrc?: string
+  stampSrc?: string
+}
+
+function resolvePageSize(paperSize?: string): 'A4' | 'LETTER' | 'A5' {
+  const value = (paperSize || 'A4').toUpperCase()
+  if (value.includes('LETTER')) return 'LETTER'
+  if (value.includes('A5')) return 'A5'
+  return 'A4'
+}
+
+function blobToDataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onloadend = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+function toAbsoluteUrl(url: string) {
+  if (/^(data:|blob:|https?:)/i.test(url)) return url
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}${url.startsWith('/') ? '' : '/'}${url}`
+}
+
+function rasterizeToPngDataUrl(src: string, useCors: boolean) {
+  return new Promise<string>((resolve, reject) => {
+    const img = new window.Image()
+    if (useCors) img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const width = img.naturalWidth || img.width || 1
+        const height = img.naturalHeight || img.height || 1
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const context = canvas.getContext('2d')
+        if (!context) {
+          reject(new Error('Canvas is not available'))
+          return
+        }
+        context.drawImage(img, 0, 0)
+        resolve(canvas.toDataURL('image/png'))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    img.onerror = () => reject(new Error('Image failed to load'))
+    img.src = src
+  })
+}
+
+export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?: boolean, brandingDetails?: any) {
+  if (isEmbasku) return undefined
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return brandingDetails?.documentLogoUrl
+    || (isEmbaskuDomain ? `${origin}/logo_endurance.png` : `${origin}/documentLogo.png`)
+}
+
+export async function imageUrlToDataUrl(url?: string | null) {
+  if (!url) return undefined
+  if (url.startsWith('data:image/png') || url.startsWith('data:image/jpeg')) return url
+
+  const absolute = toAbsoluteUrl(url)
+  let objectUrl: string | undefined
+
+  const fetchBlob = async (credentials?: RequestCredentials) => {
+    const response = await fetch(absolute, credentials ? { credentials } : undefined)
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return response.blob()
+  }
+
+  try {
+    const blob = await fetchBlob('include').catch(() => fetchBlob())
+    if (blob && blob.size > 0) {
+      objectUrl = URL.createObjectURL(blob)
+    }
+  } catch {
+    objectUrl = undefined
+  }
+
+  try {
+    if (objectUrl) {
+      return await rasterizeToPngDataUrl(objectUrl, false)
+    }
+    return await rasterizeToPngDataUrl(absolute, true).catch(() => rasterizeToPngDataUrl(absolute, false))
+  } catch {
+    if (objectUrl) {
+      try {
+        return await blobToDataUrl(await (await fetch(objectUrl)).blob())
+      } catch {
+        return undefined
+      }
+    }
+    return undefined
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+  }
+}
+
+export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): Promise<DocumentPrintPdfProps> {
+  const [logoSrc, headerImageSrc, stampSrc] = await Promise.all([
+    props.logoSrc?.startsWith('data:')
+      ? props.logoSrc
+      : imageUrlToDataUrl(getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
+    props.headerImageSrc?.startsWith('data:')
+      ? props.headerImageSrc
+      : imageUrlToDataUrl(props.brandingDetails?.headerImageUrl),
+    props.stampSrc?.startsWith('data:')
+      ? props.stampSrc
+      : imageUrlToDataUrl(props.brandingDetails?.stampUrl),
+  ])
+  return {
+    ...props,
+    logoSrc,
+    headerImageSrc,
+    stampSrc,
+  }
+}
+
+function money(value: number | undefined | null) {
+  if (value === undefined || value === null || Number.isNaN(Number(value))) return ''
+  return formatToBirr(Number(value))
+}
+
+function qtyLabel(item: any) {
+  if (Array.isArray(item?.lineitemConversions) && item.lineitemConversions.length > 0) {
+    return `${item.lineitemConversions.map((q: any) => `${q.quantity} ${String(q.uomDescription || '').toLowerCase()}`).join(', ')} [${item.quantity} ${String(item.unit || '').toLowerCase()}]`
+  }
+  return `${item?.quantity ?? ''} ${String(item?.unit || '').toLowerCase()}`.trim()
+}
+
+function itemDescription(item: any, showItemCodeInsteadOfName?: boolean) {
+  if (showItemCodeInsteadOfName) return item?.articleCode || ''
+  return item?.remark || item?.articleName || ''
+}
+
+function uniquePrintActivities(activityData: any[] = []) {
+  const seen: Record<string, boolean> = {}
+  const result: any[] = []
+  activityData.filter((item) => item?.isPrint).forEach((item) => {
+    if (!seen[item.activitiyDefinition]) {
+      seen[item.activitiyDefinition] = true
+      result.push(item)
+    }
+  })
+  return result
+}
+
+function Meta({ label, value }: { label: string, value?: any }) {
+  if (value === undefined || value === null || value === false || value === '') return null
+  return (
+    <View>
+      <Text style={styles.metaLabel}>{label}</Text>
+      <Text style={styles.metaValue}>{String(value)}</Text>
+    </View>
+  )
+}
+
+function TableHeader({ showCode, showQty, showAmounts, showTax }: { showCode: boolean, showQty: boolean, showAmounts: boolean, showTax: boolean }) {
+  return (
+    <View style={styles.tableHeader} wrap={false}>
+      <Text style={[styles.th, { width: '6%' }]}>#</Text>
+      {showCode && <Text style={[styles.th, { width: '12%' }]}>Code</Text>}
+      <Text style={[styles.th, { flex: 1 }]}>Description</Text>
+      {showQty && <Text style={[styles.th, { width: '14%', textAlign: 'right' }]}>Qty</Text>}
+      {showAmounts && <Text style={[styles.th, { width: '16%', textAlign: 'right' }]}>Unit</Text>}
+      {showTax && <Text style={[styles.th, { width: '14%', textAlign: 'right' }]}>Tax</Text>}
+      {showAmounts && <Text style={[styles.th, { width: '16%', textAlign: 'right' }]}>Total</Text>}
+    </View>
+  )
+}
+
+export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
+  const {
+    documentAttachment,
+    companyInfo,
+    brandingDetails,
+    printValues,
+    hideVatColumn,
+    printArticleCode,
+    showItemCodeInsteadOfName,
+    showOnlyGrandTotal,
+    hideItemSpecification,
+    targetCharacterToHideItemSpecification,
+    isEmbasku,
+    isEmbaskuDomain,
+    type,
+    categoryCodes = [],
+    showTotalNumberOfItems,
+    paperSize,
+    logoSrc: providedLogoSrc,
+    headerImageSrc,
+    stampSrc,
+  } = props
+
+  const voucher = documentAttachment?.voucher_data || {}
+  const companyName = isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name
+  const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
+  const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
+  const extraAddress = Array.isArray(documentAttachment?.address_info)
+    ? documentAttachment.address_info.map((info: any) => `${info?.description} ${info?.value}`).join('  ·  ')
+    : ''
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const logoSrc = providedLogoSrc
+  const headerImage = headerImageSrc
+  const stampUrl = stampSrc
+
+  let lineItems: any[] = Array.isArray(documentAttachment?.line_item_data) ? [...documentAttachment.line_item_data] : []
+  if (hideItemSpecification && targetCharacterToHideItemSpecification) {
+    lineItems = lineItems.map((item) => {
+      let articleName = item?.articleName
+      if (articleName) {
+        const index = articleName.indexOf(targetCharacterToHideItemSpecification)
+        if (index !== -1) articleName = articleName.substring(0, index)
+      }
+      return { ...item, articleName }
+    })
+  }
+  if (categoryCodes.length > 0) {
+    lineItems = lineItems.filter((item) => categoryCodes.includes(item?.preference))
+  }
+
+  const showAmounts = printValues !== 'None' && type === 'L'
+  const showQty = !showOnlyGrandTotal
+  const showTax = showAmounts && !hideVatColumn && !showOnlyGrandTotal
+  const showCode = Boolean(printArticleCode)
+  const taxes = documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType !== 6) || []
+  const withhold = documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)?.at?.(0)
+  const extensions = Array.isArray(documentAttachment?.voucher_extension_transaction_data)
+    ? Object.keys(groupByName(documentAttachment.voucher_extension_transaction_data))
+    : []
+  const printActivities = uniquePrintActivities(documentAttachment?.activity_data)
+  const totalItems = showTotalNumberOfItems
+    ? lineItems.reduce((acc: number, item: any) => acc + Number(item?.quantity || 0), 0)
+    : undefined
+
+  return (
+    <Document
+      title={voucher?.code || 'Document'}
+      author={companyName || ''}
+    >
+      <Page size={resolvePageSize(paperSize)} style={styles.page} wrap>
+        <Text
+          style={{
+            fontSize: 8,
+            color: muted,
+            marginBottom: 8,
+            letterSpacing: 0.4,
+          }}
+          fixed
+          render={({ pageNumber }) => (
+            pageNumber > 1
+              ? `${voucher?.voucherDefinitionName || ''}  ·  ${voucher?.code || ''}  ·  ${companyName || ''}`
+              : ''
+          )}
+        />
+
+        {headerImage ? (
+          <Image src={headerImage} style={{ width: '100%', height: 54, objectFit: 'cover', marginBottom: 10 }} />
+        ) : null}
+
+        <View style={styles.letterhead} wrap={false}>
+          <View style={styles.companyBlock}>
+            {logoSrc ? (
+              <View style={styles.logoBox}>
+                <Image src={logoSrc} style={styles.logo} />
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.companyName}>{companyName}</Text>
+              <Text style={styles.companyMeta}>{`TIN ${tin || ''}  ·  ${address}`}</Text>
+              {extraAddress ? <Text style={styles.companyMeta}>{extraAddress}</Text> : null}
+            </View>
+          </View>
+          <View style={styles.docTypeWrap}>
+            <Text style={styles.docTypeLabel}>Document</Text>
+            <Text style={styles.docType}>{voucher?.voucherDefinitionName}</Text>
+          </View>
+        </View>
+
+        <View style={styles.ticketRow} wrap={false}>
+          <View>
+            <Text style={styles.ticketLabel}>No.</Text>
+            <Text style={styles.ticketValue}>{voucher?.code}</Text>
+          </View>
+          <View>
+            <Text style={[styles.ticketLabel, { textAlign: 'right' }]}>Issued</Text>
+            <Text style={styles.ticketValue}>
+              {voucher?.IssuedDate ? dayjs(voucher.IssuedDate).format('ddd, DD MMM YYYY') : ''}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.panels} wrap={false}>
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>
+              {(voucher?.main_consignee?.gslName || 'Prepared for').toUpperCase()}
+            </Text>
+            {voucher?.main_consignee?.name ? (
+              <Text style={styles.partyName}>{voucher.main_consignee.name}</Text>
+            ) : (
+              <Text style={styles.metaValue}>—</Text>
+            )}
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <Meta label="TIN" value={voucher?.main_consignee?.idNumber} />
+              <Meta label="Phone" value={voucher?.main_consignee?.Address?.phone} />
+            </View>
+            <Meta label={voucher?.first_consignee?.gslName} value={voucher?.first_consignee?.name} />
+          </View>
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Movement</Text>
+            <Meta
+              label="Source"
+              value={documentAttachment?.store_taransaction_data?.source
+                ? documentAttachment?.store_taransaction_data?.sourceName
+                : ''}
+            />
+            <Meta
+              label="Destination"
+              value={documentAttachment?.store_taransaction_data?.destination
+                ? documentAttachment?.store_taransaction_data?.destinationName
+                : ''}
+            />
+            <Meta label="Branch" value={voucher?.branch} />
+            {extensions.map((ext) => (
+              <Meta
+                key={ext}
+                label={ext}
+                value={groupByName(documentAttachment.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
+              />
+            ))}
+          </View>
+        </View>
+
+        {type === 'L' && (
+          <View style={styles.table}>
+            <TableHeader
+              showCode={showCode}
+              showQty={showQty}
+              showAmounts={showAmounts && !showOnlyGrandTotal}
+              showTax={showTax}
+            />
+            {lineItems.map((item, index) => (
+              <View key={item?.lineItemCode || index} style={styles.tr} wrap={false}>
+                <Text style={[styles.td, { width: '6%' }]}>{index + 1}</Text>
+                {showCode && <Text style={[styles.td, { width: '12%' }]}>{item?.articleCode}</Text>}
+                <View style={{ flex: 1, paddingRight: 6 }}>
+                  <Text style={styles.td}>{itemDescription(item, showItemCodeInsteadOfName)}</Text>
+                  {Array.isArray(item?.serial_definition) && item.serial_definition.filter((sDef: any) => sDef?.number !== 'forwaranty').length > 0 && (
+                    <Text style={styles.tdMuted}>
+                      {`[${item.serial_definition.filter((sDef: any) => sDef?.number !== 'forwaranty').map((sDef: any) => sDef?.number).join(', ')}]`}
+                    </Text>
+                  )}
+                </View>
+                {showQty && (
+                  <Text style={[styles.td, { width: '14%', textAlign: 'right' }]}>{qtyLabel(item)}</Text>
+                )}
+                {showAmounts && !showOnlyGrandTotal && (
+                  <Text style={[styles.td, { width: '16%', textAlign: 'right' }]}>
+                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(item?.unitAmt || 0)}
+                  </Text>
+                )}
+                {showTax && (
+                  <Text style={[styles.td, { width: '14%', textAlign: 'right' }]}>
+                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(item?.taxAmount || 0)}
+                  </Text>
+                )}
+                {showAmounts && (
+                  <Text style={[styles.td, { width: '16%', textAlign: 'right' }]}>
+                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format((item?.totalAmount || 0) + (item?.taxAmount || 0))}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {type === 'NL' && typeof voucher?.grandTotal === 'number' && (
+          <Text style={{ marginTop: 8 }}>{`Sum of Birr : ${voucher.grandTotal}`}</Text>
+        )}
+
+        {(showAmounts || type === 'NL') && (
+          <View style={styles.totalsWrap} wrap={false}>
+            <Text style={styles.words}>
+              {voucher?.grandTotal > 0 ? `${convertToWords(voucher.grandTotal)} only` : ''}
+            </Text>
+            {type === 'L' && showAmounts && (
+              <View style={styles.totals}>
+                {!showOnlyGrandTotal && (
+                  <View style={styles.totalRow}>
+                    <Text>Subtotal</Text>
+                    <Text>{money(documentAttachment?.voucher_value_data?.subTotal)}</Text>
+                  </View>
+                )}
+                {!showOnlyGrandTotal && taxes.map((tax: any) => (
+                  <View style={styles.totalRow} key={tax?.taxType}>
+                    <Text>{`Tax [${TaxEnums[tax?.taxType as 1 | 2 | 3 | 4]}%]`}</Text>
+                    <Text>{money(tax?.taxAmount)}</Text>
+                  </View>
+                ))}
+                {documentAttachment?.voucher_value_data?.discount > 0 && (
+                  <View style={styles.totalRow}>
+                    <Text>Discount</Text>
+                    <Text>{money(documentAttachment?.voucher_value_data?.discount)}</Text>
+                  </View>
+                )}
+                <View style={styles.grandTotal}>
+                  <Text style={styles.grandTotalText}>
+                    {documentAttachment?.voucher_value_data?.discount > 0 ? 'Net Total' : 'Total'}
+                  </Text>
+                  <Text style={styles.grandTotalText}>{money(voucher?.grandTotal)}</Text>
+                </View>
+                {withhold && printValues !== 'None' && (
+                  <>
+                    <View style={styles.totalRow}>
+                      <Text>Withhold</Text>
+                      <Text>{money(withhold?.taxAmount)}</Text>
+                    </View>
+                    <View style={styles.totalRow}>
+                      <Text>Net Payment</Text>
+                      <Text>{money((voucher?.grandTotal || 0) - (withhold?.taxAmount || 0))}</Text>
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
+          </View>
+        )}
+
+        {Array.isArray(documentAttachment?.payment_info) && documentAttachment.payment_info.length > 0 && (
+          <View style={{ marginTop: 10, alignItems: 'flex-end' }} wrap={false}>
+            <Text style={styles.sectionTitle}>Payment</Text>
+            {documentAttachment.payment_info.map((paymentInfo: any) => (
+              <Text key={paymentInfo?.description}>
+                {`${paymentInfo?.description} : ${money(paymentInfo?.amount)}${paymentInfo?.depositRef ? ` (${paymentInfo.depositRef})` : ''}`}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        {Array.isArray(documentAttachment?.date_extension) && documentAttachment.date_extension.length > 0 && (
+          <View style={styles.extras} wrap={false}>
+            {documentAttachment.date_extension.map((dateExtension: any) => (
+              <View key={dateExtension?.code} style={styles.extraItem}>
+                <Meta
+                  label={dateExtension?.name || dateExtension?.description}
+                  value={
+                    dateExtension?.selection_value
+                      ? `${dateExtension.selection_value} ${dateExtension.selection_value_type || ''}`
+                      : (dateExtension?.date ? dayjs(dateExtension.date).format('YYYY-MM-DD') : '')
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )}
+
+        {((Array.isArray(documentAttachment?.voucher_term) && documentAttachment.voucher_term.length > 0) ||
+          documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date) && (
+          <View style={styles.terms} wrap={false}>
+            <Text style={styles.sectionTitle}>Terms</Text>
+            {documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date && (
+              <Text>
+                {`Valid until : ${dayjs(documentAttachment.date_extension.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date).format('YYYY-MM-DD')}`}
+              </Text>
+            )}
+            {documentAttachment?.voucher_term?.map((term: any) => (
+              <Text key={term.description}>{`${term?.description} : ${term?.value}`}</Text>
+            ))}
+            <Text style={{ marginTop: 8, color: muted, fontStyle: 'italic' }}>
+              Please don't hesitate to contact us if you have any questions about the terms stated above.
+            </Text>
+          </View>
+        )}
+
+        {documentAttachment?.voucher_note_data?.note && (
+          <View style={styles.note} wrap={false}>
+            <Text style={styles.sectionTitle}>Note</Text>
+            <Text>{documentAttachment.voucher_note_data.note}</Text>
+          </View>
+        )}
+
+        {typeof totalItems === 'number' && totalItems > 0 && (
+          <View style={styles.totalItemsRow} wrap={false}>
+            <Text style={{ fontSize: 9, color: copper, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase' }}>
+              Total items
+            </Text>
+            <Text style={{ fontSize: 11, fontWeight: 700 }}>{totalItems}</Text>
+          </View>
+        )}
+
+        {stampUrl ? (
+          <Image
+            src={stampUrl}
+            style={{ width: 90, height: 90, position: 'absolute', right: 36, bottom: 110, opacity: 0.7 }}
+          />
+        ) : null}
+
+        {printActivities.length > 0 && (
+          <View style={styles.signaturesFooter} fixed>
+            {printActivities.map((history: any) => (
+              <View key={history?.code || history?.activitiyDefinition} style={styles.signature}>
+                <Text style={styles.panelTitle}>{history?.ActivitiyDefinition_Desc}</Text>
+                <View style={styles.signatureLine}>
+                  <Text style={{ fontSize: 9, fontWeight: 600 }}>{history?.user_name}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        <View style={styles.pageFooter} fixed>
+          <Text style={styles.footerText}>{companyName}</Text>
+          <Text
+            style={styles.footerText}
+            render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`}
+          />
+          <Text style={styles.footerText}>{voucher?.code}</Text>
+        </View>
+      </Page>
+    </Document>
+  )
+}
+
+export async function printDocumentPdf(props: DocumentPrintPdfProps) {
+  const resolved = await resolveDocumentPrintImages(props)
+  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const url = URL.createObjectURL(blob)
+  const iframe = document.createElement('iframe')
+  iframe.style.display = 'none'
+  iframe.src = url
+  document.body.appendChild(iframe)
+  iframe.onload = () => {
+    iframe.contentWindow?.focus()
+    iframe.contentWindow?.print()
+  }
+}

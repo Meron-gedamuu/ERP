@@ -1,4 +1,4 @@
-import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide } from '@mui/material'
+import { Box, Divider, Button, Paper, Drawer, Tooltip, Menu, MenuItem, CircularProgress, Popover, Modal, ButtonGroup, TableContainer, Table, TableHead, TableBody, Autocomplete, TextField, TableCell, Dialog, DialogContent, DialogContentText, DialogActions, Slide, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { Typography, Stack } from '@mui/material'
 import React, { useEffect, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
@@ -32,10 +32,12 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
+import { DocumentPrintPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
+import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
 import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
-import { useReactToPrint } from 'react-to-print';
+import { PDFViewer } from '@react-pdf/renderer';
 import styled from '@emotion/styled';
 import getDocumentPrivelages from '../../../api/document/getDocumentPrivielages';
 import updateDocumentState from '../../../api/document/upateDocumentState';
@@ -62,6 +64,9 @@ const PrintContainer = styled.div`
   padding: 0;
   background: #fbf6ee;
   color: #1c1410;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 170px);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
   @media print {
@@ -74,18 +79,18 @@ const PrintContainer = styled.div`
 `;
 
 const Content = styled.div`
-  position:relative;
-  flex: 1; // Takes up the available vertical space
+  position: relative;
+  flex: 1;
 `;
 
 const PrintFooter = styled.footer`
+  margin-top: auto;
   @media print {
     display: block;
-    margin-top: auto; // Pushes it to bottom of container
-    padding: 1rem;
-    text-align: center;
-    // border-top: 1px solid #ccc;
-    background: white;
+    margin-top: auto;
+    padding: 0;
+    text-align: left;
+    background: #fbf6ee;
   }
 `;
 interface previewProps {
@@ -135,6 +140,12 @@ const DocumentPreview3 = (props: previewProps) => {
   const [lineItems, setLineitems] = React.useState<SubsitutionRow[]>([])
   const [dId, setDId] = useState<string>('')
   const { activeBranch, companyDetail } = React.useContext(BranchContext)
+  const isEmbasku = (
+    activeBranch === 'OUD100007990' ||
+    activeBranch === 'OUD100007984' ||
+    activeBranch === 'OUD100007985' ||
+    activeBranch === 'OUD100007836'
+  ) && isEmbaskuDomain
   const [openDocumentHistory, setOpenDocumentHistory] = useState(false)
   const [documentDefTobeRefered, setDocumentDefTobeRefered] = useState<number | undefined>();
   const [referenceType, setReferenceType] = React.useState<'partial' | 'full' | 'internal' | undefined>()
@@ -151,6 +162,27 @@ const DocumentPreview3 = (props: previewProps) => {
   }
   const [openQuickEditModal, setOpenQuickEditModal] = React.useState(false)
   const [openReadyMixBatchReportModal, setOpenReadyMixBatchReportModal] = React.useState(false)
+  const { data: brandingDetails } = useQuery({
+    queryKey: ['get_branding_detail'],
+    queryFn: () => getBrandingDetails(),
+    staleTime: Infinity,
+    enabled: Boolean(localStorage.getItem('code'))
+  })
+  const { data: printImages } = useQuery({
+    queryKey: ['document_print_images', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
+    queryFn: () => resolveDocumentPrintImages({
+      documentAttachment: {},
+      companyInfo: {},
+      brandingDetails,
+      printValues: 'None',
+      type: 'L',
+      isEmbasku,
+      isEmbaskuDomain,
+    }),
+    enabled: Boolean(brandingDetails) || isEmbaskuDomain === true || isEmbasku === false,
+    staleTime: Infinity,
+  })
+  const [documentViewMode, setDocumentViewMode] = React.useState<'preview' | 'print'>('preview')
   const [hideItemSpecification, setHideItemSpecification] = React.useState(false)
   const { data: documentAttachmentInfo, isFetching, isSuccess: documentAttachmentInfoSuccess } = useQuery({
     queryKey: ['document_info', documentCode],
@@ -368,12 +400,6 @@ const DocumentPreview3 = (props: previewProps) => {
   const [showAmountInfo, setShowAmountInfo] = React.useState(true);
   const [showSubstitutionModal, setShowSubstitutionModal] = React.useState(false);
   const [filteredActivities, setFilteredActiviteis] = React.useState<any[]>([])
-  const handlePrinting = useReactToPrint({
-    content: () => componentRef.current,
-    copyStyles: true,
-    documentTitle: `${documentCode}`,
-    pageStyle: `@page { size: ${paperSize}; margin: 10mm; background: white }`,
-  })
   const [attachmentHovered, setAttachmentHovered] = useState(true)
   const [selectedFolder, setSelectedFolder] = useState<any>(null)
   const [activeFolderCode, setActiveFolderCode] = useState<string | null>(null)
@@ -517,6 +543,31 @@ const DocumentPreview3 = (props: previewProps) => {
   const enableLineitemRemoval = configuration?.find((conf: any) => conf?.attribute == 'Preview Label Before Print')?.currentValue === 'True'
   const enableShipmentDetail = configuration?.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True' // if it is true refered tax value can be changed
   const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume').currentValue === 'True'
+  const effectivePrintValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'
+  const documentPrintProps = {
+    documentAttachment: documentAttachmentInfo,
+    companyInfo: companyDetail,
+    brandingDetails,
+    printValues: effectivePrintValues,
+    hideVatColumn,
+    printArticleCode,
+    showItemCodeInsteadOfName,
+    showOnlyGrandTotal,
+    hideItemSpecification,
+    targetCharacterToHideItemSpecification,
+    isEmbasku,
+    isEmbaskuDomain,
+    type,
+    categoryCodes,
+    showTotalNumberOfItems,
+    paperSize,
+    logoSrc: printImages?.logoSrc,
+    headerImageSrc: printImages?.headerImageSrc,
+    stampSrc: printImages?.stampSrc,
+  }
+  const handlePrinting = () => {
+    printDocumentPdf(documentPrintProps)
+  }
   const [paymentDate, setPaymentDate] = React.useState(dayjs())
   const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
     {
@@ -1650,6 +1701,27 @@ const DocumentPreview3 = (props: previewProps) => {
                         {
                           (isEmbaskuDomain ? activities?.activity.find((ra: any) => ra?.ADdescription === 'Print') : true) && (
                             <>
+                              <ToggleButtonGroup
+                                exclusive
+                                size='small'
+                                value={documentViewMode}
+                                onChange={(_e, value: 'preview' | 'print' | null) => {
+                                  if (value) setDocumentViewMode(value)
+                                }}
+                                sx={{
+                                  mr: 0.5,
+                                  '& .MuiToggleButton-root': {
+                                    px: 1.2,
+                                    py: 0.25,
+                                    textTransform: 'none',
+                                    fontSize: 13,
+                                  }
+                                }}
+                              >
+                                <ToggleButton value='preview'>Preview</ToggleButton>
+                                <ToggleButton value='print'>Print</ToggleButton>
+                              </ToggleButtonGroup>
+                              <Divider orientation="vertical" variant="middle" flexItem />
                               <ButtonGroup>
                                 <Button
                                   onClick={() => {
@@ -1947,6 +2019,25 @@ const DocumentPreview3 = (props: previewProps) => {
                       </Box>
                     </Paper>
                     {/* <Divider/> */}
+                    {documentViewMode === 'print' ? (
+                      <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: '#fbf6ee' }}>
+                        {documentAttachmentInfo && printImages ? (
+                          <PDFViewer
+                            key={printImages.logoSrc || 'no-logo'}
+                            width='100%'
+                            height='100%'
+                            showToolbar
+                            style={{ border: 'none' }}
+                          >
+                            <DocumentPrintPdf {...documentPrintProps} />
+                          </PDFViewer>
+                        ) : (
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                            <FadingBalls color='black' />
+                          </Box>
+                        )}
+                      </Box>
+                    ) : (
                     <PrintContainer
                       ref={componentRef}
                     >
@@ -2001,6 +2092,9 @@ const DocumentPreview3 = (props: previewProps) => {
                           hideItemSpecification={hideItemSpecification}
                           targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
                           printArticleCode={printArticleCode}
+                          totalItems={
+                            showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                          }
                         />
                       </Content>
                       <PrintFooter>
@@ -2008,12 +2102,10 @@ const DocumentPreview3 = (props: previewProps) => {
                           activity_data={documentAttachmentInfo?.activity_data}
                           documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
                           ref={footerRef}
-                          totalItems={
-                            showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
-                          }
                         />
                       </PrintFooter>
                     </PrintContainer>
+                    )}
                   </Stack>
                 </motion.div>
               </AnimatePresence>
