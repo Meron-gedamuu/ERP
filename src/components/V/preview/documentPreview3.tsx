@@ -34,6 +34,7 @@ import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
 import { DocumentPrintPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
 import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
+import { documentPaletteCssVars, getDocumentPalette } from './documentBrandColors';
 import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
 import TaxEnums from '../../../Utils/taxEnums';
 import { randomId } from '@mui/x-data-grid-generator';
@@ -62,8 +63,8 @@ const Transition = React.forwardRef(function Transition(
 });
 const PrintContainer = styled.div`
   padding: 0;
-  background: #fbf6ee;
-  color: #1c1410;
+  background: var(--doc-ivory, #ffffff);
+  color: var(--doc-text, #1f2937);
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 170px);
@@ -74,7 +75,7 @@ const PrintContainer = styled.div`
     flex-direction: column;
     min-height: 100vh;
     padding: 0;
-    background: #fbf6ee;
+    background: var(--doc-ivory, #ffffff);
   }
 `;
 
@@ -90,7 +91,7 @@ const PrintFooter = styled.footer`
     margin-top: auto;
     padding: 0;
     text-align: left;
-    background: #fbf6ee;
+    background: var(--doc-ivory, #ffffff);
   }
 `;
 interface previewProps {
@@ -168,6 +169,7 @@ const DocumentPreview3 = (props: previewProps) => {
     staleTime: Infinity,
     enabled: Boolean(localStorage.getItem('code'))
   })
+  const documentPalette = getDocumentPalette(brandingDetails)
   const { data: printImages } = useQuery({
     queryKey: ['document_print_images', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
@@ -2020,7 +2022,7 @@ const DocumentPreview3 = (props: previewProps) => {
                     </Paper>
                     {/* <Divider/> */}
                     {documentViewMode === 'print' ? (
-                      <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: '#fbf6ee' }}>
+                      <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
                         {documentAttachmentInfo && printImages ? (
                           <PDFViewer
                             key={printImages.logoSrc || 'no-logo'}
@@ -2040,6 +2042,7 @@ const DocumentPreview3 = (props: previewProps) => {
                     ) : (
                     <PrintContainer
                       ref={componentRef}
+                      style={documentPaletteCssVars(documentPalette)}
                     >
                       <Content>
                         {

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 import getBrandingDetails from "../../../api/settings/branding/getBrandingDetails";
+import { documentPaletteCssVars, getDocumentPalette } from "./documentBrandColors";
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
@@ -41,6 +42,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
     staleTime: Infinity,
     enabled: Boolean(userLoggedIn)
   })
+  const palette = getDocumentPalette(brandingDetails)
 
   const getIsManualStates = () => {
     const activityDefs = Array.from(new Set(activity_data?.map((history: any) => history?.activitiyDefinition)))
@@ -53,6 +55,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   return (
     <Box
       sx={{
+        ...documentPaletteCssVars(palette),
         mt: 'auto',
         px: 2.5,
         pt: 2.5,
@@ -60,9 +63,9 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: '#fbf6ee',
-        borderLeft: '8px solid #c45c26',
-        borderTop: '1px dashed #c45c26',
+        backgroundColor: 'var(--doc-ivory)',
+        borderLeft: '8px solid var(--doc-primary)',
+        borderTop: '1px dashed var(--doc-primary)',
         WebkitPrintColorAdjust: 'exact',
         printColorAdjust: 'exact',
       }}
@@ -89,7 +92,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                       fontWeight: 700,
                       letterSpacing: 1.4,
                       textTransform: 'uppercase',
-                      color: '#c45c26',
+                      color: 'var(--doc-primary)',
                     }}
                   >
                     {
@@ -98,14 +101,14 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                   </Typography>
                   <Box
                     sx={{
-                      borderBottom: '1px solid #c45c26',
+                      borderBottom: '1px solid var(--doc-primary)',
                       minHeight: 28,
                       display: 'flex',
                       alignItems: 'flex-end',
                       pb: 0.4,
                     }}
                   >
-                    <Typography variant='body2' sx={{ color: '#1c1410', fontWeight: 600 }}>
+                    <Typography variant='body2' sx={{ color: 'var(--doc-text)', fontWeight: 600 }}>
                       {history?.user_name}
                     </Typography>
                   </Box>
@@ -135,7 +138,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                       fontWeight: 700,
                       letterSpacing: 1.4,
                       textTransform: 'uppercase',
-                      color: '#c45c26',
+                      color: 'var(--doc-primary)',
                     }}
                   >
                     {
@@ -144,7 +147,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
                   </Typography>
                   <Box
                     sx={{
-                      borderBottom: '1px solid #c45c26',
+                      borderBottom: '1px solid var(--doc-primary)',
                       minHeight: 28,
                     }}
                   />

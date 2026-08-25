@@ -26,13 +26,14 @@ import groupLineItemDataByShippingPlace from '../../../Utils/groupLineitemsByShi
 import uniqueBy from '../../../Utils/uniqueBy';
 import { Block } from '@mui/icons-material';
 import VoidCredentialDialog from '../voidCredentialDialog';
+import { documentPaletteCssVars, getDocumentPalette } from './documentBrandColors';
 dayjs.extend(relativeTime)
-const ink = '#1c1410'
-const copper = '#c45c26'
-const copperDark = '#8c3a14'
-const ivory = '#fbf6ee'
-const paper = '#fffdf8'
-const hairline = '#e4d6c5'
+const ink = 'var(--doc-text)'
+const copper = 'var(--doc-primary)'
+const copperDark = 'var(--doc-primary-dark)'
+const ivory = 'var(--doc-ivory)'
+const paper = 'var(--doc-paper)'
+const hairline = 'var(--doc-hairline)'
 const CategoryFilter = styled.footer`
   align-self: flex-end;
   background: ${ivory};
@@ -163,6 +164,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
     staleTime: Infinity,
     enabled: Boolean(userLoggedIn)
   })
+  const palette = getDocumentPalette(brandingDetails)
   const Zamount = documentAttachment?.voucher_extension_transaction_data?.find((ext: any) => ext?.name === 'Z')?.number
   const DepositAmount = documentAttachment?.voucher_extension_transaction_data?.find((ext: any) => ext?.name === 'Deposit')?.number
   const documentExpirationDate = documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === "Valid Untill")
@@ -256,6 +258,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   return (
     <>
       <Box sx={{
+        ...documentPaletteCssVars(palette),
         display: 'flex',
         flexDirection: 'column',
         px: 2.5,
@@ -317,20 +320,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               >
                 {isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name}
               </Typography>
-              <Typography sx={{ fontSize: 12, color: '#6b5848', mt: 0.4 }}>
+              <Typography sx={{ fontSize: 13, color: ink, mt: 0.4, fontWeight: 600 }}>
                 {`TIN ${isEmbasku ? '0043267334' : companyInfo?.TIN}`}
                 {`  ·  ${companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'}`}
               </Typography>
-              {
-                Array.isArray(documentAttachment?.address_info) && documentAttachment?.address_info?.length > 0 && (
-                  <Typography sx={{ fontSize: 11.5, color: '#6b5848', mt: 0.25 }}>
-                    {documentAttachment?.address_info?.map((addressInfo: any) => `${addressInfo?.description} ${addressInfo?.value}`).join('  ·  ')}
-                  </Typography>
-                )
-              }
             </Box>
           </Stack>
-          <Box sx={{ textAlign: 'right', flexShrink: 0, maxWidth: '46%' }}>
+          <Box sx={{ textAlign: 'right', flexShrink: 0, maxWidth: '48%' }}>
             <Typography
               sx={{
                 fontSize: 11,
@@ -345,19 +341,59 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             </Typography>
             <Typography
               sx={{
-                fontSize: { xs: 26, sm: 34 },
+                fontSize: { xs: 14, sm: 16 },
                 fontWeight: 800,
-                letterSpacing: 1,
-                lineHeight: 0.95,
+                letterSpacing: 0.2,
+                lineHeight: 1.2,
                 textTransform: 'uppercase',
                 color: copper,
-                wordBreak: 'break-word',
               }}
             >
               {documentAttachment?.voucher_data?.voucherDefinitionName}
             </Typography>
           </Box>
         </Box>
+        {
+          Array.isArray(documentAttachment?.address_info) && documentAttachment?.address_info?.length > 0 && (
+            <Box
+              sx={{
+                mt: 1,
+                mb: 0.5,
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                columnGap: 3,
+                rowGap: 1,
+              }}
+            >
+              {documentAttachment.address_info.map((addressInfo: any) => (
+                <Box key={addressInfo?.code || addressInfo?.description} sx={{ minWidth: 0 }}>
+                  <Typography
+                    sx={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: 0.8,
+                      textTransform: 'uppercase',
+                      color: copperDark,
+                      mb: 0.15,
+                    }}
+                  >
+                    {addressInfo?.description}
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      color: ink,
+                      lineHeight: 1.3,
+                    }}
+                  >
+                    {addressInfo?.value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )
+        }
         <Box
           sx={{
             display: 'flex',
@@ -536,7 +572,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 variant='body2'
                                 sx={{
                                   cursor: 'pointer',
-                                  color: '#c45c26',
+                                  color: copper,
                                   textDecoration: 'underline',
                                   textUnderlineOffset: '3px',
                                 }}
@@ -573,7 +609,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             variant='body2'
                                             sx={{
                                               cursor: 'pointer',
-                                              color: '#c45c26',
+                                              color: copper,
                                               textDecoration: 'underline'
                                             }}
                                             onClick={() => {
@@ -631,7 +667,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                               variant='body2'
                               sx={{
                                 cursor: 'pointer',
-                                color: '#c45c26',
+                                color: copper,
                                 textDecoration: 'underline',
                                 textUnderlineOffset: '3px',
                               }}
@@ -1425,7 +1461,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                             alignItems={'center'}
                             spacing={1}
                             sx={{
-                              backgroundColor: '#f3e2d4',
+                              backgroundColor: 'var(--doc-table-header)',
                               border: `1px dashed ${copper}`,
                               p: .5
                             }}
@@ -1641,7 +1677,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 <Stack
                   spacing={.5}
                 >
-                  <Typography variant='body2' sx={{ color: '#6b5848', fontStyle: 'italic' }}>
+                  <Typography variant='body2' sx={{ color: 'var(--doc-muted)', fontStyle: 'italic' }}>
                     Please don't hesitate to contact us if you have any questions about the terms stated above.
                   </Typography>
                   <Typography variant='body2' sx={{ fontWeight: 700, color: copperDark }}>
