@@ -37,7 +37,7 @@ import SalesExtenssion from "./salesExtInfn";
 import { DatePicker } from "@mui/x-date-pickers";
 import utc from 'dayjs/plugin/utc'
 import getConfiguration from "../../api/common/getConfigurationSetting";
-import { useNavigate } from "react-router-dom";
+import { json, useNavigate } from "react-router-dom";
 import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import type { Column } from "react-data-grid";
 import GslTypeSelect from "../../components/report/gslTypeSelect";
@@ -47,6 +47,7 @@ import getCategories from "../../api/Warehouse/category/getCategories";
 import getLookups from "../../api/common/getLookups";
 import ExcelImportModal from "./excelImportModal";
 import CountItemCard from "./countItemCard";
+import toast from "react-hot-toast";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -195,6 +196,11 @@ export default function InventoryCount() {
       type: 'number',
       editable: true,
       width: 150,
+      preProcessEditCellProps: (params) => {
+        const value = Number(params.props.value);
+        const exceedsBalance = Boolean(salesMode) && !Number.isNaN(value) && value > Number(params.row.balance);
+        return { ...params.props, error: exceedsBalance };
+      },
     },
     {
       field: 'diffrence',
@@ -314,7 +320,7 @@ export default function InventoryCount() {
       period: dayjs.utc(date).format('YYYY-MM-DD'),
       store: store?.code,
       salesMode: salesMode as boolean,
-      priceType: priceType?.storeSpecialization || undefined,
+      priceType: priceType?.specialization || undefined,
       wac: includeCost,
       gslType: type,
       category: category?.code ? `${category?.code}` : undefined,
@@ -328,11 +334,11 @@ export default function InventoryCount() {
   const handleCloseSnackbar = () => setSnackbar(null);
   const processRowUpdate = useCallback(
     async (newRow: GridRowModel) => {
-      if ((Number(newRow?.count) > Number(newRow?.balance)) && salesMode) {
+      if (salesMode && Number(newRow?.totalCount) > Number(newRow?.balance)) {
         throw {
           response: {
             data: {
-              message: 'Invalid entry'
+              message: 'Count cannot be greater than system balance'
             }
           }
         }
@@ -346,10 +352,10 @@ export default function InventoryCount() {
         count: [{ quantity: newRow?.totalCount, uom: newRow?.uom }],
         code: newRow?.code
       }
-      console.log(data)
-      // if(priceType){
-      //     data.type = priceType.storeSpecialization
-      // }
+      // console.log(data)
+      if(priceType){
+          data.type = priceType.specialization
+      }
       await axios.put(`${BASE_URL}article/inventorycount`, data);
       setSnackbar({ children: 'successfully saved', severity: 'success' });
       queryClient.invalidateQueries({ queryKey: ['balanceInfo'] })
@@ -360,8 +366,6 @@ export default function InventoryCount() {
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });
   }, [date, store]);
-  const [notificationSnackbarOpen, setNotificationSnackbarOpen] = useState(false)
-  const [notificationSeverity, setNotficationSeverity] = useState<'error' | 'success' | undefined>()
   const { smallScreen, mediumScreen } = useSmallScreen();
   const [viewMode, setViewMode] = useState<'card' | 'table'>(smallScreen || mediumScreen ? 'card' : 'table')
 
@@ -417,9 +421,7 @@ export default function InventoryCount() {
     overscan: 10,
     getItemKey: (index) => index,
   });
-  const handleNotificationSnackbarClose = () => {
-    setNotificationSnackbarOpen(false)
-  }
+ 
   const [removeNotificationSnackbarOpen, setRemoveNotificationSnackbarOpen] = useState(false)
   const [removeNotificationSeverity, setRemoveNotficationSeverity] = useState<'error' | 'success' | undefined>()
   const handleRemoveNotificationSnackbarClose = () => {
@@ -429,17 +431,23 @@ export default function InventoryCount() {
     mutationFn: commitCount,
     mutationKey: ['commit_count'],
     onSuccess: () => {
-      setNotficationSeverity('success')
+      toast.success('Count successfully committed')
       setRowSelectionModel([])
       queryClient.invalidateQueries({ queryKey: ['balanceInfo'], type: 'all' })
       handleCloseSalesExt();
     },
-    onError: () => {
-      setNotficationSeverity('error')
+    onError: (e) => {
+      let unResolveError = null
+      try {
+        unResolveError = JSON.parse(e.message)
+      } catch {
+        unResolveError = null
+      }
+       if(unResolveError && unResolveError?.type && unResolveError?.type === 'unresolved'){
+        return;
+       }
+      toast.error(e.message)
     },
-    onSettled: () => {
-      setNotificationSnackbarOpen(true)
-    }
   })
   const { mutate: remove, error: removeError, isPending: removePending } = useMutation({
     mutationFn: deleteCount,
@@ -460,21 +468,23 @@ export default function InventoryCount() {
   const handleCommit = (priceType?: string, extenssion?: any[], withholdingAmount?: number) => {
     const payload: any = {
       orgUnitDef: activeBranch,
-      // period:period?.code,
       period: dayjs.utc(date).format('YYYY-MM-DD'),
       store: store?.code,
       userId: localStorage.getItem('code'),
       count: !salesMode,
       type: countType?.code,
     }
-
     if (!salesMode) {
       payload.article = rowSelectionModel
     }
-    if (salesMode && (priceType && extenssion)) {
-      payload.type = priceType
-      payload.voucher_extension = extenssion
+    if(salesMode){
       payload.sales = salesType === 'return' ? false : true
+    }
+    if(priceType){
+      payload.type = priceType
+    }
+    if (salesMode && extenssion) {
+      payload.voucher_extension = extenssion
     }
     if (salesMode && typeof withholdingAmount === 'number' && withHoldingType !== 'NotApplicable') {
       payload.witholding = withholdingAmount
@@ -489,7 +499,6 @@ export default function InventoryCount() {
     const removePayload = {
       article: rowSelectionModel,
       orgUnitDef: activeBranch,
-      // period:period?.code,
       period: dayjs.utc(date).format('YYYY-MM-DD'),
       store: store?.code,
       userId: localStorage.getItem('code')
@@ -520,8 +529,8 @@ export default function InventoryCount() {
     }
   }, [balanceInfo, stores])
   useEffect(() => {
-    const storeSpecialization = store?.specializationType
-    const defaultSpecialization = storeSpecialization?.find((s: any) => s?.isDefault)
+    const specialization = store?.specializationType
+    const defaultSpecialization = specialization?.find((s: any) => s?.isDefault)
     if (defaultSpecialization) {
       setPriceType(defaultSpecialization)
       return;
@@ -547,6 +556,16 @@ export default function InventoryCount() {
     }
     setCountType(null)
   }, [stockBalanceTypes])
+  useEffect(()=>{
+    if(stores && Array.isArray(stores) && stores?.length === 1){
+      const defaultStore = stores[0]
+      if(defaultStore){
+        setStore(defaultStore)
+        return;
+      }
+    }
+    setStore(null)
+  },[stores])
   return (
     <>
       {
@@ -675,6 +694,7 @@ export default function InventoryCount() {
                                 <Autocomplete
                                   options={stores ? stores?.filter((s: any) => s.parentId === activeBranch) : []}
                                   value={store}
+                                  disabled={stores && Array.isArray(stores) && stores?.length === 1}
                                   loading={storesLoading}
                                   onChange={(_, newValue: any) => setStore(newValue)}
                                   inputValue={storeInputValue}
@@ -828,18 +848,22 @@ export default function InventoryCount() {
                                   }}
                                 />
                               </Grid>
-                              <Grid item xs={12} sm={4} md={3}>
-                                <Autocomplete
-                                  options={stockBalanceTypes ? stockBalanceTypes : []}
-                                  value={countType}
-                                  onChange={handleCountTypeChange}
-                                  inputValue={countTypeInputValue}
-                                  onInputChange={handleCountTypeInputValueChange}
-                                  renderInput={(params) => <TextField {...params} label="Inventory Count Type" />}
-                                  getOptionLabel={(option: any) => option?.description}
-
-                                />
-                              </Grid>
+                              {
+                                !salesMode && (
+                                  <Grid item xs={12} sm={4} md={3}>
+                                  <Autocomplete
+                                    options={stockBalanceTypes ? stockBalanceTypes : []}
+                                    value={countType}
+                                    onChange={handleCountTypeChange}
+                                    inputValue={countTypeInputValue}
+                                    onInputChange={handleCountTypeInputValueChange}
+                                    renderInput={(params) => <TextField {...params} label="Inventory Count Type" />}
+                                    getOptionLabel={(option: any) => option?.description}
+  
+                                  />
+                                </Grid>
+                                )
+                              }
                             </Grid>
                             <Divider />
                             <Grid
@@ -970,7 +994,6 @@ export default function InventoryCount() {
                                     salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length > 0 && (
                                       <Button
                                         disabled={commitPending}
-                                        // onClick={handleCommit}
                                         onClick={handleOpenSalesExt}
                                         sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
                                       >
@@ -1112,7 +1135,7 @@ export default function InventoryCount() {
 
                                   return (
                                     <div
-                                      key={virtualRow.key}
+                                      key={String(virtualRow.key)}
                                       data-index={virtualRow.index}
                                       ref={cardVirtualizer.measureElement}
                                       style={{
@@ -1137,12 +1160,13 @@ export default function InventoryCount() {
                                             status={item?.batch === 'CLOSED' ? item?.batch : item?.remark ? 'OPEN' : '-'}
                                             balance={item.computedBalance}
                                             count={item.computedCount}
-                                            type={countType?.code}
+                                            type={priceType ? priceType.specialization : countType?.code}
                                             batch={item?.batch}
                                             store={store?.code}
                                             period={dayjs.utc(date).format('YYYY-MM-DD')}
                                             wac={item?.wac ? String(item?.wac) : "0"}
                                             code={item?.code}
+                                            salesMode={salesMode as boolean}
                                           />
                                         </Box>
                                       ))}
@@ -1174,17 +1198,7 @@ export default function InventoryCount() {
                   <Alert {...snackbar} onClose={handleCloseSnackbar} />
                 </Snackbar>
               )}
-              {
-                notificationSnackbarOpen && (
-                  <CustomAlert
-                    open={notificationSnackbarOpen}
-                    handleSnackBarClose={handleNotificationSnackbarClose}
-                    severity={notificationSeverity}
-                    errorMessage={commitError?.message}
-                    successMessage="Successfuly commited"
-                  />
-                )
-              }
+          
               {
                 removeNotificationSnackbarOpen && (
                   <CustomAlert
@@ -1225,6 +1239,7 @@ export default function InventoryCount() {
                 onSave={handleCommit}
                 savePending={commitPending}
                 withholdingType={withHoldingType}
+                error={commitError?.message}
               />
             </Box>
           </Modal>

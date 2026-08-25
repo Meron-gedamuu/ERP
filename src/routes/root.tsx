@@ -117,8 +117,7 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     navigate(item.addNewPath);
   };
 
-  const showAddButton = (item.hasNewPrevilage && isHovered) ||
-    (item?.path?.includes(location?.pathname) || item?.addNewPath?.includes(location?.pathname));
+  const showAddButton = (item.hasNewPrevilage && isHovered) 
 
   // Pre-calculate siblings for children (Level + 1)
   const childSiblings = hasChildren ? item.children.map((child: any) => child.name) : [];
@@ -299,7 +298,7 @@ export default function Root() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -657,7 +656,15 @@ export default function Root() {
   React.useEffect(() => {
     if (Array.isArray(companyInfo) && companyInfo?.length > 0) {
       if (setCompanyDetail) {
-        setCompanyDetail(companyInfo?.at(0))
+        const companyDetail = companyInfo?.at(0)
+        let companyCityAddress = null;
+        if(companyDetail?.address?.length>0){
+          const cityAddress = companyDetail?.address?.find((address: any) => address?.preference === 'PREFE000000455')
+          if(cityAddress){
+            companyCityAddress = cityAddress?.value
+          }
+        }
+        setCompanyDetail({...companyDetail, cityAddress: companyCityAddress})
       }
     }
   }, [companyInfo])

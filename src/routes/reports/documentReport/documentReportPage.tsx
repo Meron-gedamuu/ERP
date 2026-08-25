@@ -13,10 +13,12 @@ import NoReportDataFound from './noReportData';
 import { useReactToPrint } from 'react-to-print';
 import { BranchContext } from '../../../components/context/branchContext';
 import * as XLSX from 'xlsx'
+import { userDocuments } from '../../../Utils/sampleDocuments';
 export default function NewDocumentReport() {
   const { reportType } = useParams()
   const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
+  console.log(selectedReportType)
   // report criteria props
   const [dateCriterion, setDateCriterion] = React.useState<string>('daily')
   const [useTime, setUseTime] = React.useState(false)
@@ -98,6 +100,23 @@ export default function NewDocumentReport() {
     copyStyles: true,
     documentTitle: selectedReportType?.name,
     removeAfterPrint: true,
+    pageStyle: `
+      @page {
+        margin: 10mm;
+      }
+      @media print {
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: visible !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        body {
+          width: 100% !important;
+        }
+      }
+    `,
   })
   const [user, setUser] = React.useState<any>([])
   const [userInputValue, setUserInputValue] = React.useState('')
@@ -158,7 +177,6 @@ export default function NewDocumentReport() {
     filterName: string,
     filterValue: string
   }[]>([])
-  console.log(selectedReportType?.key)
   const { data: reportData, isFetching, refetch, isError, error } = useQuery({
     queryKey: ['documentReport', selectedReportType, useTime],
     queryFn: () => getDocumentReports({
@@ -205,6 +223,12 @@ export default function NewDocumentReport() {
       setDataFilters(filters)
     }
   }, [reportData])
+  React.useEffect(() => {
+    if (Array.isArray(userDocuments) && userDocuments.length === 1) {
+      const firstDocument = userDocuments[0]
+      setDocumentDef([firstDocument])
+    }
+  }, [userDocuments])
   return (
     <Stack
       spacing={1}
@@ -292,7 +316,7 @@ export default function NewDocumentReport() {
               <>
                 {
                   (
-                    selectedReportType?.key === 'summerizedByPaymentMethod' ? Array.isArray(reportData) && reportData?.length > 0 :
+                    selectedReportType?.key === 'summerizedByPaymentMethod' || selectedReportType?.key === 'categorizedByDocumentSummerizedByItem' ? Array.isArray(reportData) && reportData?.length > 0 :
                       Array.isArray(reportData?.result) && reportData?.result?.length > 0
                   ) ? (
                     // Array.isArray(reportData) && reportData?.length > 0  ? (
@@ -332,6 +356,11 @@ export default function NewDocumentReport() {
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 1,
+                          '@media print': {
+                            p: 0,
+                            overflow: 'visible',
+                            width: '100%',
+                          },
                         }}
                       >
                         <Stack
@@ -378,7 +407,7 @@ export default function NewDocumentReport() {
                           }
                         </Stack>
                         {
-                          selectedReportType?.reportComponent(selectedReportType.key === "summerizedByPaymentMethod" ? reportData : reportData?.result, selectedReportType?.key, reportData?.additionalInfo)
+                          selectedReportType?.reportComponent((selectedReportType.key === "summerizedByPaymentMethod" || selectedReportType.key === "categorizedByDocumentSummerizedByItem") ? reportData : reportData?.result, selectedReportType?.key, reportData?.additionalInfo)
                         }
 
                       </Box>

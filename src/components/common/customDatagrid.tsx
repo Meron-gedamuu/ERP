@@ -639,36 +639,6 @@ export default function CustomDataGrid<TData>({
                     </Table>
                 )}
             </TableContainer>
-
-            {/* Footer with stats */}
-            {/* {!loading && data.length > 0 && (
-                <Box sx={{
-                    p: 2,
-                    px: 3,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
-                    backgroundColor: alpha(theme.palette.background.paper, 0.4)
-                }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: '0.8rem' }}>
-                        Showing <b>{rows.length}</b> of <b>{data.length}</b> entries
-                    </Typography>
-                    {selectedIds.length > 0 && (
-                        <Box sx={{
-                            backgroundColor: alpha(theme.palette.primary.main, 0.1),
-                            px: 1.5,
-                            py: 0.5,
-                            borderRadius: 1.5,
-                            border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`
-                        }}>
-                            <Typography variant="body2" color="primary" sx={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                                {selectedIds.length} SELECTED
-                            </Typography>
-                        </Box>
-                    )}
-                </Box>
-            )} */}
         </Paper>
     );
 }

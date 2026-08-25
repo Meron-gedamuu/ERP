@@ -336,6 +336,18 @@ const router = createBrowserRouter(
           element: <AuthLayout routeGuard={Boolean(hasSupplierGeneralAccess)}><ConsigneeForm mode='EDIT' type={7} /></AuthLayout>
         },
         {
+          path: 'tenants/new',
+          element: <AuthLayout routeGuard={true}><ConsigneeForm mode='CREATE' type={9} /></AuthLayout>
+        },
+        {
+          path: 'tenants/edit/:code',
+          element: <AuthLayout routeGuard={true}><ConsigneeForm mode='EDIT' type={9} /></AuthLayout>
+        },
+        {
+          path: 'tenants',
+          element: <AuthLayout routeGuard={true}><Consignees type={9} /></AuthLayout>
+        },
+        {
           path: 'stores',
           element: <AuthLayout ><Store /></AuthLayout>
         },

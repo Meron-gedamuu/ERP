@@ -13,6 +13,8 @@ import AgingSummaryReport from "./receivableReports/receivableAgingSummary"
 import ReceivableDetailReport from "./receivableReports/receivableDetail"
 import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollectionAgingReport"
 import PriceOverrideReport from "./generalReports/priceOverrideReport"
+import PaymentReport from "./generalReports/paymentReport"
+import PaymentTrackingReport from "./paymentReports/paymentTrackingReport"
 function groupReport(inputData: any) {
     const outputArr: any = []
     inputData?.forEach((data: any) => {
@@ -88,6 +90,14 @@ export const reportTypes: ReportTypeList[] = [
         type: 'Document Report',
         createdBy: 'System Generated',
         reportPath: '/removedItem',
+        reportUi: () => <NewDocumentReport />
+    },
+    {
+        id: 21,
+        name: 'Categorized by Document summerized by Item',
+        type: 'Document Report',
+        createdBy: 'System Generated',
+        reportPath: '/categorizedByDocumentSummerizedByItem',
         reportUi: () => <NewDocumentReport />
     },
     {
@@ -170,14 +180,14 @@ export const reportTypes: ReportTypeList[] = [
         reportPath: '/detailedSalesReport',
         reportUi: () => <DetailedSalesReport />
     },
-    // {
-    //     id:14,
-    //     name:'Payment Report',
-    //     type:'General Report',
-    //     createdBy:'System Generated',
-    //     reportPath:'/paymentReport',
-    //     reportUi:()=><PaymentReport/>
-    // },
+    {
+        id:20,
+        name:'Payment Tracking',
+        type:'Payment Report',
+        createdBy:'System Generated',
+        reportPath:'/paymentReport',
+        reportUi:()=><PaymentTrackingReport/>
+    },
     {
         id: 14,
         name: 'Receivable Aging Summary',

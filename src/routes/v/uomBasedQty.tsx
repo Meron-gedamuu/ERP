@@ -1,5 +1,5 @@
 import { AddCircle, RemoveCircle } from "@mui/icons-material";
-import { IconButton, InputBase, Stack, Typography } from "@mui/material";
+import { IconButton, InputBase, Stack, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
 
 interface UomBasedQtyProps {
@@ -25,12 +25,6 @@ export default function UomBasedQty(props: UomBasedQtyProps) {
         onQtyChange({ uom: uomCode, qty: Number(qty), rowId, uomDesc: uomDesc });
     }, [qty])
     return (
-        <Stack spacing={.5}>
-            <Typography variant="caption">
-                {
-                    uomDesc
-                }
-            </Typography>
             <Stack
                 direction="row"
                 alignItems="center"
@@ -39,7 +33,7 @@ export default function UomBasedQty(props: UomBasedQtyProps) {
                     background: 'white',
                     p: .5,
                     borderRadius: .5,
-                    border: '1px solid lightgray'
+                    border: '1px solid lightgray',
                 }}
             >
                 <IconButton
@@ -48,12 +42,15 @@ export default function UomBasedQty(props: UomBasedQtyProps) {
                 >
                     <AddCircle fontSize="small" />
                 </IconButton>
-                <InputBase
+                <TextField
                     sx={{ flex: 1, ml: 1, }}
                     type="number"
                     inputProps={{ min: 1 }}
                     value={qty}
                     onChange={(e) => handleQtyChange(e.target.value)}
+                    size="small"
+                    label={uomDesc}
+                    variant="standard"
                 />
                 <IconButton
                     size="small"
@@ -62,6 +59,5 @@ export default function UomBasedQty(props: UomBasedQtyProps) {
                     <RemoveCircle fontSize="small" />
                 </IconButton>
             </Stack>
-        </Stack>
     )
 }

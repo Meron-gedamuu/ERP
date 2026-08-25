@@ -125,7 +125,7 @@ export default function ItemForm(props: ItemFormProps) {
   const { code } = useParams()
   const navigate = useNavigate();
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
     "imperial.4loop.tech",
@@ -146,6 +146,8 @@ export default function ItemForm(props: ItemFormProps) {
   const [height, setHeight] = React.useState('')
   const [width, setWidth] = React.useState('')
   const [length, setLength] = React.useState('')
+  const [area, setArea] = React.useState('')
+  const [unitPrice, setUnitPrice] = React.useState('')
   const [formulationData, setFormulationData] = React.useState<IFormulationData[]>([])
   const { data: itemInfo, isFetching: itemInfoLoading, refetch: refetchItemInfo, error } = useQuery({
     queryKey: ['item', activeBranch, reference],
@@ -228,6 +230,11 @@ export default function ItemForm(props: ItemFormProps) {
     setEnableConversionDef(false)
     setDefaultPrice('')
     setWeight('')
+    setHeight('')
+    setWidth('')
+    setLength('')
+    setArea('')
+    setUnitPrice('')
     setSerialDefRows(
       [{
         id: randomId(),
@@ -301,12 +308,14 @@ export default function ItemForm(props: ItemFormProps) {
     formData.append('objectStateDefinition', JSON.stringify(selectedStates))
     formData.append('user', localStorage.getItem('code') as string)
     formData.append('branch', JSON.stringify(branch?.map((branch: any) => branch?.code)))
-    if (weight || height || width || length) {
+    if (weight || height || width || length || area || unitPrice) {
       const weightValue = weight ? Number(weight) : 0
       const heightValue = height ? Number(height) : 0
       const widthValue = width ? Number(width) : 0
       const lengthValue = length ? Number(length) : 0
-      formData.append('physicalDimension', JSON.stringify({ weight: weightValue, height: heightValue, width: widthValue, length: lengthValue }))
+      const areaValue = area ? Number(area) : 0
+      const unitPriceValue = unitPrice ? Number(unitPrice) : 0
+      formData.append('physicalDimension', JSON.stringify({ weight: weightValue, height: heightValue, width: widthValue, length: lengthValue, area: areaValue, unitPrice: unitPriceValue }))
     }
     if (selectedImages?.length > 0) {
       selectedImages?.forEach((image: any, index: number) => {
@@ -401,7 +410,7 @@ export default function ItemForm(props: ItemFormProps) {
           toUom: data?.toUnit?.code,
           toQty: data?.toQty,
           index: data?.index,
-          consignee: data?.consignee || ''
+          consignee: data?.consignee || null
         }))
       ))
     }
@@ -429,6 +438,8 @@ export default function ItemForm(props: ItemFormProps) {
       const providedHeight = ItemDetail?.physical_dimension?.height
       const providedWidth = ItemDetail?.physical_dimension?.width
       const providedLength = ItemDetail?.physical_dimension?.length
+      const providedArea = ItemDetail?.physical_dimension?.area
+      const providedUnitPrice = ItemDetail?.physical_dimension?.unitPrice ?? ItemDetail?.physical_dimension?.unit_price
       const providedBeggningBalance = ItemDetail?.beginning_balance
       const providedBeggningCost = ItemDetail?.beginning_cost
       const providedFormulationData = ItemDetail?.formulation
@@ -471,6 +482,12 @@ export default function ItemForm(props: ItemFormProps) {
       }
       if (providedLength) {
         setLength(providedLength || '')
+      }
+      if (providedArea) {
+        setArea(providedArea || '')
+      }
+      if (providedUnitPrice) {
+        setUnitPrice(providedUnitPrice || '')
       }
       if (providedCode) {
         setItemCode(providedCode)
@@ -1232,14 +1249,48 @@ export default function ItemForm(props: ItemFormProps) {
                                     spacing={.5}
                                   >
                                     <Typography variant='body2'>
-                                      Hieght
+                                      Height
                                     </Typography>
                                     <TextField
                                       value={height}
                                       onChange={(e) => {
                                         const value = e.target.value;
                                         const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
-                                        setWeight(sanitizedValue)
+                                        setHeight(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Area
+                                    </Typography>
+                                    <TextField
+                                      value={area}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setArea(sanitizedValue)
+                                      }}
+                                      type="number"
+
+                                    />
+                                  </Stack>
+                                  <Stack
+                                    spacing={.5}
+                                  >
+                                    <Typography variant='body2'>
+                                      Unit Price (per m²)
+                                    </Typography>
+                                    <TextField
+                                      value={unitPrice}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        const sanitizedValue = value.replace(/[^0-9.]/g, '');   // accept only numbers
+                                        setUnitPrice(sanitizedValue)
                                       }}
                                       type="number"
 

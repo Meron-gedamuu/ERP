@@ -77,7 +77,7 @@ type formProps = {
   // optional doucment id and branch if invalidation of document initialization is wanted
   documentId?: string,
   branch?: string,
-  type: 6 | 7 | 8,
+  type: 6 | 7 | 8|9,
   mode?: 'EDIT' | 'CREATE',
   displayMode?: 'PAGE' | 'DRAWER'
 }
@@ -377,7 +377,7 @@ export default function ConsigneeForm(props: formProps) {
                     <Typography>
                       {
 
-                        mode === 'EDIT' ? `Edit ${type === 6 ? 'Customer' : 'Supplier'}` : `New ${type === 6 ? 'Customer' : 'Supplier'}`
+                        mode === 'EDIT' ? `Edit ${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : type === 8 ? 'Tenant' : 'Tenant'}` : `New ${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : type === 8 ? 'Tenant' : 'Tenant'}`
                       }
                     </Typography>
                     <IconButton

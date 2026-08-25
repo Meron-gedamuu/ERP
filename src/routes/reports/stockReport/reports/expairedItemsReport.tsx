@@ -111,12 +111,13 @@ const {data:stores} = useQuery({
   const itemSerialDetail = getItemSerialDetail(itemDetail)
 useEffect(()=>{
   if(Array.isArray(stores) && stores?.length > 0){
-    const defaultStore = stores?.find((s:any)=>s?.abbriviation === 'isDefault');
-    if(defaultStore){
+    const defaultStore = stores[0]
+    if(stores.length === 1){
       setStore(defaultStore)
+      return;
     }
   }
-},[stores,activeBranch])  
+},[stores])  
   return (
        <Stack
        sx={{
@@ -132,6 +133,7 @@ useEffect(()=>{
         <Autocomplete
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={store}
+                          disabled={stores && Array.isArray(stores) && stores?.length === 1}
                           onChange={handleStoreChange}
                           inputValue={storeInputValue}
                           onInputChange={handleStoreInputValueChange}

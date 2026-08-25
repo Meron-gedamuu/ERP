@@ -22,6 +22,7 @@ import LineItemSubstitutes from "./lineItemSubstitutes";
 import SetVariantSelector from "./setVariantSelector";
 import ImagePreview from "../../components/image/imagePreview";
 import UomBasedQty from "./uomBasedQty";
+import { formatNumber } from "../../Utils/formatNumber";
 export interface ISelectedItems {
   ArticleName: string,
   ArticleCode: string,
@@ -378,13 +379,7 @@ export default function BulkItems(props: BulkItemsProps) {
       flex: smallScreen ? 1 : .5,
       editable: true,
     },
-    {
-      field: 'defaultPriceValue',
-      headerName: 'Price',
-      type: 'number',
-      flex: smallScreen ? 1 : 0.5,
-      editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage)
-    },
+
     {
       field: 'actions',
       type: 'actions',
@@ -527,26 +522,45 @@ export default function BulkItems(props: BulkItemsProps) {
           headerName: 'Qty',
           flex: 1,
           renderCell: (params) => {
+            let totalQtyInBaseUom = 0;
+            const smallBaseUOm = params.row?.uoms?.find((uom: any) => uom.conversionFactor === 1);
+            const otherConversionUoms = params.row?.uoms?.filter((uom: any) => uom.conversionFactor !== 1);
+            otherConversionUoms.forEach((uom: any) => {
+              const existingUomQty = params.row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
+              totalQtyInBaseUom += existingUomQty && existingUomQty.quantity ? existingUomQty.quantity * uom.conversionFactor : 0
+            })
+            totalQtyInBaseUom += smallBaseUOm ? params.row?.uomQty?.find((uq: any) => uq.uomCode === smallBaseUOm?.value)?.quantity : 0
             return (
-              <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{ py: .5, }}>
+            <Stack spacing={.5} direction={{ xs: 'column', sm: 'row' }} alignItems={{xs:'flex-end', sm:'center'}}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={'center'} spacing={1} sx={{ py: .5, }}>
                 {
-                  params.row.uoms.map((uom: any, index: number) => (
-                    <>
-                      <UomBasedQty
-                        key={uom?.value + index}
-                        uomCode={uom?.value}
-                        uomDesc={uom?.description}
-                        rowId={params?.row.ArticleCode}
-                        onQtyChange={handleUomBasedQtyEntry}
-                      />
-                      {
-                        index < params.row.uoms.length - 1 &&
-                        <Divider orientation="vertical" flexItem />
-                      }
-                    </>
-                  ))
+                  params.row.uoms.map((uom: any, index: number) => {
+                    const existingUomQty = params.row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
+                    return (
+                      <>
+                        <UomBasedQty
+                          key={uom?.value + index}
+                          uomCode={uom?.value}
+                          uomDesc={uom?.description}
+                          rowId={params?.row.ArticleCode}
+                          onQtyChange={handleUomBasedQtyEntry}
+                          initialQty={existingUomQty ? existingUomQty.quantity : undefined}
+                        />
+                        {
+                          index < params.row.uoms.length - 1 &&
+                          <Divider orientation="vertical" flexItem />
+                        }
+                      </>
+                    )
+                  }
+                )
                 }
               </Stack>
+              {
+                totalQtyInBaseUom > 0 && false &&
+                <Typography fontWeight={'bold'} variant="caption">{`${formatNumber(totalQtyInBaseUom)} ${smallBaseUOm?.description?.toLowerCase() || 'pcs'}`}</Typography>
+              }
+            </Stack>
             )
           }
         }
@@ -554,6 +568,16 @@ export default function BulkItems(props: BulkItemsProps) {
           columnsCopy.splice(1, uomColumnIndex)
         }
       }
+    }
+    if (valueType !== 'NotApplicable') {
+      const index = initialSelectedItemsColumns.length - 1
+      columnsCopy.splice(index,0,{
+        field: 'defaultPriceValue',
+        headerName: 'Amount',
+        type: 'number',
+        flex: smallScreen ? 1 : 0.5,
+        editable: !valueRuleFixed && (userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage)
+      })
     }
     setSelectedItemColumns(columnsCopy);
   }, [allowUomBasedQtyEntry, valueType, selectedItems])
@@ -850,7 +874,8 @@ export default function BulkItems(props: BulkItemsProps) {
         serialData: itemSerialDetail
       }
     })
-    setSelectedItems([...selectedItems, ...newItemDetails])
+    setSelectedItems(prev=>[...newItemDetails,...prev])
+    // setSelectedItems([...selectedItems, ...newItemDetails])
     if (addLineItemWithValues && newItemDetails?.length > 0) {
       const values = newItemDetails?.map((itemDetail: any) => {
         const calculatedUnitPrice = valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(itemDetail?.defaultPriceValue || 0) / (1 + itemDetail?.taxTypeValue / 100)) : Number(itemDetail?.defaultPriceValue || 0)
@@ -1159,7 +1184,7 @@ export default function BulkItems(props: BulkItemsProps) {
                           >
 
                             <StyledDataGrid
-                              density='compact'
+                              density={allowUomBasedQtyEntry ? 'comfortable' : 'compact'}
                               autoHeight
                               disableColumnFilter
                               disableColumnSelector
@@ -1170,7 +1195,7 @@ export default function BulkItems(props: BulkItemsProps) {
                               disableRowSelectionOnClick
                               editMode="row"
                               processRowUpdate={handleProcessRowUpdate}
-                              rowHeight={62}
+                              rowHeight={allowUomBasedQtyEntry ? 128 : 52}
                               initialState={
                                 {
                                   columns: {
@@ -1341,7 +1366,7 @@ export default function BulkItems(props: BulkItemsProps) {
                         disableRowSelectionOnClick
                         editMode="row"
                         processRowUpdate={handleProcessRowUpdate}
-                        rowHeight={allowUomBasedQtyEntry ? 58 : 52}
+                        rowHeight={52}
                       />
 
                     </Box>

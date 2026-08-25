@@ -43,7 +43,7 @@ export default function Signin() {
   });
 
   const dontShowCopyright = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",

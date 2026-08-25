@@ -85,9 +85,10 @@ import LineItemSubstitutes from './lineItemSubstitutes';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import getRemainingTime from '../../Utils/getRemainingTime';
 import splitLineItemsBySerial from '../../Utils/splitLineitemsBySerialData';
-import getStockBalanceReport from '../../api/report/stock report/getStockBalanceReport';
 import UomBasedQty from './uomBasedQty';
 import { formatNumber } from '../../Utils/formatNumber';
+import getQtySumByUom from '../../Utils/getQtySumByUom';
+import DateExtn, { createDateExtnValue, DateExtnValue } from './DateExtn';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -494,7 +495,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
   // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
   const valueIsTaxInclusive = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-  // const valueIsTaxInclusive =  true
+  // const valueIsTaxInclusive =  false
   const mandatoryDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
   const useOnlyAvailableArticle = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
   const enableNewConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
@@ -541,6 +542,16 @@ export default function MainDocumentForm(props: DocumentProps) {
   const roundDigitTotalAmount = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Round Digit Total')?.currentValue
   const allowUomBasedQtyEntry = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable All Existing Conversion')?.currentValue === 'True'
   const hideVatColumn = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Sync Void Document')?.currentValue === 'True'
+  const defValueToMatchWithQty = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'QTY_TO_DEF')
+  const restrictConsigneeSelectionByPermission = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Additional Charge Check')?.currentValue === 'True'
+  const disableQtyReductionOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Print Barcode on Document')?.currentValue === 'True'
+  const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
+  const isEmbaskuDomain = (typeof window !== 'undefined') && [
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    'test.4loopes.com',
+    "endurance.4loop.tech",
+    'endurance.technotrendset.net',
+  ].includes(window.location.hostname);
   // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
@@ -804,6 +815,15 @@ export default function MainDocumentForm(props: DocumentProps) {
     consigneeType: null
   })
   const [issueDate, setIssueDate] = React.useState<Dayjs | null>(date)
+  const [dateExtnValues, setDateExtnValues] = React.useState<Record<string, DateExtnValue>>({})
+  const dateExtnHydratedFromDocument = React.useRef(false)
+  const handleDateExtnChange = (value: DateExtnValue) => {
+    setDateExtnValues((prev) => ({
+      ...prev,
+      [value.extnCode]: value,
+    }))
+  }
+  console.log('dateExtnValues', dateExtnValues)
   const [internalReferenceDoc, setInternalReferenceDoc] = React.useState(internalRefDocument || '');
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
@@ -1013,6 +1033,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       defaultUomCode: '',
       conversionUomCodes: [],
       taxDescription: '',
+      uomQty: [],
       source: 'newRow',
     }
   ]
@@ -1163,7 +1184,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   const itemsInRowWithoutRefered = lineItemRows?.
     filter((row) => (Boolean(row?.itemCode) && (reserveItemsInStore ? true : row?.source !== 'newRow')))?.
     map((row) => ({ item: row?.itemCode, id: row?.id })) || []
-  const { data: rferedLineItemDetails, isRefetching: referedLineitemsLoading } = useQuery({
+  const { data: rferedLineItemDetails, isRefetching: referedLineitemsLoading, isSuccess: referenceLineitemsSuccess } = useQuery({
     queryKey: ['lineitem_history2', referencedDocumentCodes, activeBranch],
     queryFn: () => getLineItemReferenceHistory(referencedDocumentCodes as string, `${dId!}`, mode === 'EDIT' ? true : undefined, activeBranch),
     enabled: Boolean(referencedDocumentCodes) && Boolean(activeBranch) && !isQuickEdit
@@ -1238,7 +1259,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       {
         id: newId,
         description: '',
-        Qty: '1',
+        Qty: allowUomBasedQtyEntry ? '0' : '1',
         unitAmnt: '0',
         placeHolder: 'click to select an item',
         itemCategory: '',
@@ -1301,7 +1322,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           {
             id: randomId(),
             description: v?.description,
-            Qty: '1',
+            Qty: allowUomBasedQtyEntry ? '0' : '1',
             unitAmnt: v.unitAmnt,
             defaultPrice: v?.defaultPrice,
             placeHolder: 'click to select an item',
@@ -1353,12 +1374,15 @@ export default function MainDocumentForm(props: DocumentProps) {
         defaultPrice: item?.unitAmnt,
         taxDescription: taxDescription || '',
         placeHolder: 'click to select an item',
-        unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
+        // unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
+        unitPrice: valueType === 'NotApplicable' ? 0 :  Number(item?.unitAmnt),
         // taxableAmount:0,
         taxAmount: valueType === 'NotApplicable' ? 0 :
-          valueIsTaxInclusive ?
-            (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) : (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitAmnt)),
-        totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
+          // valueIsTaxInclusive ?
+            // (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) 
+          (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitAmnt)),
+        // totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
+        totalAmount: valueType === 'NotApplicable' ? 0 :  (Number(item?.Qty) * Number(item?.unitAmnt)),
         taxValue,
       }
     })
@@ -1411,6 +1435,9 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [enableWithHolding, setEnableWithHolding] = React.useState(false)
   const unitAmountRef = React.useRef<HTMLInputElement | null>(null)
   const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding, Number(roundDigitTotalAmount || 5));
+  const mergedUOmQty = lineItemRows.flatMap((lineitem) => lineitem.uomQty||[])
+  const qtySumByUom = getQtySumByUom(mergedUOmQty as IUomQty[])
+  console.log(qtySumByUom, 'qty sum by uom')
   // Unit Amount Adjustment (applies to each line item's unitAmnt)
   const unitAdjTypes = ['Amount', '%']
   const [selectedUnitAdjType, setSelectedUnitAdjType] = React.useState<'Amount' | '%'>('%')
@@ -1640,7 +1667,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }
   // get details for mulitiple items
-  const itemDetailQueryKeys = ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered]
+  const itemDetailQueryKeys = ['multiple_item_details', sourceStore, item, useOnlyAvailableArticle, itemsInRowWithoutRefered,activeBranch]
   if (enableUomConversion && consignee) {
     itemDetailQueryKeys.push(consignee)
   }
@@ -1650,9 +1677,10 @@ export default function MainDocumentForm(props: DocumentProps) {
       itemCodes: item ? item?.ArticleCode : (mode === 'EDIT' ? (lineItemRows?.map((item) => item?.itemCode)?.join(',')) : itemsInRowWithoutRefered?.map(item => item?.item)?.join(',')),
       documentDef: dId,
       store: (sourceStore && (useOnlyAvailableArticle || stockBalanceViewOption !== 'NotApplicable')) ? sourceStore?.store : false,
-      consignee: (enableUomConversion && consignee) ? consignee?.code : undefined
+      consignee: (enableUomConversion && consignee) ? consignee?.code : undefined,
+      branch: isEmbaskuDomain ? undefined : activeBranch,
     }),
-    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((useOnlyAvailableArticle || allowUomBasedQtyEntry) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
+    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
   })
   const [lineItemStockDetails, setlineItemStockDetails] = React.useState<ItemStockBalanceDetail[]>([])
   // const { data: stockBalances, isLoading: stockBalanceLoading } = useQuery({
@@ -1743,7 +1771,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         }
         const lineitemId = lineItemRows?.filter(item => item?.itemCode === code)?.at(-1)?.id as string   // if items exist with the same code choose the last one
         const existingLineItemDetail = lineItemRows?.find((lineitem) => lineitem.id === lineitemId) as ROW
-        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
+        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty, uomCode: existingUomCode } = existingLineItemDetail
         const itemDetail = multipleItemDetails?.at(0)
         const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
         const itemValue = ((itemDetail?.article_info?.priceValue || 0) * conversionFactor) || 0
@@ -1789,7 +1817,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           { name: 'defaultUomCode', value: defaultUomCode },
           { name: 'conversionUomCodes', value: conversionUomCodes ? conversionUomCodes : [] },
           { name: 'uomDesc', value: defaultUomDescription },
-          { name: 'uomCode', value: defaultUomCode },
+          { name: 'uomCode', value: (mode !== 'CREATE') && existingUomCode ? existingUomCode : defaultUomCode },
           { name: 'taxId', value: (existingTaxId && Number(existingTaxId) > 0) ? existingTaxId : itemTaxId },
           { name: 'taxDescription', value: existingTaxDescription ? existingTaxDescription : itemTaxDescription },
           { name: 'taxValue', value: existingTaxValue > 0 ? existingTaxValue : itemTaxValue },
@@ -1811,7 +1839,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         if (!existingLineItemDetail || !itemDetail) {
           return;
         }
-        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty } = existingLineItemDetail
+        const { unitAmnt: existinUnitAmnt, unitPrice: existingUnitPrice, taxAmount: existingTaxAmount, totalAmount: existingTotalAmount, taxId: existingTaxId, taxValue: existingTaxValue, taxDescription: existingTaxDescription, Qty: existingQty, uomCode: existingUomCode } = existingLineItemDetail
         const conversionFactor = (enableUomConversion && itemDetail?.conversion_definition?.at(0)?.toQty) ? itemDetail?.conversion_definition?.at(0)?.toQty : 1
         const itemValue = ((itemDetail?.article_info?.priceValue || 0) * conversionFactor) || 0
         const itemTaxValue = Number(itemDetail?.article_info?.tax?.at(0)?.taxAmount)
@@ -1883,7 +1911,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           lineItemDetail.push({
             ...existingLineItemDetail,
             imageUrl: itemImage ? itemImage : [],
-            defaultUomCode: defaultUomCode,
+            defaultUomCode: existingUomCode ? existingUomCode : defaultUomCode,
             conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
             uomDesc: defaultUomDescription,
             uomCode: defaultUomCode,
@@ -1907,7 +1935,7 @@ export default function MainDocumentForm(props: DocumentProps) {
           defaultUomCode: defaultUomCode,
           conversionUomCodes: conversionUomCodes ? conversionUomCodes : [],
           uomDesc: defaultUomDescription,
-          uomCode: defaultUomCode,
+          uomCode: (mode !== 'CREATE') && existingUomCode ? existingUomCode : defaultUomCode,
           taxId: (existingTaxId && Number(existingTaxId) > 0) ? existingTaxId : itemTaxId,
           taxDescription: existingTaxDescription ? existingTaxDescription : itemTaxDescription,
           taxValue: existingTaxValue > 0 ? existingTaxValue : itemTaxValue,
@@ -2349,26 +2377,46 @@ export default function MainDocumentForm(props: DocumentProps) {
     const dateExtension: {
       type: string,
       date: string,
+      dateExtensionDefinition:number | null,
+      selection_value?: string | null,
+      selection_value_type?: string | null,
     }[] = []
     if (documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry) {
       const dateValue = dayjs().add(Number(documentExpirationTimeValue), documentExpirationTimeFactor)
       dateExtension.push({
         type: dateExtns?.find((extn: any) => extn?.description === 'Valid Untill')?.code,
-        date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
+        date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dateExtensionDefinition:null,
       })
     }
     if (enablePaymentOption && paymentDate) {
       dateExtension.push({
         type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
-        date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+        date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dateExtensionDefinition:null,
       })
     }
     if (enableCompletionDate && requriedCompletionDate) {
       dateExtension.push({
         type: dateExtns?.find((extn: any) => extn?.description === 'Required Completion Date')?.code,
-        date: requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+        date: requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS'),
+        dateExtensionDefinition:null,
       })
     }
+    Object.values(dateExtnValues).forEach((extnValue) => {
+      if (extnValue?.date && extnValue?.extnCode && !dateExtension.some((item) => item.type === extnValue.extnCode)) {
+        const enteredWithSelectionType = Boolean(extnValue.factorValue && extnValue.selectionType?.description)
+        const useQtyAsDateFactorValue = defValueToMatchWithQty?.currentValue &&  Number(extnValue.extnCode) === Number(defValueToMatchWithQty?.currentValue) ? true :false
+        const qtyDateFactorValue = useQtyAsDateFactorValue ? String(lineItemRows[0]?.Qty) : enteredWithSelectionType ? extnValue.factorValue : null
+        dateExtension.push({
+          type: extnValue.extnCode,
+          date: extnValue.date,
+          dateExtensionDefinition: Number(extnValue?.extnCode),
+          selection_value: qtyDateFactorValue,
+          selection_value_type: enteredWithSelectionType ? extnValue.selectionType?.description : null,
+        })
+      }
+    })
     const termsDescription = terms ? Object?.keys(terms!) : null
     const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
     let taxTransactionData = groupByTaxId(
@@ -2427,7 +2475,14 @@ export default function MainDocumentForm(props: DocumentProps) {
         type: (paymentRows?.length > 0 && Boolean(paymentRows[0]?.method)) ? paymentRows[0]?.method : 'LKUP000000853',
         latestObj: mode === 'EDIT' ? location?.state?.isPostApproval || isPostApproval ? "OSD000000100" : isQuickEdit ? 'OSD000000112' : "OSD000000051" : "OSD000000043",
       },
-      dateExtension: dateExtension?.length > 0 ? dateExtension : null,
+      dateExtension: dateExtension?.length > 0 ? dateExtension.map((dx)=>({
+        date: dx.date,
+        dateExtensionDefinition: dx.dateExtensionDefinition,
+        ...(dx.selection_value && dx.selection_value_type ? {
+          selection_value: dx.selection_value,
+          selection_value_type: dx.selection_value_type,
+        } : {}),
+      })) : null,
       line_item_data: lineItemsForApi.map(row => (
         {
           article: row.itemCode,
@@ -2710,7 +2765,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     return {
       invalidItemName: lineItemRows.some(row => !row?.itemCode),
       zeroPricedItems: validItems.some(row => Number(row.unitPrice) === 0) && valueType !== 'NotApplicable',
-      zeroQtyItems: validItems.some(row => Number(row.Qty) <= 0),
+      zeroQtyItems: validItems.some(row => Number(row.Qty) <= 0 && (Array.isArray(row?.uomQty) && row?.uomQty?.reduce((acc: number, cv) => acc + cv.quantity, 0) <= 0)),
       invalidUom: validItems.some(row => !row?.uomCode),
       insufficientBalances: validItems.some(row =>
         Number(row?.Qty) > Number(getBalanceOnSourceStore(row?.itemCode, row?.uomCode, Number(row?.qtyToEdit)))
@@ -3171,6 +3226,37 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   }, [documentCode, documentInfo, documentSettings, mode, referredQtyRule])
   React.useEffect(() => {
+    const definitions = documentSettings?.document_date_extension_definitions
+    if (!Array.isArray(definitions) || definitions.length === 0) {
+      return
+    }
+    const existingExtns = Array.isArray(documentInfo?.date_extension) ? documentInfo.date_extension : []
+    const shouldUseExisting = mode !== 'CREATE' && existingExtns.length > 0
+    setDateExtnValues((prev) => {
+      const nextValues: Record<string, DateExtnValue> = { ...prev }
+      definitions.forEach((extn: any) => {
+        if (!extn?.definition_id) {
+          return
+        }
+        const existing = shouldUseExisting
+          ? existingExtns.find((dExtn: any) => Number(dExtn?.id) === Number(extn?.definition_id) || dExtn?.description === extn?.name)
+          : null
+        const shouldHydrateFromDocument = shouldUseExisting && existing && !dateExtnHydratedFromDocument.current
+        if (shouldHydrateFromDocument || !nextValues[extn.definition_id]) {
+          nextValues[extn.definition_id] = createDateExtnValue(
+            {...extn, code: String(extn?.definition_id), name: extn?.name},
+            existing?.date,
+            existing ? { selection_value: existing?.selection_value, selection_value_type: existing?.selection_value_type } : null,
+          )
+        }
+      })
+      return nextValues
+    })
+    if (shouldUseExisting) {
+      dateExtnHydratedFromDocument.current = true
+    }
+  }, [documentSettings, documentInfo, mode])
+  React.useEffect(() => {
     const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
     const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
     if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
@@ -3249,6 +3335,16 @@ export default function MainDocumentForm(props: DocumentProps) {
       setDestinationStore(destinationStore)
     }
   }, [location, documentSettings, mode])
+  React.useEffect(()=>{
+    if(restrictConsigneeSelectionByPermission && userHasNotConsigneeSlectionPermission){
+      const person = localStorage.getItem('personCode');
+      const consigneeType =  documentSettings?.first_consignee?.gslType
+      if(person && consigneeType === 14){
+        const personDetail = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === person)
+        setConsignee(personDetail)
+      }
+    }
+  },[restrictConsigneeSelectionByPermission, userHasNotConsigneeSlectionPermission, documentSettings])
   // open serial Drawer if serial is mandatory for the selected item
   React.useEffect(() => {
     if (Array.isArray(multipleItemDetails) && multipleItemDetails?.length > 0 && Boolean(item) && enableSerialNumber) {
@@ -3530,7 +3626,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           renderInput={(params) => <TextField {...params} />
                                           }
                                           value={consignee}
-                                          disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : false}
+                                          disabled={(Array.isArray(documentReferences) && documentReferences?.length > 0 && fixedDirectItemSelection) ? (!flexibleReferredConsignee || (consignee && mode === 'REFERENCE')) : restrictConsigneeSelectionByPermission && userHasNotConsigneeSlectionPermission ? true : false}
                                           // filterOptions = {consigneeFilterOptions}
                                           filterOptions={(options, params) => {
                                             const filtered = consigneeFilterOptions(options, params);
@@ -4088,6 +4184,24 @@ export default function MainDocumentForm(props: DocumentProps) {
                                   disabled={!useFlexibleDate}
                                 />
                               </Stack>
+                               {
+                                Array.isArray(documentSettings?.document_date_extension_definitions) && documentSettings?.document_date_extension_definitions?.length > 0 && (
+                                  <Stack spacing={1}>
+                                  {
+                                      documentSettings?.document_date_extension_definitions?.filter((extn: any) => defValueToMatchWithQty?.currentValue ? Number(extn?.definition_id) !== Number(defValueToMatchWithQty?.currentValue) : true).map((extn: any) => (
+                                        <DateExtn
+                                          key={extn?.definition_id}
+                                          extnCode={String(extn?.definition_id)}
+                                          extnName={extn?.name}
+                                          selectionTypes={extn?.selection_types}
+                                          value={dateExtnValues[extn?.definition_id]}
+                                          onChange={handleDateExtnChange}
+                                        />
+                                      ))
+                                  }
+                                  </Stack>
+                                )
+                               }
                               {
                                 enableCreditAccount && (
                                   <Stack
@@ -4455,11 +4569,11 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                   <Stack direction={'row'} alignItems={'center'} spacing={.5}>
                                                     <Typography variant="body2">
                                                       {row?.Qty ? `${row?.Qty}` : ''}
-                                                      {valueType !== 'NotApplicable' && row?.unitPrice ? ` x ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(row?.unitPrice || 0)}` : ''}
+                                                      {valueType !== 'NotApplicable' && row?.unitPrice ? ` x ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(row?.unitPrice || 0)}` : ''}
                                                     </Typography>
                                                     {valueType !== 'NotApplicable' && (
                                                       <Typography variant="body2" fontWeight={'bold'}>
-                                                        {new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}
+                                                        {new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}
                                                       </Typography>
                                                     )}
                                                     <KeyboardArrowDown
@@ -4708,7 +4822,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                       value={row?.Qty}
                                                       type="number"
                                                       InputProps={{ readOnly: !row?.itemCode }}
-                                                      inputProps={referredQtyRule === 'Exceed' ? { max: Number.MAX_SAFE_INTEGER } : { max: row.maxQty ? row.maxQty : undefined }}
+                                                      inputProps={ { max: referredQtyRule === 'Exceed' ? Number.MAX_SAFE_INTEGER : row.maxQty ? row.maxQty : undefined,min:(mode ==='REFERENCE' || row.referencedLineitem) && disableQtyReductionOnReference ? row?.Qty : undefined }}
                                                     />
                                                     {(multipleItemDetailsLoading && stockBalanceViewOption !== 'NotApplicable' && sourceStore) && (itemsAreFromReference ? true : (item?.rowId === row?.id))
                                                       ? <Skeleton variant='text' width={'100%'} animation="wave" />
@@ -4899,7 +5013,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                       {valueType !== 'NotApplicable' && (
                                                         <Typography variant="body2" fontWeight={'bold'}>
                                                           {
-                                                            `Total - ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}`
+                                                            `Total - ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format((row?.totalAmount as number || 0) + (row?.taxAmount || 0))}`
                                                           }
                                                         </Typography>
                                                       )}
@@ -5381,7 +5495,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                     </StyledTableCell>
                                                     <StyledTableCell >
                                                       {
-                                                        allowUomBasedQtyEntry && ((mode === "EDIT" || mode === "REFERENCE") ? row?.uomQty && row?.uomQty?.length > 0 : true) && row?.uoms && Array.isArray(row?.uoms) && row?.uoms?.length > 0 ? (
+                                                        allowUomBasedQtyEntry && ((mode === "EDIT" || mode === "REFERENCE") ? (row?.uomQty && row?.uomQty?.length > 0) || !row?.lineitemCodeToEdit : true) && row?.uoms && Array.isArray(row?.uoms) && row?.uoms?.length > 0 ? (
                                                           <Stack direction={'row'} alignItems={'center'} spacing={1} sx={{ py: .5, }}>
                                                             {
                                                               row.uoms.map((uom: any, index: number) => {
@@ -5423,9 +5537,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 readOnly: !row?.itemCode,
 
                                                               }}
-                                                              inputProps={
-                                                                referredQtyRule === 'Exceed' ? { max: Number.MAX_SAFE_INTEGER } : { max: row.maxQty ? row.maxQty : undefined }
-                                                              }
+                                                              inputProps={ { max: referredQtyRule === 'Exceed' ? Number.MAX_SAFE_INTEGER : row.maxQty ? row.maxQty : undefined,min:(mode ==='REFERENCE' || row?.referencedLineitem) && disableQtyReductionOnReference ? row?.Qty : undefined }}
                                                             />
                                                           )
                                                       }
@@ -5766,7 +5878,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                     }}
                                                                   >
                                                                     {
-                                                                      new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(row?.unitPrice || 0)
+                                                                      new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format((row?.unitPrice || 0))
                                                                     }
                                                                   </Typography>
                                                                 ) :
@@ -5827,7 +5939,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                             fontWeight={'bold'}
                                                           >
                                                             {
-                                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 })
+                                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 })
                                                                 .format(row?.totalAmount as number + (row.taxAmount || 0))
                                                             }
                                                           </Typography>
@@ -5991,7 +6103,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 </Typography>
                                                 <Typography fontWeight={'bold'}>
                                                   {
-                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(subTotal)
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(subTotal)
                                                   }
                                                 </Typography>
                                               </Box>
@@ -6010,7 +6122,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                       </Typography>
                                                       <Typography fontWeight={'bold'}>
                                                         {
-                                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(discountedSubTotal)
+                                                          new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(discountedSubTotal)
                                                         }
                                                       </Typography>
                                                     </Box>
@@ -6029,7 +6141,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 </Typography>
                                                 <Typography fontWeight={'bold'}>
                                                   {
-                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(taxAmnt)
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(taxAmnt)
                                                   }
                                                 </Typography>
                                               </Box>
@@ -6054,7 +6166,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 </Stack>
                                                 <Typography fontWeight={'bold'}>
                                                   {
-                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(withHoldAmnt)
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(withHoldAmnt)
                                                   }
                                                 </Typography>
                                               </Box>
@@ -6107,7 +6219,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 </Paper>
                                                 <Typography fontWeight={'bold'}>
                                                   {
-                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
+                                                    new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format((Number(selectedDiscountType === 'Amount' ? transactionLevelDiscount : (Number(transactionLevelDiscount) / 100) * total)))
                                                   }
                                                 </Typography>
                                               </Box>
@@ -6127,7 +6239,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           </Typography>
                                           <Typography fontWeight={'bold'}>
                                             {
-                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)
+                                              new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(total)
                                             }
                                           </Typography>
                                         </Box>
@@ -7193,12 +7305,14 @@ export default function MainDocumentForm(props: DocumentProps) {
                         {
                           valueType !== 'NotApplicable' && (
                             <Typography variant="body2" fontWeight="bold">Total Amount : {
-                              `ETB ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: 3 }).format(total)}`
+                              `ETB ${new Intl.NumberFormat('en-Us', { maximumFractionDigits: roundDigitUnitPrice||5 }).format(total)}`
                             }</Typography>
                           )
                         }
                         <Typography variant="caption">
-                          Total Quantity :{totalQuantity}
+                          Total Quantity :{
+                          allowUomBasedQtyEntry && qtySumByUom?.length>0 ? qtySumByUom.map((qs)=>`${qs.quantity} ${qs.uomDesc}`).join(',') : totalQuantity
+                          }
                         </Typography>
                       </Box>
                     </Stack>

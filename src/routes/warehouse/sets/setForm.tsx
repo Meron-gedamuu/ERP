@@ -54,7 +54,7 @@ export default function SetsForm(props: ItemFormProps) {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const isEmbaskuDomain = (typeof window !== 'undefined') && [
-        '72.62.21.78', '153.92.209.128',
+        '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
         'endurance.technotrendset.net',
         'test.4loopes.com',
         "endurance.4loop.tech",

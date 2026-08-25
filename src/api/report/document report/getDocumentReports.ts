@@ -18,12 +18,13 @@ branch?:string,
 lastState?:string,
 paymentMethod?:string,
 parentCategory?:string,
+referenced?:string,
 }
 async function getDocumentReports(queryData:queryDataType){
 const {
  voucherDefinition,path,startDateTime,
  endDateTime,user,item,consignee,voidState,
- category,itemState,sourceStore,destinationStore,priceType,branch,lastState,paymentMethod,parentCategory
+ category,itemState,sourceStore,destinationStore,priceType,branch,lastState,paymentMethod,parentCategory,referenced
 } = queryData
 let url = `${BASE_URL}voucher/report/${path}/?voucherDefinition=${voucherDefinition}`
 if(startDateTime&&endDateTime) url = `${url}&startDateTime=${startDateTime}&endDateTime=${endDateTime}`
@@ -48,6 +49,7 @@ if(paymentMethod) {
         url = `${url}&transTypeCode=${paymentMethod}`
     }
 }
+if(referenced) url = `${url}&referenced=${referenced}`
 try {
     const {data} = await axios.get(
         url

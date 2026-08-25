@@ -57,9 +57,10 @@ const itemSerialDetail = getItemSerialDetail(itemDetail)
       });
 React.useEffect(()=>{
   if(Array.isArray(stores) && stores?.length>0){
-    const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
-    if(defaultStore){
-    setStore(defaultStore)
+    const defaultStore = stores[0]
+    if(stores.length === 1){
+      setStore(defaultStore)
+      return;
     }
   }
 },[stores])
@@ -71,6 +72,7 @@ React.useEffect(()=>{
         <Autocomplete
                           options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
                           value={storeValue}
+                          disabled={stores && Array.isArray(stores) && stores?.length === 1}
                           onChange={handleStoreValueChange}
                           inputValue={storeInputValue}
                           onInputChange={handleStoreInputValueChange}

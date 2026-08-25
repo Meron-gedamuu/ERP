@@ -461,7 +461,10 @@ export default function ItemDetail(props: ItemDetailProps) {
                               ItemDetail?.physical_dimension?.weight ||
                               ItemDetail?.physical_dimension?.height ||
                               ItemDetail?.physical_dimension?.width ||
-                              ItemDetail?.physical_dimension?.length
+                              ItemDetail?.physical_dimension?.length ||
+                              ItemDetail?.physical_dimension?.area ||
+                              ItemDetail?.physical_dimension?.unitPrice ||
+                              ItemDetail?.physical_dimension?.unit_price
                             ) && (
                               <>
                                 <Typography>
@@ -596,6 +599,72 @@ export default function ItemDetail(props: ItemDetailProps) {
                                       >
                                         {
                                           ItemDetail?.physical_dimension?.length
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Area
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.area
+                                        }
+                                      </Typography>
+                                    </Grid>
+                                  </Grid>
+                                  <Grid
+                                    container
+                                    spacing={1}
+                                    sx={{ mb: 1.5 }}
+                                  >
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={4}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                        sx={{
+                                          color: '#6F757C',
+                                        }}
+                                      >
+                                        Unit Price (per m²)
+                                      </Typography>
+                                    </Grid>
+                                    <Grid
+                                      item
+                                      xs={12}
+                                      sm={8}
+                                    >
+                                      <Typography
+                                        variant="body2"
+                                      >
+                                        {
+                                          ItemDetail?.physical_dimension?.unitPrice ?? ItemDetail?.physical_dimension?.unit_price
                                         }
                                       </Typography>
                                     </Grid>

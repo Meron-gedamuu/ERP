@@ -95,20 +95,21 @@ export default function BinCardReport(){
             enabled:Boolean(store) && (Boolean(item) || Boolean(category) && (selectedCriteria==='toDate' ? Boolean(filterDate) : Boolean(filterDate) && Boolean(startDate))),
           })
           React.useEffect(()=>{
-            if(Array.isArray(stores) && stores.length > 0 ){
-               if(selectedStore){
-                const selectedStoreDetail = stores?.find((store:any)=>store?.code === selectedStore)
-                if(selectedStoreDetail){
-                  setStore(selectedStoreDetail)
-                  return;
-                }
-               }
-              const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
-              if(defaultStore){
-              setStore(defaultStore)
+            if(Array.isArray(stores) && stores.length > 0){
+             if(Boolean(selectedStore)){
+              const selectedStoreDetail = stores?.find((store:any)=>store?.id === selectedStore)
+              if(selectedStoreDetail){
+                setStore(selectedStoreDetail)
               }
+              return;
+             }
+             const defaultStore = stores[0]
+             if(stores.length === 1){
+              setStore(defaultStore)
+              return;
+             }
             }
-          },[stores,selectedStore])
+          },[stores,query])
 
           React.useEffect(()=>{
             if(Array.isArray(items) && items.length > 0){
@@ -147,6 +148,7 @@ export default function BinCardReport(){
           >
           <Autocomplete
                 options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                disabled={stores && Array.isArray(stores) && stores?.length === 1}
                 value={store}
                 onChange={handleStoreChange}
                 inputValue={storeInputValue}
