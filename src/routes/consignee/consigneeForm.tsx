@@ -109,7 +109,7 @@ export default function ConsigneeForm(props: formProps) {
   const [relationValue, setRelationValue] = React.useState<any>(null)
   const [relationValueInput, setRelationValueInput] = React.useState('')
   const [remark, setRemark] = React.useState('')
-  const [selectedStates, setSelctedStates] = React.useState<string[]>(type === 6 ? ['OSD000000021'] : ['OSD000000022'])
+  const [selectedStates, setSelctedStates] = React.useState<string[]>(type === 6 ? ['OSD000000021'] : type === 7 ? ['OSD000000022'] : ['OSD000000024'])
   const { activeBranch } = React.useContext(BranchContext)
   const { open: navDrawerOpened } = React.useContext(drawerStateContext)
   const [tabValue, setTabValue] = React.useState(0);

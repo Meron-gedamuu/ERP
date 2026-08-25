@@ -545,6 +545,8 @@ export default function MainDocumentForm(props: DocumentProps) {
   const defValueToMatchWithQty = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'QTY_TO_DEF')
   const restrictConsigneeSelectionByPermission = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Additional Charge Check')?.currentValue === 'True'
   const disableQtyReductionOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Print Barcode on Document')?.currentValue === 'True'
+  const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
+  console.log('useSourceDocumentDateOnReference', useSourceDocumentDateOnReference)
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
@@ -3168,7 +3170,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (discount > 0 && !customProvidedDiscount) {
         setTransactionLevelDiscount((subTotal + totalTaxAmount - discount).toFixed(3))
       }
-      if (mode === 'EDIT' || mode === 'CLONE') {
+      if (mode === 'EDIT' || mode === 'CLONE' || (mode === 'REFERENCE' && useSourceDocumentDateOnReference)) {
         setIssueDate(prodIdedIssueDate)
       }
       if (Array.isArray(documentSettings?.vouher_extension_by_defn) && documentSettings?.vouher_extension_by_defn?.length > 0) {
@@ -3255,7 +3257,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (shouldUseExisting) {
       dateExtnHydratedFromDocument.current = true
     }
-  }, [documentSettings, documentInfo, mode])
+  }, [documentSettings, documentInfo, mode,])
   React.useEffect(() => {
     const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
     const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
