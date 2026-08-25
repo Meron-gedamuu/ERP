@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import getCategories from "../../api/Warehouse/category/getCategories";
 import { constructCategory } from "../item/itemForm";
 import match from "autosuggest-highlight/match";
@@ -23,6 +23,7 @@ import SetVariantSelector from "./setVariantSelector";
 import ImagePreview from "../../components/image/imagePreview";
 import UomBasedQty from "./uomBasedQty";
 import { formatNumber } from "../../Utils/formatNumber";
+import { BranchContext } from "../../components/context/branchContext";
 export interface ISelectedItems {
   ArticleName: string,
   ArticleCode: string,
@@ -143,6 +144,7 @@ export default function BulkItems(props: BulkItemsProps) {
     showCodeColumn,
     allowUomBasedQtyEntry
   } = props
+  const { activeBranch } = useContext(BranchContext)
   const columns: GridColDef[] = [
     { field: 'ArticleName', headerName: 'Name', flex: 1, valueGetter: (_, value) => value?.article_info?.name },
   ];
@@ -486,6 +488,7 @@ export default function BulkItems(props: BulkItemsProps) {
       {
         category: category?.code,
         documentDef,
+        branch:activeBranch,
       }
     ),
     enabled: Boolean(category),

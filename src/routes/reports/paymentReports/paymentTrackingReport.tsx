@@ -57,6 +57,7 @@ import NoReportDataFound from "../documentReport/noReportData"
 import useSmallScreen from "../../../Utils/hooks/useSmallScreen"
 import getDocumentReports from "../../../api/report/document report/getDocumentReports"
 import CategorizedByDocumentSummerizedByItem from "../documentReport/reportTypes/categorizedByDocumentSummerizedByItem"
+import { useSearchParams } from "react-router-dom"
 function formatDate(value?: string | null) {
     if (!value) return "—"
     const parsed = dayjs(value)
@@ -344,16 +345,18 @@ export default function PaymentTrackingReport() {
     const [branch, setBranch] = useState<any[]>([])
     const [branchInputValue, setBranchInputValue] = useState("")
     const [branchSelectionOff, setBranchSelectionOff] = useState(true)
-    const [selectedPreview, setSelectedPreview] = useState<{
-        code: string
-        definition: string
-    } | null>(null)
+    const [openPreview, setOpenPreview] = useState(false)
     const [lineItemAnchor, setLineItemAnchor] = useState<{
         el: HTMLElement
         items: PaymentTrackingLineItem[]
     } | null>(null)
     const [referencedVoucherCode, setReferencedVoucherCode] = useState<string | null>(null)
-
+    const [searchParams, setSearchParams] = useSearchParams();
+    const params = new URLSearchParams(searchParams.toString());
+    const addSearchParam = (name: string, value: string) => {
+      params.set(name, value);
+      setSearchParams(params);
+    };
     const { data: consignees, isLoading: consigneesLoading } = useQuery({
         queryKey: ["get_consignees_for_payment_tracking"],
         queryFn: () => getConsigneesForDocumentBrowser({ gslType: 9 }),
@@ -392,7 +395,7 @@ export default function PaymentTrackingReport() {
         queryFn: () =>
             getDocumentReports({
                 path: "articleInVoucher",
-                voucherDefinition: "103",
+                voucherDefinition: "136",
                 referenced: referencedVoucherCode as string,
             }),
         enabled: Boolean(referencedVoucherCode),
@@ -463,12 +466,12 @@ export default function PaymentTrackingReport() {
                         cursor: "pointer",
                         "&:hover": { textDecoration: "underline" },
                     }}
-                    onClick={() =>
-                        setSelectedPreview({
-                            code: row.voucherCode,
-                            definition: String(row.voucherDefinition),
-                        })
-                    }
+                    onClick={() =>{
+                        addSearchParam('selectedDocument', row.voucherCode)
+                        addSearchParam('detailOpen', 'true')
+                        addSearchParam('type', 'L')
+                        setOpenPreview(true);
+                    }}
                 >
                     {row.voucherCode}
                 </Typography>
@@ -902,15 +905,14 @@ export default function PaymentTrackingReport() {
                                     <PaymentTrackingCard
                                         key={`${row.voucherCode}-${row.definitionName}-${row.targetDate}`}
                                         row={row}
-                                        onOpenVoucher={(selected) =>
-                                            setSelectedPreview({
-                                                code: selected.voucherCode,
-                                                definition: String(selected.voucherDefinition),
-                                            })
-                                        }
-                                        onOpenReferencedReport={(selected) =>
+                                        onOpenVoucher={(selected) =>{
+                                            addSearchParam('selectedDocument', selected.voucherCode)
+                                            addSearchParam('detailOpen', 'true')
+                                            addSearchParam('type', 'L')
+                                        }}
+                                        onOpenReferencedReport={(selected) =>{
                                             setReferencedVoucherCode(selected.voucherCode)
-                                        }
+                                        }}
                                     />
                                 ))}
                             </Stack>
@@ -1015,16 +1017,14 @@ export default function PaymentTrackingReport() {
 
             <Drawer
                 anchor="right"
-                open={Boolean(selectedPreview)}
-                onClose={() => setSelectedPreview(null)}
+                open={openPreview}
+                onClose={() => setOpenPreview(false)}
             >
                 <DrawerHeader />
                 <Box sx={{ width: { xs: "100vw", sm: 800 } }}>
-                    {selectedPreview && (
+                    {openPreview && (
                         <DocumentPreview3
-                            providedDocumentCode={selectedPreview.code}
-                            providedDocumentDef={selectedPreview.definition}
-                            handlePreviewClose={() => setSelectedPreview(null)}
+                            handlePreviewClose={() => setOpenPreview(false)}
                             type="L"
                             origin="reference"
                         />
