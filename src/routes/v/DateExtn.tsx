@@ -53,12 +53,106 @@ function deriveRemainingTime(target: Dayjs) {
   return { factor: 'day', value: Math.max(0, days) };
 }
 
+function matchSelectionType(
+  selectionTypes: DateSelectionType[],
+  unit?: string | number | null,
+): DateSelectionType | null {
+  if (!unit && unit !== 0) {
+    return selectionTypes[0] ?? null;
+  }
+  const unitText = String(unit).trim();
+  const unitNumber = Number(unit);
+  return selectionTypes.find((type) => (
+    type.description === unitText
+    || type.description?.toLowerCase() === unitText.toLowerCase()
+    || String(type.id) === unitText
+    || String(type.reference) === unitText
+    || (Number.isFinite(unitNumber) && (type.id === unitNumber || type.reference === unitNumber))
+  )) ?? selectionTypes[0] ?? null;
+}
+
+export function createEmptyDateExtnValue(extn: {
+  definition_id?: number | string;
+  code?: string;
+  name: string;
+  selection_types?: DateSelectionType[];
+  default_value?: string | number;
+  default_value_unit?: string | number;
+}): DateExtnValue {
+  const selectionTypes = Array.isArray(extn.selection_types) ? extn.selection_types : [];
+  if (selectionTypes.length > 0) {
+    const factorValue = extn.default_value != null && extn.default_value !== ''
+      ? String(extn.default_value)
+      : '';
+    const selectedType = matchSelectionType(selectionTypes, extn.default_value_unit);
+    return {
+      extnCode: String(extn.definition_id ?? extn.code ?? ''),
+      extnName: extn.name,
+      date: formatDate(computeFactorDate(factorValue, selectedType)),
+      selectionType: selectedType,
+      factorValue,
+    };
+  }
+  return {
+    extnCode: String(extn.definition_id ?? extn.code ?? ''),
+    extnName: extn.name,
+    date: null,
+    selectionType: null,
+    factorValue: '',
+  };
+}
+
+export function getEmptyDateExtnValues(definitions?: any[]): Record<string, DateExtnValue> {
+  if (!Array.isArray(definitions) || definitions.length === 0) {
+    return {};
+  }
+  return definitions.reduce<Record<string, DateExtnValue>>((acc, extn) => {
+    if (!extn?.definition_id) {
+      return acc;
+    }
+    acc[String(extn.definition_id)] = createEmptyDateExtnValue(extn);
+    return acc;
+  }, {});
+}
+
+export function findExistingDateExtension(existingExtns: any[] | undefined, extn: { definition_id?: number | string; name?: string }) {
+  if (!Array.isArray(existingExtns) || existingExtns.length === 0 || extn?.definition_id == null) {
+    return null;
+  }
+  const definitionId = Number(extn.definition_id);
+  const definitionName = extn.name;
+  return existingExtns.find((dExtn: any) => {
+    const rawIds = [
+      dExtn?.dateExtensionDefinition,
+      dExtn?.date_extension_definition,
+      dExtn?.definition_id,
+      dExtn?.id,
+      dExtn?.type,
+      dExtn?.code,
+    ];
+    const matchesId = rawIds.some((value) => {
+      const nestedId = value != null && typeof value === 'object'
+        ? (value.id ?? value.code ?? value.definition_id)
+        : value;
+      return nestedId != null && nestedId !== '' && Number(nestedId) === definitionId;
+    });
+    if (matchesId) {
+      return true;
+    }
+    if (!definitionName) {
+      return false;
+    }
+    return dExtn?.description === definitionName || dExtn?.name === definitionName;
+  }) ?? null;
+}
+
 export function createDateExtnValue(
   extn: {
     code: string;
     name: string;
     selection_types?: DateSelectionType[];
-    default_value?: string;
+    default_value?: string | number;
+    default_value_unit?: string | number;
   },
   existingDate?: string | null,
   existingSelection?: { selection_value?: string; selection_value_type?: string } | null,
@@ -96,10 +190,10 @@ export function createDateExtnValue(
       };
     }
 
-    const factorValue = extn.default_value && /^\d+(\.\d+)?$/.test(extn.default_value)
-      ? extn.default_value
+    const factorValue = extn.default_value != null && extn.default_value !== ''
+      ? String(extn.default_value)
       : '';
-    const selectedType = selectionTypes[0] ?? null;
+    const selectedType = matchSelectionType(selectionTypes, extn.default_value_unit);
     return {
       extnCode: extn.code,
       extnName: extn.name,

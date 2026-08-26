@@ -397,6 +397,7 @@ export default function PaymentTrackingReport() {
                 path: "articleInVoucher",
                 voucherDefinition: "136",
                 referenced: referencedVoucherCode as string,
+                
             }),
         enabled: Boolean(referencedVoucherCode),
     })
@@ -486,9 +487,6 @@ export default function PaymentTrackingReport() {
                 <Box>
                     <Typography variant="body2" noWrap>
                         {row.consigneeName || "—"}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                        {row.consigneeCode}
                     </Typography>
                 </Box>
             ),

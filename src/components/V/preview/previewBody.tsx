@@ -620,7 +620,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                     }}
                   >
                     <Typography variant='body2' fontWeight={'bold'}>
-                      Refered by :
+                      Referred by :
                     </Typography>
                     <Stack direction={'row'} alignItems={'center'} spacing={1}>
                       <Stack

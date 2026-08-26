@@ -88,7 +88,7 @@ import splitLineItemsBySerial from '../../Utils/splitLineitemsBySerialData';
 import UomBasedQty from './uomBasedQty';
 import { formatNumber } from '../../Utils/formatNumber';
 import getQtySumByUom from '../../Utils/getQtySumByUom';
-import DateExtn, { createDateExtnValue, DateExtnValue } from './DateExtn';
+import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -546,7 +546,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const restrictConsigneeSelectionByPermission = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Default Additional Charge Check')?.currentValue === 'True'
   const disableQtyReductionOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Print Barcode on Document')?.currentValue === 'True'
   const useSourceDocumentDateOnReference = documentSettings?.configuration?.find((conf: any) => conf?.attribute == 'Enable Mobile Transaction')?.currentValue === 'True'
-  console.log('useSourceDocumentDateOnReference', useSourceDocumentDateOnReference)
   const userHasNotConsigneeSlectionPermission = documentSettings?.role_activity_privillage?.find((activity: any) => activity?.objectstate === 'YOURS ONLY')
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
@@ -817,15 +816,16 @@ export default function MainDocumentForm(props: DocumentProps) {
     consigneeType: null
   })
   const [issueDate, setIssueDate] = React.useState<Dayjs | null>(date)
-  const [dateExtnValues, setDateExtnValues] = React.useState<Record<string, DateExtnValue>>({})
-  const dateExtnHydratedFromDocument = React.useRef(false)
+  const [dateExtnValues, setDateExtnValues] = React.useState<Record<string, DateExtnValue>>(
+    getEmptyDateExtnValues(documentSettings?.document_date_extension_definitions)
+  )
+  console.log('dateExtnValues', dateExtnValues)
   const handleDateExtnChange = (value: DateExtnValue) => {
     setDateExtnValues((prev) => ({
       ...prev,
       [value.extnCode]: value,
     }))
   }
-  console.log('dateExtnValues', dateExtnValues)
   const [internalReferenceDoc, setInternalReferenceDoc] = React.useState(internalRefDocument || '');
   const [dueDate, setDueDate] = React.useState<Dayjs | null>(date.add(30, 'day'))
   const [requriedCompletionDate, setRequiredCompletionDate] = React.useState<Dayjs | null>(null);
@@ -1376,15 +1376,16 @@ export default function MainDocumentForm(props: DocumentProps) {
         defaultPrice: item?.unitAmnt,
         taxDescription: taxDescription || '',
         placeHolder: 'click to select an item',
+        unitAmnt: item?.unitAmnt,
         // unitPrice: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.unitAmnt) / (1 + taxValue / 100)) : Number(item?.unitAmnt),
-        unitPrice: valueType === 'NotApplicable' ? 0 :  Number(item?.unitAmnt),
+        unitPrice: valueType === 'NotApplicable' ? 0 :  Number(item?.unitPrice),
         // taxableAmount:0,
         taxAmount: valueType === 'NotApplicable' ? 0 :
           // valueIsTaxInclusive ?
-            // (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) 
-          (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitAmnt)),
+            // (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) * (taxValue! / 100) :
+          (taxValue! / 100) * (Number(item?.Qty) * Number(item?.unitPrice)),
         // totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
-        totalAmount: valueType === 'NotApplicable' ? 0 :  (Number(item?.Qty) * Number(item?.unitAmnt)),
+        totalAmount: valueType === 'NotApplicable' ? 0 :  (Number(item?.Qty) * Number(item?.unitPrice)),
         taxValue,
       }
     })
@@ -1439,7 +1440,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const { subTotal, taxAmnt, total, totalQuantity, withHoldAmnt, discountedSubTotal } = calculateAmounts(lineItemRows, Number(transactionLevelDiscount), enableWithHolding, Number(roundDigitTotalAmount || 5));
   const mergedUOmQty = lineItemRows.flatMap((lineitem) => lineitem.uomQty||[])
   const qtySumByUom = getQtySumByUom(mergedUOmQty as IUomQty[])
-  console.log(qtySumByUom, 'qty sum by uom')
   // Unit Amount Adjustment (applies to each line item's unitAmnt)
   const unitAdjTypes = ['Amount', '%']
   const [selectedUnitAdjType, setSelectedUnitAdjType] = React.useState<'Amount' | '%'>('%')
@@ -2032,23 +2032,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setReserveItemsInstore(false);
     setTransactionLevelDiscount('0');
     setEnableWithHolding(false)
-    dateExtnHydratedFromDocument.current = false
-    setDateExtnValues(() => {
-      const definitions = documentSettings?.document_date_extension_definitions
-      if (!Array.isArray(definitions) || definitions.length === 0) {
-        return {}
-      }
-      const resetValues: Record<string, DateExtnValue> = {}
-      definitions.forEach((extn: any) => {
-        if (!extn?.definition_id) {
-          return
-        }
-        resetValues[extn.definition_id] = createDateExtnValue(
-          { ...extn, code: String(extn?.definition_id), name: extn?.name },
-        )
-      })
-      return resetValues
-    })
+    setDateExtnValues(getEmptyDateExtnValues(documentSettings?.document_date_extension_definitions))
   }
   const attachmentMutation = useMutation({
     mutationFn: uploadAttachment,
@@ -2423,19 +2407,20 @@ export default function MainDocumentForm(props: DocumentProps) {
       })
     }
     Object.values(dateExtnValues).forEach((extnValue) => {
-      if (extnValue?.date && extnValue?.extnCode && !dateExtension.some((item) => item.type === extnValue.extnCode)) {
+      if (extnValue?.extnCode && !dateExtension.some((item) => item.type === extnValue.extnCode)) {
         const enteredWithSelectionType = Boolean(extnValue.factorValue && extnValue.selectionType?.description)
         const useQtyAsDateFactorValue = defValueToMatchWithQty?.currentValue &&  Number(extnValue.extnCode) === Number(defValueToMatchWithQty?.currentValue) ? true :false
         const qtyDateFactorValue = useQtyAsDateFactorValue ? String(lineItemRows[0]?.Qty) : enteredWithSelectionType ? extnValue.factorValue : null
         dateExtension.push({
           type: extnValue.extnCode,
-          date: extnValue.date,
+          date: extnValue.date||'',
           dateExtensionDefinition: Number(extnValue?.extnCode),
           selection_value: qtyDateFactorValue,
           selection_value_type: enteredWithSelectionType ? extnValue.selectionType?.description : null,
         })
       }
     })
+    console.log('final dateExtension', dateExtension)
     const termsDescription = terms ? Object?.keys(terms!) : null
     const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
     let taxTransactionData = groupByTaxId(
@@ -2728,17 +2713,18 @@ export default function MainDocumentForm(props: DocumentProps) {
               quantity: ltConv?.quantity
             }
           ))
+          const taxValue = TaxEnums[selected?.tax as 1 || 2 || 3 | 4]
           return {
             id: spreadSetItemsOnReference ? randomId() : selected?.code || randomId(),
             Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
             description: selected?.name,
-            unitAmnt: Number(selected?.unitAmt).toFixed(Number(roundDigitUnitPrice || 5)),
+            unitAmnt: Number(selected?.unitAmt) * (1 + taxValue / 100),
+            unitPrice: Number(selected?.unitAmt),
             itemCategory: selected?.category,
             itemCode: selected?.article,
             uomCode: selected?.uomCode,
             uomDesc: selected?.uom,
             referencedLineitem: selected?.code,
-            // referringLineitemCode:selected?.referringLineitemCode,
             referencedDocumentCode: selected?.voucher,
             taxId: `${selected?.tax}`,
             imageUrl: selected?.url ? selected?.url : '',
@@ -2762,11 +2748,9 @@ export default function MainDocumentForm(props: DocumentProps) {
           }
         }
         )
-
         handleAddItemsFromReference(
           documentInfo?.voucher_data?.voucherDefinition as string,
           referenceLineitems,
-          // referenceLineitems.concat(referenceSetBaseAndVariantItems)
         )
       }
     }
@@ -3249,32 +3233,28 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (!Array.isArray(definitions) || definitions.length === 0) {
       return
     }
-    const existingExtns = Array.isArray(documentInfo?.date_extension) ? documentInfo.date_extension : []
-    const shouldUseExisting = mode !== 'CREATE' && existingExtns.length > 0
-    setDateExtnValues((prev) => {
-      const nextValues: Record<string, DateExtnValue> = { ...prev }
-      definitions.forEach((extn: any) => {
-        if (!extn?.definition_id) {
-          return
-        }
-        const existing = shouldUseExisting
-          ? existingExtns.find((dExtn: any) => Number(dExtn?.id) === Number(extn?.definition_id) || dExtn?.description === extn?.name)
-          : null
-        const shouldHydrateFromDocument = shouldUseExisting && existing && !dateExtnHydratedFromDocument.current
-        if (shouldHydrateFromDocument || !nextValues[extn.definition_id]) {
-          nextValues[extn.definition_id] = createDateExtnValue(
-            {...extn, code: String(extn?.definition_id), name: extn?.name},
-            existing?.date,
-            existing ? { selection_value: existing?.selection_value, selection_value_type: existing?.selection_value_type } : null,
-          )
-        }
-      })
-      return nextValues
-    })
-    if (shouldUseExisting) {
-      dateExtnHydratedFromDocument.current = true
+    if (mode !== 'CREATE' && !documentInfo) {
+      setDateExtnValues(getEmptyDateExtnValues(definitions))
+      return
     }
-  }, [documentSettings, documentInfo, mode,])
+    const existingExtns = Array.isArray(documentInfo?.date_extension) ? documentInfo.date_extension : []
+    const nextValues: Record<string, DateExtnValue> = {}
+    definitions.forEach((extn: any) => {
+      if (!extn?.definition_id) {
+        return
+      }
+      const key = String(extn.definition_id)
+      const existing = mode !== 'CREATE' ? findExistingDateExtension(existingExtns, extn) : null
+      nextValues[key] = existing
+        ? createDateExtnValue(
+          { ...extn, code: key, name: extn?.name },
+          existing?.date,
+          existing ? { selection_value: existing?.selection_value, selection_value_type: existing?.selection_value_type } : null,
+        )
+        : createEmptyDateExtnValue(extn)
+    })
+    setDateExtnValues(nextValues)
+  }, [documentCode, documentInfo, documentSettings, mode])
   React.useEffect(() => {
     const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
     const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
@@ -4213,7 +4193,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                           extnCode={String(extn?.definition_id)}
                                           extnName={extn?.name}
                                           selectionTypes={extn?.selection_types}
-                                          value={dateExtnValues[extn?.definition_id]}
+                                          value={dateExtnValues[String(extn?.definition_id)]}
                                           onChange={handleDateExtnChange}
                                         />
                                       ))
