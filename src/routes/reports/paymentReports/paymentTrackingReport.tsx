@@ -507,6 +507,12 @@ export default function PaymentTrackingReport() {
             valueFormatter: (value) => formatDate(value as string),
         },
         {
+            field: "effectiveFireDate",
+            headerName: "Reminder",
+            width: 120,
+            valueFormatter: (value) => formatDate(value as string),
+        },
+        {
             field: "daysUntilDue",
             headerName: "Days Until Due",
             width: 150,

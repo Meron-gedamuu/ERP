@@ -2032,6 +2032,23 @@ export default function MainDocumentForm(props: DocumentProps) {
     setReserveItemsInstore(false);
     setTransactionLevelDiscount('0');
     setEnableWithHolding(false)
+    dateExtnHydratedFromDocument.current = false
+    setDateExtnValues(() => {
+      const definitions = documentSettings?.document_date_extension_definitions
+      if (!Array.isArray(definitions) || definitions.length === 0) {
+        return {}
+      }
+      const resetValues: Record<string, DateExtnValue> = {}
+      definitions.forEach((extn: any) => {
+        if (!extn?.definition_id) {
+          return
+        }
+        resetValues[extn.definition_id] = createDateExtnValue(
+          { ...extn, code: String(extn?.definition_id), name: extn?.name },
+        )
+      })
+      return resetValues
+    })
   }
   const attachmentMutation = useMutation({
     mutationFn: uploadAttachment,

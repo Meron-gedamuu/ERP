@@ -75,6 +75,35 @@ interface IPreviewBodyProps {
   hideItemSpecification?: boolean,
   printArticleCode?: boolean,
 }
+function DocumentMetaRow({ label, children }: { label: string, children?: React.ReactNode }) {
+  if (children === undefined || children === null || children === false || children === '') return null
+  return (
+    <Box>
+      <Typography
+        sx={{
+          fontSize: 10,
+          letterSpacing: 1.3,
+          textTransform: 'uppercase',
+          color: 'black',
+          fontWeight: 700,
+          lineHeight: 1.2,
+        }}
+      >
+        {label}
+      </Typography>
+      <Typography
+        sx={{
+          fontSize: 13.5,
+          fontWeight: 600,
+          color: 'black',
+          lineHeight: 1.35,
+        }}
+      >
+        {children}
+      </Typography>
+    </Box>
+  )
+}
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
     printValues,
@@ -115,6 +144,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
+  
   // const updateQueryParameter = (key: string, value: string, documentDef: number, isLineitem: boolean) => {
   //   const documentType = isLineitem ? 'L' : 'NL'
   //   const searchParams = new URLSearchParams(location.search);
@@ -1535,6 +1565,34 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               )
             }
           </Stack>
+          {
+            Array.isArray(documentAttachment?.date_extension) && documentAttachment?.date_extension?.length > 0 && (
+              <Box
+                sx={{
+                  mt: 3,
+                  p: 1.5,
+                  backgroundColor: 'white',
+                  border: `1px dashed black`,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                  columnGap: 2,
+                  rowGap: 1,
+                }}
+              >
+                {
+                  documentAttachment?.date_extension?.map((dateExtension: any) => (
+                    <DocumentMetaRow key={dateExtension?.code} label={dateExtension?.name || dateExtension?.description}>
+                      {
+                        dateExtension?.selection_value
+                          ? `${dateExtension?.selection_value} ${dateExtension?.selection_value_type}`
+                          : dayjs(dateExtension?.date).format('YYYY-MM-DD')
+                      }
+                    </DocumentMetaRow>
+                  ))
+                }
+              </Box>
+            )
+          }
           {
             ((Array.isArray(documentAttachment?.voucher_term) && documentAttachment?.voucher_term?.length > 0) || Boolean(documentExpirationDate))
             && (
