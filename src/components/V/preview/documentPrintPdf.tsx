@@ -96,13 +96,11 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     marginBottom: 6,
-    gap: 12,
   },
   companyBlock: {
     flexDirection: 'row',
-    gap: 10,
-    flex: 1,
-    paddingRight: 8,
+    alignItems: 'flex-start',
+    width: '58%',
   },
   logo: {
     width: 56,
@@ -111,6 +109,20 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   logoBox: {
     width: 56,
     height: 56,
+  },
+  companyCopy: {
+    paddingLeft: 10,
+    width: '80%',
+  },
+  stampWrap: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  stamp: {
+    width: 110,
+    height: 110,
+    objectFit: 'contain',
+    opacity: 0.8,
   },
   companyName: {
     fontSize: 13,
@@ -151,10 +163,8 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     lineHeight: 1.3,
   },
   docTypeWrap: {
-    maxWidth: '48%',
-    marginLeft: 12,
+    width: '40%',
     alignItems: 'flex-end',
-    flexShrink: 1,
   },
   docTypeStack: {
     alignItems: 'flex-start',
@@ -480,36 +490,107 @@ function blobToDataUrl(blob: Blob) {
 }
 
 function toAbsoluteUrl(url: string) {
-  if (/^(data:|blob:|https?:)/i.test(url)) return url
+  if (/^(data:|blob:)/i.test(url)) return url
+  if (url.startsWith('//')) {
+    const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
+    return `${protocol}${url}`
+  }
+  if (/^https?:/i.test(url)) return url
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   return `${origin}${url.startsWith('/') ? '' : '/'}${url}`
 }
 
-function rasterizeToPngDataUrl(src: string, useCors: boolean) {
-  return new Promise<string>((resolve, reject) => {
+function printImageFetchUrl(url: string) {
+  const absolute = toAbsoluteUrl(url)
+  if (typeof window === 'undefined') return absolute
+  try {
+    const parsed = new URL(absolute, window.location.href)
+    if (parsed.protocol === 'data:' || parsed.protocol === 'blob:') return absolute
+    if (parsed.origin === window.location.origin) return absolute
+    return `/print-image-proxy?url=${encodeURIComponent(parsed.href)}`
+  } catch {
+    return absolute
+  }
+}
+
+function isPdfReadyDataUrl(url: string) {
+  return /^data:image\/(png|jpe?g);base64,/i.test(url)
+}
+
+function canvasToPngDataUrl(image: CanvasImageSource, width: number, height: number) {
+  const safeWidth = Math.max(1, Math.round(width || 512))
+  const safeHeight = Math.max(1, Math.round(height || 512))
+  const max = 1600
+  const scale = Math.min(1, max / Math.max(safeWidth, safeHeight))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(safeWidth * scale))
+  canvas.height = Math.max(1, Math.round(safeHeight * scale))
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas is not available')
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/png')
+}
+
+function loadHtmlImage(src: string, crossOrigin?: 'anonymous' | 'use-credentials') {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new window.Image()
-    if (useCors) img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      try {
-        const width = img.naturalWidth || img.width || 1
-        const height = img.naturalHeight || img.height || 1
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const context = canvas.getContext('2d')
-        if (!context) {
-          reject(new Error('Canvas is not available'))
-          return
-        }
-        context.drawImage(img, 0, 0)
-        resolve(canvas.toDataURL('image/png'))
-      } catch (error) {
-        reject(error)
-      }
-    }
+    if (crossOrigin) img.crossOrigin = crossOrigin
+    img.onload = () => resolve(img)
     img.onerror = () => reject(new Error('Image failed to load'))
     img.src = src
   })
+}
+
+function rasterizeHtmlImage(img: HTMLImageElement) {
+  const width = img.naturalWidth || img.width || 512
+  const height = img.naturalHeight || img.height || 512
+  return canvasToPngDataUrl(img, width, height)
+}
+
+async function rasterizeBlobToPngDataUrl(blob: Blob) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(blob)
+      try {
+        return canvasToPngDataUrl(bitmap, bitmap.width, bitmap.height)
+      } finally {
+        bitmap.close()
+      }
+    } catch {
+      // Fall through to HTMLImageElement rasterization.
+    }
+  }
+  const objectUrl = URL.createObjectURL(blob)
+  try {
+    const img = await loadHtmlImage(objectUrl)
+    return rasterizeHtmlImage(img)
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
+function isProbablyImageBlob(blob: Blob) {
+  const type = (blob.type || '').toLowerCase()
+  if (!type || type === 'application/octet-stream' || type === 'binary/octet-stream') return true
+  return type.startsWith('image/')
+}
+
+async function fetchImageBlob(url: string) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const blob = await response.blob()
+  if (!blob.size || !isProbablyImageBlob(blob)) throw new Error('Not an image')
+  return blob
+}
+
+async function blobToPdfDataUrl(blob: Blob) {
+  try {
+    return await rasterizeBlobToPngDataUrl(blob)
+  } catch (error) {
+    const dataUrl = await blobToDataUrl(blob)
+    if (isPdfReadyDataUrl(dataUrl)) return dataUrl.replace('data:image/jpg', 'data:image/jpeg')
+    throw error
+  }
 }
 
 export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?: boolean, brandingDetails?: any) {
@@ -521,56 +602,46 @@ export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?:
 
 export async function imageUrlToDataUrl(url?: string | null) {
   if (!url) return undefined
-  if (url.startsWith('data:image/png') || url.startsWith('data:image/jpeg')) return url
-
-  const absolute = toAbsoluteUrl(url)
-  let objectUrl: string | undefined
-
-  const fetchBlob = async (credentials?: RequestCredentials) => {
-    const response = await fetch(absolute, credentials ? { credentials } : undefined)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return response.blob()
-  }
-
-  try {
-    const blob = await fetchBlob('include').catch(() => fetchBlob())
-    if (blob && blob.size > 0) {
-      objectUrl = URL.createObjectURL(blob)
-    }
-  } catch {
-    objectUrl = undefined
-  }
-
-  try {
-    if (objectUrl) {
-      return await rasterizeToPngDataUrl(objectUrl, false)
-    }
-    return await rasterizeToPngDataUrl(absolute, true).catch(() => rasterizeToPngDataUrl(absolute, false))
-  } catch {
-    if (objectUrl) {
+  if (isPdfReadyDataUrl(url)) return url.replace('data:image/jpg', 'data:image/jpeg')
+  if (url.startsWith('data:image/')) {
+    try {
+      const response = await fetch(url)
+      return await blobToPdfDataUrl(await response.blob())
+    } catch {
       try {
-        return await blobToDataUrl(await (await fetch(objectUrl)).blob())
+        const img = await loadHtmlImage(url)
+        return rasterizeHtmlImage(img)
+      } catch {
+        return undefined
+      }
+    }
+  }
+
+  const fetchUrl = printImageFetchUrl(url)
+  try {
+    return await blobToPdfDataUrl(await fetchImageBlob(fetchUrl))
+  } catch {
+    if (fetchUrl === toAbsoluteUrl(url) || fetchUrl === url) {
+      try {
+        const img = await loadHtmlImage(fetchUrl)
+        return rasterizeHtmlImage(img)
       } catch {
         return undefined
       }
     }
     return undefined
-  } finally {
-    if (objectUrl) URL.revokeObjectURL(objectUrl)
   }
 }
 
 export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): Promise<DocumentPrintPdfProps> {
+  const resolveSrc = (src?: string, fallback?: string | null) => {
+    if (src && isPdfReadyDataUrl(src)) return src
+    return imageUrlToDataUrl(src || fallback)
+  }
   const [logoSrc, headerImageSrc, stampSrc] = await Promise.all([
-    props.logoSrc?.startsWith('data:')
-      ? props.logoSrc
-      : imageUrlToDataUrl(getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
-    props.headerImageSrc?.startsWith('data:')
-      ? props.headerImageSrc
-      : imageUrlToDataUrl(props.brandingDetails?.headerImageUrl),
-    props.stampSrc?.startsWith('data:')
-      ? props.stampSrc
-      : imageUrlToDataUrl(props.brandingDetails?.stampUrl),
+    resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
+    resolveSrc(props.headerImageSrc, props.brandingDetails?.headerImageUrl),
+    resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
   ])
   return {
     ...props,
@@ -675,7 +746,6 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
   const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
   const addressRows = chunkRows(groupAddressInfo(documentAttachment?.address_info), 3)
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const logoSrc = providedLogoSrc
   const headerImage = headerImageSrc
   const stampUrl = stampSrc
@@ -732,17 +802,17 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
         />
 
         {headerImage ? (
-          <Image src={headerImage} style={{ width: '100%', height: 54, objectFit: 'cover', marginBottom: 10 }} />
+          <Image src={headerImage} cache={false} style={{ width: '100%', height: 54, objectFit: 'cover', marginBottom: 10 }} />
         ) : null}
 
         <View style={styles.letterhead} wrap={false}>
           <View style={styles.companyBlock}>
             {logoSrc ? (
               <View style={styles.logoBox}>
-                <Image src={logoSrc} style={styles.logo} />
+                <Image src={logoSrc} cache={false} style={styles.logo} />
               </View>
             ) : null}
-            <View style={{ flex: 1 }}>
+            <View style={styles.companyCopy}>
               <Text style={styles.companyName}>{companyName}</Text>
               <Text style={styles.companyMeta}>{`TIN ${tin || ''}`}</Text>
               <Text style={styles.companyMeta}>{address}</Text>
@@ -1006,10 +1076,9 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
         <View style={styles.lastPageSpacer} />
 
         {stampUrl ? (
-          <Image
-            src={stampUrl}
-            style={{ width: 90, height: 90, position: 'absolute', right: 36, bottom: 58, opacity: 0.7 }}
-          />
+          <View style={styles.stampWrap} wrap={false}>
+            <Image src={stampUrl} cache={false} style={styles.stamp} />
+          </View>
         ) : null}
 
         {(printActivities.length > 0 || manualStates.length > 0) && (

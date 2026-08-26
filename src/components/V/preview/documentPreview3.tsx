@@ -171,7 +171,7 @@ const DocumentPreview3 = (props: previewProps) => {
   })
   const documentPalette = getDocumentPalette(brandingDetails)
   const { data: printImages } = useQuery({
-    queryKey: ['document_print_images', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
+    queryKey: ['document_print_images_v4', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
       documentAttachment: {},
       companyInfo: {},
@@ -181,7 +181,7 @@ const DocumentPreview3 = (props: previewProps) => {
       isEmbasku,
       isEmbaskuDomain,
     }),
-    enabled: Boolean(brandingDetails) || isEmbaskuDomain === true || isEmbasku === false,
+    enabled: Boolean(brandingDetails) || isEmbaskuDomain === true,
     staleTime: Infinity,
   })
   const [documentViewMode, setDocumentViewMode] = React.useState<'preview' | 'print'>('preview')
@@ -2031,7 +2031,7 @@ const DocumentPreview3 = (props: previewProps) => {
                       <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
                         {documentAttachmentInfo && printImages ? (
                           <PDFViewer
-                            key={printImages.logoSrc || 'no-logo'}
+                            key={`${printImages.logoSrc ? 'logo' : 'no-logo'}-${printImages.stampSrc ? 'stamp' : 'no-stamp'}-${printImages.headerImageSrc ? 'header' : 'no-header'}`}
                             width='100%'
                             height='100%'
                             showToolbar
