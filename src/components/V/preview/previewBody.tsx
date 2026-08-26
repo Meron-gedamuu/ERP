@@ -79,6 +79,28 @@ const documentPanelSx = {
   border: `1px solid ${hairline}`,
   borderLeft: `4px solid ${copper}`,
 }
+function groupAddressInfo(addressInfo: any[] = []) {
+  const grouped: { description: string, value: string }[] = []
+  const indexByDescription: Record<string, number> = {}
+  addressInfo.forEach((info) => {
+    const description = String(info?.description || '').trim()
+    const value = String(info?.value || '').trim()
+    if (!description && !value) return
+    const key = description.toLowerCase()
+    if (indexByDescription[key] === undefined) {
+      indexByDescription[key] = grouped.length
+      grouped.push({ description, value })
+      return
+    }
+    if (!value) return
+    const existing = grouped[indexByDescription[key]]
+    const values = existing.value ? existing.value.split(', ').filter(Boolean) : []
+    if (!values.includes(value)) {
+      existing.value = [...values, value].join(', ')
+    }
+  })
+  return grouped
+}
 function DocumentMetaRow({ label, children }: { label: string, children?: React.ReactNode }) {
   if (children === undefined || children === null || children === false || children === '') return null
   return (
@@ -312,7 +334,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               <Typography
                 sx={{
                   fontWeight: 800,
-                  fontSize: 15,
+                  fontSize: 16,
                   lineHeight: 1.25,
                   letterSpacing: 0.2,
                   color: ink,
@@ -320,25 +342,15 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               >
                 {isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name}
               </Typography>
-              <Typography sx={{ fontSize: 13, color: ink, mt: 0.4, fontWeight: 600 }}>
+              <Typography sx={{ fontSize: 13, color: ink, mt: 0.5, fontWeight: 600 }}>
                 {`TIN ${isEmbasku ? '0043267334' : companyInfo?.TIN}`}
-                {`  ·  ${companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'}`}
+              </Typography>
+              <Typography sx={{ fontSize: 13, color: ink, mt: 0.15, fontWeight: 600 }}>
+                {companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'}
               </Typography>
             </Box>
           </Stack>
-          <Box sx={{ textAlign: 'right', flexShrink: 0, maxWidth: '48%' }}>
-            <Typography
-              sx={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: 2.4,
-                textTransform: 'uppercase',
-                color: copper,
-                mb: 0.25,
-              }}
-            >
-              Document
-            </Typography>
+          <Box sx={{ flexShrink: 0, maxWidth: '48%', ml: 'auto' }}>
             <Typography
               sx={{
                 fontSize: { xs: 14, sm: 16 },
@@ -347,10 +359,56 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 lineHeight: 1.2,
                 textTransform: 'uppercase',
                 color: copper,
+                mb: 0.75,
+                textAlign: 'left',
               }}
             >
               {documentAttachment?.voucher_data?.voucherDefinitionName}
             </Typography>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'auto auto',
+                columnGap: 1,
+                rowGap: 0.35,
+                justifyContent: 'start',
+                justifyItems: 'start',
+                alignItems: 'center',
+              }}
+            >
+              <Typography
+                sx={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: 0.8,
+                  textTransform: 'uppercase',
+                  color: copperDark,
+                  textAlign: 'left',
+                }}
+              >
+                No.
+              </Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
+                {documentAttachment?.voucher_data?.code}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: 0.8,
+                  textTransform: 'uppercase',
+                  color: copperDark,
+                  textAlign: 'left',
+                }}
+              >
+                Date
+              </Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: ink, textAlign: 'left' }}>
+                {documentAttachment?.voucher_data?.IssuedDate
+                  ? dayjs(documentAttachment.voucher_data.IssuedDate).format('ddd, DD MMM YYYY HH:mm')
+                  : ''}
+              </Typography>
+            </Box>
           </Box>
         </Box>
         {
@@ -360,13 +418,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 mt: 1,
                 mb: 0.5,
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
+                gridTemplateColumns: '1fr 1fr 1fr',
                 columnGap: 3,
                 rowGap: 1,
               }}
             >
-              {documentAttachment.address_info.map((addressInfo: any) => (
-                <Box key={addressInfo?.code || addressInfo?.description} sx={{ minWidth: 0 }}>
+              {groupAddressInfo(documentAttachment.address_info).map((addressInfo) => (
+                <Box key={addressInfo.description} sx={{ minWidth: 0 }}>
                   <Typography
                     sx={{
                       fontSize: 10,
@@ -396,57 +454,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         }
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: 2,
             pb: 1.5,
             borderBottom: `1px dashed ${copper}`,
           }}
-        >
-          <Box>
-            <Typography
-              sx={{
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: 1.6,
-                textTransform: 'uppercase',
-                color: copperDark,
-              }}
-            >
-              No.
-            </Typography>
-            <Typography
-              sx={{
-                fontSize: 22,
-                fontWeight: 800,
-                letterSpacing: 0.4,
-                color: ink,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {documentAttachment?.voucher_data?.code}
-            </Typography>
-          </Box>
-          <Box sx={{ textAlign: 'right' }}>
-            <Typography
-              sx={{
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: 1.6,
-                textTransform: 'uppercase',
-                color: copperDark,
-              }}
-            >
-              Issued
-            </Typography>
-            <Typography sx={{ fontSize: 15, fontWeight: 700, color: ink }}>
-              {documentAttachment?.voucher_data?.IssuedDate
-                ? dayjs(documentAttachment?.voucher_data?.IssuedDate).format('ddd, DD MMM YYYY')
-                : ''}
-            </Typography>
-          </Box>
-        </Box>
+        />
         <Box>
           <Stack
             spacing={1.5}

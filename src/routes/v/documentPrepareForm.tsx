@@ -2350,25 +2350,25 @@ export default function MainDocumentForm(props: DocumentProps) {
       type: string,
       date: string,
     }[] = []
-    if (documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry) {
-      const dateValue = dayjs().add(Number(documentExpirationTimeValue), documentExpirationTimeFactor)
-      dateExtension.push({
-        type: dateExtns?.find((extn: any) => extn?.description === 'Valid Untill')?.code,
-        date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
-      })
-    }
-    if (enablePaymentOption && paymentDate) {
-      dateExtension.push({
-        type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
-        date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
-      })
-    }
-    if (enableCompletionDate && requriedCompletionDate) {
-      dateExtension.push({
-        type: dateExtns?.find((extn: any) => extn?.description === 'Required Completion Date')?.code,
-        date: requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
-      })
-    }
+    // if (documentExpirationTimeFactor && documentExpirationTimeValue && enableDocumentDateExpiry) {
+    //   const dateValue = dayjs().add(Number(documentExpirationTimeValue), documentExpirationTimeFactor)
+    //   dateExtension.push({
+    //     type: dateExtns?.find((extn: any) => extn?.description === 'Valid Untill')?.code,
+    //     date: dateValue.format('YYYY-MM-DD HH:mm:ss.SSS')
+    //   })
+    // }
+    // if (enablePaymentOption && paymentDate) {
+    //   dateExtension.push({
+    //     type: dateExtns?.find((extn: any) => extn?.description === 'Payment Date')?.code,
+    //     date: paymentDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+    //   })
+    // }
+    // if (enableCompletionDate && requriedCompletionDate) {
+    //   dateExtension.push({
+    //     type: dateExtns?.find((extn: any) => extn?.description === 'Required Completion Date')?.code,
+    //     date: requriedCompletionDate.format('YYYY-MM-DD HH:mm:ss.SSS')
+    //   })
+    // }
     const termsDescription = terms ? Object?.keys(terms!) : null
     const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
     let taxTransactionData = groupByTaxId(

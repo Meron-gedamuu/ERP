@@ -1,5 +1,6 @@
 import { Document, Page, View, Text, Image, StyleSheet, Font, pdf } from '@react-pdf/renderer'
 import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
 import formatToBirr from '../../../Utils/formatInBirr'
 import TaxEnums from '../../../Utils/taxEnums'
 import convertToWords from '../../../Utils/towords'
@@ -7,6 +8,48 @@ import groupByName from '../../../Utils/groupDocumentExtns'
 import { getDocumentPalette } from './documentBrandColors'
 
 Font.registerHyphenationCallback((word) => [word])
+dayjs.extend(utc)
+
+function titleCaseActivity(value?: string) {
+  if (!value) return 'Prepared'
+  return String(value).toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase())
+}
+
+function formatActivityStamp(stamp?: string) {
+  if (!stamp) return ''
+  return dayjs.utc(stamp).format('ddd, DD MMM YYYY HH:mm')
+}
+
+function groupAddressInfo(addressInfo: any[] = []) {
+  const grouped: { description: string, value: string }[] = []
+  const indexByDescription: Record<string, number> = {}
+  addressInfo.forEach((info) => {
+    const description = String(info?.description || '').trim()
+    const value = String(info?.value || '').trim()
+    if (!description && !value) return
+    const key = description.toLowerCase()
+    if (indexByDescription[key] === undefined) {
+      indexByDescription[key] = grouped.length
+      grouped.push({ description, value })
+      return
+    }
+    if (!value) return
+    const existing = grouped[indexByDescription[key]]
+    const values = existing.value ? existing.value.split(', ').filter(Boolean) : []
+    if (!values.includes(value)) {
+      existing.value = [...values, value].join(', ')
+    }
+  })
+  return grouped
+}
+
+function chunkRows<T>(items: T[], size: number) {
+  const rows: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size))
+  }
+  return rows
+}
 
 function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   const ink = c.text
@@ -19,7 +62,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   page: {
     paddingTop: 28,
     paddingHorizontal: 32,
-    paddingBottom: 108,
+    paddingBottom: 48,
     fontSize: 9.5,
     color: ink,
     backgroundColor: paper,
@@ -70,16 +113,17 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     height: 56,
   },
   companyName: {
-    fontSize: 11,
+    fontSize: 13,
+    fontFamily: 'Helvetica-Bold',
     fontWeight: 700,
     lineHeight: 1.3,
   },
   companyMeta: {
     fontSize: 10,
     color: ink,
-    marginTop: 3,
-    lineHeight: 1.4,
-    fontWeight: 600,
+    marginTop: 2,
+    lineHeight: 1.35,
+    fontWeight: 500,
   },
   addressGrid: {
     marginBottom: 12,
@@ -89,8 +133,8 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     marginTop: 4,
   },
   addressCell: {
-    width: '50%',
-    paddingRight: 16,
+    width: '33.33%',
+    paddingRight: 10,
   },
   addressLabel: {
     fontSize: 8,
@@ -108,46 +152,59 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   },
   docTypeWrap: {
     maxWidth: '48%',
+    marginLeft: 12,
     alignItems: 'flex-end',
+    flexShrink: 1,
   },
-  docTypeLabel: {
-    fontSize: 8,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    color: copper,
-    fontWeight: 700,
-    marginBottom: 2,
+  docTypeStack: {
+    alignItems: 'flex-start',
+    alignSelf: 'flex-end',
   },
   docType: {
     fontSize: 12,
+    fontFamily: 'Helvetica-Bold',
     fontWeight: 700,
     letterSpacing: 0.2,
     textTransform: 'uppercase',
     color: copper,
-    textAlign: 'right',
+    textAlign: 'left',
     lineHeight: 1.2,
+    marginBottom: 6,
   },
-  ticketRow: {
+  docMetaBlock: {
+    alignItems: 'flex-start',
+  },
+  docMetaRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingBottom: 10,
+    alignItems: 'center',
+    marginTop: 3,
+  },
+  docMetaLabelBox: {
+    width: 36,
+    justifyContent: 'center',
+  },
+  docMetaValueBox: {
+    justifyContent: 'center',
+  },
+  docMetaLabel: {
+    fontSize: 9,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: copperDark,
+    fontWeight: 700,
+    lineHeight: 1.3,
+  },
+  docMetaValue: {
+    fontSize: 10,
+    fontWeight: 700,
+    lineHeight: 1.3,
+  },
+  headerRule: {
     marginBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: copper,
     borderBottomStyle: 'dashed',
-  },
-  ticketLabel: {
-    fontSize: 8,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: copperDark,
-    fontWeight: 700,
-  },
-  ticketValue: {
-    fontSize: 13,
-    fontWeight: 700,
-    marginTop: 2,
+    paddingBottom: 10,
   },
   panels: {
     flexDirection: 'row',
@@ -210,10 +267,11 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     color: copperDark,
     fontWeight: 700,
     paddingVertical: 6,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
     borderLeftWidth: 1,
     borderLeftColor: ink,
     borderLeftStyle: 'solid',
+    overflow: 'hidden',
   },
   tr: {
     flexDirection: 'row',
@@ -223,13 +281,14 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     borderBottomStyle: 'solid',
   },
   td: {
-    fontSize: 9,
+    fontSize: 8.5,
     color: ink,
     paddingVertical: 5,
-    paddingHorizontal: 5,
+    paddingHorizontal: 4,
     borderLeftWidth: 1,
     borderLeftColor: ink,
     borderLeftStyle: 'solid',
+    overflow: 'hidden',
   },
   tdMuted: {
     fontSize: 8,
@@ -315,28 +374,51 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     alignItems: 'center',
     gap: 8,
   },
+  lastPageSpacer: {
+    flexGrow: 1,
+    minHeight: 16,
+  },
   signaturesFooter: {
-    position: 'absolute',
-    left: 32,
-    right: 24,
-    bottom: 34,
-    flexDirection: 'row',
-    gap: 16,
+    marginTop: 12,
     paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: copper,
     borderTopStyle: 'dashed',
   },
-  signature: {
-    flex: 1,
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginBottom: 8,
   },
-  signatureLine: {
+  activityText: {
+    fontSize: 9,
+    color: ink,
+    fontWeight: 600,
+  },
+  signatureBlank: {
+    flexGrow: 1,
+    minWidth: 72,
+    marginLeft: 6,
     borderBottomWidth: 1,
     borderBottomColor: copper,
     borderBottomStyle: 'solid',
-    minHeight: 22,
-    justifyContent: 'flex-end',
-    paddingBottom: 2,
+    height: 11,
+  },
+  signatureBlankSm: {
+    width: 72,
+    marginHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: copper,
+    borderBottomStyle: 'solid',
+    height: 11,
+  },
+  signatureBlankMd: {
+    width: 96,
+    marginHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: copper,
+    borderBottomStyle: 'solid',
+    height: 11,
   },
   pageFooter: {
     position: 'absolute',
@@ -378,6 +460,7 @@ export interface DocumentPrintPdfProps {
   logoSrc?: string
   headerImageSrc?: string
   stampSrc?: string
+  documentStates?: any[]
 }
 
 function resolvePageSize(paperSize?: string): 'A4' | 'LETTER' | 'A5' {
@@ -497,6 +580,11 @@ export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): 
   }
 }
 
+function wrapLongToken(value?: string | number | null) {
+  const text = value == null ? '' : String(value)
+  return text.replace(/(.{6})/g, '$1\u200B')
+}
+
 function money(value: number | undefined | null) {
   if (value === undefined || value === null || Number.isNaN(Number(value))) return ''
   return formatToBirr(Number(value))
@@ -526,6 +614,11 @@ function uniquePrintActivities(activityData: any[] = []) {
   return result
 }
 
+function pendingManualStates(documentStates: any[] = [], activityData: any[] = []) {
+  const activityDefs = new Set(activityData.map((history: any) => history?.activitiyDefinition))
+  return documentStates.filter((state: any) => state?.isManual && !activityDefs.has(state.code))
+}
+
 function Meta({ label, value, styles }: { label: string, value?: any, styles: ReturnType<typeof createPrintStyles> }) {
   if (value === undefined || value === null || value === false || value === '') return null
   return (
@@ -539,8 +632,8 @@ function Meta({ label, value, styles }: { label: string, value?: any, styles: Re
 function TableHeader({ showCode, showQty, showAmounts, showTax, styles }: { showCode: boolean, showQty: boolean, showAmounts: boolean, showTax: boolean, styles: ReturnType<typeof createPrintStyles> }) {
   return (
     <View style={styles.tableHeader} wrap={false}>
-      <Text style={[styles.th, { width: '6%', borderLeftWidth: 0 }]}>#</Text>
-      {showCode && <Text style={[styles.th, { width: '12%' }]}>Code</Text>}
+      <Text style={[styles.th, { width: '5%', borderLeftWidth: 0 }]}>#</Text>
+      {showCode && <Text style={[styles.th, { width: '16%' }]}>Code</Text>}
       <Text style={[styles.th, { flex: 1 }]}>Description</Text>
       {showQty && <Text style={[styles.th, { width: '14%', textAlign: 'right' }]}>Qty</Text>}
       {showAmounts && <Text style={[styles.th, { width: '16%', textAlign: 'right' }]}>Unit</Text>}
@@ -571,6 +664,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     logoSrc: providedLogoSrc,
     headerImageSrc,
     stampSrc,
+    documentStates = [],
   } = props
 
   const palette = getDocumentPalette(brandingDetails)
@@ -580,12 +674,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const companyName = isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name
   const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
   const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
-  const addressRows: any[][] = []
-  if (Array.isArray(documentAttachment?.address_info)) {
-    for (let i = 0; i < documentAttachment.address_info.length; i += 2) {
-      addressRows.push(documentAttachment.address_info.slice(i, i + 2))
-    }
-  }
+  const addressRows = chunkRows(groupAddressInfo(documentAttachment?.address_info), 3)
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const logoSrc = providedLogoSrc
   const headerImage = headerImageSrc
@@ -616,6 +705,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     ? Object.keys(groupByName(documentAttachment.voucher_extension_transaction_data))
     : []
   const printActivities = uniquePrintActivities(documentAttachment?.activity_data)
+  const manualStates = pendingManualStates(documentStates, documentAttachment?.activity_data || [])
   const totalItems = showTotalNumberOfItems
     ? lineItems.reduce((acc: number, item: any) => acc + Number(item?.quantity || 0), 0)
     : undefined
@@ -654,12 +744,36 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
             ) : null}
             <View style={{ flex: 1 }}>
               <Text style={styles.companyName}>{companyName}</Text>
-              <Text style={styles.companyMeta}>{`TIN ${tin || ''}  ·  ${address}`}</Text>
+              <Text style={styles.companyMeta}>{`TIN ${tin || ''}`}</Text>
+              <Text style={styles.companyMeta}>{address}</Text>
             </View>
           </View>
           <View style={styles.docTypeWrap}>
-            {/* <Text style={styles.docTypeLabel}>Document</Text> */}
-            <Text style={styles.docType}>{voucher?.voucherDefinitionName}</Text>
+            <View style={styles.docTypeStack}>
+              <View style={{ flexDirection: 'row' }}>
+                <Text style={styles.docType}>{voucher?.voucherDefinitionName}</Text>
+              </View>
+              <View style={styles.docMetaBlock}>
+                <View style={styles.docMetaRow}>
+                  <View style={styles.docMetaLabelBox}>
+                    <Text style={styles.docMetaLabel}>No.</Text>
+                  </View>
+                  <View style={styles.docMetaValueBox}>
+                    <Text style={styles.docMetaValue}>{voucher?.code}</Text>
+                  </View>
+                </View>
+                <View style={styles.docMetaRow}>
+                  <View style={styles.docMetaLabelBox}>
+                    <Text style={styles.docMetaLabel}>Date</Text>
+                  </View>
+                  <View style={styles.docMetaValueBox}>
+                    <Text style={styles.docMetaValue}>
+                      {voucher?.IssuedDate ? dayjs(voucher.IssuedDate).format('ddd, DD MMM YYYY HH:mm') : ''}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
           </View>
         </View>
 
@@ -673,24 +787,12 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                     <Text style={styles.addressValue}>{info?.value || ''}</Text>
                   </View>
                 ))}
-                {row.length === 1 && <View style={styles.addressCell} />}
               </View>
             ))}
           </View>
         )}
 
-        <View style={styles.ticketRow} wrap={false}>
-          <View>
-            {/* <Text style={styles.ticketLabel}>No.</Text> */}
-            <Text style={styles.ticketValue}>{voucher?.code}</Text>
-          </View>
-          <View>
-            <Text style={[styles.ticketLabel, { textAlign: 'right' }]}>Issued</Text>
-            <Text style={styles.ticketValue}>
-              {voucher?.IssuedDate ? dayjs(voucher.IssuedDate).format('ddd, DD MMM YYYY') : ''}
-            </Text>
-          </View>
-        </View>
+        <View style={styles.headerRule} />
 
         <View style={styles.panels} wrap={false}>
           <View style={styles.panel}>
@@ -748,8 +850,14 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                 style={[styles.tr, index === lineItems.length - 1 ? { borderBottomWidth: 0 } : {}]}
                 wrap={false}
               >
-                <Text style={[styles.td, { width: '6%', borderLeftWidth: 0 }]}>{index + 1}</Text>
-                {showCode && <Text style={[styles.td, { width: '12%' }]}>{item?.articleCode}</Text>}
+                <Text style={[styles.td, { width: '5%', borderLeftWidth: 0 }]}>{index + 1}</Text>
+                {showCode && (
+                  <View style={[styles.td, { width: '16%' }]}>
+                    <Text style={{ fontSize: 8, color: palette.text }}>
+                      {wrapLongToken(item?.articleCode)}
+                    </Text>
+                  </View>
+                )}
                 <View style={[styles.td, { flex: 1 }]}>
                   <Text style={{ fontSize: 9, color: palette.text }}>{itemDescription(item, showItemCodeInsteadOfName)}</Text>
                   {Array.isArray(item?.serial_definition) && item.serial_definition.filter((sDef: any) => sDef?.number !== 'forwaranty').length > 0 && (
@@ -895,21 +1003,35 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           </View>
         )}
 
+        <View style={styles.lastPageSpacer} />
+
         {stampUrl ? (
           <Image
             src={stampUrl}
-            style={{ width: 90, height: 90, position: 'absolute', right: 36, bottom: 110, opacity: 0.7 }}
+            style={{ width: 90, height: 90, position: 'absolute', right: 36, bottom: 58, opacity: 0.7 }}
           />
         ) : null}
 
-        {printActivities.length > 0 && (
-          <View style={styles.signaturesFooter} fixed>
+        {(printActivities.length > 0 || manualStates.length > 0) && (
+          <View style={styles.signaturesFooter} wrap={false}>
             {printActivities.map((history: any) => (
-              <View key={history?.code || history?.activitiyDefinition} style={styles.signature}>
-                <Text style={styles.panelTitle}>{history?.ActivitiyDefinition_Desc}</Text>
-                <View style={styles.signatureLine}>
-                  <Text style={{ fontSize: 9, fontWeight: 600 }}>{history?.user_name}</Text>
-                </View>
+              <View key={history?.code || history?.activitiyDefinition} style={styles.activityRow} wrap={false}>
+                <Text style={styles.activityText} wrap={false}>
+                  {`${titleCaseActivity(history?.ActivitiyDefinition_Desc)} by ${history?.user_name || ''} on ${formatActivityStamp(history?.startTimStamp)} and`}
+                </Text>
+                <View style={styles.signatureBlank} />
+              </View>
+            ))}
+            {manualStates.map((state: any) => (
+              <View key={state?.code} style={styles.activityRow} wrap={false}>
+                <Text style={styles.activityText} wrap={false}>
+                  {`${titleCaseActivity(state?.ObjectState)} by`}
+                </Text>
+                <View style={styles.signatureBlankSm} />
+                <Text style={styles.activityText} wrap={false}>on</Text>
+                <View style={styles.signatureBlankMd} />
+                <Text style={styles.activityText} wrap={false}>and</Text>
+                <View style={styles.signatureBlank} />
               </View>
             ))}
           </View>

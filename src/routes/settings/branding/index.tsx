@@ -353,7 +353,6 @@ export default function Branding() {
     const [headerImageFile, setHeaderImageFile] = useState<File | null>(null);
     const [footerImageFile, setFooterImageFile] = useState<File | null>(null);
     const [stampFile, setStampFile] = useState<File | null>(null);
-    const [existingBrandDetailId, setExistingBrandDetailId] = useState<number | null>(null);
     const [previewTab, setPreviewTab] = useState(0);
 
     // Sync state with query data
@@ -374,7 +373,6 @@ export default function Branding() {
             setHeaderImageFile(null);
             setFooterImageFile(null);
             setStampFile(null);
-            setExistingBrandDetailId(brandingDetails.Id || null);
         }
     }, [brandingDetails]);
 
@@ -451,9 +449,6 @@ export default function Branding() {
         formData.append('headerImageUrl', headerImageUrl || '');
         formData.append('footerImageUrl', footerImageUrl || '');
         formData.append('stampUrl', stampUrl || '');
-        if(existingBrandDetailId){
-            formData.append('Id', existingBrandDetailId.toString());
-        }
         mutation.mutate(formData);
     };
 

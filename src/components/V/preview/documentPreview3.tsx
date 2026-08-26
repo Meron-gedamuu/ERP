@@ -41,6 +41,7 @@ import { randomId } from '@mui/x-data-grid-generator';
 import { PDFViewer } from '@react-pdf/renderer';
 import styled from '@emotion/styled';
 import getDocumentPrivelages from '../../../api/document/getDocumentPrivielages';
+import getDocumentStates from '../../../api/document/getDocumentStateList';
 import updateDocumentState from '../../../api/document/upateDocumentState';
 import InitializeDocument from '../../../api/document/initializeDocument';
 import getLookups from '../../../api/common/getLookups';
@@ -131,7 +132,6 @@ const DocumentPreview3 = (props: previewProps) => {
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
-    "imperial.4loop.tech"
   ].includes(window.location.hostname);
   const location = useLocation()
   const query = useReactRouterQuery()
@@ -196,6 +196,11 @@ const DocumentPreview3 = (props: previewProps) => {
     queryKey: ['documentPrevilages', documentAttachmentInfo],
     queryFn: () => getDocumentPrivelages({ voucherDef: String(documentAttachmentInfo?.voucher_data?.voucherDefinition), loggedInUserCode: localStorage.getItem('code') as string }),
     enabled: documentAttachmentInfoSuccess
+  })
+  const { data: documentStates } = useQuery({
+    queryKey: ['document_states', documentAttachmentInfo?.voucher_data?.voucherDefinition],
+    queryFn: () => getDocumentStates(String(documentAttachmentInfo?.voucher_data?.voucherDefinition)),
+    enabled: Boolean(documentAttachmentInfo?.voucher_data?.voucherDefinition)
   })
 
   const { data: configuration, isFetching: configurationFetching } = useQuery({
@@ -566,6 +571,7 @@ const DocumentPreview3 = (props: previewProps) => {
     logoSrc: printImages?.logoSrc,
     headerImageSrc: printImages?.headerImageSrc,
     stampSrc: printImages?.stampSrc,
+    documentStates,
   }
   const handlePrinting = () => {
     printDocumentPdf(documentPrintProps)

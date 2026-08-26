@@ -1,9 +1,22 @@
-import { Box, Divider, Grid, Typography } from "@mui/material";
+import { Box, Divider, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 import getBrandingDetails from "../../../api/settings/branding/getBrandingDetails";
 import { documentPaletteCssVars, getDocumentPalette } from "./documentBrandColors";
+dayjs.extend(utc)
+
+function titleCaseActivity(value?: string) {
+  if (!value) return 'Prepared'
+  return String(value).toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase())
+}
+
+function formatActivityStamp(stamp?: string) {
+  if (!stamp) return ''
+  return dayjs.utc(stamp).format('ddd, DD MMM YYYY HH:mm')
+}
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
@@ -71,91 +84,68 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
       }}
       ref={ref}
     >
-      <Box sx={{ display: 'flex', gap: 4, mb: 2, mt: 1.5 }}>
-        <Grid
-          container
-          spacing={2}
-        >
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2, mt: 1.5 }}>
           {
             removeDuplicates(activity_data?.filter((ah: any) => ah.isPrint))?.map((history: any) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                key={history?.code}
-              >
-                <Box key={history?.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.6 }}>
-                  <Typography
-                    sx={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: 1.4,
-                      textTransform: 'uppercase',
-                      color: 'var(--doc-primary)',
-                    }}
-                  >
-                    {
-                      `${history?.ActivitiyDefinition_Desc}`
-                    }
-                  </Typography>
-                  <Box
-                    sx={{
-                      borderBottom: '1px solid var(--doc-primary)',
-                      minHeight: 28,
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      pb: 0.4,
-                    }}
-                  >
-                    <Typography variant='body2' sx={{ color: 'var(--doc-text)', fontWeight: 600 }}>
-                      {history?.user_name}
-                    </Typography>
-                  </Box>
-                </Box>
-              </Grid>
-            ))
-          }
-          {
-            getIsManualStates()?.manualStates?.map((state: any) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                key={state?.code}
-              >
                 <Box
+                  key={history?.code || history?.id}
                   sx={{
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: 0.6,
+                    alignItems: 'flex-end',
+                    gap: 1,
+                    width: '100%',
                   }}
                 >
                   <Typography
                     sx={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: 1.4,
-                      textTransform: 'uppercase',
-                      color: 'var(--doc-primary)',
+                      fontSize: 12,
+                      color: 'var(--doc-text)',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    {
-                      state?.ObjectState
-                    }
+                    {`${titleCaseActivity(history?.ActivitiyDefinition_Desc)} by ${history?.user_name || ''} on ${formatActivityStamp(history?.startTimStamp)} and`}
                   </Typography>
                   <Box
                     sx={{
+                      flex: 1,
+                      minWidth: 88,
                       borderBottom: '1px solid var(--doc-primary)',
-                      minHeight: 28,
+                      height: 14,
                     }}
                   />
                 </Box>
-              </Grid>
             ))
           }
-        </Grid>
+          {
+            getIsManualStates()?.manualStates?.map((state: any) => (
+                <Box
+                  key={state?.code}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 1,
+                    width: '100%',
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      color: 'var(--doc-text)',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {`${titleCaseActivity(state?.ObjectState)} by`}
+                  </Typography>
+                  <Box sx={{ width: 88, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
+                  <Typography sx={{ fontSize: 12, color: 'var(--doc-text)', fontWeight: 600 }}>on</Typography>
+                  <Box sx={{ width: 120, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
+                  <Typography sx={{ fontSize: 12, color: 'var(--doc-text)', fontWeight: 600 }}>and</Typography>
+                  <Box sx={{ flex: 1, minWidth: 88, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
+                </Box>
+            ))
+          }
       </Box>
       {
         !dontShow4loopInfo && false && (
