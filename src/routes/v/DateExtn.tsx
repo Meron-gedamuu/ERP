@@ -53,6 +53,17 @@ function deriveRemainingTime(target: Dayjs) {
   return { factor: 'day', value: Math.max(0, days) };
 }
 
+function resolveDefaultDate(defaultValue?: string | number | null) {
+  if (defaultValue == null || defaultValue === '') {
+    return null;
+  }
+  if (String(defaultValue).trim().toLowerCase() === 'today') {
+    return dayjs();
+  }
+  const parsed = dayjs(defaultValue);
+  return parsed.isValid() ? parsed : null;
+}
+
 function matchSelectionType(
   selectionTypes: DateSelectionType[],
   unit?: string | number | null,
@@ -96,7 +107,7 @@ export function createEmptyDateExtnValue(extn: {
   return {
     extnCode: String(extn.definition_id ?? extn.code ?? ''),
     extnName: extn.name,
-    date: null,
+    date: formatDate(resolveDefaultDate(extn.default_value)),
     selectionType: null,
     factorValue: '',
   };
@@ -203,9 +214,7 @@ export function createDateExtnValue(
     };
   }
 
-  const dateFromDefault = extn.default_value && dayjs(extn.default_value).isValid()
-    ? dayjs(extn.default_value)
-    : null;
+  const dateFromDefault = resolveDefaultDate(extn.default_value);
 
   return {
     extnCode: extn.code,

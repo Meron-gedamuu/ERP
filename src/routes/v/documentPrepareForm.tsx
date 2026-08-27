@@ -179,7 +179,8 @@ export interface ROW {
   discountedAmnt?: number  // amount subtracted from the original unit price
   addedAmnt?: number       // amount added to the original unit price
   warrantyEndDate?: string,
-  uomQty?: IUomQty[]
+  uomQty?: IUomQty[],
+  baseReferenceQty?: number
 }
 export interface BatchRow {
   id: string;
@@ -1387,6 +1388,7 @@ export default function MainDocumentForm(props: DocumentProps) {
         // totalAmount: valueType === 'NotApplicable' ? 0 : valueIsTaxInclusive ? (Number(item?.Qty) * Number(item?.unitAmnt)) / (1 + (taxValue! / 100)) : (Number(item?.Qty) * Number(item?.unitAmnt)),
         totalAmount: valueType === 'NotApplicable' ? 0 :  (Number(item?.Qty) * Number(item?.unitPrice)),
         taxValue,
+        baseReferenceQty: Number(item?.Qty),
       }
     })
     setLineItemRows(items)
@@ -4811,17 +4813,35 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                       name={`Qty`}
                                                       label='Qty'
                                                       onChange={(e) => {
-                                                        const value = e.target.value
+                                                        const value = e.target.value;
                                                         const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                        // If the sanitized value is an empty string, allow clearing the field
+                                                        if (sanitizedValue === '') {
+                                                          handleRowChange(
+                                                            row.id,
+                                                            'Qty',
+                                                            ''
+                                                          );
+                                                          return;
+                                                        }
                                                         handleRowChange(
                                                           row.id,
                                                           'Qty',
-                                                          referredQtyRule === 'Exceed' ? sanitizedValue : !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+                                                          ((mode === 'REFERENCE' || (row?.referencedLineitem)) && disableQtyReductionOnReference && row?.baseReferenceQty && Number(sanitizedValue) < row?.baseReferenceQty )
+                                                            ? String(row?.Qty)
+                                                            : referredQtyRule === 'Exceed'
+                                                              ? sanitizedValue
+                                                              : !row?.maxQty
+                                                                ? sanitizedValue
+                                                                : Number(sanitizedValue) > row?.maxQty
+                                                                  ? String(row?.maxQty)
+                                                                  : sanitizedValue
+                                                        );
                                                       }}
                                                       value={row?.Qty}
                                                       type="number"
                                                       InputProps={{ readOnly: !row?.itemCode }}
-                                                      inputProps={ { max: referredQtyRule === 'Exceed' ? Number.MAX_SAFE_INTEGER : row.maxQty ? row.maxQty : undefined,min:(mode ==='REFERENCE' || row.referencedLineitem) && disableQtyReductionOnReference ? row?.Qty : undefined }}
+                                                      inputProps={ { max: referredQtyRule === 'Exceed' ? Number.MAX_SAFE_INTEGER : row.maxQty ? row.maxQty : undefined,min:(mode ==='REFERENCE' || row.referencedLineitem) && disableQtyReductionOnReference ? row?.baseReferenceQty : undefined }}
                                                     />
                                                     {(multipleItemDetailsLoading && stockBalanceViewOption !== 'NotApplicable' && sourceStore) && (itemsAreFromReference ? true : (item?.rowId === row?.id))
                                                       ? <Skeleton variant='text' width={'100%'} animation="wave" />
@@ -5523,21 +5543,51 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                             <TableTextField
                                                               name={`Qty`}
                                                               onChange={(e) => {
-                                                                const value = e.target.value
+                                                                const value = e.target.value;
                                                                 const sanitizedValue = value.replace(/[^0-9.]/g, '');
+                                                                // If the sanitized value is an empty string, allow clearing the field
+                                                                if (sanitizedValue === '') {
+                                                                  handleRowChange(
+                                                                    row.id,
+                                                                    'Qty',
+                                                                    ''
+                                                                  );
+                                                                  return;
+                                                                }
                                                                 handleRowChange(
                                                                   row.id,
                                                                   'Qty',
-                                                                  referredQtyRule === 'Exceed' ? sanitizedValue : !row?.maxQty ? sanitizedValue : Number(sanitizedValue) > row?.maxQty ? String(row?.maxQty) : sanitizedValue)
+                                                                  ((mode === 'REFERENCE' || (row?.referencedLineitem)) && disableQtyReductionOnReference && row?.baseReferenceQty && Number(sanitizedValue) < row?.baseReferenceQty )
+                                                                    ? String(row?.Qty)
+                                                                    : referredQtyRule === 'Exceed'
+                                                                      ? sanitizedValue
+                                                                      : !row?.maxQty
+                                                                        ? sanitizedValue
+                                                                        : Number(sanitizedValue) > row?.maxQty
+                                                                          ? String(row?.maxQty)
+                                                                          : sanitizedValue
+                                                                );
                                                               }}
                                                               value={row?.Qty}
                                                               type="number"
                                                               InputProps={{
                                                                 readOnly: !row?.itemCode,
-
                                                               }}
-                                                              inputProps={ { max: referredQtyRule === 'Exceed' ? Number.MAX_SAFE_INTEGER : row.maxQty ? row.maxQty : undefined,min:(mode ==='REFERENCE' || row?.referencedLineitem) && disableQtyReductionOnReference ? row?.Qty : undefined }}
+                                                              inputProps={{
+                                                                max: referredQtyRule === 'Exceed'
+                                                                  ? Number.MAX_SAFE_INTEGER
+                                                                  : row.maxQty
+                                                                    ? row.maxQty
+                                                                    : undefined,
+                                                                min: (mode === 'REFERENCE' || row?.referencedLineitem)
+                                                                  && disableQtyReductionOnReference
+                                                                  && row?.baseReferenceQty !== undefined
+                                                                  ? row?.baseReferenceQty
+                                                                  : undefined,
+                                                                // inputMode: 'decimal',
+                                                              }}
                                                             />
+                                                   
                                                           )
                                                       }
                                                       {

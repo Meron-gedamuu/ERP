@@ -261,6 +261,7 @@ const DocumentPreview3 = (props: previewProps) => {
       setReferenceType(undefined)
       setReferenceDocumentType(undefined)
       setSaveOnFullModalCicked(false);
+      setReferenceType(undefined);
     }
   })
   const stateUpdateMutation = useMutation({

@@ -668,7 +668,7 @@ export default function PaymentTrackingReport() {
                                     const matches = match(label, inputValue, { insideWords: true })
                                     const parts = parse(label, matches)
                                     return (
-                                        <Box component="li" {...props}>
+                                        <Box component="li" {...props} key={option.OrganizationCode}>
                                             {parts.map((part, index) => (
                                                 <span
                                                     key={index}
@@ -913,6 +913,7 @@ export default function PaymentTrackingReport() {
                                             addSearchParam('selectedDocument', selected.voucherCode)
                                             addSearchParam('detailOpen', 'true')
                                             addSearchParam('type', 'L')
+                                            setOpenPreview(true);
                                         }}
                                         onOpenReferencedReport={(selected) =>{
                                             setReferencedVoucherCode(selected.voucherCode)
