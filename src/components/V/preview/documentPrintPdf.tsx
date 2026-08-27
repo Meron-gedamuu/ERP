@@ -60,7 +60,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   const paper = c.paper
   return StyleSheet.create({
   page: {
-    paddingTop: 28,
+    paddingTop: 18,
     paddingHorizontal: 32,
     paddingBottom: 48,
     fontSize: 9.5,
@@ -99,7 +99,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   },
   companyBlock: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
     width: '58%',
   },
   logo: {
@@ -506,11 +506,29 @@ function printImageFetchUrl(url: string) {
   try {
     const parsed = new URL(absolute, window.location.href)
     if (parsed.protocol === 'data:' || parsed.protocol === 'blob:') return absolute
-    if (parsed.origin === window.location.origin) return absolute
+    if (parsed.origin === window.location.origin) {
+      return `${parsed.pathname}${parsed.search}`
+    }
     return `/print-image-proxy?url=${encodeURIComponent(parsed.href)}`
   } catch {
-    return absolute
+    return url.startsWith('/') ? url : absolute
   }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), ms)
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer)
+        resolve(value)
+      },
+      (error) => {
+        window.clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
 }
 
 function isPdfReadyDataUrl(url: string) {
@@ -531,13 +549,22 @@ function canvasToPngDataUrl(image: CanvasImageSource, width: number, height: num
   return canvas.toDataURL('image/png')
 }
 
-function loadHtmlImage(src: string, crossOrigin?: 'anonymous' | 'use-credentials') {
+function loadHtmlImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new window.Image()
-    if (crossOrigin) img.crossOrigin = crossOrigin
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('Image failed to load'))
+    let settled = false
+    const finish = (error?: Error) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      if (error) reject(error)
+      else resolve(img)
+    }
+    const timer = window.setTimeout(() => finish(new Error('Image load timed out')), 8000)
+    img.onload = () => finish()
+    img.onerror = () => finish(new Error('Image failed to load'))
     img.src = src
+    if (img.complete && img.naturalWidth > 0) finish()
   })
 }
 
@@ -548,18 +575,6 @@ function rasterizeHtmlImage(img: HTMLImageElement) {
 }
 
 async function rasterizeBlobToPngDataUrl(blob: Blob) {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      const bitmap = await createImageBitmap(blob)
-      try {
-        return canvasToPngDataUrl(bitmap, bitmap.width, bitmap.height)
-      } finally {
-        bitmap.close()
-      }
-    } catch {
-      // Fall through to HTMLImageElement rasterization.
-    }
-  }
   const objectUrl = URL.createObjectURL(blob)
   try {
     const img = await loadHtmlImage(objectUrl)
@@ -576,11 +591,17 @@ function isProbablyImageBlob(blob: Blob) {
 }
 
 async function fetchImageBlob(url: string) {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
-  const blob = await response.blob()
-  if (!blob.size || !isProbablyImageBlob(blob)) throw new Error('Not an image')
-  return blob
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const blob = await response.blob()
+    if (!blob.size || !isProbablyImageBlob(blob)) throw new Error('Not an image')
+    return blob
+  } finally {
+    window.clearTimeout(timer)
+  }
 }
 
 async function blobToPdfDataUrl(blob: Blob) {
@@ -595,9 +616,8 @@ async function blobToPdfDataUrl(blob: Blob) {
 
 export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?: boolean, brandingDetails?: any) {
   if (isEmbasku) return undefined
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
   return brandingDetails?.documentLogoUrl
-    || (isEmbaskuDomain ? `${origin}/logo_endurance.png` : `${origin}/documentLogo.png`)
+    || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')
 }
 
 export async function imageUrlToDataUrl(url?: string | null) {
@@ -621,22 +641,23 @@ export async function imageUrlToDataUrl(url?: string | null) {
   try {
     return await blobToPdfDataUrl(await fetchImageBlob(fetchUrl))
   } catch {
-    if (fetchUrl === toAbsoluteUrl(url) || fetchUrl === url) {
-      try {
-        const img = await loadHtmlImage(fetchUrl)
-        return rasterizeHtmlImage(img)
-      } catch {
-        return undefined
-      }
+    try {
+      const img = await loadHtmlImage(fetchUrl)
+      return rasterizeHtmlImage(img)
+    } catch {
+      return undefined
     }
-    return undefined
   }
 }
 
 export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): Promise<DocumentPrintPdfProps> {
-  const resolveSrc = (src?: string, fallback?: string | null) => {
+  const resolveSrc = async (src?: string, fallback?: string | null) => {
     if (src && isPdfReadyDataUrl(src)) return src
-    return imageUrlToDataUrl(src || fallback)
+    try {
+      return await withTimeout(imageUrlToDataUrl(src || fallback), 10000, 'Print image timed out')
+    } catch {
+      return undefined
+    }
   }
   const [logoSrc, headerImageSrc, stampSrc] = await Promise.all([
     resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),

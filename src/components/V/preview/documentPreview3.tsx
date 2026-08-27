@@ -170,8 +170,8 @@ const DocumentPreview3 = (props: previewProps) => {
     enabled: Boolean(localStorage.getItem('code'))
   })
   const documentPalette = getDocumentPalette(brandingDetails)
-  const { data: printImages } = useQuery({
-    queryKey: ['document_print_images_v4', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
+  const { data: printImages, isFetched: printImagesFetched, isError: printImagesError } = useQuery({
+    queryKey: ['document_print_images_v5', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
       documentAttachment: {},
       companyInfo: {},
@@ -183,6 +183,7 @@ const DocumentPreview3 = (props: previewProps) => {
     }),
     enabled: Boolean(brandingDetails) || isEmbaskuDomain === true,
     staleTime: Infinity,
+    retry: 0,
   })
   const [documentViewMode, setDocumentViewMode] = React.useState<'preview' | 'print'>('preview')
   const [hideItemSpecification, setHideItemSpecification] = React.useState(false)
@@ -2029,7 +2030,7 @@ const DocumentPreview3 = (props: previewProps) => {
                     {/* <Divider/> */}
                     {documentViewMode === 'print' ? (
                       <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
-                        {documentAttachmentInfo && printImages ? (
+                        {documentAttachmentInfo && (printImages || printImagesFetched || printImagesError) ? (
                           <PDFViewer
                             key={`${printImages.logoSrc ? 'logo' : 'no-logo'}-${printImages.stampSrc ? 'stamp' : 'no-stamp'}-${printImages.headerImageSrc ? 'header' : 'no-header'}`}
                             width='100%'
