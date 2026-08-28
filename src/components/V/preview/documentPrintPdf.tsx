@@ -489,7 +489,8 @@ export interface DocumentPrintPdfProps {
   logoSrc?: string
   headerImageSrc?: string
   stampSrc?: string
-  documentStates?: any[]
+  documentStates?: any[],
+  showStamp?: boolean
 }
 
 function resolvePageSize(paperSize?: string): 'A4' | 'LETTER' | 'A5' {
@@ -776,6 +777,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     headerImageSrc,
     stampSrc,
     documentStates = [],
+    showStamp,
   } = props
 
   const palette = getDocumentPalette(brandingDetails)

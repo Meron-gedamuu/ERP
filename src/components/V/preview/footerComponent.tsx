@@ -20,6 +20,7 @@ function formatActivityStamp(stamp?: string) {
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
+  showStamp?: boolean
 }
 function removeDuplicates(activityHistory: any[]) {
   const uniqueCodes: any = {};
@@ -33,7 +34,7 @@ function removeDuplicates(activityHistory: any[]) {
   return result;
 }
 const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
-  const { activity_data, documentDef } = props
+  const { activity_data, documentDef, showStamp } = props
   const userLoggedIn = localStorage.getItem('code')
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
     '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
@@ -165,7 +166,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
           </>
         )
       }
-      {brandingDetails?.stampUrl && (
+      {brandingDetails?.stampUrl && showStamp && (
         <Box
           component="img"
           src={brandingDetails.stampUrl}
