@@ -497,7 +497,7 @@ export default function Branding() {
                         startIcon={mutation.isPending ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
                         onClick={handleSave}
                         disabled={mutation.isPending}
-                        sx={{ backgroundColor: '#239B56', '&:hover': { backgroundColor: '#1E8449' }, textTransform: 'none', borderRadius: '8px', px: 3 }}
+                        sx={{textTransform: 'none', borderRadius: '8px', px: 3 }}
                     >
                         Save Settings
                     </Button>
@@ -529,8 +529,8 @@ export default function Branding() {
                                     </Grid>
                                     <Grid item xs={12} sm={4}>
                                         <ColorPickerField
-                                            label="Secondary Color"
-                                            description="Sidebar portal navigation and panel accents."
+                                            label="Button Text Color"
+                                            description="Button text color."
                                             value={secondaryColor}
                                             onChange={setSecondaryColor}
                                         />

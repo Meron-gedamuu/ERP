@@ -101,6 +101,11 @@ function groupAddressInfo(addressInfo: any[] = []) {
   })
   return grouped
 }
+function addressValueIsLong(value?: string) {
+  const text = String(value || '')
+  const parts = text.split(',').map((part) => part.trim()).filter(Boolean)
+  return parts.length > 1 || text.length > 28
+}
 function DocumentMetaRow({ label, children }: { label: string, children?: React.ReactNode }) {
   if (children === undefined || children === null || children === false || children === '') return null
   return (
@@ -415,49 +420,65 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
           Array.isArray(documentAttachment?.address_info) && documentAttachment?.address_info?.length > 0 && (
             <Box
               sx={{
-                mt: 1,
-                mb: 0.5,
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr 1fr',
-                columnGap: 3,
-                rowGap: 1,
+                mt: 0.5,
+                mb: 0.25,
+                px: 1.5,
+                py: 1.15,
+                backgroundColor: paper,
+                border: `1px solid ${hairline}`,
               }}
             >
-              {groupAddressInfo(documentAttachment.address_info).map((addressInfo) => (
-                <Box key={addressInfo.description} sx={{ minWidth: 0 }}>
-                  <Typography
-                    sx={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      letterSpacing: 0.8,
-                      textTransform: 'uppercase',
-                      color: copperDark,
-                      mb: 0.15,
-                    }}
-                  >
-                    {addressInfo?.description}
-                  </Typography>
-                  <Typography
-                    sx={{
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      color: ink,
-                      lineHeight: 1.3,
-                    }}
-                  >
-                    {addressInfo?.value}
-                  </Typography>
-                </Box>
-              ))}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  columnGap: 4,
+                  rowGap: 1,
+                  alignItems: 'flex-start',
+                }}
+              >
+                {groupAddressInfo(documentAttachment.address_info).map((addressInfo) => {
+                  const longValue = addressValueIsLong(addressInfo.value)
+                  return (
+                    <Box
+                      key={addressInfo.description}
+                      sx={{
+                        flex: longValue ? '1 1 240px' : '0 0 auto',
+                        minWidth: longValue ? 0 : 'max-content',
+                        maxWidth: '100%',
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: 0.8,
+                          textTransform: 'uppercase',
+                          color: copperDark,
+                          mb: 0.15,
+                        }}
+                      >
+                        {addressInfo?.description}
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                          color: ink,
+                          lineHeight: 1.3,
+                          whiteSpace: longValue ? 'nowrap' : 'normal',
+                        }}
+                      >
+                        {addressInfo?.value}
+                      </Typography>
+                    </Box>
+                  )
+                })}
+              </Box>
             </Box>
           )
         }
-        <Box
-          sx={{
-            pb: 1.5,
-            borderBottom: `1px dashed ${copper}`,
-          }}
-        />
+        <Box sx={{ pb: 0.5 }} />
         <Box>
           <Stack
             spacing={1.5}
@@ -550,11 +571,23 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                   </DocumentMetaRow>
                   {
                     Array.isArray(documentAttachment?.voucher_extension_transaction_data) && documentAttachment.voucher_extension_transaction_data?.length > 0 && (
-                      Object.keys(groupByName(documentAttachment?.voucher_extension_transaction_data))?.map((ext) => (
-                        <DocumentMetaRow label={ext} key={ext}>
-                          {groupByName(documentAttachment?.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
-                        </DocumentMetaRow>
-                      ))
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          justifyContent: 'space-between',
+                          rowGap: 0.75,
+                          alignItems: 'flex-start',
+                        }}
+                      >
+                        {Object.keys(groupByName(documentAttachment?.voucher_extension_transaction_data))?.map((ext) => (
+                          <Box key={ext} sx={{ flex: '0 1 auto', maxWidth: '100%' }}>
+                            <DocumentMetaRow label={ext}>
+                              {groupByName(documentAttachment?.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
+                            </DocumentMetaRow>
+                          </Box>
+                        ))}
+                      </Box>
                     )
                   }
                 </Stack>
@@ -791,9 +824,23 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       </Typography>
                     )
                   }
-                  <TableContainer sx={{ width: '100%', mt: 1, backgroundColor: 'transparent' }}>
+                  <TableContainer
+                    sx={{
+                      width: '100%',
+                      mt: 1,
+                      backgroundColor: paper,
+                      border: `1px solid ${hairline}`,
+                      overflow: 'hidden',
+                    }}
+                  >
                     <Table
                       size='small'
+                      sx={{
+                        backgroundColor: paper,
+                        '&& .MuiTableCell-root': {
+                          border: `1px solid ${hairline}`,
+                        },
+                      }}
                     >
                       <TableHead>
                         <TableRow>

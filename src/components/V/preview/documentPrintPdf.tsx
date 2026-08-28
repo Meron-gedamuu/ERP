@@ -43,12 +43,10 @@ function groupAddressInfo(addressInfo: any[] = []) {
   return grouped
 }
 
-function chunkRows<T>(items: T[], size: number) {
-  const rows: T[][] = []
-  for (let i = 0; i < items.length; i += size) {
-    rows.push(items.slice(i, i + size))
-  }
-  return rows
+function addressValueIsLong(value?: string) {
+  const text = String(value || '')
+  const parts = text.split(',').map((part) => part.trim()).filter(Boolean)
+  return parts.length > 1 || text.length > 28
 }
 
 function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
@@ -99,7 +97,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   },
   companyBlock: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     width: '58%',
   },
   logo: {
@@ -137,16 +135,25 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     lineHeight: 1.35,
     fontWeight: 500,
   },
-  addressGrid: {
-    marginBottom: 12,
+  addressBox: {
+    marginTop: 6,
+    marginBottom: 10,
+    paddingTop: 8,
+    paddingBottom: 6,
+    paddingHorizontal: 10,
+    backgroundColor: paper,
+    borderWidth: 1,
+    borderColor: hairline,
+    borderStyle: 'solid',
   },
-  addressRow: {
+  addressGrid: {
     flexDirection: 'row',
-    marginTop: 4,
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
   },
   addressCell: {
-    width: '33.33%',
-    paddingRight: 10,
+    paddingRight: 16,
+    marginBottom: 6,
   },
   addressLabel: {
     fontSize: 8,
@@ -255,6 +262,18 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     fontSize: 9,
     fontWeight: 600,
     marginBottom: 4,
+  },
+  extensionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: 2,
+  },
+  extensionItem: {
+    marginBottom: 4,
+    flexGrow: 0,
+    flexShrink: 1,
   },
   table: {
     width: '100%',
@@ -766,7 +785,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const companyName = isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name
   const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
   const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
-  const addressRows = chunkRows(groupAddressInfo(documentAttachment?.address_info), 3)
+  const addressFields = groupAddressInfo(documentAttachment?.address_info)
   const logoSrc = providedLogoSrc
   const headerImage = headerImageSrc
   const stampUrl = stampSrc
@@ -868,22 +887,31 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           </View>
         </View>
 
-        {addressRows.length > 0 && (
-          <View style={styles.addressGrid} wrap={false}>
-            {addressRows.map((row, rowIndex) => (
-              <View key={rowIndex} style={styles.addressRow}>
-                {row.map((info: any) => (
-                  <View key={info?.description || info?.code} style={styles.addressCell}>
+        {addressFields.length > 0 && (
+          <View style={styles.addressBox} wrap={false}>
+            <View style={styles.addressGrid}>
+              {addressFields.map((info) => {
+                const longValue = addressValueIsLong(info.value)
+                return (
+                  <View
+                    key={info?.description || info?.code}
+                    style={{
+                      ...styles.addressCell,
+                      flexGrow: longValue ? 1 : 0,
+                      flexShrink: 1,
+                      flexBasis: longValue ? 220 : 'auto',
+                    }}
+                  >
                     <Text style={styles.addressLabel}>{info?.description || ''}</Text>
                     <Text style={styles.addressValue}>{info?.value || ''}</Text>
                   </View>
-                ))}
-              </View>
-            ))}
+                )
+              })}
+            </View>
           </View>
         )}
 
-        <View style={styles.headerRule} />
+        {/* <View style={styles.headerRule} /> */}
 
         <View style={styles.panels} wrap={false}>
           <View style={styles.panel}>
@@ -916,13 +944,18 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                 : ''}
             />
             <Meta styles={styles} label="Branch" value={voucher?.branch} />
-            {extensions.map((ext) => (
-              <Meta styles={styles}
-                key={ext}
-                label={ext}
-                value={groupByName(documentAttachment.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
-              />
-            ))}
+            {extensions.length > 0 && (
+              <View style={styles.extensionRow}>
+                {extensions.map((ext) => (
+                  <View key={ext} style={styles.extensionItem}>
+                    <Meta styles={styles}
+                      label={ext}
+                      value={groupByName(documentAttachment.voucher_extension_transaction_data)[ext].map((item: any) => item.number).join()}
+                    />
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         </View>
 
