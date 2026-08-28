@@ -5,7 +5,7 @@ import TableHead from '@mui/material/TableHead';
 import convertToWords from '../../../Utils/towords'
 import formatToBirr from '../../../Utils/formatInBirr';
 import { forwardRef, useContext } from 'react'
-import { Grid, Box, Divider, useTheme, Stack, Typography, Autocomplete, TextField, Button, IconButton, Tooltip } from '@mui/material'
+import { Grid, Box, useTheme, Stack, Typography, Autocomplete, TextField, Button, IconButton, Tooltip } from '@mui/material'
 import TaxEnums from '../../../Utils/taxEnums';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
@@ -22,7 +22,6 @@ import { BranchContext } from '../../context/branchContext';
 import styled from '@emotion/styled';
 import groupByName from '../../../Utils/groupDocumentExtns';
 import groupLineItemDataByShippingPlace from '../../../Utils/groupLineitemsByShippingPlace';
-// import groupByVariationDescription from '../../../Utils/groupSeLineitemVariations';
 import uniqueBy from '../../../Utils/uniqueBy';
 import { Block } from '@mui/icons-material';
 import VoidCredentialDialog from '../voidCredentialDialog';
@@ -159,35 +158,7 @@ interface IPreviewBodyProps {
   printArticleCode?: boolean,
   totalItems?: number,
 }
-function DocumentMetaRow({ label, children }: { label: string, children?: React.ReactNode }) {
-  if (children === undefined || children === null || children === false || children === '') return null
-  return (
-    <Box>
-      <Typography
-        sx={{
-          fontSize: 10,
-          letterSpacing: 1.3,
-          textTransform: 'uppercase',
-          color: 'black',
-          fontWeight: 700,
-          lineHeight: 1.2,
-        }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        sx={{
-          fontSize: 13.5,
-          fontWeight: 600,
-          color: 'black',
-          lineHeight: 1.35,
-        }}
-      >
-        {children}
-      </Typography>
-    </Box>
-  )
-}
+
 const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const {
     printValues,

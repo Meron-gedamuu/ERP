@@ -28,6 +28,7 @@ const salesEnabled = userDocuments?.find((d: any) => d?.voucherDefinition === '1
 const hasItemGeneralTab = access?.find((acc: any) => acc.description === 'Item General Tab')
 const hasSupplierGeneralAccess = access?.find((acc: any) => acc.description === 'Supplier General Tab')
 const hasCustomerGeneralAccess = access?.find((acc: any) => acc.description === 'Customer General Tab')
+const hasTenantGeneralAccess = access?.find((acc: any) => acc.description === 'Tenant Access')
 const hasEmployeeGeneralAccess = access?.find((acc: any) => acc.description === 'Employee General Tab')
 const hasCategoryAccess = access?.find((acc: any) => acc.description === 'Item Category')
 const hasProductGeneralTab = access?.find((acc: any) => acc.description === 'Product General Tab')
@@ -46,6 +47,10 @@ const hasAttendanceMachineAccess = access?.find((acc: any) => acc.description ==
 const hasWeighBridgeAccess = access?.find((acc: any) => acc.description === 'Weigh Bridge')
 const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance')
 const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
+const canMantainProperty = access?.find((acc: any) => acc.description === 'New Property')
+const hasPropertyAccess = access?.find((acc: any) => acc.description === 'Property Access')
+const canMantainPropertyCategory = access?.find((acc: any) => acc.description === 'Property Category')
+const canMantainTenant = access?.find((acc: any) => acc.description === 'New Tenant')
 const sideNavs = [
     {
         description: "Dashboard",
@@ -113,34 +118,34 @@ const sideNavs = [
             },
         ]
     },
-    // {
-    //     description: 'Property',
-    //     icon: <Tooltip placement='right' title="Properties"><LocationCity fontSize='small' color='inherit' /></Tooltip>,
-    //     path: '*',
-    //     name: 'property',
-    //     dataToPass: null,
-    //     hidden: false,
-    //     children: [
-    //         {
-    //             description: "Properties",
-    //             icon: <Tooltip placement='right' title="Properties"><Domain fontSize='small' color='inherit' /></Tooltip>,
-    //             path: 'properties',
-    //             name: 'properties',
-    //             hidden: false,
-    //             dataToPass: null,
-    //             addNewPath: `/properties/newProperty`,
-    //             hasNewPrevilage: true,
-    //         },
-    //         {
-    //             description: "Category",
-    //             icon: <Tooltip placement='right' title="property categories"><DomainAdd fontSize='small' color='inherit' /></Tooltip>,
-    //             path: 'properties/category',
-    //             name: 'properties',
-    //             hidden: false,
-    //             dataToPass: null,
-    //         }
-    //     ]
-    // },
+    {
+        description: 'Property',
+        icon: <Tooltip placement='right' title="Properties"><LocationCity fontSize='small' color='inherit' /></Tooltip>,
+        path: '*',
+        name: 'property',
+        dataToPass: null,
+        hidden: !(hasPropertyAccess || canMantainPropertyCategory),
+        children: [
+            {
+                description: "Properties",
+                icon: <Tooltip placement='right' title="Properties"><Domain fontSize='small' color='inherit' /></Tooltip>,
+                path: 'properties',
+                name: 'properties',
+                hidden: !hasPropertyAccess,
+                dataToPass: null,
+                addNewPath: `/properties/newProperty`,
+                hasNewPrevilage: canMantainProperty,
+            },
+            {
+                description: "Category",
+                icon: <Tooltip placement='right' title="property categories"><DomainAdd fontSize='small' color='inherit' /></Tooltip>,
+                path: 'properties/category',
+                name: 'properties',
+                hidden: !canMantainPropertyCategory,
+                dataToPass: null,
+            }
+        ]
+    },
     {
         description: "Production",
         icon: <Tooltip placement='right' title="Production"><Factory fontSize='small' color='inherit' /></Tooltip>,
@@ -157,7 +162,7 @@ const sideNavs = [
                 dataToPass: null,
                 hidden: !hasProductGeneralTab,
                 addNewPath: `/products/newProduct`,
-                hasNewPrevilage: true,
+                hasNewPrevilage: canMantainProduct,
             },
             {
                 description: "Category",
@@ -165,7 +170,6 @@ const sideNavs = [
                 path: '/products/category',
                 name: 'product_category',
                 hidden: !hasProductCategoryAccess,
-                // hidden:false,
                 dataToPass: null,
 
             }
@@ -420,16 +424,16 @@ const sideNavs = [
                 addNewPath: `/employees/new`,
                 hasNewPrevilage: true,
             },
-            // {
-            //     description: "Tenants",
-            //     icon: <Tooltip placement='right' title="Tenants"><AddHomeWork fontSize='small' color='inherit' /></Tooltip>,
-            //     path: '/tenants',
-            //     name: 'tenants',
-            //     hidden: false,
-            //     dataToPass: null,
-            //     addNewPath: `/tenants/new`,
-            //     hasNewPrevilage: true,
-            // },
+            {
+                description: "Tenants",
+                icon: <Tooltip placement='right' title="Tenants"><AddHomeWork fontSize='small' color='inherit' /></Tooltip>,
+                path: '/tenants',
+                name: 'tenants',
+                hidden: !hasTenantGeneralAccess,
+                dataToPass: null,
+                addNewPath: `/tenants/new`,
+                hasNewPrevilage: canMantainTenant,
+            },
         ]
     },
     {

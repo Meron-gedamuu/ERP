@@ -896,7 +896,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                 const longValue = addressValueIsLong(info.value)
                 return (
                   <View
-                    key={info?.description || info?.code}
+                    key={info?.description}
                     style={{
                       ...styles.addressCell,
                       flexGrow: longValue ? 1 : 0,
@@ -1131,7 +1131,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         <View style={styles.lastPageSpacer} />
 
-        {stampUrl ? (
+        {stampUrl && showStamp ? (
           <View style={styles.stampWrap} wrap={false}>
             <Image src={stampUrl} cache={false} style={styles.stamp} />
           </View>
