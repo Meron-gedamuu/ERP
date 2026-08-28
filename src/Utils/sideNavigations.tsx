@@ -113,34 +113,34 @@ const sideNavs = [
             },
         ]
     },
-    {
-        description: 'Property',
-        icon: <Tooltip placement='right' title="Properties"><LocationCity fontSize='small' color='inherit' /></Tooltip>,
-        path: '*',
-        name: 'property',
-        dataToPass: null,
-        hidden: false,
-        children: [
-            {
-                description: "Properties",
-                icon: <Tooltip placement='right' title="Properties"><Domain fontSize='small' color='inherit' /></Tooltip>,
-                path: 'properties',
-                name: 'properties',
-                hidden: false,
-                dataToPass: null,
-                addNewPath: `/properties/newProperty`,
-                hasNewPrevilage: true,
-            },
-            {
-                description: "Category",
-                icon: <Tooltip placement='right' title="property categories"><DomainAdd fontSize='small' color='inherit' /></Tooltip>,
-                path: 'properties/category',
-                name: 'properties',
-                hidden: false,
-                dataToPass: null,
-            }
-        ]
-    },
+    // {
+    //     description: 'Property',
+    //     icon: <Tooltip placement='right' title="Properties"><LocationCity fontSize='small' color='inherit' /></Tooltip>,
+    //     path: '*',
+    //     name: 'property',
+    //     dataToPass: null,
+    //     hidden: false,
+    //     children: [
+    //         {
+    //             description: "Properties",
+    //             icon: <Tooltip placement='right' title="Properties"><Domain fontSize='small' color='inherit' /></Tooltip>,
+    //             path: 'properties',
+    //             name: 'properties',
+    //             hidden: false,
+    //             dataToPass: null,
+    //             addNewPath: `/properties/newProperty`,
+    //             hasNewPrevilage: true,
+    //         },
+    //         {
+    //             description: "Category",
+    //             icon: <Tooltip placement='right' title="property categories"><DomainAdd fontSize='small' color='inherit' /></Tooltip>,
+    //             path: 'properties/category',
+    //             name: 'properties',
+    //             hidden: false,
+    //             dataToPass: null,
+    //         }
+    //     ]
+    // },
     {
         description: "Production",
         icon: <Tooltip placement='right' title="Production"><Factory fontSize='small' color='inherit' /></Tooltip>,
@@ -420,16 +420,16 @@ const sideNavs = [
                 addNewPath: `/employees/new`,
                 hasNewPrevilage: true,
             },
-            {
-                description: "Tenants",
-                icon: <Tooltip placement='right' title="Tenants"><AddHomeWork fontSize='small' color='inherit' /></Tooltip>,
-                path: '/tenants',
-                name: 'tenants',
-                hidden: false,
-                dataToPass: null,
-                addNewPath: `/tenants/new`,
-                hasNewPrevilage: true,
-            },
+            // {
+            //     description: "Tenants",
+            //     icon: <Tooltip placement='right' title="Tenants"><AddHomeWork fontSize='small' color='inherit' /></Tooltip>,
+            //     path: '/tenants',
+            //     name: 'tenants',
+            //     hidden: false,
+            //     dataToPass: null,
+            //     addNewPath: `/tenants/new`,
+            //     hasNewPrevilage: true,
+            // },
         ]
     },
     {

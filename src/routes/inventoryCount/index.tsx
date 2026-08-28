@@ -1029,7 +1029,7 @@ export default function InventoryCount() {
                 </Paper>
                 <Paper
                   sx={{
-                    height: salesMode ? `calc(100vh - ${hideFilter ? '328px' : '200px'})` : `calc(100vh - 185px)`,
+                    height: `calc(100vh - ${hideFilter ? '170px' : '310px'})`,
                     width: '100%'
                   }}
                   variant="outlined"
