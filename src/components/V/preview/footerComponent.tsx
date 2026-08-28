@@ -1,12 +1,26 @@
-import { Box, Divider, Grid, Typography } from "@mui/material";
+import { Box, Divider, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { forwardRef } from "react";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 import getDocumentStates from "../../../api/document/getDocumentStateList";
 import getBrandingDetails from "../../../api/settings/branding/getBrandingDetails";
+import { documentPaletteCssVars, getDocumentPalette } from "./documentBrandColors";
+dayjs.extend(utc)
+
+function titleCaseActivity(value?: string) {
+  if (!value) return 'Prepared'
+  return String(value).toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase())
+}
+
+function formatActivityStamp(stamp?: string) {
+  if (!stamp) return ''
+  return dayjs.utc(stamp).format('ddd, DD MMM YYYY HH:mm')
+}
 interface IFooterProps {
   activity_data: any[];
   documentDef: string;
-  totalItems?: number
+  showStamp?: boolean
 }
 function removeDuplicates(activityHistory: any[]) {
   const uniqueCodes: any = {};
@@ -20,10 +34,10 @@ function removeDuplicates(activityHistory: any[]) {
   return result;
 }
 const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
-  const { activity_data, documentDef, totalItems } = props
+  const { activity_data, documentDef, showStamp } = props
   const userLoggedIn = localStorage.getItem('code')
   const dontShow4loopInfo = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
@@ -42,6 +56,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
     staleTime: Infinity,
     enabled: Boolean(userLoggedIn)
   })
+  const palette = getDocumentPalette(brandingDetails)
 
   const getIsManualStates = () => {
     const activityDefs = Array.from(new Set(activity_data?.map((history: any) => history?.activitiyDefinition)))
@@ -52,105 +67,86 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
   }
 
   return (
-    <Box sx={{ m: 1, position: 'relative', display: 'flex', flexDirection: 'column' }} ref={ref}>
-      {
-        totalItems && totalItems > 0 ? (
-          <Typography
-            sx={{
-              textAlign: 'right'
-            }}
-          >
-            {
-              `Total Items: ${totalItems}`
-            }
-          </Typography>
-        ) : null
-      }
-      <Box sx={{ display: 'flex', gap: 4, mb: 3, mt: 2 }}>
-        <Grid
-          container
-          spacing={2}
-        >
+    <Box
+      sx={{
+        ...documentPaletteCssVars(palette),
+        mt: 'auto',
+        px: 2.5,
+        pt: 2.5,
+        pb: 1.5,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: 'var(--doc-ivory)',
+        borderLeft: '8px solid var(--doc-primary)',
+        borderTop: '1px dashed var(--doc-primary)',
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
+      }}
+      ref={ref}
+    >
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mb: 2, mt: 1.5 }}>
           {
             removeDuplicates(activity_data?.filter((ah: any) => ah.isPrint))?.map((history: any) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                key={history?.code}
-              >
-                <Box key={history?.id} sx={{ display: 'flex', gap: 1 }}>
-                  <Typography variant='body2'>
-                    {
-                      `${history?.ActivitiyDefinition_Desc}`
-                    }
+                <Box
+                  key={history?.code || history?.id}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    gap: 1,
+                    width: '100%',
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      color: 'var(--doc-text)',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {`${titleCaseActivity(history?.ActivitiyDefinition_Desc)} by ${history?.user_name || ''} on ${formatActivityStamp(history?.startTimStamp)} and`}
                   </Typography>
-                  <Typography variant='body2'>
-                    By
-                  </Typography>
-                  <Typography variant='body2'>
-                    {
-                      history?.user_name
-                    }
-                  </Typography>
-                  {
-                    getIsManualStates()?.manualStatesHistoryIncluded?.find((mState: any) => mState?.code === history?.activitiyDefinition) && (
-                      <Box
-                        sx={{
-                          borderBottom: '1px solid black',
-                          width: '100%',
-                          // alignSelf:'flex-end'
-                          mt: .8
-                        }}
-                      />
-                    )
-                  }
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minWidth: 88,
+                      borderBottom: '1px solid var(--doc-primary)',
+                      height: 14,
+                    }}
+                  />
                 </Box>
-              </Grid>
             ))
           }
           {
             getIsManualStates()?.manualStates?.map((state: any) => (
-              <Grid
-                item
-                xs={12}
-                sm={6}
-                md={4}
-                key={state?.code}
-              >
                 <Box
+                  key={state?.code}
                   sx={{
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: 1
+                    alignItems: 'flex-end',
+                    gap: 1,
+                    width: '100%',
                   }}
                 >
                   <Typography
-                    variant='body2'
-                  >
-                    {
-                      state?.ObjectState
-                    }
-                  </Typography>
-                  <Typography
-                    variant='body2'
-                  >
-                    By
-                  </Typography>
-                  <Box
                     sx={{
-                      borderBottom: '1px solid black',
-                      width: '100%',
-                      // alignSelf:'flex-end'
-                      mt: .8
+                      fontSize: 12,
+                      color: 'var(--doc-text)',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
                     }}
-                  />
+                  >
+                    {`${titleCaseActivity(state?.ObjectState)} by`}
+                  </Typography>
+                  <Box sx={{ width: 88, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
+                  <Typography sx={{ fontSize: 12, color: 'var(--doc-text)', fontWeight: 600 }}>on</Typography>
+                  <Box sx={{ width: 120, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
+                  <Typography sx={{ fontSize: 12, color: 'var(--doc-text)', fontWeight: 600 }}>and</Typography>
+                  <Box sx={{ flex: 1, minWidth: 88, borderBottom: '1px solid var(--doc-primary)', height: 14 }} />
                 </Box>
-              </Grid>
             ))
           }
-        </Grid>
       </Box>
       {
         !dontShow4loopInfo && false && (
@@ -170,7 +166,7 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
           </>
         )
       }
-      {brandingDetails?.stampUrl && (
+      {brandingDetails?.stampUrl && showStamp && (
         <Box
           component="img"
           src={brandingDetails.stampUrl}

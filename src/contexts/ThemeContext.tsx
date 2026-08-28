@@ -58,6 +58,7 @@ export const ThemeContextProvider: React.FC<ThemeContextProviderProps> = ({ chil
       mode,
       primary: {
         main: primaryColor,
+        contrastText:secondaryColor,
       },
       text: {
         primary: textColor,
