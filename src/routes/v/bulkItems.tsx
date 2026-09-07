@@ -1,10 +1,10 @@
-import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, InputBase, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Autocomplete, Button, Dialog, Divider, Fade, Grid, IconButton, InputBase, MenuItem, Paper, Stack, TextField, Typography, useTheme } from "@mui/material";
 import toast from "react-hot-toast";
 import Box from "@mui/material/Box";
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteIcon from '@mui/icons-material/Delete'
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import getCategories from "../../api/Warehouse/category/getCategories";
 import { constructCategory } from "../item/itemForm";
 import match from "autosuggest-highlight/match";
@@ -355,6 +355,125 @@ export default function BulkItems(props: BulkItemsProps) {
   const getExistingLineItemId = (articleCode: string) => {
     return existingLineItems?.find((lt) => lt?.itemCode === articleCode)?.id
   }
+  const getSelectedItemActions = (row: ISelectedItems) => {
+    const actions: { key: string, icon: ReactNode, label: string, onClick: () => void }[] = [
+      {
+        key: 'remove',
+        icon: <DeleteIcon color='error' fontSize="small" />,
+        label: 'Remove',
+        onClick: () => handleRemoveRow(row?.ArticleCode)
+      }
+    ]
+    if (Array.isArray(row?.itemImages) && row?.itemImages?.length > 0) {
+      actions.push({
+        key: 'image',
+        icon: <Image color='primary' fontSize="small" />,
+        label: 'Image',
+        onClick: () => {
+          setSelectedImage(row?.itemImages?.map((url: string) => ({ src: url })))
+          setSelectedItemName(row?.ArticleName)
+          setSelectedItemCode(row?.ArticleCode)
+          setOpenImage(true)
+        }
+      })
+    }
+    if (row?.itemSubs && row?.itemSubs?.length > 0 && enableItemSubstitution) {
+      actions.push({
+        key: 'substitutes',
+        icon: <SwapVerticalCircle color='primary' fontSize="small" />,
+        label: 'Substitutes',
+        onClick: () => {
+          const lineitemId = existingLineItems?.find((lt) => lt?.itemCode === row?.ArticleCode)?.id
+          setOpenSubstituteItems(true)
+          setSelectedSubstituteLineitem(lineitemId as string)
+          setSelectedSubstituteItemCode(row?.ArticleCode as string)
+          if (row?.itemSubs) {
+            setSelectedLineitemSubstitute(row?.itemSubs)
+          }
+        }
+      })
+    }
+    if (row?.setInfo && row?.setInfo?.variantItems?.length > 0) {
+      actions.push({
+        key: 'set-variants',
+        icon: <GroupWork color='primary' fontSize="small" />,
+        label: 'Set Variants',
+        onClick: () => {
+          const lineitemId = getExistingLineItemId(row?.ArticleCode)
+          setOpenSetVariationItems(true)
+          setSelectedSetLineitem(lineitemId as string)
+          if (row?.setInfo) {
+            setSelectedLineItemVariants(row?.setInfo?.variantItems)
+          }
+        }
+      })
+    }
+    if (row?.serialData && row?.serialData?.length > 0) {
+      actions.push({
+        key: 'batch',
+        icon: <BatchPredictionOutlined color='primary' fontSize="small" />,
+        label: 'Manage Batch',
+        onClick: () => {
+          const lineitemId = getExistingLineItemId(row?.ArticleCode)
+          handleOpenBatchControl && handleOpenBatchControl(lineitemId as string, row?.ArticleCode as string, row?.ArticleName as string, row?.serialData.map((sd: any) => ({ ...sd, code: sd?.serialDefCode })))
+        }
+      })
+    }
+    if (enableWarrantyDate && handleWarantyModalOpen) {
+      actions.push({
+        key: 'warranty',
+        icon: row?.warrantyEndDate ? <EventAvailable color={'success'} fontSize="small" /> : <DateRangeRounded color={'primary'} fontSize="small" />,
+        label: 'Add Warranty End Date',
+        onClick: () => {
+          const lineitemId = getExistingLineItemId(row?.ArticleCode)
+          handleWarantyModalOpen(lineitemId as string, row?.warrantyEndDate)
+        }
+      })
+    }
+    return actions
+  }
+  const renderUomBasedQty = (row: ISelectedItems) => {
+    let totalQtyInBaseUom = 0;
+    const smallBaseUOm = row?.uoms?.find((uom: any) => uom.conversionFactor === 1);
+    const otherConversionUoms = row?.uoms?.filter((uom: any) => uom.conversionFactor !== 1);
+    otherConversionUoms?.forEach((uom: any) => {
+      const existingUomQty = row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
+      totalQtyInBaseUom += existingUomQty && existingUomQty.quantity ? existingUomQty.quantity * uom.conversionFactor : 0
+    })
+    totalQtyInBaseUom += (smallBaseUOm && row?.uomQty) ? row?.uomQty?.find((uq: any) => uq.uomCode === smallBaseUOm?.value)?.quantity || 0 : 0
+    return (
+      <Stack spacing={.5} direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'stretch', sm: 'center' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={'stretch'} spacing={1} sx={{ py: .5, width: '100%' }}>
+          {
+            row.uoms?.map((uom: any, index: number) => {
+              const existingUomQty = row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
+              return (
+                <Stack key={uom?.value + index} direction="row" alignItems="stretch" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' }, flex: { sm: 1 } }}>
+                  <Box sx={{ width: '100%' }}>
+                    <UomBasedQty
+                      uomCode={uom?.value}
+                      uomDesc={uom?.description}
+                      rowId={row.ArticleCode}
+                      onQtyChange={handleUomBasedQtyEntry}
+                      initialQty={existingUomQty ? existingUomQty.quantity : undefined}
+                    />
+                  </Box>
+                  {
+                    index < (row.uoms?.length || 0) - 1 && !smallScreen &&
+                    <Divider orientation="vertical" flexItem />
+                  }
+                </Stack>
+              )
+            })
+          }
+        </Stack>
+        {
+          totalQtyInBaseUom > 0 && false &&
+          <Typography fontWeight={'bold'} variant="caption">{`${formatNumber(totalQtyInBaseUom)} ${smallBaseUOm?.description?.toLowerCase() || 'pcs'}`}</Typography>
+        }
+      </Stack>
+    )
+  }
   const initialSelectedItemsColumns: GridColDef[] = [
     { field: 'ArticleName', headerName: 'Name', flex: 1 },
     {
@@ -386,89 +505,15 @@ export default function BulkItems(props: BulkItemsProps) {
       field: 'actions',
       type: 'actions',
       width: 50,
-      getActions: ({ id, row }) => {
-        const actions = [
+      getActions: ({ row }) => {
+        return getSelectedItemActions(row).map((action) => (
           <GridActionsCellItem
-            icon={<DeleteIcon color='error' fontSize="small" />}
-            label="Remove"
-            onClick={() => handleRemoveRow(row?.ArticleCode)}
+            key={action.key}
+            icon={action.icon as ReactElement}
+            label={action.label}
+            onClick={action.onClick}
           />
-        ]
-        if (Array.isArray(row?.itemImages) && row?.itemImages?.length > 0) {
-          actions.push(
-            <GridActionsCellItem
-              icon={<Image color='primary' fontSize="small" />}
-              label="Image"
-              onClick={() => {
-                setSelectedImage(row?.itemImages?.map((url: string) => ({ src: url })))
-                setSelectedItemName(row?.ArticleName)
-                setSelectedItemCode(row?.ArticleCode)
-                setOpenImage(true)
-              }}
-            />
-          )
-        }
-        if (row?.itemSubs && row?.itemSubs?.length > 0 && enableItemSubstitution) {
-          actions.push(
-            <GridActionsCellItem
-              icon={<SwapVerticalCircle color='primary' fontSize="small" />}
-              label="Substitutes"
-              onClick={() => {
-                const lineitemId = existingLineItems?.find((lt) => lt?.itemCode === row?.ArticleCode)?.id
-                setOpenSubstituteItems(true)
-                setSelectedSubstituteLineitem(lineitemId as string)
-                setSelectedSubstituteItemCode(row?.ArticleCode as string)
-                if (row?.itemSubs) {
-                  setSelectedLineitemSubstitute(row?.itemSubs)
-                }
-              }}
-            />
-          )
-        }
-        if (row?.setInfo && row?.setInfo?.variantItems?.length > 0) {
-          actions.push(
-            <GridActionsCellItem
-              icon={<GroupWork color='primary' fontSize="small" />}
-              label="Set Variants"
-              onClick={() => {
-                const lineitemId = getExistingLineItemId(row?.ArticleCode)
-                setOpenSetVariationItems(true)
-                setSelectedSetLineitem(lineitemId as string)
-                if (row?.setInfo) {
-                  setSelectedLineItemVariants(row?.setInfo?.variantItems)
-                }
-
-              }}
-            />
-          )
-        }
-        if (row?.serialData && row?.serialData?.length > 0) {
-          actions.push(
-            <GridActionsCellItem
-              icon={<BatchPredictionOutlined color='primary' fontSize="small" />}
-              label="Manage Batch"
-              onClick={() => {
-                const lineitemId = getExistingLineItemId(row?.ArticleCode)
-                handleOpenBatchControl && handleOpenBatchControl(lineitemId as string, row?.ArticleCode as string, row?.ArticleName as string, row?.serialData.map((sd: any) => ({ ...sd, code: sd?.serialDefCode })))
-              }}
-            />
-          )
-        }
-        if (enableWarrantyDate && handleWarantyModalOpen) {
-          actions.push(
-            <GridActionsCellItem
-              icon={
-                row?.warrantyEndDate ? <EventAvailable color={'success'} fontSize="small" /> : <DateRangeRounded color={'primary'} fontSize="small" />
-              }
-              label="Add Warranty End Date"
-              onClick={() => {
-                const lineitemId = getExistingLineItemId(row?.ArticleCode)
-                handleWarantyModalOpen(lineitemId as string, row?.warrantyEndDate)
-              }}
-            />
-          )
-        }
-        return actions
+        ))
       }
     },
   ];
@@ -524,48 +569,7 @@ export default function BulkItems(props: BulkItemsProps) {
           field: 'qty',
           headerName: 'Qty',
           flex: 1,
-          renderCell: (params) => {
-            let totalQtyInBaseUom = 0;
-            const smallBaseUOm = params.row?.uoms?.find((uom: any) => uom.conversionFactor === 1);
-            const otherConversionUoms = params.row?.uoms?.filter((uom: any) => uom.conversionFactor !== 1);
-            otherConversionUoms.forEach((uom: any) => {
-              const existingUomQty = params.row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
-              totalQtyInBaseUom += existingUomQty && existingUomQty.quantity ? existingUomQty.quantity * uom.conversionFactor : 0
-            })
-            totalQtyInBaseUom += smallBaseUOm ? params.row?.uomQty?.find((uq: any) => uq.uomCode === smallBaseUOm?.value)?.quantity : 0
-            return (
-            <Stack spacing={.5} direction={{ xs: 'column', sm: 'row' }} alignItems={{xs:'flex-end', sm:'center'}}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={'center'} spacing={1} sx={{ py: .5, }}>
-                {
-                  params.row.uoms.map((uom: any, index: number) => {
-                    const existingUomQty = params.row?.uomQty?.find((uq: any) => uq.uomCode === uom?.value)
-                    return (
-                      <>
-                        <UomBasedQty
-                          key={uom?.value + index}
-                          uomCode={uom?.value}
-                          uomDesc={uom?.description}
-                          rowId={params?.row.ArticleCode}
-                          onQtyChange={handleUomBasedQtyEntry}
-                          initialQty={existingUomQty ? existingUomQty.quantity : undefined}
-                        />
-                        {
-                          index < params.row.uoms.length - 1 &&
-                          <Divider orientation="vertical" flexItem />
-                        }
-                      </>
-                    )
-                  }
-                )
-                }
-              </Stack>
-              {
-                totalQtyInBaseUom > 0 && false &&
-                <Typography fontWeight={'bold'} variant="caption">{`${formatNumber(totalQtyInBaseUom)} ${smallBaseUOm?.description?.toLowerCase() || 'pcs'}`}</Typography>
-              }
-            </Stack>
-            )
-          }
+          renderCell: (params) => renderUomBasedQty(params.row)
         }
         if (uomColumnIndex !== -1) {
           columnsCopy.splice(1, uomColumnIndex)
@@ -1185,31 +1189,124 @@ export default function BulkItems(props: BulkItemsProps) {
                               // height:400,
                             }}
                           >
-
-                            <StyledDataGrid
-                              density={allowUomBasedQtyEntry ? 'comfortable' : 'compact'}
-                              autoHeight
-                              disableColumnFilter
-                              disableColumnSelector
-                              disableDensitySelector
-                              columns={selectedItemsColumns}
-                              rows={selectedItems ? selectedItems : []}
-                              getRowId={(row) => row.ArticleCode}
-                              disableRowSelectionOnClick
-                              editMode="row"
-                              processRowUpdate={handleProcessRowUpdate}
-                              rowHeight={allowUomBasedQtyEntry ? 128 : 52}
-                              initialState={
-                                {
-                                  columns: {
-                                    columnVisibilityModel: {
-                                      uomDesc: false,
-                                    }
-                                  }
-                                }
-                              }
-                            />
-
+                            <Stack spacing={1}>
+                              {selectedItems.map((item, index) => {
+                                const showAmountField = selectedItemsColumns.some((column) => column.field === 'defaultPriceValue')
+                                const showUomField = selectedItemsColumns.some((column) => column.field === 'uomDesc')
+                                const showQtyField = selectedItemsColumns.some((column) => column.field === 'qty')
+                                const amountEditable = !valueRuleFixed && Boolean(userHasPriceUpdatePrevilage || userHasDiscountOnLineitemPrevillage || userHasAdditionOnLineitemPrevillage)
+                                const uomEditable = Boolean(enableUomConversion && (item.uoms?.length || 0) > 1)
+                                return (
+                                  <Box
+                                    key={item.ArticleCode}
+                                    sx={{
+                                      border: '1px solid #e5e5e4',
+                                      borderRadius: 1,
+                                      p: 1,
+                                      backgroundColor: 'white',
+                                    }}
+                                  >
+                                    <Stack spacing={1}>
+                                      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
+                                        <Stack direction="row" alignItems="flex-start" spacing={1} sx={{ flex: 1, minWidth: 0 }}>
+                                          <Typography
+                                            variant="caption"
+                                            color="text.secondary"
+                                            sx={{ mt: 0.25, minWidth: 16, fontWeight: 600 }}
+                                          >
+                                            {index + 1}.
+                                          </Typography>
+                                          <Typography variant="body2" fontWeight="bold" sx={{ flex: 1, whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                                            {item.ArticleName}
+                                          </Typography>
+                                        </Stack>
+                                        <Stack direction="row" alignItems="center" flexShrink={0}>
+                                          {getSelectedItemActions(item).map((action) => (
+                                            <IconButton
+                                              key={action.key}
+                                              size="small"
+                                              onClick={action.onClick}
+                                              aria-label={action.label}
+                                            >
+                                              {action.icon}
+                                            </IconButton>
+                                          ))}
+                                        </Stack>
+                                      </Stack>
+                                      {showUomField && (
+                                        uomEditable ? (
+                                          <TextField
+                                            select
+                                            size="small"
+                                            label="UOM"
+                                            fullWidth
+                                            value={item.uomDesc || ''}
+                                            onChange={(e) => {
+                                              handleProcessRowUpdate({ ...item, uomDesc: e.target.value }, item)
+                                            }}
+                                          >
+                                            {item.uoms?.map((uom) => (
+                                              <MenuItem key={uom.value} value={uom.description}>
+                                                {uom.description}
+                                              </MenuItem>
+                                            ))}
+                                          </TextField>
+                                        ) : (
+                                          <Stack direction="row" alignItems="center" spacing={0.5}>
+                                            <Typography variant="caption" color="text.secondary">UOM</Typography>
+                                            <Typography variant="body2">{item.uomDesc}</Typography>
+                                          </Stack>
+                                        )
+                                      )}
+                                      {showAmountField && (
+                                        <TextField
+                                          size="small"
+                                          label="Amount"
+                                          type="number"
+                                          fullWidth
+                                          defaultValue={item.defaultPriceValue}
+                                          key={`${item.ArticleCode}-amount-${item.defaultPriceValue}`}
+                                          onBlur={(e) => {
+                                            const nextValue = Number(e.target.value)
+                                            if (Number(item.defaultPriceValue) === nextValue) {
+                                              return
+                                            }
+                                            const updated = handleProcessRowUpdate({ ...item, defaultPriceValue: nextValue }, item)
+                                            if (Number(updated?.defaultPriceValue) !== nextValue) {
+                                              e.target.value = String(item.defaultPriceValue ?? '')
+                                            }
+                                          }}
+                                          InputProps={{
+                                            readOnly: !amountEditable,
+                                          }}
+                                        />
+                                      )}
+                                      {showQtyField && (
+                                        allowUomBasedQtyEntry ? (
+                                          renderUomBasedQty(item)
+                                        ) : (
+                                          <TextField
+                                            size="small"
+                                            label="Qty"
+                                            type="number"
+                                            fullWidth
+                                            defaultValue={item.qty}
+                                            key={`${item.ArticleCode}-qty-${item.qty}`}
+                                            onBlur={(e) => {
+                                              const nextValue = Number(e.target.value)
+                                              if (Number(item.qty) === nextValue) {
+                                                return
+                                              }
+                                              handleProcessRowUpdate({ ...item, qty: nextValue }, item)
+                                            }}
+                                          />
+                                        )
+                                      )}
+                                    </Stack>
+                                  </Box>
+                                )
+                              })}
+                            </Stack>
                           </Box>
                         </Stack>
                       </motion.div>

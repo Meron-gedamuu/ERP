@@ -496,7 +496,7 @@ export default function MainDocumentForm(props: DocumentProps) {
   // const taxPriority = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Tax Priority')?.currentValue
   // const voucherTaxType = documentSettings?.configuration.find((conf:any)=>conf?.attribute == 'Voucher Tax Type')?.currentValue
   const valueIsTaxInclusive = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Value is Tax Inclusive')?.currentValue === 'True'
-  // const valueIsTaxInclusive =  false
+  // const valueIsTaxInclusive =  true
   const mandatoryDestinationStore = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Mandatory Destination Store')?.currentValue === 'True'
   const useOnlyAvailableArticle = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Use Only Available Article')?.currentValue === 'True'
   const enableNewConsignee = documentSettings?.configuration.find((conf: any) => conf?.attribute == 'Enable New Consignee Maintenance')?.currentValue === 'True'
@@ -2720,8 +2720,10 @@ export default function MainDocumentForm(props: DocumentProps) {
             id: spreadSetItemsOnReference ? randomId() : selected?.code || randomId(),
             Qty: selected?.dueShippingQuantity ?? selected?.qtyDue,
             description: selected?.name,
-            unitAmnt: Number(selected?.unitAmt) * (1 + taxValue / 100),
-            unitPrice: Number(selected?.unitAmt),
+            // unitAmnt: Number(selected?.unitAmt) * (1 + taxValue / 100),
+            // unitPrice: Number(selected?.unitAmt),
+            unitAmnt: valueIsTaxInclusive ? Number(((selected?.unitAmt) * (1 + taxValue / 100))).toFixed(Number(roundDigitUnitPrice || 5)) : Number(selected?.unitAmt).toFixed(Number(roundDigitUnitPrice || 5)),
+            unitPrice: Number(selected?.unitAmt).toFixed(Number(roundDigitUnitPrice || 5)),
             itemCategory: selected?.category,
             itemCode: selected?.article,
             uomCode: selected?.uomCode,
@@ -7453,6 +7455,7 @@ export default function MainDocumentForm(props: DocumentProps) {
             lineitems={mode === 'EDIT' ? lineItemRows : undefined}
             documentInEdit={documentCode}
             dId={dId}
+            valueIsTaxInclusive={valueIsTaxInclusive}
           />
         </Box>
       </Modal>

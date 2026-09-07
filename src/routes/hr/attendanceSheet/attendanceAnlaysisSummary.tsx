@@ -340,11 +340,12 @@ export default function AttendanceAnalysisSummary() {
                                                                                 <TableCell align="center" sx={headerCellStyle}>Working Days</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Sessions</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Absent Days</TableCell>
-                                                                                <TableCell align="center" sx={headerCellStyle}>Leave Days</TableCell>
-                                                                                <TableCell align="center" sx={headerCellStyle}>Late</TableCell>
+                                                                                {/* <TableCell align="center" sx={headerCellStyle}>Leave Days</TableCell> */}
+                                                                                <TableCell align="center" sx={headerCellStyle}>Late Time</TableCell>
+                                                                                <TableCell align="center" sx={headerCellStyle}>Late Time From Grace</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Late Days</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Early Out</TableCell>
-                                                                                <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell>
+                                                                                {/* <TableCell align="center" sx={headerCellStyle}>Overtime</TableCell> */}
                                                                                 <TableCell align="center" sx={headerCellStyle}>Expected Hours</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Actual Hours</TableCell>
                                                                                 <TableCell align="center" sx={headerCellStyle}>Attendance %</TableCell>
@@ -388,13 +389,14 @@ export default function AttendanceAnalysisSummary() {
                                                                                                 <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalWorkingDays}</TableCell>
                                                                                                 <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalSessions}</TableCell>
                                                                                                 <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalAbsentDays}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLeaveDays}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalLateTime)}</TableCell>
+                                                                                                {/* <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLeaveDays}</TableCell> */}
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLateTime}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLateTimeFromGrace}</TableCell>
                                                                                                 <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalLateDays}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalEarlyOutTime)}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalExpectedHours)}</TableCell>
-                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalWorkedHours)}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalEarlyOutTime}</TableCell>
+                                                                                                {/* <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{formatDuration(emp.totalOvertimeHours)}</TableCell> */}
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalExpectedHours}</TableCell>
+                                                                                                <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{emp.totalWorkedHours}</TableCell>
                                                                                                 <TableCell align="center" sx={{ fontSize: '0.8rem' }}>{`${emp.attendancePercentage}%`}</TableCell>
 
                                                                                             </TableRow>

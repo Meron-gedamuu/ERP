@@ -4,5 +4,5 @@ import { io } from "socket.io-client";
 const URL = 'https://tesfa-hiwot-api.4loop.tech'
 // const URL = 'https://test-api.endurancealuminum.cloud'
 // const URL = 'https://app-api.nabusinessventures.com'
-// const URL = 'http://72.62.2.101:5001'
+// const URL = 'http://192.168.1.10:5000'
 export const socket = io(URL, { autoConnect: false })
