@@ -2570,8 +2570,8 @@ export default function MainDocumentForm(props: DocumentProps) {
       },
       tax_transaction_data: taxTransactionData,
       store_taransaction_data: {
-        source: sourceStore ? sourceStore?.store : null,
-        destination: destinationStore ? destinationStore?.store : null,
+        source: sourceStore && enableSourceStore ? sourceStore?.store : null,
+        destination: destinationStore && enableDestinationStore ? destinationStore?.store : null,
         hasEffet: reserveItemsInStore ? 'True' : (isStoreMoving ? "True" : "False"),
       },
       // advancePayment:
@@ -3265,8 +3265,14 @@ export default function MainDocumentForm(props: DocumentProps) {
     if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
       setSourceStore(defaultSourceStore)
     }
+    else {
+      setSourceStore(null);
+    }
     if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
       setDestinationStore(defaultDestinationStore)
+    }
+    else {
+      setDestinationStore(null);
     }
   }, [documentSettings, reserveItemsInStore])
   // React.useEffect(()=>{

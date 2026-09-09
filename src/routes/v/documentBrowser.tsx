@@ -1771,6 +1771,7 @@ export default function DocumentBrowser() {
         <PlanASalesImport
           onClose={handleClosePlanASalesImport}
           documentDef={dId as string}
+          documentTitle = {(title?.replace(/-/g, ' ')) as string}
         />
       </Dialog>
       <Modal
