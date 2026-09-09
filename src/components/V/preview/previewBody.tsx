@@ -324,7 +324,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         >
           <Stack direction='row' spacing={1.5} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
             {
-              !isEmbasku && (
+              !isEmbasku && !brandingDetails?.headerImageUrl && (
                 <img
                   src={brandingDetails?.documentLogoUrl || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')}
                   height={56}

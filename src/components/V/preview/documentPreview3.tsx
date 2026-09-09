@@ -171,7 +171,7 @@ const DocumentPreview3 = (props: previewProps) => {
   })
   const documentPalette = getDocumentPalette(brandingDetails)
   const { data: printImages, isFetched: printImagesFetched, isError: printImagesError } = useQuery({
-    queryKey: ['document_print_images_v5', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, isEmbasku, isEmbaskuDomain],
+    queryKey: ['document_print_images_v6', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
       documentAttachment: {},
       companyInfo: {},
@@ -574,6 +574,7 @@ const DocumentPreview3 = (props: previewProps) => {
     logoSrc: printImages?.logoSrc,
     headerImageSrc: printImages?.headerImageSrc,
     stampSrc: printImages?.stampSrc,
+    footerImageSrc: printImages?.footerImageSrc,
     documentStates,
     showStamp,
   }
@@ -2035,7 +2036,7 @@ const DocumentPreview3 = (props: previewProps) => {
                       <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
                         {documentAttachmentInfo && (printImages || printImagesFetched || printImagesError) ? (
                           <PDFViewer
-                            key={`${printImages.logoSrc ? 'logo' : 'no-logo'}-${printImages.stampSrc ? 'stamp' : 'no-stamp'}-${printImages.headerImageSrc ? 'header' : 'no-header'}`}
+                            key={`${printImages.logoSrc ? 'logo' : 'no-logo'}-${printImages.stampSrc ? 'stamp' : 'no-stamp'}-${printImages.headerImageSrc ? 'header' : 'no-header'}-${printImages.footerImageSrc ? 'footer' : 'no-footer'}`}
                             width='100%'
                             height='100%'
                             showToolbar

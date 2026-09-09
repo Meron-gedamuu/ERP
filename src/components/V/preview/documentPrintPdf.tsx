@@ -489,6 +489,7 @@ export interface DocumentPrintPdfProps {
   logoSrc?: string
   headerImageSrc?: string
   stampSrc?: string
+  footerImageSrc?: string
   documentStates?: any[],
   showStamp?: boolean
 }
@@ -679,16 +680,21 @@ export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): 
       return undefined
     }
   }
-  const [logoSrc, headerImageSrc, stampSrc] = await Promise.all([
-    resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
+  const hasHeaderImage = Boolean(props.headerImageSrc || props.brandingDetails?.headerImageUrl)
+  const [logoSrc, headerImageSrc, stampSrc, footerImageSrc] = await Promise.all([
+    hasHeaderImage
+      ? undefined
+      : resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
     resolveSrc(props.headerImageSrc, props.brandingDetails?.headerImageUrl),
     resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
+    resolveSrc(props.footerImageSrc, props.brandingDetails?.footerImageUrl),
   ])
   return {
     ...props,
     logoSrc,
     headerImageSrc,
     stampSrc,
+    footerImageSrc,
   }
 }
 
@@ -776,6 +782,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     logoSrc: providedLogoSrc,
     headerImageSrc,
     stampSrc,
+    footerImageSrc,
     documentStates = [],
     showStamp,
   } = props
@@ -791,6 +798,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const logoSrc = providedLogoSrc
   const headerImage = headerImageSrc
   const stampUrl = stampSrc
+  const footerImage = footerImageSrc
 
   let lineItems: any[] = Array.isArray(documentAttachment?.line_item_data) ? [...documentAttachment.line_item_data] : []
   if (hideItemSpecification && targetCharacterToHideItemSpecification) {
@@ -849,7 +857,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         <View style={styles.letterhead} wrap={false}>
           <View style={styles.companyBlock}>
-            {logoSrc ? (
+            {logoSrc && !headerImage ? (
               <View style={styles.logoBox}>
                 <Image src={logoSrc} cache={false} style={styles.logo} />
               </View>
@@ -1161,6 +1169,14 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
             ))}
           </View>
         )}
+
+        {footerImage ? (
+          <Image
+            src={footerImage}
+            cache={false}
+            style={{ width: '100%', height: 54, objectFit: 'cover', marginTop: 12 }}
+          />
+        ) : null}
 
         <View style={styles.pageFooter} fixed>
           <Text style={styles.footerText}>{companyName}</Text>
