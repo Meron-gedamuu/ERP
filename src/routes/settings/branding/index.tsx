@@ -38,7 +38,7 @@ import updateBrandingDetails from '../../../api/settings/branding/updateBranding
 
 // Types
 interface BrandingData {
-    id?: number;
+    Id?: number;
     primaryColor: string;
     secondaryColor: string;
     textColor: string;
@@ -353,7 +353,6 @@ export default function Branding() {
     const [headerImageFile, setHeaderImageFile] = useState<File | null>(null);
     const [footerImageFile, setFooterImageFile] = useState<File | null>(null);
     const [stampFile, setStampFile] = useState<File | null>(null);
-
     const [previewTab, setPreviewTab] = useState(0);
 
     // Sync state with query data
@@ -450,7 +449,6 @@ export default function Branding() {
         formData.append('headerImageUrl', headerImageUrl || '');
         formData.append('footerImageUrl', footerImageUrl || '');
         formData.append('stampUrl', stampUrl || '');
-
         mutation.mutate(formData);
     };
 
@@ -499,7 +497,7 @@ export default function Branding() {
                         startIcon={mutation.isPending ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
                         onClick={handleSave}
                         disabled={mutation.isPending}
-                        sx={{ backgroundColor: '#239B56', '&:hover': { backgroundColor: '#1E8449' }, textTransform: 'none', borderRadius: '8px', px: 3 }}
+                        sx={{textTransform: 'none', borderRadius: '8px', px: 3 }}
                     >
                         Save Settings
                     </Button>
@@ -531,8 +529,8 @@ export default function Branding() {
                                     </Grid>
                                     <Grid item xs={12} sm={4}>
                                         <ColorPickerField
-                                            label="Secondary Color"
-                                            description="Sidebar portal navigation and panel accents."
+                                            label="Button Text Color"
+                                            description="Button text color."
                                             value={secondaryColor}
                                             onChange={setSecondaryColor}
                                         />

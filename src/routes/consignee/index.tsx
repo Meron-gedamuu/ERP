@@ -21,13 +21,13 @@ import { BranchContext } from '../../components/context/branchContext';
 import { Edit } from '@mui/icons-material';
 
 interface ConsigneeProps {
-  type: 6 | 7
+  type: 6 | 7 | 8 | 9
 }
 export default function Consignees(props: ConsigneeProps) {
   const { type } = props
   const columns: GridColDef[] = [
     { field: 'OrganizationCode', headerName: 'Code', width: 150 },
-    { field: 'tradeName', headerName: 'Customer Name', flex: 1 },
+    { field: 'tradeName', headerName: 'Name', flex: 1 },
     { field: 'taxTypeDesc', headerName: 'Tax', flex: .5 },
     { field: 'TIN', headerName: 'Tin Number', flex: 1, },
     {
@@ -113,7 +113,7 @@ export default function Consignees(props: ConsigneeProps) {
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasCustomerGeneralAccess = access?.find((acc: any) => acc.description === 'Customer  General Tab')
   const handleNewConsignee = () => {
-    const consigneePath = type === 6 ? '/customers/new' : '/suppliers/new'
+    const consigneePath = type === 6 ? '/customers/new' : type === 7 ? '/suppliers/new' : type === 8 ? '/tenants/new' : '/tenants/new'
     navigate(consigneePath)
   }
   React.useEffect(() => {
@@ -138,7 +138,7 @@ export default function Consignees(props: ConsigneeProps) {
           >
             <Typography>
               {
-                type === 6 ? 'Customers' : 'Suppliers'
+                type === 6 ? 'Customers' : type === 7 ? 'Suppliers' : type === 8 ? 'Tenants' : 'Tenants'
               }
             </Typography>
             <Stack

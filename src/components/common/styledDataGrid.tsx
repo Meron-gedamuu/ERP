@@ -1,4 +1,4 @@
-import { styled } from '@mui/material/styles';
+import { alpha, styled } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   border: 0,
@@ -64,6 +64,11 @@ export const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   },
   '& .MuiPaginationItem-root': {
     borderRadius: 0,
+  },
+  '& .column-header--editing': {
+    backgroundColor: alpha(theme.palette.primary.main, 0.12),
+    color: theme.palette.primary.main,
+    fontWeight: 600,
   },
   '& .row-style--wbStatus-Open': {
     color: 'green',

@@ -5,10 +5,11 @@ interface Input {
     category?: string,
     store?: string,
     documentDef: string,
-    consignee?: string
+    consignee?: string,
+    branch?: string,
 }
 async function getItemDetailForDocument(args: Input) {
-    const { itemCodes, store: sourceStore, documentDef, category, consignee } = args
+    const { itemCodes, store: sourceStore, documentDef, category, consignee, branch } = args
     let url = `${BASE_URL}voucher/article/detail?voucherDefinition=${documentDef}`
     if (itemCodes) {
         url = `${url}&article=${encodeURIComponent(itemCodes)}`
@@ -21,6 +22,9 @@ async function getItemDetailForDocument(args: Input) {
     }
     if (consignee) {
         url = `${url}&consignee=${encodeURIComponent(consignee)}`
+    }
+    if (branch) {
+        url = `${url}&branch=${encodeURIComponent(branch)}`
     }
     try {
         const { data } = await axios.get(

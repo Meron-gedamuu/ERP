@@ -125,32 +125,23 @@ export default function StockBalanceReport() {
   }, [includeWac, withWorth])
   useEffect(() => {
     if (Array.isArray(stores) && stores?.length > 0) {
-      const defaultStore = stores?.find((s: any) => s?.abbriviation === 'isDefault');
       const storeFromQueryDetail = stores?.find((s: any) => s?.code === storeFromQuery);
       if (storeFromQueryDetail) {
         setStore([storeFromQueryDetail])
         return;
       }
-      // if (defaultStore) {
-      //   setStore([defaultStore])
-      // }
+      const defaultStore = stores[0]
+      if(stores.length === 1){
+        setStore([defaultStore])
+        return;
+      }
     }
-  }, [stores])
+  }, [stores,query])
   useEffect(() => {
     if (filterDate) {
       addSearchParam('date', dayjs.utc(filterDate).format('YYYY-MM-DD'))
     }
   }, [filterDate])
-  // useEffect(() => {
-  //   if (store.length > 0 && (!storeFromQuery || storeFromQuery === 'undefined')) {
-  //     addSearchParam('store', store?.at(0)?.code)
-  //   }
-  // }, [store])
-  // useEffect(() => {
-  //   if (isSuccess) {
-  //     setHideFilter(true)
-  //   }
-  // }, [isSuccess])
   return (
     <Stack
       spacing={1}
@@ -202,7 +193,7 @@ export default function StockBalanceReport() {
                   >
                     <Autocomplete
                       options={stores || []}
-                      // options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
+                      disabled={stores && Array.isArray(stores) && stores?.length === 1}
                       value={store}
                       onChange={handleStoreChange}
                       inputValue={storeInputValue}

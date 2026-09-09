@@ -73,73 +73,10 @@ declare module '@mui/x-data-grid' {
   }
 }
 const columnHelper = createColumnHelper();
-// Custom Toolbar Component
-function CustomToolbar(props: GridToolbarProps) {
-  const {
-    codeSearchValue,
-    onCodeSearchChange,
-    onCodeSearch,
-    showLoggedinUserDocuments,
-    clearLoggedInUser
-  } = props;
-  return (
-    <GridToolbarContainer sx={{ p: 1, display: 'flex', gap: 1, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <Box sx={{ display: 'flex', gap: 0.5 }}>
-        <GridToolbarColumnsButton />
-        <GridToolbarFilterButton />
-        <GridToolbarDensitySelector />
-        <GridToolbarExport
-          printOptions={{ disableToolbarButton: true }}
-          csvOptions={{
-            utf8WithBom: true,
-            fileName: 'document-list'
-          }}
-        />
-      </Box>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-end' }}>
-        {
-          showLoggedinUserDocuments ? (
-            <Chip label={`User - ${localStorage.getItem('userName')?.toUpperCase() || ''}`} onDelete={clearLoggedInUser} />
-          ) : null
-        }
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onCodeSearch();
-          }}
-        >
-          <TextField
-            size="small"
-            type="search"
-            placeholder="Search by code..."
-            value={codeSearchValue}
-            onChange={(e) => onCodeSearchChange(e.target.value)}
-            InputProps={{
-              startAdornment: <SearchIcon fontSize="small" sx={{ mr: 0.5, color: 'action.active' }} />,
-              endAdornment: (
-                <IconButton size="small" onClick={onCodeSearch}>
-                  <SearchIcon fontSize="small" />
-                </IconButton>
-              )
-            }}
-            sx={{ minWidth: 200 }}
-          />
-        </form>
-        <GridToolbarQuickFilter
-          quickFilterParser={(searchInput: string) => searchInput.split(',').map((value) => value.trim())}
-          debounceMs={200}
-          placeholder="Search across all columns"
-        />
-      </Box>
-    </GridToolbarContainer>
-  );
-}
-
 export default function DocumentBrowser() {
   const query = useReactRouterQuery()
   const documentType = query.get('type')
   const queryClient = useQueryClient();
-  const [columns, setColumns] = React.useState<GridColDef[]>([])
   const [columns2, setColumns2] = React.useState<ColumnDef<unknown, any>[]>([])
   const stateUpdateMutation = useMutation({
     mutationFn: updateVoucherState,
@@ -290,7 +227,6 @@ export default function DocumentBrowser() {
   const supplierFilterOptions = createFilterOptions({
     stringify: (option: any) => option.name + option.code
   });
-  const [showLoggedUserDocuments, setShowLoggedUserDocuments] = React.useState(false)
   const selectedDateCriteria = query.get('dateCriteria')
   const [dateCriterion, setDateCriterion] = React.useState<string>(selectedDateCriteria!);
   const [useTime, setUseTime] = React.useState(false)
@@ -316,6 +252,7 @@ export default function DocumentBrowser() {
     setReferenceDocumentId('')
   };
   const [consignee, setConsignee] = React.useState<any[]>([])
+  const [defaultConsigneeAssigned, setDefaultConsigneeAssigned] = React.useState(false)
   const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
   const handleConsigneeChange = (e: any, newValue: any) => {
 
@@ -352,6 +289,8 @@ export default function DocumentBrowser() {
   const handleSourceStoreChange = (event: any, newValue: any) => {
     setSourceStore(newValue)
   }
+  const [restrictConsigneeSelectionByPermission, setRestrictConsigneeSelectionByPermission] = React.useState(false);
+  const [showOnlyYours, setShowOnlyYours] = React.useState(false);
   const [destinationStore, setDestinationStore] = React.useState<any>(null)
   const [destinationStoreInputValue, setDestinatinStoreInputValue] = React.useState('')
   const [openConsignees, setOpenConsignees] = React.useState(false)
@@ -366,18 +305,18 @@ export default function DocumentBrowser() {
     enabled: openUsers
   })
   const { data: consignees, isLoading: consigneesLoading } = useQuery({
-    queryKey: ['get_consignees', dId],
+    queryKey: ['get_consignees', dId, showOnlyYours, restrictConsigneeSelectionByPermission],
     queryFn: () => getConsigneeOfDocumentDef(dId),
-    enabled: openConsignees && Boolean(dId)
+    enabled: (openConsignees || (showOnlyYours && restrictConsigneeSelectionByPermission)) && Boolean(dId)
   })
-  const { data: configuration, isFetching: configurationFetching, isSuccess: configurationSuccess, isError: configurationError } = useQuery({
-    queryKey: ['configuration_settings', dId],
-    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Sync LineItem Reference Mandatory' }),
-    enabled: Boolean(activeBranch) && Boolean(dId) && false
-  })
-  const { data: importSetting, isFetching: importSettingFetching, isSuccess: importSettingSuccess } = useQuery({
-    queryKey: ['configuration_settings', dId],
+  const { data: importSetting, isFetching: importSettingFetching, } = useQuery({
+    queryKey: ['import_settings', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
+    enabled: Boolean(activeBranch) && Boolean(dId)
+  })
+  const { data: consigneeRestrictionSetting, isLoading: restrictConsigneeSelectionByPermissionFetching} = useQuery({
+    queryKey: ['restrict_consignee_selection_by_permission', dId],
+    queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Default Additional Charge Check' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
   const [user, setUser] = React.useState<any>(null)
@@ -484,8 +423,9 @@ export default function DocumentBrowser() {
   const { data: activityPrevilages, isLoading: activityPrevilagesLoading } = useQuery({
     queryKey: ['documentPrevilages', dId],
     queryFn: () => getDocumentPrivelages({ voucherDef: String(dId), loggedInUserCode: localStorage.getItem('code') as string }),
-    enabled: Boolean(dId) && (contextMenu !== null || open)
+    enabled: Boolean(dId)
   })
+
   const [openStates, setOpenStates] = React.useState(false)
   const { data: documetnSates, isLoading: statesLoading } = useQuery({
     queryKey: ['document_states', dId],
@@ -501,31 +441,25 @@ export default function DocumentBrowser() {
     enabled: Boolean(dId)
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters, showLoggedUserDocuments, useTime],
+    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters,defaultConsigneeAssigned,restrictConsigneeSelectionByPermission,showOnlyYours],
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
-      // user: showLoggedUserDocuments && localStorage.getItem('code') ? localStorage.getItem('code') : user?.usercode,
       issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
       Source: sourceStore?.code,
       Destination: destinationStore?.code,
       ObjectStateDescription: state?.objectstateDefCode,
       consignee: consignee?.map((c: any) => c?.code)?.join(','),
-      // consignee: consignee.length > 0 ? consignee[0].code : undefined,
       branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
       pageSize: hasNonDateFilters ? undefined : pageSize,
-      // page: hasNonDateFilters ? undefined : (query.get('page') ? Number(query.get('page')) : page),
       page: hasNonDateFilters ? undefined : page,
 
-      // branch:branch?.length> 0 ? branch?.map((b:any)=>b?.code)?.join(',') : activeBranch,
     }),
-    // enabled:dateCriterion !=='showall' ? (dateCriterion==='atdo' ? Boolean(fromDate) : Boolean(fromDate) && Boolean(toDate)) : true
-    enabled: (configurationSuccess || configurationError) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
+    enabled: !restrictConsigneeSelectionByPermissionFetching &&  (restrictConsigneeSelectionByPermission && showOnlyYours ? defaultConsigneeAssigned : true) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
   })
   React.useEffect(() => {
     setConsignee([])
-    setShowLoggedUserDocuments(false);
   }, [dId])
   React.useEffect(() => {
     if (fromDate === null) {
@@ -544,54 +478,6 @@ export default function DocumentBrowser() {
   const selectedDocument = documents?.data?.find((document: any) => document?.voucherCode === selectedRow)
   React.useEffect(() => {
     if (Array.isArray(fieldFormat) && fieldFormat?.length > 0) {
-      const cols: GridColDef[] = fieldFormat?.map((format: any) => ({
-        field: format?.fieldComponent,
-        headerName: format?.caption,
-        width: format?.width || 150,
-        valueGetter: (_, row) => {
-          if (format?.fieldComponent === 'IssuedDate') {
-            return dayjs(row?.IssuedDate)
-          }
-          if (format?.fieldComponent === 'referring') {
-            return row?.referring?.map((r: any) => r?.code)?.join(',')
-          }
-          if (format?.fieldComponent === 'referenced') {
-            return row?.referenced?.map((r: any) => r?.code)?.join(',')
-          }
-          return row[format?.fieldComponent]
-        },
-        renderCell: (format?.fieldComponent === 'referring' || format?.fieldComponent === 'referenced')
-          ? (params) => {
-            const codes: string[] = (params.value as string)?.split(',').filter(Boolean) ?? []
-            return (
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center' }}>
-                {codes.map((code, idx) => (
-                  <span key={code}>
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDocumentIdToPreview(String(dId))
-                        setShowDocumentDetail(true)
-                        addSearchParam('detailOpen', 'true')
-                        addSearchParam('selectedDocument', code.trim())
-                      }}
-                      style={{
-                        color: 'inherit',
-                        textDecoration: 'underline',
-                        cursor: 'pointer',
-                        fontSize: 'inherit',
-                      }}
-                    >
-                      {code.trim()}
-                    </span>
-                    {idx < codes.length - 1 && <span style={{ color: 'inherit' }}>,&nbsp;</span>}
-                  </span>
-                ))}
-              </Box>
-            )
-          }
-          : undefined,
-      }))
       const cols2: ColumnDef<unknown, any>[] = fieldFormat.map((format: any) => ({
         accessorKey: format?.fieldComponent,
         header: format?.caption,
@@ -635,7 +521,7 @@ export default function DocumentBrowser() {
         setColumns2([...cols2,
         columnHelper.display({
           id: 'actions',
-          cell: (props) => (
+          cell: (props: any) => (
             <IconButton
               onClick={() => {
                 window.open(`${BASE_URL}render/agreement/${props.row.original?.voucherCode}`, '_blank', 'noopener,noreferrer')
@@ -649,24 +535,6 @@ export default function DocumentBrowser() {
         return;
       }
       setColumns2(cols2)
-      if (dId === '209') {
-        setColumns([...cols, {
-          field: 'actions',
-          type: 'actions',
-          getActions: (params) => [
-            <GridActionsCellItem
-              icon={<HandshakeIcon color='primary' />}
-              label="Agreement"
-              onClick={() => {
-                const row = params.row
-                window.open(`${BASE_URL}render/agreement/${row?.voucherCode}`, '_blank', 'noopener,noreferrer')
-              }}
-            />,
-          ]
-        }])
-        return;
-      }
-      setColumns(cols)
     }
   }, [fieldFormat, dId])
   React.useEffect(() => {
@@ -689,32 +557,65 @@ export default function DocumentBrowser() {
   React.useEffect(() => {
     if (Array.isArray(activityPrevilages?.activity)) {
       const activitiesToFilter = [
-        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE"
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE","YOURS ONLY"
       ]
       const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription) && ra?.remark !== 'nonaction')
       setFilteredActiviteis(actionableActivities)
     }
   }, [activityPrevilages])
   React.useEffect(() => {
-    if (Array.isArray(configuration) && configuration.length > 0) {
-      const conf = configuration[0]
-      if (conf?.currentValue === 'True') {
-        setShowLoggedUserDocuments(true)
+    if (Array.isArray(activityPrevilages?.activity)) {
+      const yoursOnlyPrevilage = activityPrevilages?.activity?.find((ra: any) => ra?.objectstate === 'YOURS ONLY')
+      if(yoursOnlyPrevilage){
+        setShowOnlyYours(true)
+      }
+      else {
+        setShowOnlyYours(false)
       }
     }
-  }, [configuration])
+  }, [activityPrevilages])
   React.useEffect(() => {
     if (Array.isArray(importSetting) && importSetting.length > 0) {
       const conf = importSetting[0]
       if (conf?.currentValue === 'True') {
         setEnableDataImportForPeachtree(true)
       }
+      else {
+        setEnableDataImportForPeachtree(false)
+      }
     }
   }, [importSetting])
+  React.useEffect(() => {
+    if (Array.isArray(consigneeRestrictionSetting) && consigneeRestrictionSetting.length > 0) {
+      const conf = consigneeRestrictionSetting[0]
+      if (conf?.currentValue === 'True') {
+        setRestrictConsigneeSelectionByPermission(true)
+      }
+      else {
+        setRestrictConsigneeSelectionByPermission(false)
+      }
+    }
+  }, [consigneeRestrictionSetting])
+  React.useEffect(()=>{
+    if(consignees && consignees?.gslType === 14 && consignees?.consignee?.length > 0){
+      const yourConsignee = consignees?.consignee?.find((c: any) => c?.code === localStorage.getItem('personCode'))
+      console.log('yourConsignee', yourConsignee)
+      console.log('restrictConsigneeSelectionByPermission', restrictConsigneeSelectionByPermission)
+      console.log('showOnlyYours', showOnlyYours)
+      if(yourConsignee && restrictConsigneeSelectionByPermission && showOnlyYours){
+        setConsignee([yourConsignee])
+        setDefaultConsigneeAssigned(true)
+      }
+    }
+    else {
+      setConsignee([])
+      setDefaultConsigneeAssigned(false)
+    }
+  },[consignees, restrictConsigneeSelectionByPermission, showOnlyYours])
   return (
     <Stack>
       {
-        (fieldFormatLoading || configurationFetching || importSettingFetching) ? (
+        (fieldFormatLoading || importSettingFetching || restrictConsigneeSelectionByPermissionFetching) ? (
           <Box
             sx={{
               alignSelf: 'center'
@@ -864,7 +765,7 @@ export default function DocumentBrowser() {
                     )
                   }
                   {
-                    enableDataImportForPeachtree && (
+                    enableDataImportForPeachtree && userHasPreparePrevilage && (
                       <Button
                         sx={{
                           display: 'flex',
@@ -1149,6 +1050,11 @@ export default function DocumentBrowser() {
                 {Array.isArray(documents?.data) && documents?.data?.length > 0 && (
                   <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
                     Showing <b>{(page - 1) * pageSize + 1}</b> to <b>{Math.min(page * pageSize, Number(documents?.totalCount))}</b> of <b>{documents?.totalCount}</b> records
+                    {rowSelectionModel?.length > 0 && (
+                      <>
+                        {' '}(<b>{rowSelectionModel.length}</b> selected)
+                      </>
+                    )}
                   </Typography>
                 )}
 
@@ -1499,6 +1405,7 @@ export default function DocumentBrowser() {
                       <Autocomplete
                         multiple
                         disableCloseOnSelect
+                        disabled={restrictConsigneeSelectionByPermission && showOnlyYours && consignees?.gslType === 14}
                         loading={consigneesLoading}
                         open={openConsignees}
                         onOpen={() => setOpenConsignees(true)}
@@ -1864,6 +1771,7 @@ export default function DocumentBrowser() {
         <PlanASalesImport
           onClose={handleClosePlanASalesImport}
           documentDef={dId as string}
+          documentTitle = {(title?.replace(/-/g, ' ')) as string}
         />
       </Dialog>
       <Modal

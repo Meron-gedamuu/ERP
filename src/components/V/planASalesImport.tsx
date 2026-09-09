@@ -30,7 +30,8 @@ import { formatNumber } from '../../Utils/formatNumber';
 
 interface PlanAImportProps {
     onClose: () => void,
-    documentDef: string
+    documentDef: string,
+    documentTitle:string,
 }
 interface PlanAImportRows {
     id: string,
@@ -39,10 +40,10 @@ interface PlanAImportRows {
     skuCode: string
     skuName: string
     totalQuantityInPcs: number
-    netAmount: number
+    netAmount: number,
 }
 export default function PlanAImport(props: PlanAImportProps) {
-    const { onClose, documentDef } = props
+    const { onClose, documentDef, documentTitle } = props
     const theme = useTheme();
     const [hideFilterSection, setHideFilterSection] = React.useState(false)
     const { activeBranch, userDetail } = React.useContext(BranchContext)
@@ -69,7 +70,7 @@ export default function PlanAImport(props: PlanAImportProps) {
     }
     const { data: consignees } = useQuery({
         queryKey: ['get_consignees', 106, branch?.id],
-        queryFn: () => getConsigneeOfDocumentDef(106, branch?.code),
+        queryFn: () => getConsigneeOfDocumentDef(Number(documentDef), branch?.code),
     })
     // --- Column Definitions for DataGrid with Type ---
     const columns: GridColDef[] = [
@@ -209,7 +210,9 @@ export default function PlanAImport(props: PlanAImportProps) {
                     justifyContent={'space-between'}
                 >
                     <Typography>
-                        Import Sales
+                        {
+                            `Import ${documentTitle}`
+                        }
                     </Typography>
                     <Stack direction='row' alignItems='center' gap={1}>
                         <IconButton onClick={() => setHideFilterSection(prev => !prev)}>
@@ -328,7 +331,7 @@ export default function PlanAImport(props: PlanAImportProps) {
                                     }}
                                 />
                                 <TextField
-                                    label="Fs# Range"
+                                    label="Custom Code"
                                     value={fsRange}
                                     onChange={(e) => setFsRange(e.target.value)}
                                 />

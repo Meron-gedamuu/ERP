@@ -236,6 +236,7 @@ export default function WorkflowForm({ reference, initialData, onSuccess, onCanc
             isPrint: form.isPrint,
             remark: form.remark || '',
             osd: form.osd!.code,
+            requiredTime:0,
         });
     };
 

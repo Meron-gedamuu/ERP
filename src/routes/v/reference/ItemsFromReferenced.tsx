@@ -26,6 +26,7 @@ import ReferencedDocumentList from "./referencedDocumentList";
 import ReadMoreIcon from '@mui/icons-material/ReadMore';
 import LaunchIcon from '@mui/icons-material/Launch';
 import DocumentPreview2 from "../../../components/V/preview/documentPreview2";
+import TaxEnums from "../../../Utils/taxEnums";
 interface ItemsFromReferencedProps {
   handleClose: () => void,
   references: any,
@@ -36,9 +37,10 @@ interface ItemsFromReferencedProps {
   isEdit: boolean,
   documentInEdit?: string,
   dId: string
+  valueIsTaxInclusive?:boolean
 }
 export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
-  const { handleClose, references, referingDocumentCode, handleAddItems, qtyRule, isEdit, lineitems, documentInEdit, dId } = props
+  const { handleClose, references, referingDocumentCode, handleAddItems, qtyRule, isEdit, lineitems, documentInEdit, dId, valueIsTaxInclusive } = props
   const [selectedItems, setSelectedItems] = useState<any[]>(() => {
     const stored = localStorage?.getItem('referedItems');
     return stored ? JSON.parse(stored) : [];
@@ -585,11 +587,14 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
                       handleAddItems(
                         referenceDocument?.referenceObject,
                         selectedItems?.map((selected: any) => {
+                        const taxValue = TaxEnums[selected?.tax as 1 || 2 || 3 | 4]
                           return {
                             id: selected?.id,
                             Qty: selected?.Qty,
                             description: selected?.name,
-                            unitAmnt: selected?.unitAmt,
+                            // unitAmnt: selected?.unitAmt,
+                            unitAmnt: valueIsTaxInclusive ? Number(((selected?.unitAmt) * (1 + taxValue / 100))) : selected?.unitAmt,
+                            unitPrice: selected?.unitAmt,
                             itemCategory: selected?.category,
                             itemCode: selected?.article,
                             uomCode: selected?.uomCode,

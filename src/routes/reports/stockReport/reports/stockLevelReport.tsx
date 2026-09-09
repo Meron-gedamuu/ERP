@@ -93,9 +93,10 @@ export default function MinStockLevelReport(){
     },[stores,selectedStore])
     useEffect(()=>{
       if(Array.isArray(stores) && stores?.length>0){
-        const defaultStore =  stores?.find((s:any)=>s?.abbriviation === 'isDefault');
-        if(defaultStore){
-        setStore(defaultStore)
+        const defaultStore = stores[0]
+        if(stores.length === 1){
+          setStore(defaultStore)
+          return;
         }
       }
     },[stores])
@@ -123,6 +124,7 @@ export default function MinStockLevelReport(){
             sx={{width:250}}
             options={stores?stores?.filter((s:any)=>s.parentId === activeBranch):[]}
             value={store}
+            disabled={stores && Array.isArray(stores) && stores?.length === 1}
             onChange={handleStoreChange}
             inputValue={storeInputValue}
             onInputChange={handleStoreInputValueChange}

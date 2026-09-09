@@ -77,7 +77,7 @@ type formProps = {
   // optional doucment id and branch if invalidation of document initialization is wanted
   documentId?: string,
   branch?: string,
-  type: 6 | 7 | 8,
+  type: 6 | 7 | 8|9,
   mode?: 'EDIT' | 'CREATE',
   displayMode?: 'PAGE' | 'DRAWER'
 }
@@ -109,7 +109,7 @@ export default function ConsigneeForm(props: formProps) {
   const [relationValue, setRelationValue] = React.useState<any>(null)
   const [relationValueInput, setRelationValueInput] = React.useState('')
   const [remark, setRemark] = React.useState('')
-  const [selectedStates, setSelctedStates] = React.useState<string[]>(type === 6 ? ['OSD000000021'] : ['OSD000000022'])
+  const [selectedStates, setSelctedStates] = React.useState<string[]>(type === 6 ? ['OSD000000021'] : type === 7 ? ['OSD000000022'] : ['OSD000000024'])
   const { activeBranch } = React.useContext(BranchContext)
   const { open: navDrawerOpened } = React.useContext(drawerStateContext)
   const [tabValue, setTabValue] = React.useState(0);
@@ -381,7 +381,7 @@ export default function ConsigneeForm(props: formProps) {
                     <Typography>
                       {
 
-                        mode === 'EDIT' ? `Edit ${type === 6 ? 'Customer' : 'Supplier'}` : `New ${type === 6 ? 'Customer' : 'Supplier'}`
+                        mode === 'EDIT' ? `Edit ${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : type === 8 ? 'Tenant' : 'Tenant'}` : `New ${type === 6 ? 'Customer' : type === 7 ? 'Supplier' : type === 8 ? 'Tenant' : 'Tenant'}`
                       }
                     </Typography>
                     <IconButton

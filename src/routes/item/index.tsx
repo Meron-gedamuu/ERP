@@ -2,6 +2,7 @@ import { useTheme } from '@mui/material/styles'
 import { Box, Divider, Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert, useMediaQuery } from '@mui/material'
 import { useCallback, useContext, useEffect, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { GridColDef, GridRowSelectionModel, GridToolbar, GridRowModel } from '@mui/x-data-grid';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,6 +36,12 @@ import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import toast from 'react-hot-toast';
 import uploadItemsFromExcel from '../../api/Warehouse/item/uploadItemsFromExcel';
+const renderEditingHeader = (label: string) => () => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+    <span>{label}</span>
+    <EditOutlinedIcon color='primary' sx={{ fontSize: 16 }} />
+  </Box>
+)
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code', width: 100 },
   { field: 'ArticleName', headerName: 'Name', flex: 1 },
@@ -49,6 +56,18 @@ const initialColumns = [
   { field: 'defaultPriceValue', headerName: 'Default Price', flex: 0.5 },
   { field: 'ObjectStateDefnDesc', headerName: 'State', flex: 0.5 },
   { field: 'weight', headerName: 'Weight', flex: 0.5 },
+  {
+    field: 'area',
+    headerName: 'Area',
+    flex: 0.5,
+    valueGetter: (value: any, row: any) => value ?? row?.physical_dimension?.area,
+  },
+  {
+    field: 'unitPrice',
+    headerName: 'Unit Area Price',
+    flex: 0.5,
+    valueGetter: (value: any, row: any) => value ?? row?.unit_price ?? row?.physical_dimension?.unitPrice ?? row?.physical_dimension?.unit_price,
+  },
 ]
 export default function ItemList(props: { reference: number, description: string }) {
   const { reference, description } = props
@@ -60,6 +79,8 @@ export default function ItemList(props: { reference: number, description: string
   const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
   const [enablePriceUpdateOnRow, setEnablePriceUpdateRow] = useState(false)
   const [enableWeightUpdateOnRow, setEnableWeightUpdateOnRow] = useState(false)
+  const [enableAreaUpdateOnRow, setEnableAreaUpdateOnRow] = useState(false)
+  const [enableUnitAreaPriceUpdateOnRow, setEnableUnitAreaPriceUpdateOnRow] = useState(false)
   const [columns, setColumns] = React.useState<GridColDef[]>(initialColumns)
   const [excelData, setExcelData] = useState<any[]>([])
   const [excelModalOpen, setExcelModalOpen] = useState(false)
@@ -166,7 +187,7 @@ export default function ItemList(props: { reference: number, description: string
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128',
+    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
     'test.4loopes.com',
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
@@ -241,6 +262,21 @@ export default function ItemList(props: { reference: number, description: string
   const handleNewTransactionClose = () => {
     setNewTransactionAnchorEl(null);
   };
+  const [updateOnRowAnchorEl, setUpdateOnRowAnchorEl] = React.useState<null | HTMLElement>(null);
+  const openUpdateOnRow = Boolean(updateOnRowAnchorEl);
+  const handleUpdateOnRowClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setUpdateOnRowAnchorEl(event.currentTarget);
+  };
+  const handleUpdateOnRowClose = () => {
+    setUpdateOnRowAnchorEl(null);
+  };
+  const canEnablePriceUpdateOnRow = reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : false
+  const enabledRowUpdateCount = [
+    canEnablePriceUpdateOnRow && enablePriceUpdateOnRow,
+    enableWeightUpdateOnRow,
+    enableAreaUpdateOnRow,
+    enableUnitAreaPriceUpdateOnRow,
+  ].filter(Boolean).length
   const [openSearch, setOpenSearch] = useState(false);
   // const {smallScreen} = useSmallScreen();
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
@@ -252,12 +288,18 @@ export default function ItemList(props: { reference: number, description: string
   const handleCloseSnackbar = () => setSnackbar(null);
   const processRowUpdate = useCallback(
     async (newRow: GridRowModel, oldRow?: GridRowModel) => {
-      // If weight changed, hit physical_dimension endpoint
-      if (oldRow && newRow?.weight !== oldRow?.weight) {
+      const weightChanged = oldRow && newRow?.weight !== oldRow?.weight
+      const areaChanged = oldRow && newRow?.area !== oldRow?.area
+      const unitPriceChanged = oldRow && newRow?.unitPrice !== oldRow?.unitPrice
+      // If physical dimension fields changed, hit physical_dimension endpoint
+      if (weightChanged || areaChanged || unitPriceChanged) {
+        const changedField = weightChanged ? 'weight' : areaChanged ? 'area' : 'unit area price'
         const payload = {
-          description: `${newRow?.ArticleName || ''} weight`,
+          description: `${newRow?.ArticleName || ''} ${changedField}`,
           article: newRow.ArticleCode,
-          weight: newRow?.weight,
+          ...(weightChanged ? { weight: newRow?.weight } : {}),
+          ...(areaChanged ? { area: newRow?.area } : {}),
+          ...(unitPriceChanged ? { unitPrice: newRow?.unitPrice, branch: activeBranch } : {}),
         }
         await axios.put(`${BASE_URL}article/physical_dimension`, payload);
         setSnackbar({ children: 'successfully saved', severity: 'success' });
@@ -313,17 +355,63 @@ export default function ItemList(props: { reference: number, description: string
     if (enablePriceUpdateOnRow) {
       const priceColumnIndex = nextCols.findIndex((col) => col.field === 'defaultPriceValue')
       if (priceColumnIndex !== -1) {
-        nextCols.splice(priceColumnIndex, 1, { field: 'defaultPriceValue', headerName: 'Default Price', flex: 0.5, editable: true, type: 'number' })
+        nextCols.splice(priceColumnIndex, 1, {
+          field: 'defaultPriceValue',
+          headerName: 'Default Price',
+          flex: 0.5,
+          editable: true,
+          type: 'number',
+          headerClassName: 'column-header--editing',
+          renderHeader: renderEditingHeader('Default Price'),
+        })
       }
     }
     if (enableWeightUpdateOnRow) {
       const weightColumnIndex = nextCols.findIndex((col) => col.field === 'weight')
       if (weightColumnIndex !== -1) {
-        nextCols.splice(weightColumnIndex, 1, { field: 'weight', headerName: 'Weight', flex: 0.5, editable: true, type: 'number' })
+        nextCols.splice(weightColumnIndex, 1, {
+          field: 'weight',
+          headerName: 'Weight',
+          flex: 0.5,
+          editable: true,
+          type: 'number',
+          headerClassName: 'column-header--editing',
+          renderHeader: renderEditingHeader('Weight'),
+        })
+      }
+    }
+    if (enableAreaUpdateOnRow) {
+      const areaColumnIndex = nextCols.findIndex((col) => col.field === 'area')
+      if (areaColumnIndex !== -1) {
+        nextCols.splice(areaColumnIndex, 1, {
+          field: 'area',
+          headerName: 'Area',
+          flex: 0.5,
+          editable: true,
+          type: 'number',
+          headerClassName: 'column-header--editing',
+          renderHeader: renderEditingHeader('Area'),
+          valueGetter: (value: any, row: any) => value ?? row?.physical_dimension?.area,
+        })
+      }
+    }
+    if (enableUnitAreaPriceUpdateOnRow) {
+      const unitPriceColumnIndex = nextCols.findIndex((col) => col.field === 'unitPrice')
+      if (unitPriceColumnIndex !== -1) {
+        nextCols.splice(unitPriceColumnIndex, 1, {
+          field: 'unitPrice',
+          headerName: 'Unit Area Price',
+          flex: 0.5,
+          editable: true,
+          type: 'number',
+          headerClassName: 'column-header--editing',
+          renderHeader: renderEditingHeader('Unit Area Price'),
+          valueGetter: (value: any, row: any) => value ?? row?.unit_price ?? row?.physical_dimension?.unitPrice ?? row?.physical_dimension?.unit_price,
+        })
       }
     }
     setColumns(nextCols)
-  }, [enablePriceUpdateOnRow, enableWeightUpdateOnRow])
+  }, [enablePriceUpdateOnRow, enableWeightUpdateOnRow, enableAreaUpdateOnRow, enableUnitAreaPriceUpdateOnRow])
 
   useEffect(() => {
     document.title = `Items | Decent Groups | Digital Office`
@@ -591,42 +679,127 @@ export default function ItemList(props: { reference: number, description: string
           flexWrap={smallScreen ? 'wrap' : 'nowrap'}
           rowGap={smallScreen ? 1 : 0}
         >
-          {
-            (reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : false) && (
+          <Button
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: .5,
+            }}
+            size='small'
+            color={enabledRowUpdateCount > 0 ? 'primary' : 'inherit'}
+            id="item-update-on-row"
+            aria-controls={openUpdateOnRow ? 'item-update-on-row-menu' : undefined}
+            aria-haspopup="true"
+            aria-expanded={openUpdateOnRow ? 'true' : undefined}
+            onClick={handleUpdateOnRowClick}
+          >
+            <Typography variant='body2'>
+              {enabledRowUpdateCount > 0 ? `Update on Row (${enabledRowUpdateCount})` : 'Update on Row'}
+            </Typography>
+            <ArrowDropDownOutlinedIcon fontSize='small' />
+          </Button>
+          <Menu
+            id="item-update-on-row-menu"
+            anchorEl={updateOnRowAnchorEl}
+            open={openUpdateOnRow}
+            onClose={handleUpdateOnRowClose}
+            MenuListProps={{
+              'aria-labelledby': 'item-update-on-row',
+              dense: true,
+            }}
+            slotProps={{
+              paper: {
+                sx: {
+                  minWidth: 220,
+                }
+              }
+            }}
+          >
+            {
+              canEnablePriceUpdateOnRow && (
+                <MenuItem disableRipple sx={{ py: 0.25 }}>
+                  <FormControlLabel
+                    sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                    labelPlacement="start"
+                    control={
+                      <Switch
+                        checked={enablePriceUpdateOnRow}
+                        onChange={(e) => setEnablePriceUpdateRow(e.target.checked)}
+                        size='small'
+                      />
+                    }
+                    label="Price"
+                    slotProps={{
+                      typography: {
+                        variant: 'body2'
+                      }
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </MenuItem>
+              )
+            }
+            <MenuItem disableRipple sx={{ py: 0.25 }}>
               <FormControlLabel
+                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                labelPlacement="start"
                 control={
                   <Switch
-                    checked={enablePriceUpdateOnRow}
-                    onChange={(e) => setEnablePriceUpdateRow(e.target.checked)}
+                    checked={enableWeightUpdateOnRow}
+                    onChange={(e) => setEnableWeightUpdateOnRow(e.target.checked)}
                     size='small'
                   />
                 }
-                labelPlacement="start"
-                label={`Enable Price Update on Row`}
+                label="Weight"
                 slotProps={{
                   typography: {
                     variant: 'body2'
                   }
                 }}
+                onClick={(e) => e.stopPropagation()}
               />
-            )
-          }
-          <FormControlLabel
-            control={
-              <Switch
-                checked={enableWeightUpdateOnRow}
-                onChange={(e) => setEnableWeightUpdateOnRow(e.target.checked)}
-                size='small'
+            </MenuItem>
+            <MenuItem disableRipple sx={{ py: 0.25 }}>
+              <FormControlLabel
+                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                labelPlacement="start"
+                control={
+                  <Switch
+                    checked={enableAreaUpdateOnRow}
+                    onChange={(e) => setEnableAreaUpdateOnRow(e.target.checked)}
+                    size='small'
+                  />
+                }
+                label="Area"
+                slotProps={{
+                  typography: {
+                    variant: 'body2'
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
               />
-            }
-            labelPlacement="start"
-            label={`Enable Weight Update on Row`}
-            slotProps={{
-              typography: {
-                variant: 'body2'
-              }
-            }}
-          />
+            </MenuItem>
+            <MenuItem disableRipple sx={{ py: 0.25 }}>
+              <FormControlLabel
+                sx={{ width: '100%', mr: 0, justifyContent: 'space-between' }}
+                labelPlacement="start"
+                control={
+                  <Switch
+                    checked={enableUnitAreaPriceUpdateOnRow}
+                    onChange={(e) => setEnableUnitAreaPriceUpdateOnRow(e.target.checked)}
+                    size='small'
+                  />
+                }
+                label="Unit Area Price"
+                slotProps={{
+                  typography: {
+                    variant: 'body2'
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </MenuItem>
+          </Menu>
           <Button
             sx={{
               display: 'flex',
@@ -711,7 +884,7 @@ export default function ItemList(props: { reference: number, description: string
             setRowSelectionModel(newRowSelectionModel);
           }}
           onRowDoubleClick={(params) => {
-            if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow) {
+            if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow && !enableAreaUpdateOnRow && !enableUnitAreaPriceUpdateOnRow) {
               setShowItemDetail(true)
               addSearchParam('detailOpen', `${true}`)
               addSearchParam('selectedItem', `${params.row.ArticleCode}`)

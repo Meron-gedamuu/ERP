@@ -43,6 +43,7 @@ export interface CountItemCardProps {
     period: string;
     wac?: string;
     code?: string;
+    salesMode: boolean;
 }
 
 const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProps) {
@@ -60,7 +61,8 @@ const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProp
         store,
         period,
         wac = "0",
-        code
+        code,
+        salesMode
     } = props;
     const theme = useTheme();
     const queryClient = useQueryClient();
@@ -181,7 +183,6 @@ const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProp
     return (
         <Card
             sx={{
-                mb: 1.5,
                 borderRadius: 2,
                 border: `1px solid ${theme.palette.divider}`,
                 boxShadow: `0 2px 8px ${alpha(theme.palette.common.black, 0.04)}`,
@@ -261,7 +262,10 @@ const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProp
                         const currentCountStr = localCounts[uomItem.uomCode] ?? "";
                         const currentCount = parseFloat(currentCountStr || "0") || 0;
                         const systemBalance = parseFloat(uomItem.qty || "0") || 0;
-                        const diff = currentCount - systemBalance;
+                        let diff = currentCount - systemBalance;
+                        if (salesMode) {
+                            diff = Math.abs(diff);
+                        }
 
                         // Difference indicators styling
                         let diffColor = "text.secondary";
@@ -288,7 +292,7 @@ const CountItemCard = React.memo(function CountItemCard(props: CountItemCardProp
                                                     color: diffColor,
                                                 }}
                                             >
-                                                {diff === 0 ? "Matched" : diff > 0 ? `+${diff}` : diff}
+                                                {diff === 0 ? "Matched" : diff > 0 ? `${salesMode ? '' : '+'}${diff}` : diff}
                                             </Typography>
                                         )}
                                     </Box>

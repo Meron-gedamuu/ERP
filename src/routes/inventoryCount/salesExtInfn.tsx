@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, CircularProgress, Divider, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Autocomplete, Box, Button, CircularProgress, Divider, Drawer, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import CloseIcon from '@mui/icons-material/Close'
 import { Fragment, useContext, useEffect, useState } from "react";
 import { BranchContext } from "../../components/context/branchContext";
@@ -8,15 +8,49 @@ import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import { DatePicker } from "@mui/x-date-pickers";
 import dayjs, { Dayjs } from "dayjs";
+import DocumentPreview3 from "../../components/V/preview/documentPreview3";
+import { DrawerHeader } from "../root";
+import { sampleDocuments } from "../../Utils/sampleDocuments";
 interface ExtProps {
   handleClose: () => void,
   priceTypes: any[],
   onSave: (priceType?: string, extenssion?: any[], withholdingAmount?: number) => void
   savePending: boolean,
-  withholdingType: 'NotApplicable' | 'Payable' | 'Receivable'
+  withholdingType: 'NotApplicable' | 'Payable' | 'Receivable',
+  error?:string
 }
 export default function SalesExtenssion(props: ExtProps) {
-  const { handleClose, priceTypes, onSave, savePending, withholdingType } = props
+  const { handleClose, priceTypes, onSave, savePending, withholdingType, error } = props
+  let parsedError = null
+  try {
+    parsedError = error ? JSON.parse(error) : null
+  } catch {
+    parsedError = null
+  }
+  const errorType = parsedError ? parsedError.type : null
+  const errorMessage = parsedError ? parsedError.unresolved : null
+  const [errorDismissed, setErrorDismissed] = useState(false)
+  const showUnresolvedError = !errorDismissed && errorType === 'unresolved' && errorMessage && Array.isArray(errorMessage)
+  const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => String(sample?.voucherDef))
+  const [selectedPreview, setSelectedPreview] = useState<{
+    code: string,
+    definition: string,
+    type: 'L' | 'NL'
+  } | null>(null)
+  const handleDocumentClick = (doc: { code: string, voucherDefinition: string | number }) => {
+    if (!previlagedDocumentCodes?.includes(String(doc?.voucherDefinition))) {
+      return
+    }
+    const sampleDoc = sampleDocuments?.find((d: any) => String(d?.voucherDef) === String(doc?.voucherDefinition))
+    setSelectedPreview({
+      code: doc.code,
+      definition: String(doc.voucherDefinition),
+      type: sampleDoc?.isLineitem ? 'L' : 'NL'
+    })
+  }
+  const handlePreviewClose = () => {
+    setSelectedPreview(null)
+  }
   const [priceType, setPriceType] = useState<any>(null)
   const [priceTypeInputValue, setPriceTypeInputValue] = useState('')
   const { activeBranch } = useContext(BranchContext)
@@ -54,7 +88,7 @@ export default function SalesExtenssion(props: ExtProps) {
   }
   const handleSubmit = () => {
     const extenssionDescription = salesExtenssions ? Object?.keys(salesExtenssions!) : null
-    const type = priceType?.storeSpecialization as string
+    const type = priceType?.specialization as string
     const extenssion = extenssionDescription ? createExtenssionObject(extenssionDescription) : undefined
     const remainingExtCode = documentSettings?.vouher_extension_by_defn?.find((ext: any) => ext?.description === 'Remaining Deposit')?.code
     const extValuesWithDate = extenssion?.map((ext: any) => ({ ...ext, remark: ext?.voucherExtension === remainingExtCode ? dayjs(remainingDepositDate).format('YYYY-MM-DD') : null }))
@@ -78,7 +112,11 @@ export default function SalesExtenssion(props: ExtProps) {
       setPriceType(defaultPriceType)
     }
   }, [priceTypes])
+  useEffect(() => {
+    setErrorDismissed(false)
+  }, [error])
   return (
+    <>
     <Stack
       sx={{
         p: 1,
@@ -100,8 +138,67 @@ export default function SalesExtenssion(props: ExtProps) {
           >
             <FadingBalls color="black" />
           </Box>
-        ) :
-          (
+        ) : showUnresolvedError ? (
+            <Box
+              sx={{
+                position: 'relative',
+                flex: 1,
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <IconButton
+                onClick={() => setErrorDismissed(true)}
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  right: 0,
+                }}
+              >
+                <CloseIcon fontSize="small" color="error" />
+              </IconButton>
+              <Alert severity="error" sx={{ width: '100%', maxWidth: 480 }}>
+                <Typography variant="body2">
+                  The following documents need to be issued before creating a sales document
+                </Typography>
+                <Box
+                  component="ul"
+                  sx={{
+                    m: 0,
+                    mt: 0.5,
+                    pl: 2,
+                  }}
+                >
+                  {
+                    errorMessage.map((doc: { code: string, voucherDefinition: string | number }, index: number) => {
+                      const hasPrivilege = previlagedDocumentCodes?.includes(String(doc?.voucherDefinition))
+                      return (
+                        <li key={doc?.code ?? index}>
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            // onClick={() => {
+                            //   handleDocumentClick(doc);
+
+                            // }}
+                            sx={{
+                              cursor: hasPrivilege ? 'pointer' : 'default',
+                              color: hasPrivilege ? '#2E84CC' : 'inherit',
+                              textDecoration: hasPrivilege ? 'underline' : 'none',
+                            }}
+                          >
+                            {doc?.code}
+                          </Typography>
+                        </li>
+                      )
+                    })
+                  }
+                </Box>
+              </Alert>
+            </Box>
+          ) : (
             <>
               <Stack
                 spacing={1}
@@ -121,7 +218,6 @@ export default function SalesExtenssion(props: ExtProps) {
                   </IconButton>
                 </Stack>
                 <Divider />
-
                 <Box
                   sx={{
                     display: 'flex',
@@ -134,7 +230,6 @@ export default function SalesExtenssion(props: ExtProps) {
                 >
                   {
                     documentSettings?.vouher_extension_by_defn?.map((ve: any) => {
-
                       return (
                         <Fragment
                           key={ve?.code}
@@ -289,6 +384,8 @@ export default function SalesExtenssion(props: ExtProps) {
                       options={priceTypes}
                       getOptionLabel={(option: any) => option?.specializationDescription}
                       renderInput={(params) => <TextField required {...params} />}
+                      disabled={priceTypes?.length === 1}
+
                     />
                   </Stack>
                   {
@@ -337,5 +434,22 @@ export default function SalesExtenssion(props: ExtProps) {
       }
 
     </Stack>
+    <Drawer
+      anchor="right"
+      open={Boolean(selectedPreview)}
+      onClose={handlePreviewClose}
+    >
+      <DrawerHeader />
+        {selectedPreview && (
+          <DocumentPreview3
+            providedDocumentCode={selectedPreview.code}
+            providedDocumentDef={selectedPreview.definition}
+            handlePreviewClose={handlePreviewClose}
+            type={'L'}
+            origin="reference"
+          />
+        )}
+    </Drawer>
+    </>
   )
 }
