@@ -68,11 +68,11 @@ export default function FormulationList(props: FormulationListProps) {
               <TableCell>
                 Description
               </TableCell>
-              <TableCell>
+              {/* <TableCell>
                 Total Cost
-              </TableCell>
+              </TableCell> */}
               <TableCell>
-                Portion
+                Plant
               </TableCell>
               <TableCell />
             </TableRow>
@@ -96,14 +96,14 @@ export default function FormulationList(props: FormulationListProps) {
                   </TableCell>
                   <TableCell>
                     {
-                      data?.totalCost
+                      data?.plant?.name||'-'
                     }
                   </TableCell>
-                  <TableCell>
+                  {/* <TableCell>
                     {
                       data?.portion
                     }
-                  </TableCell>
+                  </TableCell> */}
                   <TableCell>
                     {
                       removeFormulationMutation.isPending ? (

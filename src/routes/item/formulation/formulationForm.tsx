@@ -20,6 +20,7 @@ import updateFormulation from "../../../api/menu/updateFormulation";
 import getLookups from "../../../api/common/getLookups";
 import createFormulation from "../../../api/menu/createFormulation";
 import getFormulation from "../../../api/menu/getFormulation";
+import getActiveProductionMachines from "../../../api/schedule/getActiveProductionMachines";
 export interface IRawMaterialsRow {
   id: string,
   itemCode: string,
@@ -164,6 +165,12 @@ export default function FormulationForm(props: IFormulationFormProps) {
     clearData();
     onClose();
   }
+  const {data:productionMachines} = useQuery({
+    queryKey:['get_production_machines'],
+    queryFn:()=>getActiveProductionMachines(),
+})
+  const [plant, setPlant] = useState<any>(null)
+  const [plantInputValue, setPlantInputValue] = useState('')
   const formulationMutation = useMutation({
     mutationKey: ['update_formulation'],
     mutationFn: formulationToUpdate ? updateFormulation : createFormulation,
@@ -189,6 +196,10 @@ export default function FormulationForm(props: IFormulationFormProps) {
               formulationCode: item?.code
             }
           )),
+          plant: {
+            id: formulationData?.plant?.id,
+            name: formulationData?.plant?.name,
+          },
           totalCost: formulationData?.prodctCost,
           portion: formulationData?.portion,
           productCode: formulationData?.product
@@ -203,6 +214,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
       setRemark(formulationToUpdate.remark || '')
       setRawMaterials(formulationToUpdate.rawMaterials);
       setPortion(String(formulationToUpdate.portion));
+      setPlant(formulationToUpdate.plant);
     }
   }, [mode, formulationToUpdate])
   useEffect(() => {
@@ -255,6 +267,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
             product: ArticleCode,
             reference: ArticleCode,
             mixTime,
+            plant: plant?.id,
           }
           if (formulationToUpdate) {
             payload.formulationCode = formulationToUpdate?.id
@@ -270,7 +283,11 @@ export default function FormulationForm(props: IFormulationFormProps) {
             rawMaterials,
             totalCost,
             portion: Number(portion),
-            productCode: ArticleCode
+            productCode: ArticleCode,
+            plant: {
+              id: plant?.id,
+              name: plant?.name,
+            },
           })
         }
         onClose();
@@ -292,8 +309,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
               index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) : []
           }
           renderInput={(params) => <TextField {...params}
-            label={`Product`}
-          />}
+          label={`Product`}
+          />
+        }
           sx={{
             width: 300,
           }}
@@ -427,6 +445,20 @@ export default function FormulationForm(props: IFormulationFormProps) {
         type="number"
         label="Mix Time"
       />
+        <Autocomplete
+          options={productionMachines||[]}
+          renderInput={(params) => <TextField {...params} label="Plant"/>}
+          getOptionLabel={(option:any)=> `${option?.name}`}
+          value={plant }
+          inputValue={plantInputValue}
+          onInputChange={(event, newInputValue) => {
+            setPlantInputValue(newInputValue);
+          }}
+          isOptionEqualToValue={(option,value)=>option?.id === value?.id}
+          onChange={(event,newValue)=>{
+            setPlant(newValue)
+          }}
+        />
       {/* <TextField
       placeholder="Portion"
       value={portion}
@@ -546,7 +578,6 @@ export default function FormulationForm(props: IFormulationFormProps) {
                               (
                                 <Autocomplete
                                   sx={{ mt: 1 }}
-                                  //   disabled={lineItemRows?.some((row=> Boolean(row?.referencedLineitem))) || fixedDirectItemSelection}
                                   disableClearable
                                   options={items ? items : []}
                                   renderInput={(params) => <TableTextField required {...params} placeholder={'Select item'} />}

@@ -120,6 +120,10 @@ export interface IFormulationData {
   formulationCode?: string,
   productCode?: string,
   mixTime?: number,
+  plant?:{
+    id:number,
+    name:string,
+  },
 }
 export default function ItemForm(props: ItemFormProps) {
   const { mode, reference, description } = props
@@ -329,6 +333,7 @@ export default function ItemForm(props: ItemFormProps) {
           description: fd?.description,
           totalCost: fd?.totalCost,
           portion: fd.portion,
+          plant:fd?.plant?.id||null,
           item: fd?.rawMaterials?.map((rm) => (
             {
               article: rm.itemCode,
@@ -450,6 +455,10 @@ export default function ItemForm(props: ItemFormProps) {
             {
               id: formula?.formulationCode,
               description: formula?.productDescription,
+              plant: {
+                id: formula?.plant?.id,
+                name: formula?.plant?.name,
+              },
               totalCost: formula?.prodctCost,
               portion: formula?.portion || 1,
               rawMaterials: formula?.items?.map((rawMaterial: any) => (

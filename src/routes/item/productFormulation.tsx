@@ -1,5 +1,5 @@
 import { EditOutlined, Visibility } from "@mui/icons-material";
-import { Box, Dialog, IconButton, Modal, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from "@mui/material";
+import { Box, Button, Dialog, IconButton, Modal, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from "@mui/material";
 import { IFormulationData } from "./itemForm";
 import { useState } from "react";
 import FormulationToPrint from "./formulationToPrint";
@@ -16,14 +16,36 @@ export default function ProductFormulation(props: IProductFormulation) {
   const [openPrintModal, setOpenPrintModal] = useState(false);
   const [openFormulationFormModal, setOpenFormulationFormModal] = useState(false);
   const [formulationToUpdate, setFormulationToUpdate] = useState<IFormulationData | undefined>();
+  const [formulationFormMode, setFormulationFormMode] = useState<'CREATE' | 'EDIT'>('CREATE');
   const queryClient = useQueryClient();
+  const handleFormulationFormClose = () => {
+    setOpenFormulationFormModal(false)
+    setFormulationToUpdate(undefined)
+  }
   const handleFormulationUpdateClick = (dataToUpdate: IFormulationData) => {
-    setOpenFormulationFormModal(true)
+    setFormulationFormMode('EDIT')
     setFormulationToUpdate(dataToUpdate)
+    setOpenFormulationFormModal(true)
+  }
+  const handleCreateFormulationClick = () => {
+    setFormulationFormMode('CREATE')
+    setFormulationToUpdate(undefined)
+    setOpenFormulationFormModal(true)
   }
   return (
     <>
-      <Stack>
+      <Stack
+        spacing={1}
+      >
+        <Button
+          size='small'
+          sx={{
+            alignSelf: 'flex-end'
+          }}
+          onClick={handleCreateFormulationClick}
+        >
+          New Formula
+        </Button>
         <TableContainer>
           <Table
             size='small'
@@ -133,26 +155,23 @@ export default function ProductFormulation(props: IProductFormulation) {
           </Modal>
         )
       }
-      {
-        formulationToUpdate && (
-          <Dialog
-            open={openFormulationFormModal}
-            onClose={() => setOpenFormulationFormModal(false)}
-            fullScreen
-          >
-            <FormulationForm
-              onClose={() => setOpenFormulationFormModal(false)}
-              onSave={() => {
-                setOpenFormulationFormModal(false);
-                queryClient.invalidateQueries({ queryKey: ['item_detail', articleCode] })
-              }}
-              mode={'EDIT'}
-              formulationToUpdate={formulationToUpdate}
-              ArticleCode={articleCode}
-            />
-          </Dialog>
-        )
-      }
+      <Dialog
+        open={openFormulationFormModal}
+        onClose={handleFormulationFormClose}
+        fullScreen
+      >
+        <FormulationForm
+          key={formulationFormMode === 'EDIT' ? formulationToUpdate?.id ?? 'edit' : 'create'}
+          onClose={handleFormulationFormClose}
+          onSave={() => {
+            handleFormulationFormClose();
+            queryClient.invalidateQueries({ queryKey: ['item_detail', articleCode] })
+          }}
+          mode={formulationFormMode}
+          formulationToUpdate={formulationToUpdate}
+          ArticleCode={articleCode}
+        />
+      </Dialog>
     </>
   )
 }
