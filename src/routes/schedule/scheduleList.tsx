@@ -418,7 +418,7 @@ export default function ScheduleList(props: IScheduleListProps) {
                 setMixDesignToPrint(
                   {
                     id: formulation.code,
-                    description: formulation.description,
+                    description: formulation?.description,
                     totalCost: formulation.cost,
                     rawMaterials: formulation?.consumptions?.map((consumption: any) => (
                       {

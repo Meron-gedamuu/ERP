@@ -120,9 +120,9 @@ export interface IFormulationData {
   formulationCode?: string,
   productCode?: string,
   mixTime?: number,
-  plant?:{
-    id:number,
-    name:string,
+  plant?: {
+    id: number,
+    name: string,
   },
 }
 export default function ItemForm(props: ItemFormProps) {
@@ -130,7 +130,7 @@ export default function ItemForm(props: ItemFormProps) {
   const { code } = useParams()
   const navigate = useNavigate();
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
     "imperial.4loop.tech",
@@ -333,7 +333,7 @@ export default function ItemForm(props: ItemFormProps) {
           description: fd?.description,
           totalCost: fd?.totalCost,
           portion: fd.portion,
-          plant:fd?.plant?.id||null,
+          plant: fd?.plant?.id || null,
           item: fd?.rawMaterials?.map((rm) => (
             {
               article: rm.itemCode,
@@ -456,8 +456,8 @@ export default function ItemForm(props: ItemFormProps) {
               id: formula?.formulationCode,
               description: formula?.productDescription,
               plant: {
-                id: formula?.plant?.id,
-                name: formula?.plant?.name,
+                id: formula?.plant,
+                name: formula?.plantName,
               },
               totalCost: formula?.prodctCost,
               portion: formula?.portion || 1,

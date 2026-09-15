@@ -10,10 +10,12 @@ import { Close, Print } from "@mui/icons-material"
 interface FormulationToPrintProps {
   items: IRawMaterialsRow[]
   productName: string
-  onClose: () => void
+  onClose: () => void,
+  plantName?: string,
+  mixTime?: string,
 }
 const FormulationToPrint = (props: FormulationToPrintProps) => {
-  const { items, productName, onClose } = props
+  const { items, productName, onClose, plantName, mixTime } = props
   const { activeBranch, companyDetail } = useContext(BranchContext)
   const { data: address_info } = useQuery({
     queryKey: ['addressInfo', activeBranch],
@@ -152,6 +154,22 @@ const FormulationToPrint = (props: FormulationToPrintProps) => {
               `Product : ${productName}`
             }
           </Typography>
+          <Stack direction={'row'} spacing={2}>
+            {
+              plantName && (
+                <Typography>
+                  {`Plant : ${plantName}`}
+                </Typography>
+              )
+            }
+            {
+              mixTime && (
+                <Typography>
+                  {`Mix Time : ${mixTime}`}
+                </Typography>
+              )
+            }
+          </Stack>
           <Typography fontWeight={'bold'}>
             Raw Materials :
           </Typography>

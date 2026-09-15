@@ -799,6 +799,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                         description: formula?.productDescription,
                         totalCost: formula?.prodctCost,
                         portion: formula?.portion || 1,
+                        plant: formula?.plant && formula?.plantName ? { id: formula.plant, name: formula.plantName } : undefined,
                         rawMaterials: formula?.items?.map((rawMaterial: any) => (
                           {
                             id: rawMaterial?.article,
@@ -816,6 +817,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                     }
                     productName={ItemDetail?.article_info?.name}
                     articleCode={ItemDetail?.article_info?.code}
+
                   />
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={4}>

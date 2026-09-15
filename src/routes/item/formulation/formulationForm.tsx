@@ -85,7 +85,7 @@ export default function FormulationForm(props: IFormulationFormProps) {
   })
   const { data: productFormulations, isLoading: productFormulationLoading } = useQuery({
     queryKey: ['get_formulation_by_product', product],
-    queryFn: () => getFormulation(product?.ArticleCode),
+    queryFn: () => getFormulation({ productCode: product?.ArticleCode }),
     enabled: Boolean(product)
   })
   const [formulationToClone, setFormulationToClone] = useState<any>(null)
@@ -160,15 +160,16 @@ export default function FormulationForm(props: IFormulationFormProps) {
     setRemark('')
     setRawMaterials([initialRowState])
     setPortion('1');
+    setPlant(null)
   }
   const handleClose = () => {
     clearData();
     onClose();
   }
-  const {data:productionMachines} = useQuery({
-    queryKey:['get_production_machines'],
-    queryFn:()=>getActiveProductionMachines(),
-})
+  const { data: productionMachines } = useQuery({
+    queryKey: ['get_production_machines'],
+    queryFn: () => getActiveProductionMachines(),
+  })
   const [plant, setPlant] = useState<any>(null)
   const [plantInputValue, setPlantInputValue] = useState('')
   const formulationMutation = useMutation({
@@ -309,9 +310,9 @@ export default function FormulationForm(props: IFormulationFormProps) {
               index === self.findIndex((t: any) => t.ArticleName === obj.ArticleName)) : []
           }
           renderInput={(params) => <TextField {...params}
-          label={`Product`}
+            label={`Product`}
           />
-        }
+          }
           sx={{
             width: 300,
           }}
@@ -445,20 +446,20 @@ export default function FormulationForm(props: IFormulationFormProps) {
         type="number"
         label="Mix Time"
       />
-        <Autocomplete
-          options={productionMachines||[]}
-          renderInput={(params) => <TextField {...params} label="Plant"/>}
-          getOptionLabel={(option:any)=> `${option?.name}`}
-          value={plant }
-          inputValue={plantInputValue}
-          onInputChange={(event, newInputValue) => {
-            setPlantInputValue(newInputValue);
-          }}
-          isOptionEqualToValue={(option,value)=>option?.id === value?.id}
-          onChange={(event,newValue)=>{
-            setPlant(newValue)
-          }}
-        />
+      <Autocomplete
+        options={productionMachines || []}
+        renderInput={(params) => <TextField {...params} label="Plant" required />}
+        getOptionLabel={(option: any) => `${option?.name}`}
+        value={plant}
+        inputValue={plantInputValue}
+        onInputChange={(event, newInputValue) => {
+          setPlantInputValue(newInputValue);
+        }}
+        isOptionEqualToValue={(option, value) => option?.id === value?.id}
+        onChange={(event, newValue) => {
+          setPlant(newValue)
+        }}
+      />
       {/* <TextField
       placeholder="Portion"
       value={portion}

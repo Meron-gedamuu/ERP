@@ -19,6 +19,7 @@ import LinteitemToSchedule from "./lineitemsToSchedule";
 import getLineitemsToSchedule from "../../api/schedule/getLineitemsToSchedule";
 import getDocumentsForSchedule from "../../api/schedule/getDocumentsForSchedule";
 import getDocumentReference from "../../api/document/getDocumentReference";
+import { machine } from "os";
 interface ItemsFromReferencedProps {
   handleClose: () => void,
 }
@@ -124,7 +125,7 @@ export default function ScheduleForm(props: ItemsFromReferencedProps) {
   })
   const { data, isFetching: lineitemsLoading } = useQuery({
     queryKey: ['lineitems_to_schedule', selectedDocument],
-    queryFn: () => getLineitemsToSchedule(selectedDocument),
+    queryFn: () => getLineitemsToSchedule({ selectedDocument }),
     enabled: Boolean(selectedDocument),
     refetchOnWindowFocus: false
   })

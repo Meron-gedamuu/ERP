@@ -62,7 +62,7 @@ export default function ProductFormulation(props: IProductFormulation) {
                   Total Cost
                 </TableCell>
                 <TableCell>
-                  Portion
+                  Plant
                 </TableCell>
                 <TableCell />
               </TableRow>
@@ -90,7 +90,7 @@ export default function ProductFormulation(props: IProductFormulation) {
                     </TableCell>
                     <TableCell>
                       {
-                        data?.portion
+                        data?.plant?.name || '-'
                       }
                     </TableCell>
                     <TableCell>
@@ -149,6 +149,8 @@ export default function ProductFormulation(props: IProductFormulation) {
               <FormulationToPrint
                 items={formulationToPrint?.rawMaterials}
                 productName={productName}
+                plantName={formulationToPrint?.plant?.name}
+                mixTime={formulationToPrint.mixTime ? String(formulationToPrint?.mixTime) : 'N/A'}
                 onClose={() => setOpenPrintModal(false)}
               />
             </Box>
