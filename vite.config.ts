@@ -38,6 +38,7 @@ async function handlePrintImageProxy(req: IncomingMessage, res: ServerResponse) 
     const upstream = await fetch(parsed.href, {
       method: req.method === 'HEAD' ? 'HEAD' : 'GET',
       redirect: 'follow',
+      signal: AbortSignal.timeout(8000),
     })
     if (!upstream.ok) {
       res.statusCode = upstream.status

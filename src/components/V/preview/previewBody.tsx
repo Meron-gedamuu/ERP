@@ -105,6 +105,15 @@ function addressValueIsLong(value?: string) {
   const parts = text.split(',').map((part) => part.trim()).filter(Boolean)
   return parts.length > 1 || text.length > 28
 }
+function addressFieldSpan(fields: { value: string }[], index: number) {
+  const row = fields.slice(Math.floor(index / 3) * 3, Math.floor(index / 3) * 3 + 3)
+  const pos = index % 3
+  if (row.length === 3) return 1
+  if (row.length === 1) return 3
+  const long = row.map((field) => addressValueIsLong(field.value))
+  if (long.filter(Boolean).length === 1) return long[pos] ? 2 : 1
+  return 1
+}
 function DocumentMetaRow({ label, children }: { label: string, children?: React.ReactNode }) {
   if (children === undefined || children === null || children === false || children === '') return null
   return (
@@ -131,6 +140,205 @@ function DocumentMetaRow({ label, children }: { label: string, children?: React.
       >
         {children}
       </Typography>
+    </Box>
+  )
+}
+function formatLineAmount(value?: number) {
+  if (value === undefined || value === null || Number.isNaN(Number(value))) return ''
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(Number(value))
+}
+function LineItemDescription({ item, showItemCodeInsteadOfName }: { item: any, showItemCodeInsteadOfName?: boolean }) {
+  const variants = Array.isArray(item?.package_info) ? item.package_info.filter((packInfo: any) => !packInfo?.is_base_item) : []
+  const serials = Array.isArray(item?.serial_definition) ? item.serial_definition.filter((sDef: any) => sDef?.number !== 'forwaranty') : []
+  const warrantyEnd = item?.serial_definition?.at?.(0)?.warrantyEndDate
+  return (
+    <Stack spacing={0.5}>
+      <Typography variant='caption' fontWeight={variants.length > 0 ? 'bold' : 'normal'} sx={{ color: ink }}>
+        {showItemCodeInsteadOfName ? item?.articleCode : (item?.remark || item?.articleName || item?.name)}
+      </Typography>
+      {variants.map((variation: any) => (
+        <Typography variant='caption' key={variation.id} sx={{ color: ink, ml: 1 }}>
+          {`${variation.variation_description} - ${variation.name}`}
+        </Typography>
+      ))}
+      {serials.length > 0 && (
+        <Typography variant='caption' sx={{ color: ink }}>
+          {`[ ${serials.map((sDef: any) => sDef?.number).join(', ')} ]`}
+        </Typography>
+      )}
+      {warrantyEnd && (
+        <Typography variant='caption' sx={{ color: ink }}>
+          {`Warranty end date - ${dayjs(warrantyEnd).format('DD/MM/YYYY')}`}
+        </Typography>
+      )}
+    </Stack>
+  )
+}
+function LineItemAmountCell({ label, value }: { label: string, value?: React.ReactNode }) {
+  if (value === undefined || value === null || value === false || value === '') return null
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        sx={{
+          fontSize: 11,
+          fontWeight: 700,
+          letterSpacing: 1.1,
+          textTransform: 'uppercase',
+          color: copperDark,
+          mb: 0.15,
+        }}
+      >
+        {label}
+      </Typography>
+      {typeof value === 'string' || typeof value === 'number' ? (
+        <Typography variant='caption' sx={{ color: ink, display: 'block' }}>
+          {value}
+        </Typography>
+      ) : value}
+    </Box>
+  )
+}
+function LineItemCard({
+  index,
+  item,
+  quantityLabel,
+  conversionLabel,
+  printArticleCode,
+  showItemCodeInsteadOfName,
+  showOnlyGrandTotal,
+  printValues,
+  hideVatColumn,
+  hasReferenceColumn,
+  referenceContent,
+  showQueue,
+  onVoid,
+  highlight,
+  isSubstitution,
+}: {
+  index: number | string
+  item: any
+  quantityLabel?: string
+  conversionLabel?: string
+  printArticleCode?: boolean
+  showItemCodeInsteadOfName?: boolean
+  showOnlyGrandTotal?: boolean
+  printValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly'
+  hideVatColumn?: boolean
+  hasReferenceColumn?: boolean
+  referenceContent?: React.ReactNode
+  showQueue?: boolean
+  onVoid?: () => void
+  highlight?: 'removed' | 'bincard' | 'sub'
+  isSubstitution?: boolean
+}) {
+  const isAlert = highlight === 'removed' || highlight === 'sub'
+  const amountCells = [
+    !showOnlyGrandTotal && {
+      label: 'Qty',
+      value: conversionLabel ? (
+        <Stack spacing={0.2}>
+          <Typography variant='caption' sx={{ color: ink }}>{quantityLabel}</Typography>
+          <Typography variant='caption' textTransform='lowercase' sx={{ color: ink }}>{conversionLabel}</Typography>
+        </Stack>
+      ) : quantityLabel,
+    },
+    printValues !== 'None' && !showOnlyGrandTotal && { label: 'Unit', value: formatLineAmount(item?.unitAmt) },
+    printValues !== 'None' && !hideVatColumn && !showOnlyGrandTotal && { label: 'Tax', value: formatLineAmount(item?.taxAmount) },
+    printValues !== 'None' && {
+      label: 'Total',
+      value: formatLineAmount(hideVatColumn ? item?.totalAmount : Number(item?.totalAmount || 0) + Number(item?.taxAmount || 0)),
+    },
+  ].filter(Boolean) as { label: string, value: React.ReactNode }[]
+  return (
+    <Box
+      sx={{
+        px: 1.25,
+        py: 1.15,
+        pl: isSubstitution ? 2.25 : 1.25,
+        backgroundColor: isAlert ? '#feecec' : highlight === 'bincard' ? '#fff8c5' : 'transparent',
+      }}
+    >
+      <Stack direction="row" spacing={1} alignItems="flex-start">
+        <Box
+          sx={{
+            width: 22,
+            minWidth: 22,
+            height: 22,
+            borderRadius: '50%',
+            mt: 0.15,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: isAlert ? '#e57373' : copper,
+            color: isAlert ? '#fff' : 'var(--doc-on-primary)',
+            fontSize: isSubstitution ? 8 : 10,
+            fontWeight: 700,
+            letterSpacing: isSubstitution ? 0.2 : 0,
+            lineHeight: 1,
+            flexShrink: 0,
+          }}
+        >
+          {isSubstitution ? 'S' : index}
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={0.75}>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              {printArticleCode && item?.articleCode && (
+                <Typography variant='caption' sx={{ color: ink, display: 'block', mb: 0.15 }}>
+                  {item.articleCode}
+                </Typography>
+              )}
+              <LineItemDescription item={item} showItemCodeInsteadOfName={showItemCodeInsteadOfName} />
+            </Box>
+            {onVoid && (
+              <Tooltip title="Void item">
+                <IconButton color='error' size='small' onClick={onVoid} sx={{ mt: -0.5, mr: -0.5 }}>
+                  <Block fontSize='small' />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Stack>
+          {amountCells.length > 0 && (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${amountCells.length}, minmax(0, 1fr))`,
+                gap: 0.75,
+                mt: 1,
+                px: 1,
+                py: 0.7,
+                backgroundColor: isAlert ? 'rgba(255,255,255,0.55)' : 'var(--doc-table-header)',
+              }}
+            >
+              {amountCells.map((cell) => (
+                <LineItemAmountCell key={cell.label} label={cell.label} value={cell.value} />
+              ))}
+            </Box>
+          )}
+          {hasReferenceColumn && !showOnlyGrandTotal && referenceContent && (
+            <Box sx={{ mt: 0.75 }}>
+              <Typography
+                sx={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: 1.1,
+                  textTransform: 'uppercase',
+                  color: copperDark,
+                  mb: 0.2,
+                }}
+              >
+                Ref. Qty
+              </Typography>
+              {referenceContent}
+            </Box>
+          )}
+          {showQueue && (
+            <Typography variant='caption' sx={{ mt: 0.6, color: ink, display: 'block' }}>
+              Queue #{item?.queueNumber || '-'}
+            </Typography>
+          )}
+        </Box>
+      </Stack>
     </Box>
   )
 }
@@ -289,14 +497,22 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         ...documentPaletteCssVars(palette),
         display: 'flex',
         flexDirection: 'column',
-        px: 2.5,
-        py: 2,
-        gap: 2,
+        px: { xs: 1.5, sm: 2.5 },
+        py: { xs: 1.5, sm: 2 },
+        gap: { xs: 1.5, sm: 2 },
         backgroundColor: ivory,
         color: ink,
-        borderLeft: `8px solid ${copper}`,
+        borderLeft: { xs: `5px solid ${copper}`, sm: `8px solid ${copper}` },
+        minWidth: 0,
+        maxWidth: '100%',
+        overflowX: 'hidden',
         WebkitPrintColorAdjust: 'exact',
         printColorAdjust: 'exact',
+        '@media print': {
+          px: 2.5,
+          py: 2,
+          borderLeft: `8px solid ${copper}`,
+        },
       }}
         ref={ref}
       >
@@ -317,49 +533,79 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         <Box
           sx={{
             display: 'flex',
-            alignItems: 'flex-start',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'flex-start' },
             justifyContent: 'space-between',
-            gap: 2,
+            gap: { xs: 1.5, sm: 2 },
+            minWidth: 0,
+            '@media print': {
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+            },
           }}
         >
           <Stack direction='row' spacing={1.5} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
             {
               !isEmbasku && !brandingDetails?.headerImageUrl && (
-                <img
+                <Box
+                  component="img"
                   src={brandingDetails?.documentLogoUrl || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')}
-                  height={56}
-                  style={{
+                  alt=""
+                  sx={{
+                    height: { xs: 44, sm: 56 },
+                    width: 'auto',
+                    maxWidth: 72,
                     objectFit: 'contain',
                     flexShrink: 0,
                     mixBlendMode: 'multiply',
+                    '@media print': {
+                      height: 56,
+                    },
                   }}
                 />
               )
             }
-            <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
                 sx={{
                   fontWeight: 800,
-                  fontSize: 16,
-                  lineHeight: 1.25,
+                  fontSize: { xs: 15, sm: 16 },
+                  lineHeight: 1.3,
                   letterSpacing: 0.2,
                   color: ink,
+                  overflowWrap: 'break-word',
                 }}
               >
                 {isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name}
               </Typography>
-              <Typography sx={{ fontSize: 13, color: ink, mt: 0.5, fontWeight: 600 }}>
+              <Typography sx={{ fontSize: { xs: 12, sm: 13 }, color: ink, mt: 0.5, fontWeight: 600 }}>
                 {`TIN ${isEmbasku ? '0043267334' : companyInfo?.TIN}`}
               </Typography>
-              <Typography sx={{ fontSize: 13, color: ink, mt: 0.15, fontWeight: 600 }}>
+              <Typography sx={{ fontSize: { xs: 12, sm: 13 }, color: ink, mt: 0.15, fontWeight: 600, overflowWrap: 'break-word' }}>
                 {companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'}
               </Typography>
             </Box>
           </Stack>
-          <Box sx={{ flexShrink: 0, maxWidth: '48%', ml: 'auto' }}>
+          <Box
+            sx={{
+              flexShrink: 0,
+              width: { xs: '100%', sm: 'auto' },
+              maxWidth: { xs: '100%', sm: '48%' },
+              ml: { xs: 0, sm: 'auto' },
+              pt: { xs: 1, sm: 0 },
+              borderTop: { xs: `1px dashed ${hairline}`, sm: 'none' },
+              '@media print': {
+                width: 'auto',
+                maxWidth: '48%',
+                ml: 'auto',
+                pt: 0,
+                borderTop: 'none',
+              },
+            }}
+          >
             <Typography
               sx={{
-                fontSize: { xs: 14, sm: 16 },
+                fontSize: { xs: 15, sm: 16 },
                 fontWeight: 800,
                 letterSpacing: 0.2,
                 lineHeight: 1.2,
@@ -374,7 +620,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: 'auto auto',
+                gridTemplateColumns: 'auto minmax(0, 1fr)',
                 columnGap: 1,
                 rowGap: 0.35,
                 justifyContent: 'start',
@@ -394,7 +640,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               >
                 No.
               </Typography>
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
+              <Typography sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 700, color: ink, fontVariantNumeric: 'tabular-nums', textAlign: 'left', overflowWrap: 'anywhere' }}>
                 {documentAttachment?.voucher_data?.code}
               </Typography>
               <Typography
@@ -409,7 +655,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               >
                 Date
               </Typography>
-              <Typography sx={{ fontSize: 13, fontWeight: 700, color: ink, textAlign: 'left' }}>
+              <Typography sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 700, color: ink, textAlign: 'left', overflowWrap: 'break-word' }}>
                 {documentAttachment?.voucher_data?.IssuedDate
                   ? dayjs(documentAttachment.voucher_data.IssuedDate).format('ddd, DD MMM YYYY HH:mm')
                   : ''}
@@ -431,22 +677,35 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             >
               <Box
                 sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  columnGap: 4,
-                  rowGap: 1,
-                  alignItems: 'flex-start',
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    sm: 'repeat(2, minmax(0, 1fr))',
+                    md: 'repeat(3, minmax(0, 1fr))',
+                  },
+                  columnGap: { xs: 1.5, sm: 3 },
+                  rowGap: 1.25,
+                  alignItems: 'start',
+                  '@media print': {
+                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  },
                 }}
               >
-                {groupAddressInfo(documentAttachment.address_info).map((addressInfo) => {
-                  const longValue = addressValueIsLong(addressInfo.value)
+                {groupAddressInfo(documentAttachment.address_info).map((addressInfo, index, fields) => {
+                  const span = addressFieldSpan(fields, index)
                   return (
                     <Box
                       key={addressInfo.description}
                       sx={{
-                        flex: longValue ? '1 1 240px' : '0 0 auto',
-                        minWidth: longValue ? 0 : 'max-content',
-                        maxWidth: '100%',
+                        minWidth: 0,
+                        gridColumn: {
+                          xs: 'auto',
+                          sm: 'auto',
+                          md: span > 1 ? `span ${span}` : 'auto',
+                        },
+                        '@media print': {
+                          gridColumn: span > 1 ? `span ${span}` : 'auto',
+                        },
                       }}
                     >
                       <Typography
@@ -467,7 +726,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           fontWeight: 700,
                           color: ink,
                           lineHeight: 1.3,
-                          whiteSpace: longValue ? 'nowrap' : 'normal',
+                          overflowWrap: 'break-word',
                         }}
                       >
                         {addressInfo?.value}
@@ -812,7 +1071,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           renderInput={(params) => <TextField {...params} label="Category" />}
                           size='small'
                           sx={{
-                            width: 300
+                            width: { xs: '100%', sm: 300 },
                           }}
                         />
                       </CategoryFilter>
@@ -825,19 +1084,199 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       </Typography>
                     )
                   }
-                  <TableContainer
+                  <Box
                     sx={{
-                      width: '100%',
-                      mt: 1,
+                      display: { xs: 'flex', sm: 'none' },
+                      flexDirection: 'column',
+                      mt: 1.25,
                       backgroundColor: paper,
                       border: `1px solid ${hairline}`,
                       overflow: 'hidden',
+                      '@media print': { display: 'none' },
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        px: 1.25,
+                        py: 0.7,
+                        backgroundColor: copper,
+                        color: 'var(--doc-on-primary)',
+                      }}
+                    >
+                      <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.1, textTransform: 'uppercase' }}>
+                        Items
+                      </Typography>
+                      <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.8 }}>
+                        {lineItems?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.length || 0}
+                      </Typography>
+                    </Box>
+                    {
+                      shipmentGroupedLineitemDisplay ? (
+                        Object.entries(groupLineItemDataByShippingPlace(
+                          lineItems?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))
+                        )).map(([key, group]) => (
+                          <Box key={key}>
+                            <Typography
+                              sx={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                letterSpacing: 1,
+                                textTransform: 'uppercase',
+                                color: copper,
+                                px: 1.25,
+                                py: 0.65,
+                                backgroundColor: ivory,
+                                borderTop: `1px solid ${hairline}`,
+                                borderBottom: `1px solid ${hairline}`,
+                              }}
+                            >
+                              {key}
+                            </Typography>
+                            <Box>
+                              {group.items.map(({ lineItem: lt, quantity }, index) => (
+                                <Box
+                                  key={`${lt.lineItemCode}-${index}`}
+                                  sx={{ borderTop: index === 0 ? 'none' : `1px solid ${hairline}` }}
+                                >
+                                  <LineItemCard
+                                    index={index + 1}
+                                    item={lt}
+                                    quantityLabel={`${quantity} ${String(lt.unit || '').toLowerCase()}`}
+                                    conversionLabel={lt?.conversion ? `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]` : undefined}
+                                    printArticleCode={printArticleCode}
+                                    showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                                    showOnlyGrandTotal={showOnlyGrandTotal}
+                                    printValues={printValues}
+                                    hideVatColumn={hideVatColumn}
+                                    hasReferenceColumn={hasReferenceColumn}
+                                    showQueue={documentAttachment?.voucher_data?.voucherDefinition === 264}
+                                    highlight={lt?.substitutionType === 'removed' ? 'removed' : (binCardItem === lt?.articleCode ? 'bincard' : undefined)}
+                                    referenceContent={
+                                      Array.isArray(lt?.referenced_info) && lt.referenced_info.length > 0 ? (
+                                        <Stack spacing={0.25} alignItems="flex-end">
+                                          {lt.referenced_info.filter((ref: any) => group.code ? ref?.shippingBranch === group.code : true).map((ref: any) => (
+                                            <Typography key={ref?.code} sx={{ fontSize: 12, fontWeight: 600, color: ink, textAlign: 'right' }}>
+                                              {ref?.voucherDefName} · consumed {ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty}, remaining {(quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) >= 0) ? quantity - (ref?.shippingBranch ? ref?.consumedShippingQuantity || 0 : ref?.consumedQty || 0) : '-'}
+                                            </Typography>
+                                          ))}
+                                        </Stack>
+                                      ) : null
+                                    }
+                                  />
+                                  {Array.isArray(lt?.replacement_info) && lt.replacement_info.map((rLineitem: any) => (
+                                    <Box key={rLineitem?.code} sx={{ borderTop: `1px dashed ${hairline}` }}>
+                                      <LineItemCard
+                                        index="sub"
+                                        item={{ ...rLineitem, articleName: rLineitem?.name }}
+                                        quantityLabel={
+                                          Array.isArray(rLineitem?.lineitemConversions) && rLineitem?.lineitemConversions?.length > 0
+                                            ? `${rLineitem?.lineitemConversions.map((q: any) => `${q.quantity} ${q.uomDescription.toLowerCase()}`).join(', ')} [${rLineitem?.quantity} ${rLineitem?.unit?.toLowerCase()}]`
+                                            : `${rLineitem?.quantity} ${String(rLineitem?.unit || '').toLowerCase()}`
+                                        }
+                                        printValues={printValues}
+                                        hideVatColumn={hideVatColumn}
+                                        highlight="sub"
+                                        isSubstitution
+                                      />
+                                    </Box>
+                                  ))}
+                                </Box>
+                              ))}
+                            </Box>
+                          </Box>
+                        ))
+                      ) : (
+                        lineItems?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.map((lt: any, index: number) => (
+                          <Box
+                            key={lt?.lineItemCode}
+                            sx={{ borderTop: index === 0 ? 'none' : `1px solid ${hairline}` }}
+                          >
+                            <LineItemCard
+                              index={index + 1}
+                              item={lt}
+                              quantityLabel={
+                                Array.isArray(lt?.lineitemConversions) && lt?.lineitemConversions?.length > 0
+                                  ? `${lt?.lineitemConversions.map((q: any) => `${q.quantity} ${q.uomDescription.toLowerCase()}`).join(', ')} [${lt?.quantity} ${lt?.unit?.toLowerCase()}]`
+                                  : `${lt?.quantity} ${String(lt?.unit || '').toLowerCase()}`
+                              }
+                              conversionLabel={lt?.conversion ? `[${lt?.conversion?.balance} ${lt?.conversion?.defaultUomDescription}]` : undefined}
+                              printArticleCode={printArticleCode}
+                              showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                              showOnlyGrandTotal={showOnlyGrandTotal}
+                              printValues={printValues}
+                              hideVatColumn={hideVatColumn}
+                              hasReferenceColumn={hasReferenceColumn}
+                              showQueue={documentAttachment?.voucher_data?.voucherDefinition === 264}
+                              highlight={lt?.substitutionType === 'removed' ? 'removed' : (binCardItem === lt?.articleCode ? 'bincard' : undefined)}
+                              onVoid={
+                                enableLineitemRemoval && documentAttachment?.voucher_data?.voucherDefinition === 264 && documentAttachment?.voucher_data?.latestObj === 'OSD000000050'
+                                  ? () => {
+                                    setOpenVoidDialog(true)
+                                    setVoidItem({
+                                      article: lt?.articleCode,
+                                      quantity: lt?.quantity,
+                                      unitAmt: lt?.unitAmt,
+                                      totalAmount: lt?.totalAmount,
+                                      lineitemCode: lt?.lineItemCode,
+                                      uom: lt?.uom,
+                                      name: lt?.articleName,
+                                    })
+                                  }
+                                  : undefined
+                              }
+                              referenceContent={
+                                Array.isArray(lt?.referenced_info) && lt?.referenced_info?.length > 0 ? (
+                                  <Stack spacing={0.25} alignItems="flex-end">
+                                    {uniqueBy(lt?.referenced_info, (referenced: any) => referenced?.voucherDefCode)?.map((ref: any) => (
+                                      <Typography key={ref?.code} sx={{ fontSize: 12, fontWeight: 600, color: ink, textAlign: 'right' }}>
+                                        {ref?.voucherDefName} · consumed {ref?.consumedQty}, remaining {(lt?.quantity - (ref?.consumedQty || 0) >= 0) ? lt?.quantity - (ref?.consumedQty || 0) : '-'}
+                                      </Typography>
+                                    ))}
+                                  </Stack>
+                                ) : null
+                              }
+                            />
+                            {Array.isArray(lt?.replacement_info) && lt?.replacement_info.map((rLineitem: any) => (
+                              <Box key={rLineitem?.code} sx={{ borderTop: `1px dashed ${hairline}` }}>
+                                <LineItemCard
+                                  index="sub"
+                                  item={{ ...rLineitem, articleName: rLineitem?.name }}
+                                  quantityLabel={`${rLineitem?.quantity} ${String(rLineitem?.unit || '').toLowerCase()}`}
+                                  conversionLabel={rLineitem?.conversion ? `[${rLineitem?.conversion?.balance} ${rLineitem?.conversion?.defaultUomDescription}]` : undefined}
+                                  printValues={printValues}
+                                  hideVatColumn={hideVatColumn}
+                                  highlight="sub"
+                                  isSubstitution
+                                />
+                              </Box>
+                            ))}
+                          </Box>
+                        ))
+                      )
+                    }
+                  </Box>
+                  <TableContainer
+                    sx={{
+                      display: { xs: 'none', sm: 'block' },
+                      width: '100%',
+                      maxWidth: '100%',
+                      mt: 1,
+                      backgroundColor: paper,
+                      border: `1px solid ${hairline}`,
+                      overflowX: 'auto',
+                      '@media print': {
+                        display: 'block',
+                      },
                     }}
                   >
                     <Table
                       size='small'
                       sx={{
                         backgroundColor: paper,
+                        minWidth: '100%',
                         '&& .MuiTableCell-root': {
                           border: `1px solid ${hairline}`,
                         },
@@ -1395,15 +1834,22 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               )
             }
             <Stack
-              direction={'row'}
-              alignItems={'center'}
+              direction={{ xs: 'column', sm: 'row' }}
+              alignItems={{ xs: 'stretch', sm: 'flex-start' }}
               justifyContent={'space-between'}
+              spacing={{ xs: 1.5, sm: 0 }}
+              sx={{
+                '@media print': {
+                  flexDirection: 'row',
+                  alignItems: 'flex-start',
+                },
+              }}
             >
               <div>
                 {
                   (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal > 0 && type === 'L' && (
-                    <Box sx={{ mt: 1, width: 300, }}>
-                      <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'}>
+                    <Box sx={{ mt: 1, width: { xs: '100%', sm: 300 } }}>
+                      <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'} sx={{ overflowWrap: 'break-word' }}>
                         {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
                       </Typography>
                     </Box>
@@ -1412,11 +1858,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
               </div>
               {
                 type === 'L' && (
-                  <Box sx={{ mt: 1, }}>
+                  <Box sx={{ mt: { xs: 0, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignSelf: { xs: 'stretch', sm: 'flex-end' } }}>
                     <Stack
                       spacing={2}
                     >
-                      <Table size='small'>
+                      <Table size='small' sx={{ width: { xs: '100%', sm: 'auto' } }}>
                         <TableBody>
                           {
                             (printValues !== 'None' || showGrandTotalInfo) && !showOnlyGrandTotal && (
@@ -1547,10 +1993,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             {
               (Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)?.length > 0) && printValues !== 'None' && (
                 <Stack
-                  sx={{
-                    my: 2,
-                    width: 300,
-                  }}
+                    sx={{
+                      my: 2,
+                      width: { xs: '100%', sm: 300 },
+                    }}
                 >
                   <Grid
                     container

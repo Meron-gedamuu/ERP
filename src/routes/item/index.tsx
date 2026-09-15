@@ -1,9 +1,12 @@
 import { useTheme } from '@mui/material/styles'
-import { Box, Divider, Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert, useMediaQuery } from '@mui/material'
+import { Box, Divider, Typography, Stack, Button, SelectChangeEvent, Menu, MenuItem, Modal, IconButton, Grid, FormControl, InputLabel, Select, TextField, Autocomplete, Drawer, Paper, FormControlLabel, Switch, AlertProps, Snackbar, Alert, useMediaQuery, Tooltip, ToggleButtonGroup, ToggleButton } from '@mui/material'
 import { useCallback, useContext, useEffect, useState } from 'react';
 import AddIcon from '@mui/icons-material/Add'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { GridColDef, GridRowSelectionModel, GridToolbar, GridRowModel } from '@mui/x-data-grid';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
+import { GridColDef, GridRowSelectionModel, GridRowModel, GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
+import ItemCardView from './itemCardView';
 import getItemsForDocumentBrowser from '../../api/Warehouse/item/getItemsForDocumentBrowser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -42,6 +45,39 @@ const renderEditingHeader = (label: string) => () => (
     <EditOutlinedIcon color='primary' sx={{ fontSize: 16 }} />
   </Box>
 )
+
+function ItemGridToolbar({ viewMode, onViewModeChange }: { viewMode?: 'grid' | 'card'; onViewModeChange?: (mode: 'grid' | 'card') => void }) {
+  return (
+    <GridToolbarContainer sx={{ p: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+      <GridToolbarQuickFilter size="small" />
+      <GridToolbarExport
+        csvOptions={{ utf8WithBom: true, fileName: 'item list' }}
+        printOptions={{ disableToolbarButton: true }}
+      />
+      {onViewModeChange && (
+        <ToggleButtonGroup
+          size="small"
+          value={viewMode}
+          exclusive
+          onChange={(_, val) => val && onViewModeChange(val)}
+          sx={{ height: 32 }}
+        >
+          <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1 }}>
+            <Tooltip title="Grid View">
+              <TableRowsIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+          <ToggleButton value="card" aria-label="Card View" sx={{ px: 1 }}>
+            <Tooltip title="Card View">
+              <ViewAgendaIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+        </ToggleButtonGroup>
+      )}
+    </GridToolbarContainer>
+  );
+}
+
 const initialColumns = [
   { field: 'ArticleCode', headerName: 'Code', width: 100 },
   { field: 'ArticleName', headerName: 'Name', flex: 1 },
@@ -187,7 +223,7 @@ export default function ItemList(props: { reference: number, description: string
   const [rowSelectionModel, setRowSelectionModel] = React.useState<GridRowSelectionModel>([]);
   const selectedItems = itemsForDB?.filter((item: any) => rowSelectionModel?.includes(item?.ArticleCode))
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
@@ -211,6 +247,10 @@ export default function ItemList(props: { reference: number, description: string
       })
       setRowSelectionModel([])
       handleBulkActionClose()
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'items_for_DB' && query.queryKey[1] === activeBranch && query.queryKey[2] === reference
+      })
     },
     onError: (error: any) => {
       toast.error(error.message || 'Failed to update items', {
@@ -278,8 +318,17 @@ export default function ItemList(props: { reference: number, description: string
     enableUnitAreaPriceUpdateOnRow,
   ].filter(Boolean).length
   const [openSearch, setOpenSearch] = useState(false);
-  // const {smallScreen} = useSmallScreen();
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
+  const [viewMode, setViewMode] = useState<'grid' | 'card'>(() => {
+    const saved = localStorage.getItem('forloop_item_view_mode');
+    if (saved === 'grid' || saved === 'card') return saved;
+    return smallScreen ? 'card' : 'grid';
+  });
+
+  const handleViewModeChange = useCallback((mode: 'grid' | 'card') => {
+    setViewMode(mode);
+    localStorage.setItem('forloop_item_view_mode', mode);
+  }, []);
   const navigate = useNavigate();
   const [snackbar, setSnackbar] = useState<Pick<
     AlertProps,
@@ -302,6 +351,10 @@ export default function ItemList(props: { reference: number, description: string
           ...(unitPriceChanged ? { unitPrice: newRow?.unitPrice, branch: activeBranch } : {}),
         }
         await axios.put(`${BASE_URL}article/physical_dimension`, payload);
+        queryClient.setQueryData(['items_for_DB', activeBranch, reference], (old: any) => {
+          if (!Array.isArray(old)) return old;
+          return old.map((it: any) => it.ArticleCode === newRow.ArticleCode ? { ...it, ...newRow } : it);
+        });
         setSnackbar({ children: 'successfully saved', severity: 'success' });
         return newRow;
       }
@@ -312,10 +365,14 @@ export default function ItemList(props: { reference: number, description: string
         branch: isEmbaskuDomain ? null : activeBranch
       }
       await axios.put(`${BASE_URL}article/value/bulk`, [data]);
+      queryClient.setQueryData(['items_for_DB', activeBranch, reference], (old: any) => {
+        if (!Array.isArray(old)) return old;
+        return old.map((it: any) => it.ArticleCode === newRow.ArticleCode ? { ...it, ...newRow } : it);
+      });
       setSnackbar({ children: 'successfully saved', severity: 'success' });
       return newRow;
     },
-    [activeBranch, isEmbaskuDomain],
+    [activeBranch, isEmbaskuDomain, queryClient, reference],
   );
   const handleProcessRowUpdateError = useCallback((error: any) => {
     setSnackbar({ children: error.response.data.message, severity: 'error' });
@@ -868,46 +925,71 @@ export default function ItemList(props: { reference: number, description: string
           height: 'calc(100vh - 133px)',
         }}
       >
-        <StyledDataGrid
-          density='compact'
-          disableColumnFilter
-          disableColumnSelector
-          disableDensitySelector
-          loading={isLoading || isRefetching}
-          columns={columns}
-          rows={itemsForDB ? itemsForDB : []}
-          getRowId={(row) => row.ArticleCode}
-          processRowUpdate={processRowUpdate}
-          onProcessRowUpdateError={handleProcessRowUpdateError}
-          rowSelectionModel={rowSelectionModel}
-          onRowSelectionModelChange={(newRowSelectionModel) => {
-            setRowSelectionModel(newRowSelectionModel);
-          }}
-          onRowDoubleClick={(params) => {
-            if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow && !enableAreaUpdateOnRow && !enableUnitAreaPriceUpdateOnRow) {
-              setShowItemDetail(true)
-              addSearchParam('detailOpen', `${true}`)
-              addSearchParam('selectedItem', `${params.row.ArticleCode}`)
-            }
-          }}
-          rowSelection
-          checkboxSelection
-          disableRowSelectionOnClick
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              printOptions: {
-                disableToolbarButton: true
-              },
-              csvOptions: {
-                utf8WithBom: true,
-                fileName: `item list`
+        {viewMode === 'grid' ? (
+          <StyledDataGrid
+            density='compact'
+            disableColumnFilter
+            disableColumnSelector
+            disableDensitySelector
+            loading={isLoading || isRefetching}
+            columns={columns}
+            rows={itemsForDB ? itemsForDB : []}
+            getRowId={(row) => row.ArticleCode}
+            processRowUpdate={processRowUpdate}
+            onProcessRowUpdateError={handleProcessRowUpdateError}
+            rowSelectionModel={rowSelectionModel}
+            onRowSelectionModelChange={(newRowSelectionModel) => {
+              setRowSelectionModel(newRowSelectionModel);
+            }}
+            onRowDoubleClick={(params) => {
+              if (!enablePriceUpdateOnRow && !enableWeightUpdateOnRow && !enableAreaUpdateOnRow && !enableUnitAreaPriceUpdateOnRow) {
+                setShowItemDetail(true)
+                addSearchParam('detailOpen', `${true}`)
+                addSearchParam('selectedItem', `${params.row.ArticleCode}`)
               }
-
-            }
-          }}
-          slots={{ toolbar: GridToolbar }}
-        />
+            }}
+            rowSelection
+            checkboxSelection
+            disableRowSelectionOnClick
+            slots={{ toolbar: ItemGridToolbar }}
+            slotProps={{
+              toolbar: {
+                viewMode,
+                onViewModeChange: handleViewModeChange,
+              } as any
+            }}
+          />
+        ) : (
+          <ItemCardView
+            data={itemsForDB ? itemsForDB : []}
+            loading={isLoading || isRefetching}
+            selectedRowIds={rowSelectionModel as string[]}
+            onSelectionChange={(selectedIds) => {
+              setRowSelectionModel(selectedIds);
+            }}
+            onItemClick={(item) => {
+              setShowItemDetail(true);
+              addSearchParam('detailOpen', `${true}`);
+              addSearchParam('selectedItem', `${item.ArticleCode}`);
+            }}
+            onItemEdit={(item) => {
+              const itemCode = item.ArticleCode;
+              navigate(reference === 1 ? `/items/editItem/${itemCode}` : reference === 2 ? `/products/editProduct/${itemCode}` : `/properties/editProperty/${itemCode}`);
+            }}
+            onToggleActiveStatus={(codes, isActive) => {
+              bulkActionMutation.mutate({ codes, isActive });
+            }}
+            enablePriceUpdateOnRow={canEnablePriceUpdateOnRow && enablePriceUpdateOnRow}
+            enableWeightUpdateOnRow={enableWeightUpdateOnRow}
+            enableAreaUpdateOnRow={enableAreaUpdateOnRow}
+            enableUnitAreaPriceUpdateOnRow={enableUnitAreaPriceUpdateOnRow}
+            onProcessRowUpdate={processRowUpdate}
+            height="100%"
+            viewMode={viewMode}
+            onViewModeChange={handleViewModeChange}
+            reference={reference}
+          />
+        )}
       </Box>
       {
         openSearch && (

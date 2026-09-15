@@ -23,10 +23,67 @@ import employeeBulkUpdate from '../../api/User/employeeBulkUpdate';
 import { useQueryClient } from '@tanstack/react-query';
 import EmployeeDetailView from './employeeDetailView';
 import { DrawerHeader } from '../root';
+import { Tooltip, ToggleButtonGroup, ToggleButton, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
+import { GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
+import EmployeeCardView from './employeeCardView';
+
+function EmployeeGridToolbar({
+  viewMode,
+  onViewModeChange,
+}: {
+  viewMode?: 'grid' | 'card';
+  onViewModeChange?: (mode: 'grid' | 'card') => void;
+}) {
+  return (
+    <GridToolbarContainer sx={{ p: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+      <GridToolbarQuickFilter size="small" />
+      <GridToolbarExport
+        csvOptions={{ utf8WithBom: true, fileName: 'employees' }}
+        printOptions={{ disableToolbarButton: true }}
+      />
+      {onViewModeChange && (
+        <ToggleButtonGroup
+          size="small"
+          value={viewMode}
+          exclusive
+          onChange={(_, val) => val && onViewModeChange(val)}
+          sx={{ height: 32 }}
+        >
+          <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1, borderRadius: 0 }}>
+            <Tooltip title="Grid View">
+              <TableRowsIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+          <ToggleButton value="card" aria-label="Card View" sx={{ px: 1, borderRadius: 0 }}>
+            <Tooltip title="Card View">
+              <ViewAgendaIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+        </ToggleButtonGroup>
+      )}
+    </GridToolbarContainer>
+  );
+}
+
 export default function Employees() {
   const { activeBranch } = React.useContext(BranchContext)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const theme = useTheme();
+  const isSmall = useMediaQuery(theme.breakpoints.down('md'));
+  const [viewMode, setViewMode] = React.useState<'grid' | 'card'>(() => {
+    const saved = localStorage.getItem('forloop_employee_view_mode');
+    if (saved === 'grid' || saved === 'card') return saved;
+    return isSmall ? 'card' : 'grid';
+  });
+
+  const handleViewModeChange = React.useCallback((mode: 'grid' | 'card') => {
+    setViewMode(mode);
+    localStorage.setItem('forloop_employee_view_mode', mode);
+  }, []);
   const { data: userForDb, isLoading, refetch, isRefetching } = useQuery({
     queryFn: () => getUsersForDb(activeBranch),
     queryKey: ['userForDb']
@@ -214,6 +271,8 @@ export default function Employees() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 1
           }}
         >
           {
@@ -245,11 +304,7 @@ export default function Employees() {
                     onClick={handleBulkActionClick}
                   >
 
-                    <Typography
-                    //  variant='body2'
-                    >
-                      Bulk Actions
-                    </Typography>
+                    <Typography>Bulk Actions</Typography>
                     <ArrowDropDownOutlined fontSize='small' />
                   </Button>
                   <Menu
@@ -262,7 +317,14 @@ export default function Employees() {
                     }}
                     slotProps={{
                       paper: {
-                        sx: { height: 90, width: 150 }
+                        sx: {
+                          height: 120,
+                          width: 150,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }
                       }
                     }}
                   >
@@ -388,30 +450,28 @@ export default function Employees() {
             height: 'calc(100vh - 130px)',
             background: 'white'
           }}>
-          <StyledDataGrid
-            loading={isLoading || isRefetching}
-            columns={columns}
-            rows={userForDb ? userForDb : []}
-            getRowId={(row) => row.personcode}
-            density='compact'
-            disableColumnFilter
-            //  disableColumnSelector
-            disableRowSelectionOnClick
-            disableDensitySelector
-            checkboxSelection
-            initialState={{
-              columns: {
-                columnVisibilityModel: {
-                  titleDescription: false,
-                  genderdesc: false,
-                  lastName: false,
-                  personcode: false,
-
+          {viewMode === 'grid' ? (
+            <StyledDataGrid
+              loading={isLoading || isRefetching}
+              columns={columns}
+              rows={userForDb ? userForDb : []}
+              getRowId={(row) => row.personcode}
+              density='compact'
+              disableColumnFilter
+              disableRowSelectionOnClick
+              disableDensitySelector
+              checkboxSelection
+              initialState={{
+                columns: {
+                  columnVisibilityModel: {
+                    titleDescription: false,
+                    genderdesc: false,
+                    lastName: false,
+                    personcode: false,
+                  },
                 },
-              },
-            }}
-            slotProps={
-              {
+              }}
+              slotProps={{
                 row: {
                   onContextMenu: handleContextMenu,
                   style: {
@@ -419,24 +479,57 @@ export default function Employees() {
                   },
                 },
                 toolbar: {
-                  showQuickFilter: true,
-                  printOptions: {
-                    disableToolbarButton: true
-                  },
-                  csvOptions: {
-                    utf8WithBom: true,
-                    fileName: `employees`
-                  }
-                }
-              }
-            }
-            slots={{ toolbar: GridToolbar }}
-            rowSelectionModel={rowSelectionModel}
-            onRowSelectionModelChange={(newRowSelectionModel) => {
-              setRowSelectionModel(newRowSelectionModel);
-            }}
-            onRowDoubleClick={handleRowDoubleClick}
-          />
+                  viewMode,
+                  onViewModeChange: handleViewModeChange,
+                } as any,
+              }}
+              slots={{ toolbar: EmployeeGridToolbar }}
+              rowSelectionModel={rowSelectionModel}
+              onRowSelectionModelChange={(newRowSelectionModel) => {
+                setRowSelectionModel(newRowSelectionModel);
+              }}
+              onRowDoubleClick={handleRowDoubleClick}
+            />
+          ) : (
+            <EmployeeCardView
+              data={userForDb ? userForDb : []}
+              loading={isLoading || isRefetching}
+              selectedRowIds={rowSelectionModel as string[]}
+              onSelectionChange={(selectedIds) => {
+                setRowSelectionModel(selectedIds);
+              }}
+              onEmployeeClick={(emp) => {
+                setSelectedEmployee(emp);
+                setOpenDetailView(true);
+              }}
+              onEmployeeEdit={(emp) => {
+                navigate(`/employees/edit/${emp.personcode}`, { state: emp });
+              }}
+              onAssignBioId={(emp) => {
+                inputForMachineFormRef.current = {
+                  name: `${emp?.firstName}.${emp?.middleName?.at(0) || ''}`,
+                  id: emp.personcode,
+                };
+                setOpenSaveToMachine(true);
+              }}
+              onResetPassword={(emp) => {
+                if (!emp?.usercode || resetPasswordMutation.isPending) return;
+                const name = [emp?.firstName, emp?.middleName, emp?.lastName].filter(Boolean).join(' ');
+                const ok = window.confirm(`Are you sure you want to reset the password${name ? ` for ${name}` : ''}?`);
+                if (!ok) return;
+                resetPasswordMutation.mutate(emp.usercode as string);
+              }}
+              onToggleActiveStatus={(employees, isActive) => {
+                bulkActionMutation.mutate({
+                  employee: employees,
+                  isActive,
+                });
+              }}
+              viewMode={viewMode}
+              onViewModeChange={handleViewModeChange}
+              height="100%"
+            />
+          )}
           {
             openDrawer && (
               <Drawer

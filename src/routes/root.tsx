@@ -397,18 +397,25 @@ export default function Root() {
   const [searchButtonEl, setSearchButtonEl] = React.useState<HTMLButtonElement | null>(null);
 
   const modalPosition = React.useMemo(() => {
-    if (!searchButtonEl || !openSearch) return { top: 80, left: '50%', transform: 'translateX(-50%)' };
-    const rect = searchButtonEl.getBoundingClientRect();
-    const modalWidth = 400;
-    const viewportWidth = window.innerWidth;
-    const top = rect.bottom + 8;
-    let left = rect.left + (rect.width / 2) - (modalWidth / 2);
-    if (left < 16) left = 16;
-    if (left + modalWidth > viewportWidth - 16) {
-      left = viewportWidth - modalWidth - 16;
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 400;
+    const top = searchButtonEl ? searchButtonEl.getBoundingClientRect().bottom + 8 : 64;
+
+    if (isMobile || !searchButtonEl || !openSearch || viewportWidth < 500) {
+      return {
+        top,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: 'calc(100vw - 24px)',
+        maxWidth: 400,
+      };
     }
-    return { top, left, transform: 'none' };
-  }, [searchButtonEl, openSearch]);
+
+    const rect = searchButtonEl.getBoundingClientRect();
+    const modalWidth = Math.min(400, viewportWidth - 32);
+    let left = rect.left + (rect.width / 2) - (modalWidth / 2);
+    left = Math.max(16, Math.min(left, viewportWidth - modalWidth - 16));
+    return { top, left, width: modalWidth, transform: 'none' };
+  }, [searchButtonEl, openSearch, isMobile]);
 
   const [searchText, setSearchText] = React.useState('');
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = React.useState(0);
@@ -836,124 +843,139 @@ export default function Root() {
     <>
       <Box sx={{ display: 'flex', }}>
         <AppBar position="fixed" open={open} isMobile={isMobile}>
-          <Toolbar sx={{ justifyContent: 'space-between', }}>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+          <Toolbar
+            disableGutters
+            sx={{
+              justifyContent: 'space-between',
+              px: { xs: 1, sm: 2 },
+              minHeight: { xs: 56, sm: 64 },
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0, flexShrink: 1 }}>
               <IconButton
                 aria-label="open drawer"
                 onClick={handleDrawerOpen}
                 edge="start"
+                size={isMobile ? 'small' : 'medium'}
                 sx={{
-                  mr: 2,
+                  mr: isMobile ? 0.5 : 2,
+                  p: isMobile ? 0.5 : 1,
                   color: 'white',
                   ...(open && !isMobile && { display: 'none' })
                 }}
               >
                 <MenuIcon fontSize='small' color='inherit' />
               </IconButton>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
                 <Typography
                   variant="subtitle1"
                   sx={{
                     color: 'white',
                     fontWeight: 'bold',
-                    ml: isMobile ? 1 : 2,
+                    ml: isMobile ? 0.5 : 2,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    width: isMobile ? '80px' : '220px',
+                    maxWidth: isMobile ? '90px' : '220px',
+                    fontSize: isMobile ? '0.875rem' : '1rem',
                   }}
                 >
                   {
                     isLoading ?
-                      <Skeleton animation="wave" width={isMobile ? 80 : 120} />
+                      <Skeleton animation="wave" width={isMobile ? 60 : 120} />
                       :
                       isEmbasku ? 'Embaksu Trading Plc' : companyDetail?.name || ''
                   }
                 </Typography>
               </Box>
             </Box>
-            <Box sx={{ width: 200, }}>
-              {
-                !isMobile && (
-                  <Autocomplete
-                    disabled={branchSelectionOff}
-                    value={branch}
-                    onChange={(event: any, newValue: any) => { setBranch(newValue); }}
-                    inputValue={branchInputValue}
-                    disableClearable
-                    onInputChange={(event, newInputValue) => { setBranchInputValue(newInputValue); }}
-                    options={userDetail?.at(0)?.organizationunitdefinition ? userDetail?.at(0)?.organizationunitdefinition : []}
-                    getOptionLabel={(option: any) => option?.branchdesc}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label="Branch"
-                        size='small'
-                        sx={{
-                          '& label': { color: 'black' },
-                          '& label.Mui-focused': { color: 'black', },
-                          '& .MuiOutlinedInput-root': {
-                            borderRadius: 0,
-                            '& fieldset': { borderColor: 'white', },
-                            '&:hover fieldset': { borderColor: 'white', },
-                            '&.Mui-focused fieldset': { borderColor: 'white', },
-                          },
-                        }}
-                      />
-                    )}
-                    renderOption={(props, option, { inputValue }) => {
-                      const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
-                      const descriptionParts = parse(option.branchdesc, descriptionMatches);
-                      return (
-                        <Box component='li' sx={{ display: "flex" }} {...props} >
-                          <li style={{ flexGrow: 1 }}>
-                            <div>
-                              {descriptionParts?.map((part: any, index: number) => (
-                                <span
-                                  key={index}
-                                  style={{
-                                    fontWeight: part.highlight ? 700 : 400,
-                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
-                                  }}
-                                >
-                                  {part.text.toLowerCase()}
-                                </span>
-                              ))}
-                            </div>
-                          </li>
-                        </Box>
-                      );
-                    }}
-                  />
-                )
-              }
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {!isMobile && (
+              <Box sx={{ width: 200 }}>
+                <Autocomplete
+                  disabled={branchSelectionOff}
+                  value={branch}
+                  onChange={(event: any, newValue: any) => { setBranch(newValue); }}
+                  inputValue={branchInputValue}
+                  disableClearable
+                  onInputChange={(event, newInputValue) => { setBranchInputValue(newInputValue); }}
+                  options={userDetail?.at(0)?.organizationunitdefinition ? userDetail?.at(0)?.organizationunitdefinition : []}
+                  getOptionLabel={(option: any) => option?.branchdesc}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Branch"
+                      size='small'
+                      sx={{
+                        '& label': { color: 'black' },
+                        '& label.Mui-focused': { color: 'black', },
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 0,
+                          '& fieldset': { borderColor: 'white', },
+                          '&:hover fieldset': { borderColor: 'white', },
+                          '&.Mui-focused fieldset': { borderColor: 'white', },
+                        },
+                      }}
+                    />
+                  )}
+                  renderOption={(props, option, { inputValue }) => {
+                    const descriptionMatches = match(option.branchdesc, inputValue, { insideWords: true });
+                    const descriptionParts = parse(option.branchdesc, descriptionMatches);
+                    return (
+                      <Box component='li' sx={{ display: "flex" }} {...props} >
+                        <li style={{ flexGrow: 1 }}>
+                          <div>
+                            {descriptionParts?.map((part: any, index: number) => (
+                              <span
+                                key={index}
+                                style={{
+                                  fontWeight: part.highlight ? 700 : 400,
+                                  color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                }}
+                              >
+                                {part.text.toLowerCase()}
+                              </span>
+                            ))}
+                          </div>
+                        </li>
+                      </Box>
+                    );
+                  }}
+                />
+              </Box>
+            )}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 0.25, sm: 0.5, md: 1 },
+                flexShrink: 0,
+              }}
+            >
               <Tooltip title="Quick create/search">
                 <IconButton
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                   onClick={handleOpenSearch}
                   size={isMobile ? 'small' : 'medium'}
                 >
-                  <SearchIcon color='inherit' />
+                  <SearchIcon color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Check Existing Payment Reference Numbers">
                 <IconButton
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                   size={isMobile ? 'small' : 'medium'}
                   onClick={handlePayRefClick}
                 >
-                  <AssuredWorkload color='inherit' />
+                  <AssuredWorkload color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Check Waranty Period Validity">
                 <IconButton
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                   size={isMobile ? 'small' : 'medium'}
                   onClick={handleWarrantyClick}
                 >
-                  <DateRange color='inherit' />
+                  <DateRange color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 </IconButton>
               </Tooltip>
               <Popover
@@ -1021,10 +1043,11 @@ export default function Root() {
                   zIndex: 1300,
                 }}
               >
-                <Box sx={{ outline: 'none', position: 'absolute', ...modalPosition, }}>
-                  <Paper sx={{ borderRadius: '8px', width: 400, maxWidth: '90vw', p: 2, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: 3, }}>
+                <Box sx={{ outline: 'none', position: 'absolute', boxSizing: 'border-box', ...modalPosition, }}>
+                  <Paper sx={{ borderRadius: '8px', width: '100%', boxSizing: 'border-box', p: 2, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: 3, }}>
                     <TextField
                       autoFocus
+                      fullWidth
                       size='small'
                       placeholder="Try: new customer, add sales"
                       value={searchText}
@@ -1086,11 +1109,11 @@ export default function Root() {
                 </Box>
               </Modal>
               <IconButton
-                sx={{ color: 'white' }}
+                sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                 onClick={handleNotificationClick}
                 size={isMobile ? 'small' : 'medium'}
               >
-                <NotificationsNoneIcon color='inherit' />
+                <NotificationsNoneIcon color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 <NotificationBadge max={999} badgeContent={notifications?.length || 0} color="error" overlap="circular" />
               </IconButton>
               <Popover
@@ -1098,13 +1121,15 @@ export default function Root() {
                 open={openNotification}
                 anchorEl={notificationAnchorEl}
                 onClose={handleNotificationClose}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right', }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right', }}
                 slotProps={{
                   paper: {
                     sx: {
                       borderRadius: '8px',
                       height: 'calc(100vh - 100px)',
-                      width: 340,
+                      width: { xs: 300, sm: 340 },
+                      maxWidth: '92vw',
                       display: 'flex',
                       flexDirection: 'column',
                       p: 1,
@@ -1127,29 +1152,32 @@ export default function Root() {
               <Tooltip title="Scan CBE receipt" placement='bottom'>
                 <IconButton
                   onClick={() => setOpenScanner(true)}
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                   size={isMobile ? 'small' : 'medium'}
                 >
-                  <QrCode color='inherit' />
+                  <QrCode color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 </IconButton>
               </Tooltip>
               <Tooltip title="Settings" placement='bottom'>
                 <IconButton
                   onClick={() => navigate('/settings')}
-                  sx={{ color: 'white' }}
+                  sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                   size={isMobile ? 'small' : 'medium'}
                 >
-                  <SettingsOutlined color='inherit' />
+                  <SettingsOutlined color='inherit' fontSize={isMobile ? 'small' : 'medium'} />
                 </IconButton>
               </Tooltip>
               <IconButton
                 onClick={handleAccountMenuClick}
-                size='small'
-                sx={{ color: 'white' }}
+                size={isMobile ? 'small' : 'medium'}
+                sx={{ color: 'white', p: isMobile ? 0.5 : 1 }}
                 aria-describedby={accountMenuId}
               >
                 <Avatar
                   sx={{
+                    width: isMobile ? 28 : 36,
+                    height: isMobile ? 28 : 36,
+                    fontSize: isMobile ? '0.85rem' : '1.1rem',
                     bgcolor: theme.palette.primary.main,
                     color: 'white',
                     border: '1px solid white'
@@ -1162,9 +1190,10 @@ export default function Root() {
                 anchorEl={anchorEl}
                 open={openAccontMenu}
                 onClose={handleAccountMenuClose}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'left', }}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right', }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right', }}
               >
-                <Stack spacing={1} sx={{ width: 340, borderRadius: '8px', p: 1 }}>
+                <Stack spacing={1} sx={{ width: { xs: 280, sm: 340 }, maxWidth: '92vw', borderRadius: '8px', p: 1 }}>
                   <Box>
                     {
                       userDetailLoading ? <Skeleton /> :

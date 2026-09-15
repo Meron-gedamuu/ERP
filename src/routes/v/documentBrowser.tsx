@@ -2,7 +2,7 @@ import * as React from 'react';
 import { GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbarProps } from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select, { SelectChangeEvent } from '@mui/material/Select'
-import { Autocomplete, FormControl, FormControlLabel, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip, Switch } from '@mui/material';
+import { Autocomplete, FormControl, FormControlLabel, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip, Switch, ToggleButtonGroup, ToggleButton, Collapse } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
@@ -29,6 +29,8 @@ import { DrawerHeader, } from '../root';
 import CloseIcon from '@mui/icons-material/Close';
 import useReactRouterQuery from '../../Utils/hooks/useQuery';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import TuneIcon from '@mui/icons-material/Tune';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { BranchContext } from '../../components/context/branchContext';
 import getConsigneeOfDocumentDef from '../../api/document/getConsigneeOfADocumentDef';
@@ -62,6 +64,9 @@ import CustomDataGrid from '../../components/common/customDatagrid';
 import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
+import DocumentCardView from '../../components/V/documentCardView';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -314,7 +319,7 @@ export default function DocumentBrowser() {
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
   })
-  const { data: consigneeRestrictionSetting, isLoading: restrictConsigneeSelectionByPermissionFetching} = useQuery({
+  const { data: consigneeRestrictionSetting, isLoading: restrictConsigneeSelectionByPermissionFetching } = useQuery({
     queryKey: ['restrict_consignee_selection_by_permission', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Default Additional Charge Check' }),
     enabled: Boolean(activeBranch) && Boolean(dId)
@@ -334,6 +339,24 @@ export default function DocumentBrowser() {
   };
   const theme = useTheme()
   const smallScreen = useMediaQuery(theme.breakpoints.down('md'));
+  const [viewMode, setViewMode] = React.useState<'grid' | 'card'>(() => {
+    const saved = localStorage.getItem('document_browser_view_mode');
+    if (saved === 'grid' || saved === 'card') return saved;
+    return window.innerWidth < 900 ? 'card' : 'grid';
+  });
+
+  const handleViewModeChange = (mode: 'grid' | 'card') => {
+    setViewMode(mode);
+    localStorage.setItem('document_browser_view_mode', mode);
+  };
+
+  React.useEffect(() => {
+    const saved = localStorage.getItem('document_browser_view_mode');
+    if (!saved) {
+      setViewMode(smallScreen ? 'card' : 'grid');
+    }
+  }, [smallScreen]);
+  const [showMobileControls, setShowMobileControls] = React.useState<boolean>(true);
   const handleDateCriterialChange = (e: SelectChangeEvent) => {
     setDateCriterion(e.target.value)
     addSearchParam('dateCriteria', e.target.value)
@@ -441,7 +464,7 @@ export default function DocumentBrowser() {
     enabled: Boolean(dId)
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters,defaultConsigneeAssigned,restrictConsigneeSelectionByPermission,showOnlyYours],
+    queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters, defaultConsigneeAssigned, restrictConsigneeSelectionByPermission, showOnlyYours],
     queryFn: () => getDocuments({
       voucherDefnition: String(dId),
       code,
@@ -456,7 +479,7 @@ export default function DocumentBrowser() {
       page: hasNonDateFilters ? undefined : page,
 
     }),
-    enabled: !restrictConsigneeSelectionByPermissionFetching &&  (restrictConsigneeSelectionByPermission && showOnlyYours ? defaultConsigneeAssigned : true) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
+    enabled: !restrictConsigneeSelectionByPermissionFetching && (restrictConsigneeSelectionByPermission && showOnlyYours ? defaultConsigneeAssigned : true) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
   })
   React.useEffect(() => {
     setConsignee([])
@@ -557,7 +580,7 @@ export default function DocumentBrowser() {
   React.useEffect(() => {
     if (Array.isArray(activityPrevilages?.activity)) {
       const activitiesToFilter = [
-        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE","YOURS ONLY"
+        'View', 'PREPARED', 'Substitute', 'Edit', 'QUICK EDIT', 'Delete Attachment', 'Expired', "Expire", "Print", "Assign Shipment", "VIEWPRICE", "YOURS ONLY"
       ]
       const actionableActivities = activityPrevilages?.activity?.filter((ra: any) => !activitiesToFilter.includes(ra?.ADdescription) && ra?.remark !== 'nonaction')
       setFilteredActiviteis(actionableActivities)
@@ -566,7 +589,7 @@ export default function DocumentBrowser() {
   React.useEffect(() => {
     if (Array.isArray(activityPrevilages?.activity)) {
       const yoursOnlyPrevilage = activityPrevilages?.activity?.find((ra: any) => ra?.objectstate === 'YOURS ONLY')
-      if(yoursOnlyPrevilage){
+      if (yoursOnlyPrevilage) {
         setShowOnlyYours(true)
       }
       else {
@@ -596,13 +619,13 @@ export default function DocumentBrowser() {
       }
     }
   }, [consigneeRestrictionSetting])
-  React.useEffect(()=>{
-    if(consignees && consignees?.gslType === 14 && consignees?.consignee?.length > 0){
+  React.useEffect(() => {
+    if (consignees && consignees?.gslType === 14 && consignees?.consignee?.length > 0) {
       const yourConsignee = consignees?.consignee?.find((c: any) => c?.code === localStorage.getItem('personCode'))
       console.log('yourConsignee', yourConsignee)
       console.log('restrictConsigneeSelectionByPermission', restrictConsigneeSelectionByPermission)
       console.log('showOnlyYours', showOnlyYours)
-      if(yourConsignee && restrictConsigneeSelectionByPermission && showOnlyYours){
+      if (yourConsignee && restrictConsigneeSelectionByPermission && showOnlyYours) {
         setConsignee([yourConsignee])
         setDefaultConsigneeAssigned(true)
       }
@@ -611,7 +634,7 @@ export default function DocumentBrowser() {
       setConsignee([])
       setDefaultConsigneeAssigned(false)
     }
-  },[consignees, restrictConsigneeSelectionByPermission, showOnlyYours])
+  }, [consignees, restrictConsigneeSelectionByPermission, showOnlyYours])
   return (
     <Stack>
       {
@@ -633,84 +656,104 @@ export default function DocumentBrowser() {
               <Paper
                 sx={{
                   display: 'flex',
-                  alignItems: smallScreen ? 'flex-start' : 'center',
+                  alignItems: smallScreen ? 'stretch' : 'center',
                   flexDirection: smallScreen ? 'column' : 'row',
                   justifyContent: 'space-between',
                   p: 1,
                 }}
               >
-                <Typography>
-                  {
-                    sampleDocuments?.find((sv: any) => sv.voucherDef.toString() === String(dId))?.name
-                  }
-                </Typography>
-                <Stack
-                  direction={'row'}
-                  spacing={1}
-                  alignItems={smallScreen ? 'flex-start' : 'center'}
-                  sx={{ mt: 1 }}
-                  flexWrap={smallScreen ? 'wrap' : 'nowrap'}
-                  rowGap={smallScreen ? 1 : 0}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: smallScreen ? '100%' : 'auto',
+                  }}
                 >
-                  <Button
-                    id="bulk-button"
-                    disabled={!(rowSelectionModel.length > 0)}
-                    aria-controls={open ? 'bulk-menu' : undefined}
-                    aria-haspopup="true"
-                    aria-expanded={open ? 'true' : undefined}
-                    onClick={handleClick}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: .5,
-                    }}
-                    size="small"
+                  <Typography sx={{ fontWeight: 600 }}>
+                    {
+                      sampleDocuments?.find((sv: any) => sv.voucherDef.toString() === String(dId))?.name
+                    }
+                  </Typography>
+                  {smallScreen && (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      {rowSelectionModel.length > 0 && !showMobileControls && (
+                        <Chip
+                          size="small"
+                          color="primary"
+                          label={`${rowSelectionModel.length} selected`}
+                          sx={{ height: 22, fontSize: '0.725rem', fontWeight: 600 }}
+                        />
+                      )}
+                      <Tooltip title={showMobileControls ? "Hide controls & search" : "Show controls & search"}>
+                        <IconButton
+                          size="small"
+                          onClick={() => setShowMobileControls((prev) => !prev)}
+                          sx={{
+                            border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+                            borderRadius: 1,
+                            p: 0.5,
+                            color: showMobileControls ? theme.palette.primary.main : theme.palette.text.secondary,
+                            bgcolor: showMobileControls ? alpha(theme.palette.primary.main, 0.08) : 'transparent',
+                          }}
+                        >
+                          {showMobileControls ? <KeyboardArrowUpIcon fontSize="small" /> : <TuneIcon fontSize="small" />}
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  )}
+                </Box>
+                <Collapse in={!smallScreen || showMobileControls} timeout={200} sx={{ width: smallScreen ? '100%' : 'auto' }}>
+                  <Stack
+                    direction={'row'}
+                    spacing={1}
+                    alignItems={smallScreen ? 'flex-start' : 'center'}
+                    sx={{ mt: smallScreen ? 1 : 0 }}
+                    flexWrap={smallScreen ? 'wrap' : 'nowrap'}
+                    rowGap={smallScreen ? 1 : 0}
                   >
-                    <Typography variant='body2'>
-                      Bulk Actions
-                    </Typography>
-                    <KeyboardArrowDownIcon />
-                  </Button>
-                  <Divider flexItem orientation='vertical' />
-                  <Button
-                    id="references-button"
-                    disabled={!(rowSelectionModel.length > 0)}
-                    aria-controls={openReference ? 'references-menu' : undefined}
-                    aria-haspopup="true"
-                    aria-expanded={openReference ? 'true' : undefined}
-                    onClick={handleClickReference}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: .5,
-                    }}
-                    size="small"
-                  >
-                    <Typography variant='body2'>
-                      References
-                    </Typography>
-                    <KeyboardArrowDownIcon />
-                  </Button>
-                  <Divider flexItem orientation='vertical' />
-                  <Button
-                    onClick={() => refetch()}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: .5,
-
-                    }}
-                    size="small"
-                  >
-                    <Refresh fontSize='small' />
-                    <Typography variant='body2'>
-                      Refresh
-                    </Typography>
-                  </Button>
-                  <Divider flexItem orientation='vertical' />
-                  <Tooltip title="Show Advanced Filter Options">
                     <Button
-                      onClick={() => setOpenAdvancedFilter(true)}
+                      id="bulk-button"
+                      disabled={!(rowSelectionModel.length > 0)}
+                      aria-controls={open ? 'bulk-menu' : undefined}
+                      aria-haspopup="true"
+                      aria-expanded={open ? 'true' : undefined}
+                      onClick={handleClick}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: .5,
+                      }}
+                      size="small"
+                    >
+                      <Typography variant='body2'>
+                        Bulk Actions
+                      </Typography>
+                      <KeyboardArrowDownIcon />
+                    </Button>
+                    <Divider flexItem orientation='vertical' />
+                    <Button
+                      id="references-button"
+                      disabled={!(rowSelectionModel.length > 0)}
+                      aria-controls={openReference ? 'references-menu' : undefined}
+                      aria-haspopup="true"
+                      aria-expanded={openReference ? 'true' : undefined}
+                      onClick={handleClickReference}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: .5,
+                      }}
+                      size="small"
+                    >
+                      <Typography variant='body2'>
+                        References
+                      </Typography>
+                      <KeyboardArrowDownIcon />
+                    </Button>
+                    <Divider flexItem orientation='vertical' />
+                    <Button
+                      onClick={() => refetch()}
                       sx={{
                         display: 'flex',
                         alignItems: 'center',
@@ -719,90 +762,108 @@ export default function DocumentBrowser() {
                       }}
                       size="small"
                     >
-                      <FilterListIcon fontSize='small' />
+                      <Refresh fontSize='small' />
                       <Typography variant='body2'>
-                        Search Options
+                        Refresh
                       </Typography>
                     </Button>
-                  </Tooltip>
-                  <Divider flexItem orientation='vertical' />
-                  {
-                    (dId !== '109' || dId !== '161') && userHasPreparePrevilage && (
+                    <Divider flexItem orientation='vertical' />
+                    <Tooltip title="Show Advanced Filter Options">
                       <Button
+                        onClick={() => setOpenAdvancedFilter(true)}
                         sx={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: .5
+                          gap: .5,
+
                         }}
-                        onClick={() => {
-                          documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`, { state: { documentViewState: location?.search } })
-                        }}
-                        size='small'
+                        size="small"
                       >
-                        <AddIcon fontSize='small' />
+                        <FilterListIcon fontSize='small' />
                         <Typography variant='body2'>
-                          New Document
+                          Search Options
                         </Typography>
                       </Button>
-                    )
-                  }
-                  {
-                    dId === '161' && (
-                      <Button
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: .5
-                        }}
-                        onClick={handleClickOpenManualConsumption}
-                        size='small'
-                      >
-                        <AddIcon fontSize='small' />
-                        <Typography variant='body2'>
-                          Manual
-                        </Typography>
-                      </Button>
-                    )
-                  }
-                  {
-                    enableDataImportForPeachtree && userHasPreparePrevilage && (
-                      <Button
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: .5
-                        }}
-                        onClick={handleClickOpenPlanASalesImport}
-                        size='small'
-                      >
-                        <AddIcon fontSize='small' />
-                        <Typography variant='body2'>
-                          {
-                            `Import ${title?.replace(/-/g, ' ')}`
-                          }
-                        </Typography>
-                      </Button>
-                    )
-                  }
-                  {
-                    dId === '120' && enableCheckForAnomalies && (
-                      <Button
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: .5
-                        }}
-                        onClick={handleClickOpenAnomalies}
-                        size='small'
-                      >
-                        <Check fontSize='small' />
-                        <Typography variant='body2'>
-                          Check For Anomalies
-                        </Typography>
-                      </Button>
-                    )
-                  }
-                </Stack>
+                    </Tooltip>
+                    <Divider flexItem orientation='vertical' />
+                    {
+                      (dId !== '109' || dId !== '161') && userHasPreparePrevilage && (
+                        <Button
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: .5
+                          }}
+                          onClick={() => {
+                            documentType === 'NL' ? navigate(`/document/${title}/newNL`) : navigate(`/document/${title}/new`, { state: { documentViewState: location?.search } })
+                          }}
+                          size='small'
+                        >
+                          <AddIcon fontSize='small' />
+                          <Typography variant='body2'>
+                            New Document
+                          </Typography>
+                        </Button>
+                      )
+                    }
+                    {
+                      dId === '161' && (
+                        <Button
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: .5
+                          }}
+                          onClick={handleClickOpenManualConsumption}
+                          size='small'
+                        >
+                          <AddIcon fontSize='small' />
+                          <Typography variant='body2'>
+                            Manual
+                          </Typography>
+                        </Button>
+                      )
+                    }
+                    {
+                      enableDataImportForPeachtree && userHasPreparePrevilage && (
+                        <Button
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: .5
+                          }}
+                          onClick={handleClickOpenPlanASalesImport}
+                          size='small'
+                        >
+                          <AddIcon fontSize='small' />
+                          <Typography variant='body2'>
+                            {
+                              `Import ${title?.replace(/-/g, ' ')}`
+                            }
+                          </Typography>
+                        </Button>
+                      )
+                    }
+                    {
+                      dId === '120' && enableCheckForAnomalies && (
+                        <Button
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: .5
+                          }}
+                          onClick={handleClickOpenAnomalies}
+                          size='small'
+                        >
+                          <Check fontSize='small' />
+                          <Typography variant='body2'>
+                            Check For Anomalies
+                          </Typography>
+                        </Button>
+                      )
+                    }
+                  </Stack>
+                </Collapse>
               </Paper>
               <Box>
                 <Menu
@@ -1008,28 +1069,106 @@ export default function DocumentBrowser() {
                 /> 
 
               </Box> */}
-              <CustomDataGrid
-                columns={columns2}
-                data={Array.isArray(documents?.data) ? documents?.data : []}
-                loading={isLoading || isRefetching || stateUpdateMutation.isPending}
-                getRowId={(row: any) => row.voucherCode}
-                isRowSelectable={(row: any) => row?.LastObjectStateDesc !== 'VOID'}
-                selectedRowIds={rowSelectionModel as string[]}
-                onRowDoubleClick={(row: any) => {
-                  setShowDocumentDetail(true)
-                  addSearchParam('detailOpen', `${true}`)
-                  addSearchParam('selectedDocument', `${row.voucherCode}`)
-                  setDocumentIdToPreview(row.voucherDefinition)
-                }}
-                getRowSx={(row: any) => ({
-                  color: row?.color ? row?.color?.toLowerCase() : 'inherit',
-                  textDecoration: row?.LastObjectStateDesc === 'VOID' ? 'line-through' : 'none'
-                })}
-                height={'calc(100vh - 195px)'}
-                onSelectionChange={(selectedIds) => {
-                  setRowSelectionModel(selectedIds);
-                }}
-              />
+              {viewMode === 'grid' ? (
+                <CustomDataGrid
+                  columns={columns2}
+                  data={Array.isArray(documents?.data) ? documents?.data : []}
+                  loading={isLoading || isRefetching || stateUpdateMutation.isPending}
+                  getRowId={(row: any) => row.voucherCode}
+                  isRowSelectable={(row: any) => row?.LastObjectStateDesc !== 'VOID'}
+                  selectedRowIds={rowSelectionModel as string[]}
+                  onRowDoubleClick={(row: any) => {
+                    setShowDocumentDetail(true)
+                    addSearchParam('detailOpen', `${true}`)
+                    addSearchParam('selectedDocument', `${row.voucherCode}`)
+                    setDocumentIdToPreview(row.voucherDefinition)
+                  }}
+                  getRowSx={(row: any) => ({
+                    color: row?.color ? row?.color?.toLowerCase() : 'inherit',
+                    textDecoration: row?.LastObjectStateDesc === 'VOID' ? 'line-through' : 'none'
+                  })}
+                  height={smallScreen ? (showMobileControls ? 'calc(100vh - 310px)' : 'calc(100vh - 75px)') : 'calc(100vh - 195px)'}
+                  onSelectionChange={(selectedIds) => {
+                    setRowSelectionModel(selectedIds);
+                  }}
+                  viewMode={viewMode}
+                  onViewModeChange={handleViewModeChange}
+                  showToolbar={!smallScreen || showMobileControls}
+                />
+              ) : (
+                <DocumentCardView
+                  data={Array.isArray(documents?.data) ? documents?.data : []}
+                  fieldFormat={fieldFormat}
+                  loading={isLoading || isRefetching || stateUpdateMutation.isPending}
+                  getRowId={(row: any) => row.voucherCode}
+                  isRowSelectable={(row: any) => row?.LastObjectStateDesc !== 'VOID'}
+                  selectedRowIds={rowSelectionModel as string[]}
+                  onSelectionChange={(selectedIds) => {
+                    setRowSelectionModel(selectedIds);
+                  }}
+                  onDocumentClick={(row: any) => {
+                    setShowDocumentDetail(true);
+                    addSearchParam('detailOpen', `${true}`);
+                    addSearchParam('selectedDocument', `${row.voucherCode}`);
+                    setDocumentIdToPreview(row.voucherDefinition);
+                  }}
+                  getRowSx={(row: any) => ({
+                    color: row?.color ? row?.color?.toLowerCase() : 'inherit',
+                    textDecoration: row?.LastObjectStateDesc === 'VOID' ? 'line-through' : 'none',
+                  })}
+                  height={smallScreen ? (showMobileControls ? 'calc(100vh - 310px)' : 'calc(100vh - 75px)') : 'calc(100vh - 195px)'}
+                  dId={dId}
+                  viewMode={viewMode}
+                  onViewModeChange={handleViewModeChange}
+                  showToolbar={!smallScreen || showMobileControls}
+                  filteredActivities={filteredActivities}
+                  onActivityClick={(activityData, docId) => {
+                    setSelectedRow(docId);
+                    const targetDoc = documents?.data?.find((d: any) => d?.voucherCode === docId);
+                    if (stateUpdateMutation.isPending) return;
+                    if (targetDoc?.LastObjectState === 'OSD000000044' || (targetDoc?.LastObjectState === 'OSD000000045' && activityData?.stateCode === 'OSD000000051')) {
+                      return;
+                    }
+                    if (activityData?.stateCode === 'OSD000000044') {
+                      setVoidActivityDefn(activityData?.activityDef);
+                      setOpenVoidReason(true);
+                      return;
+                    }
+                    if (activityData?.stateCode === 'OSD000000051' || activityData?.stateCode === 'OSD000000100') {
+                      handleDocumentEdit(
+                        title!,
+                        docId,
+                        Array.isArray(targetDoc?.refering) && targetDoc?.refering?.length > 0 ? targetDoc?.refering?.every((ref: any) => ref?.isvoid) : true
+                      );
+                      return;
+                    }
+                    handleObjectstateClick({
+                      activityDefinition: activityData?.activityDef,
+                      hasIssuingEffect: activityData?.hasEffect,
+                      objectstateCode: activityData?.stateCode
+                    }, docId);
+                  }}
+                  onDocumentEdit={(doc: any) => {
+                    handleDocumentEdit(
+                      title!,
+                      doc.voucherCode,
+                      Array.isArray(doc?.refering) && doc?.refering?.length > 0 ? doc?.refering?.every((ref: any) => ref?.isvoid) : true
+                    );
+                  }}
+                  onVoidDocument={(doc: any) => {
+                    setSelectedRow(doc.voucherCode);
+                    const voidActivity = filteredActivities?.find((a: any) => a?.objectstateCode === 'OSD000000044');
+                    setVoidActivityDefn(voidActivity?.activityDefinition || '');
+                    setOpenVoidReason(true);
+                  }}
+                  onPreviewReference={(code: string) => {
+                    setDocumentIdToPreview(String(dId));
+                    setShowDocumentDetail(true);
+                    addSearchParam('detailOpen', 'true');
+                    addSearchParam('selectedDocument', code.trim());
+                  }}
+                />
+              )}
               <Paper
                 variant="outlined"
                 sx={{
@@ -1771,7 +1910,7 @@ export default function DocumentBrowser() {
         <PlanASalesImport
           onClose={handleClosePlanASalesImport}
           documentDef={dId as string}
-          documentTitle = {(title?.replace(/-/g, ' ')) as string}
+          documentTitle={(title?.replace(/-/g, ' ')) as string}
         />
       </Dialog>
       <Modal

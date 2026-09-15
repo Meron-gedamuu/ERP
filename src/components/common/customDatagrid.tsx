@@ -38,6 +38,8 @@ import {
     useTheme,
     Popover,
     Badge,
+    ToggleButtonGroup,
+    ToggleButton,
 } from '@mui/material';
 import {
     Search as SearchIcon,
@@ -47,6 +49,8 @@ import {
     KeyboardArrowDown as ArrowDownIcon,
     UnfoldMore as UnfoldMoreIcon,
     Close as CloseIcon,
+    TableRows as TableRowsIcon,
+    ViewAgenda as ViewAgendaIcon,
 } from '@mui/icons-material';
 import * as XLSX from 'xlsx';
 
@@ -159,6 +163,9 @@ interface CustomDataGridProps<TData> {
     exportFileName?: string;
     height?: string | number;
     showFooter?: boolean;
+    viewMode?: 'grid' | 'card';
+    onViewModeChange?: (mode: 'grid' | 'card') => void;
+    showToolbar?: boolean;
 }
 
 export default function CustomDataGrid<TData>({
@@ -176,6 +183,9 @@ export default function CustomDataGrid<TData>({
     exportFileName = 'data-export',
     height = '650px',
     showFooter = false,
+    viewMode = 'grid',
+    onViewModeChange,
+    showToolbar = true,
 }: CustomDataGridProps<TData>) {
     const theme = useTheme();
     const [sorting, setSorting] = useState<SortingState>([]);
@@ -343,7 +353,8 @@ export default function CustomDataGrid<TData>({
             }}
         >
             {/* Header / Toolbar */}
-            <Box sx={{ p: 0.75, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
+            {showToolbar && (
+            <Box sx={{ p: 0.75, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` }}>
                 {title && (
                     <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.5 }}>
                         {title}
@@ -369,19 +380,22 @@ export default function CustomDataGrid<TData>({
                             backgroundColor: alpha(theme.palette.background.default, 0.5),
                             '& fieldset': { borderColor: 'transparent' },
                             '&:hover fieldset': { borderColor: alpha(theme.palette.primary.main, 0.2) },
+                            height: 36,
                         }
                     }}
-                    sx={{ width: 350 }}
+                    sx={{ width: { xs: '100%', sm: 260, md: 350 } }}
                 />
                 <Button
                     variant="contained"
                     disableElevation
+                    size="small"
                     startIcon={<FileDownloadIcon />}
                     onClick={handleExport}
                     sx={{
                         borderRadius: 3,
                         textTransform: 'none',
-                        px: 3,
+                        px: 2.5,
+                        height: 36,
                         fontWeight: 600,
                         backgroundColor: theme.palette.primary.main,
                         '&:hover': { backgroundColor: theme.palette.primary.dark }
@@ -389,7 +403,28 @@ export default function CustomDataGrid<TData>({
                 >
                     Export to Excel
                 </Button>
+                {onViewModeChange && (
+                    <ToggleButtonGroup
+                        size="small"
+                        value={viewMode}
+                        exclusive
+                        onChange={(_, val) => val && onViewModeChange(val)}
+                        sx={{ height: 36 }}
+                    >
+                        <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1 }}>
+                            <Tooltip title="Grid View">
+                                <TableRowsIcon fontSize="small" />
+                            </Tooltip>
+                        </ToggleButton>
+                        <ToggleButton value="card" aria-label="Card View" sx={{ px: 1 }}>
+                            <Tooltip title="Card View">
+                                <ViewAgendaIcon fontSize="small" />
+                            </Tooltip>
+                        </ToggleButton>
+                    </ToggleButtonGroup>
+                )}
             </Box>
+            )}
 
             {/* Table Container */}
             <TableContainer

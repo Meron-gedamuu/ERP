@@ -19,6 +19,52 @@ import CloseIcon from '@mui/icons-material/Close'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BranchContext } from '../../components/context/branchContext';
 import { Edit } from '@mui/icons-material';
+import { Tooltip, ToggleButtonGroup, ToggleButton, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import TableRowsIcon from '@mui/icons-material/TableRows';
+import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
+import { GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport } from '@mui/x-data-grid';
+import ConsigneeCardView from './consigneeCardView';
+
+function ConsigneeGridToolbar({
+  viewMode,
+  onViewModeChange,
+  exportFileName
+}: {
+  viewMode?: 'grid' | 'card';
+  onViewModeChange?: (mode: 'grid' | 'card') => void;
+  exportFileName?: string;
+}) {
+  return (
+    <GridToolbarContainer sx={{ p: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+      <GridToolbarQuickFilter size="small" />
+      <GridToolbarExport
+        csvOptions={{ utf8WithBom: true, fileName: exportFileName || 'consignees' }}
+        printOptions={{ disableToolbarButton: true }}
+      />
+      {onViewModeChange && (
+        <ToggleButtonGroup
+          size="small"
+          value={viewMode}
+          exclusive
+          onChange={(_, val) => val && onViewModeChange(val)}
+          sx={{ height: 32 }}
+        >
+          <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1, borderRadius: 0 }}>
+            <Tooltip title="Grid View">
+              <TableRowsIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+          <ToggleButton value="card" aria-label="Card View" sx={{ px: 1, borderRadius: 0 }}>
+            <Tooltip title="Card View">
+              <ViewAgendaIcon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+        </ToggleButtonGroup>
+      )}
+    </GridToolbarContainer>
+  );
+}
 
 interface ConsigneeProps {
   type: 6 | 7 | 8 | 9
@@ -70,6 +116,18 @@ export default function Consignees(props: ConsigneeProps) {
   };
   const { activeBranch } = React.useContext(BranchContext)
   const { smallScreen } = useSmallScreen();
+  const theme = useTheme();
+  const isSmall = useMediaQuery(theme.breakpoints.down('md'));
+  const [viewMode, setViewMode] = React.useState<'grid' | 'card'>(() => {
+    const saved = localStorage.getItem('forloop_consignee_view_mode');
+    if (saved === 'grid' || saved === 'card') return saved;
+    return isSmall ? 'card' : 'grid';
+  });
+
+  const handleViewModeChange = React.useCallback((mode: 'grid' | 'card') => {
+    setViewMode(mode);
+    localStorage.setItem('forloop_consignee_view_mode', mode);
+  }, []);
   const [openFilter, setOpenFilter] = React.useState(false)
   const [openDrawer, setOPenDrawer] = React.useState(false)
   const [dateCriterion, setDateCriterion] = React.useState<string>('showall')
@@ -186,13 +244,43 @@ export default function Consignees(props: ConsigneeProps) {
               height: 'calc(100vh - 130px)',
               background: 'white'
             }}>
-            <StyledDataGrid
-              density='compact'
-              columns={columns}
-              rows={consigneeList ? consigneeList : []}
-              loading={isLoading || isRefetching}
-              getRowId={(row) => row?.OrganizationCode}
-            />
+            {viewMode === 'grid' ? (
+              <StyledDataGrid
+                density='compact'
+                columns={columns}
+                rows={consigneeList ? consigneeList : []}
+                loading={isLoading || isRefetching}
+                getRowId={(row) => row?.OrganizationCode}
+                slots={{ toolbar: ConsigneeGridToolbar }}
+                slotProps={{
+                  toolbar: {
+                    viewMode,
+                    onViewModeChange: handleViewModeChange,
+                    exportFileName: type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants',
+                  } as any
+                }}
+                onRowDoubleClick={(params) => {
+                  navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${params.row?.OrganizationCode}`, {
+                    state: { consignee: params.row }
+                  });
+                }}
+              />
+            ) : (
+              <ConsigneeCardView
+                data={consigneeList ? consigneeList : []}
+                loading={isLoading || isRefetching}
+                type={type}
+                viewMode={viewMode}
+                onViewModeChange={handleViewModeChange}
+                exportFileName={type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}
+                onConsigneeEdit={(row) => {
+                  navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${row?.OrganizationCode}`, {
+                    state: { consignee: row }
+                  });
+                }}
+                height="100%"
+              />
+            )}
             {
               openDrawer && (
                 <Drawer

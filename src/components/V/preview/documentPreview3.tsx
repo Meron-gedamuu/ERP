@@ -69,6 +69,9 @@ const PrintContainer = styled.div`
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 170px);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
   @media print {
@@ -76,6 +79,7 @@ const PrintContainer = styled.div`
     flex-direction: column;
     min-height: 100vh;
     padding: 0;
+    overflow: visible;
     background: var(--doc-ivory, #ffffff);
   }
 `;
@@ -170,8 +174,8 @@ const DocumentPreview3 = (props: previewProps) => {
     enabled: Boolean(localStorage.getItem('code'))
   })
   const documentPalette = getDocumentPalette(brandingDetails)
-  const { data: printImages, isFetched: printImagesFetched, isError: printImagesError } = useQuery({
-    queryKey: ['document_print_images_v6', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
+  const { data: printImages } = useQuery({
+    queryKey: ['document_print_images_v7', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
       documentAttachment: {},
       companyInfo: {},
@@ -181,7 +185,6 @@ const DocumentPreview3 = (props: previewProps) => {
       isEmbasku,
       isEmbaskuDomain,
     }),
-    enabled: Boolean(brandingDetails) || isEmbaskuDomain === true,
     staleTime: Infinity,
     retry: 0,
   })
@@ -2034,9 +2037,9 @@ const DocumentPreview3 = (props: previewProps) => {
                     {/* <Divider/> */}
                     {documentViewMode === 'print' ? (
                       <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
-                        {documentAttachmentInfo && (printImages || printImagesFetched || printImagesError) ? (
+                        {documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${printImages.logoSrc ? 'logo' : 'no-logo'}-${printImages.stampSrc ? 'stamp' : 'no-stamp'}-${printImages.headerImageSrc ? 'header' : 'no-header'}-${printImages.footerImageSrc ? 'footer' : 'no-footer'}`}
+                            key={`${printImages?.logoSrc ? 'logo' : 'no-logo'}-${printImages?.stampSrc ? 'stamp' : 'no-stamp'}-${printImages?.headerImageSrc ? 'header' : 'no-header'}-${printImages?.footerImageSrc ? 'footer' : 'no-footer'}`}
                             width='100%'
                             height='100%'
                             showToolbar

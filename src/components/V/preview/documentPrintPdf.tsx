@@ -49,6 +49,22 @@ function addressValueIsLong(value?: string) {
   return parts.length > 1 || text.length > 28
 }
 
+function chunkRows<T>(items: T[], size: number) {
+  const rows: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size))
+  }
+  return rows
+}
+
+function addressFieldSpan(row: { value: string }[], indexInRow: number) {
+  if (row.length === 3) return 1
+  if (row.length === 1) return 3
+  const long = row.map((field) => addressValueIsLong(field.value))
+  if (long.filter(Boolean).length === 1) return long[indexInRow] ? 2 : 1
+  return 1
+}
+
 function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   const ink = c.text
   const copper = c.primary
@@ -147,13 +163,15 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     borderStyle: 'solid',
   },
   addressGrid: {
+    flexDirection: 'column',
+  },
+  addressRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'flex-start',
+    marginBottom: 6,
   },
   addressCell: {
-    paddingRight: 16,
-    marginBottom: 6,
+    paddingRight: 12,
   },
   addressLabel: {
     fontSize: 8,
@@ -538,18 +556,24 @@ function printImageFetchUrl(url: string) {
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string) {
   return new Promise<T>((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error(message)), ms)
+    const timer = setTimeout(() => reject(new Error(message)), ms)
     promise.then(
       (value) => {
-        window.clearTimeout(timer)
+        clearTimeout(timer)
         resolve(value)
       },
       (error) => {
-        window.clearTimeout(timer)
+        clearTimeout(timer)
         reject(error)
       },
     )
   })
+}
+
+function hasPrintableImageUrl(url?: string | null): url is string {
+  if (typeof url !== 'string') return false
+  const value = url.trim()
+  return Boolean(value) && value !== 'null' && value !== 'undefined'
 }
 
 function isPdfReadyDataUrl(url: string) {
@@ -581,7 +605,7 @@ function loadHtmlImage(src: string) {
       if (error) reject(error)
       else resolve(img)
     }
-    const timer = window.setTimeout(() => finish(new Error('Image load timed out')), 8000)
+    const timer = window.setTimeout(() => finish(new Error('Image load timed out')), 4000)
     img.onload = () => finish()
     img.onerror = () => finish(new Error('Image failed to load'))
     img.src = src
@@ -613,7 +637,7 @@ function isProbablyImageBlob(blob: Blob) {
 
 async function fetchImageBlob(url: string) {
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), 8000)
+  const timer = setTimeout(() => controller.abort(), 5000)
   try {
     const response = await fetch(url, { signal: controller.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -621,7 +645,7 @@ async function fetchImageBlob(url: string) {
     if (!blob.size || !isProbablyImageBlob(blob)) throw new Error('Not an image')
     return blob
   } finally {
-    window.clearTimeout(timer)
+    clearTimeout(timer)
   }
 }
 
@@ -637,12 +661,12 @@ async function blobToPdfDataUrl(blob: Blob) {
 
 export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?: boolean, brandingDetails?: any) {
   if (isEmbasku) return undefined
-  return brandingDetails?.documentLogoUrl
-    || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')
+  if (hasPrintableImageUrl(brandingDetails?.documentLogoUrl)) return brandingDetails.documentLogoUrl
+  return isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png'
 }
 
 export async function imageUrlToDataUrl(url?: string | null) {
-  if (!url) return undefined
+  if (!hasPrintableImageUrl(url)) return undefined
   if (isPdfReadyDataUrl(url)) return url.replace('data:image/jpg', 'data:image/jpeg')
   if (url.startsWith('data:image/')) {
     try {
@@ -672,29 +696,42 @@ export async function imageUrlToDataUrl(url?: string | null) {
 }
 
 export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): Promise<DocumentPrintPdfProps> {
-  const resolveSrc = async (src?: string, fallback?: string | null) => {
-    if (src && isPdfReadyDataUrl(src)) return src
+  const resolveSrc = async (src?: string | null, fallback?: string | null) => {
+    const url = hasPrintableImageUrl(src) ? src : (hasPrintableImageUrl(fallback) ? fallback : undefined)
+    if (!url) return undefined
+    if (isPdfReadyDataUrl(url)) return url
     try {
-      return await withTimeout(imageUrlToDataUrl(src || fallback), 10000, 'Print image timed out')
+      return await withTimeout(imageUrlToDataUrl(url), 6000, 'Print image timed out')
     } catch {
       return undefined
     }
   }
-  const hasHeaderImage = Boolean(props.headerImageSrc || props.brandingDetails?.headerImageUrl)
-  const [logoSrc, headerImageSrc, stampSrc, footerImageSrc] = await Promise.all([
-    hasHeaderImage
-      ? undefined
-      : resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
-    resolveSrc(props.headerImageSrc, props.brandingDetails?.headerImageUrl),
-    resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
-    resolveSrc(props.footerImageSrc, props.brandingDetails?.footerImageUrl),
-  ])
-  return {
+  const hasHeaderImage = hasPrintableImageUrl(props.headerImageSrc) || hasPrintableImageUrl(props.brandingDetails?.headerImageUrl)
+  const emptyImages = {
     ...props,
-    logoSrc,
-    headerImageSrc,
-    stampSrc,
-    footerImageSrc,
+    logoSrc: undefined,
+    headerImageSrc: undefined,
+    stampSrc: undefined,
+    footerImageSrc: undefined,
+  }
+  try {
+    const [logoSrc, headerImageSrc, stampSrc, footerImageSrc] = await withTimeout(Promise.all([
+      hasHeaderImage
+        ? Promise.resolve(undefined)
+        : resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
+      resolveSrc(props.headerImageSrc, props.brandingDetails?.headerImageUrl),
+      resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
+      resolveSrc(props.footerImageSrc, props.brandingDetails?.footerImageUrl),
+    ]), 7000, 'Print images timed out')
+    return {
+      ...props,
+      logoSrc,
+      headerImageSrc,
+      stampSrc,
+      footerImageSrc,
+    }
+  } catch {
+    return emptyImages
   }
 }
 
@@ -794,7 +831,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const companyName = isEmbasku ? 'Embaksu Trading plc' : companyInfo?.name
   const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
   const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
-  const addressFields = groupAddressInfo(documentAttachment?.address_info)
+  const addressRows = chunkRows(groupAddressInfo(documentAttachment?.address_info), 3)
   const logoSrc = providedLogoSrc
   const headerImage = headerImageSrc
   const stampUrl = stampSrc
@@ -897,26 +934,25 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
           </View>
         </View>
 
-        {addressFields.length > 0 && (
+        {addressRows.length > 0 && (
           <View style={styles.addressBox} wrap={false}>
             <View style={styles.addressGrid}>
-              {addressFields.map((info) => {
-                const longValue = addressValueIsLong(info.value)
-                return (
-                  <View
-                    key={info?.description}
-                    style={{
-                      ...styles.addressCell,
-                      flexGrow: longValue ? 1 : 0,
-                      flexShrink: 1,
-                      flexBasis: longValue ? 220 : 'auto',
-                    }}
-                  >
-                    <Text style={styles.addressLabel}>{info?.description || ''}</Text>
-                    <Text style={styles.addressValue}>{info?.value || ''}</Text>
-                  </View>
-                )
-              })}
+              {addressRows.map((row, rowIndex) => (
+                <View key={rowIndex} style={styles.addressRow}>
+                  {row.map((info, cellIndex) => (
+                    <View
+                      key={info?.description || info?.code}
+                      style={{
+                        ...styles.addressCell,
+                        width: `${addressFieldSpan(row, cellIndex) * 33.33}%`,
+                      }}
+                    >
+                      <Text style={styles.addressLabel}>{info?.description || ''}</Text>
+                      <Text style={styles.addressValue}>{info?.value || ''}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
             </View>
           </View>
         )}

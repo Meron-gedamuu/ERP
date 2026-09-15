@@ -15,6 +15,7 @@ import CreditAndCollectionAgingReport from "./receivableReports/creditAndCollect
 import PriceOverrideReport from "./generalReports/priceOverrideReport"
 import PaymentReport from "./generalReports/paymentReport"
 import PaymentTrackingReport from "./paymentReports/paymentTrackingReport"
+import PaymentStatusReport from "./paymentReports/paymentStatusReport"
 function groupReport(inputData: any) {
     const outputArr: any = []
     inputData?.forEach((data: any) => {
@@ -181,12 +182,20 @@ export const reportTypes: ReportTypeList[] = [
         reportUi: () => <DetailedSalesReport />
     },
     {
-        id:20,
-        name:'Payment Tracking',
-        type:'Payment Report',
-        createdBy:'System Generated',
-        reportPath:'/paymentReport',
-        reportUi:()=><PaymentTrackingReport/>
+        id: 20,
+        name: 'Payment Tracking',
+        type: 'Payment Report',
+        createdBy: 'System Generated',
+        reportPath: '/paymentReport',
+        reportUi: () => <PaymentTrackingReport />
+    },
+    {
+        id: 22,
+        name: 'Payment Status',
+        type: 'Payment Report',
+        createdBy: 'System Generated',
+        reportPath: '/paymentStatus',
+        reportUi: () => <PaymentStatusReport />
     },
     {
         id: 14,
