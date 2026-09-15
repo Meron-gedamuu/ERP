@@ -2634,6 +2634,8 @@ export default function MainDocumentForm(props: DocumentProps) {
             basePrice: row?.defaultPrice,
             isUnitAdjustment: Boolean(row?.addedAmnt) || Boolean(row?.discountedAmnt),
           } : null,
+          previousReading: row?.previousReading,
+          currentReading: row?.currentReading,
           remark: enableLineitemExtenssion ? row?.description : '',
         }
       )),
@@ -3185,7 +3187,11 @@ export default function MainDocumentForm(props: DocumentProps) {
             conversionUomCodes,
             itemSubs: Array.isArray(ltData?.replacement) && ltData?.replacement?.length > 0 ? ltData?.replacement?.map((r: any) => ({ code: r?.code, name: r?.name, id: randomId() })) : [],
             warrantyEndDate: Array.isArray(ltData?.serial_definition) && ltData?.serial_definition?.length > 0 && ltData?.serial_definition?.at(0)?.warrantyEndDate ? dayjs(ltData?.serial_definition?.at(0)?.warrantyEndDate).format('YYYY-MM-DD') : undefined,
-            uomQty: providedLineitemUomQty
+            uomQty: providedLineitemUomQty,
+            currentReading: ltData?.readingDetail?.current_reading,
+            previousReading: ltData?.readingDetail?.previous_reading,
+            previousReadingDate: ltData?.readingDetail?.reading_date,
+            isMeterReading: ltData?.isMeterReading,
           }
         )
       })

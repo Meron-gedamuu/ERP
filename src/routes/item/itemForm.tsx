@@ -125,11 +125,10 @@ export default function ItemForm(props: ItemFormProps) {
   const { code } = useParams()
   const navigate = useNavigate();
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
     "imperial.4loop.tech",
-    "localhost",
   ].includes(window.location.hostname);
   const { activeBranch } = React.useContext(BranchContext)
   const [enableSerial, setEnableSerial] = React.useState(false)

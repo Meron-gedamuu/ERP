@@ -111,6 +111,7 @@ export default function ItemList(props: { reference: number, description: string
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasItemValueAccess = access?.find((acc: any) => acc.description === 'Item Price Tab')
   const hasProductValueAccess = access?.find((acc: any) => acc.description === 'Product Price Tab')
+  const hasPropertyValueAccess = access?.find((acc: any) => acc.description === 'Property Value')
   const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance') || true
   const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
   const [enablePriceUpdateOnRow, setEnablePriceUpdateRow] = useState(false)
@@ -310,7 +311,7 @@ export default function ItemList(props: { reference: number, description: string
   const handleUpdateOnRowClose = () => {
     setUpdateOnRowAnchorEl(null);
   };
-  const canEnablePriceUpdateOnRow = reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : false
+  const canEnablePriceUpdateOnRow = reference === 1 ? hasItemValueAccess : reference === 2 ? hasProductValueAccess : hasPropertyValueAccess
   const enabledRowUpdateCount = [
     canEnablePriceUpdateOnRow && enablePriceUpdateOnRow,
     enableWeightUpdateOnRow,
