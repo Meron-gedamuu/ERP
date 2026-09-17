@@ -208,7 +208,7 @@ export default function ItemDetail(props: ItemDetailProps) {
                     <IconButton
                       size="small"
                       onClick={() => {
-                        navigate(reference === 1 ? `/items/editItem/${itemCode}` : reference === 2 ? `/products/editProduct/${itemCode}` : `/properties/editProperty/${itemCode}`)
+                        navigate(reference === 1 ? `/items/editItem/${encodeURIComponent(itemCode)}` : reference === 2 ? `/products/editProduct/${encodeURIComponent(itemCode)}` : `/properties/editProperty/${encodeURIComponent(itemCode)}`)
                       }}
                     >
                       <EditOutlinedIcon

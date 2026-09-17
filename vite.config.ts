@@ -2,16 +2,6 @@ import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } fro
 import react from '@vitejs/plugin-react'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
-function isAllowedPrintImageHost(hostname: string) {
-  const host = hostname.toLowerCase()
-  return (
-    host === 's3.amazonaws.com'
-    || /^s3[.-][a-z0-9-]+\.amazonaws\.com$/.test(host)
-    || /\.s3\.amazonaws\.com$/.test(host)
-    || /\.s3[.-][a-z0-9-]+\.amazonaws\.com$/.test(host)
-  )
-}
-
 async function handlePrintImageProxy(req: IncomingMessage, res: ServerResponse) {
   if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405
@@ -29,9 +19,9 @@ async function handlePrintImageProxy(req: IncomingMessage, res: ServerResponse) 
     }
 
     const parsed = new URL(target)
-    if (!['http:', 'https:'].includes(parsed.protocol) || !isAllowedPrintImageHost(parsed.hostname)) {
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
       res.statusCode = 403
-      res.end('Host not allowed')
+      res.end('Protocol not allowed')
       return
     }
 

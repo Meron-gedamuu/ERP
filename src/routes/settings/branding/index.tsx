@@ -497,7 +497,7 @@ export default function Branding() {
                         startIcon={mutation.isPending ? <CircularProgress size={20} color="inherit" /> : <SaveIcon />}
                         onClick={handleSave}
                         disabled={mutation.isPending}
-                        sx={{textTransform: 'none', borderRadius: '8px', px: 3 }}
+                        sx={{ textTransform: 'none', borderRadius: '8px', px: 3 }}
                     >
                         Save Settings
                     </Button>
@@ -719,7 +719,7 @@ export default function Branding() {
                                                         <img src={activeMainLogo} alt="Logo" style={{ height: 24, objectFit: 'contain' }} />
                                                     ) : (
                                                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: primaryColor }}>
-                                                            4loop Stock
+                                                            Your Company
                                                         </Typography>
                                                     )}
                                                 </Box>
@@ -841,7 +841,7 @@ export default function Branding() {
                                                 )}
 
                                                 <Box sx={{ textAlign: 'right' }}>
-                                                    <Typography sx={{ fontSize: 9, fontWeight: 700, color: textColor }}>4loop PLC.</Typography>
+                                                    <Typography sx={{ fontSize: 9, fontWeight: 700, color: textColor }}>Your Company plc.</Typography>
                                                     <Typography sx={{ fontSize: 7, color: '#64748B', lineHeight: 1.3 }}>
                                                         Megenagna City Square Mall<br />
                                                         info@4loop.tech | +251927784322

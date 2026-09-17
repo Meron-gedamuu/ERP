@@ -32,7 +32,11 @@ import CustomAlert from '../../common/alert';
 import uploadAttachment from '../../../api/common/uploadAttachment';
 import HideSourceIcon from '@mui/icons-material/HideSource';
 import PreviewBody from './previewBody';
-import { DocumentPrintPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
+import { DocumentPrintPdf, downloadDocumentPdf, getDefaultDocumentLogoUrl, isMobileEnvironment, openOrShareDocumentPdf, printDocumentPdf, resolveDocumentPrintImages } from './documentPrintPdf';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import DownloadIcon from '@mui/icons-material/Download';
+import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import getBrandingDetails from '../../../api/settings/branding/getBrandingDetails';
 import { documentPaletteCssVars, getDocumentPalette } from './documentBrandColors';
 import SubstitutionArea, { SubsitutionRow } from './substitiutionArea';
@@ -132,7 +136,7 @@ const DocumentPreview3 = (props: previewProps) => {
     'localhost'
   ].includes(window.location.hostname);
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'test.4loopes.com',
     'endurance.technotrendset.net',
     "endurance.4loop.tech",
@@ -175,7 +179,7 @@ const DocumentPreview3 = (props: previewProps) => {
   })
   const documentPalette = getDocumentPalette(brandingDetails)
   const { data: printImages } = useQuery({
-    queryKey: ['document_print_images_v7', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
+    queryKey: ['document_print_images_v8', brandingDetails?.documentLogoUrl, brandingDetails?.headerImageUrl, brandingDetails?.stampUrl, brandingDetails?.footerImageUrl, isEmbasku, isEmbaskuDomain],
     queryFn: () => resolveDocumentPrintImages({
       documentAttachment: {},
       companyInfo: {},
@@ -186,7 +190,8 @@ const DocumentPreview3 = (props: previewProps) => {
       isEmbaskuDomain,
     }),
     staleTime: Infinity,
-    retry: 0,
+    retry: 1,
+    enabled: Boolean(brandingDetails),
   })
   const [documentViewMode, setDocumentViewMode] = React.useState<'preview' | 'print'>('preview')
   const [hideItemSpecification, setHideItemSpecification] = React.useState(false)
@@ -574,15 +579,48 @@ const DocumentPreview3 = (props: previewProps) => {
     categoryCodes,
     showTotalNumberOfItems,
     paperSize,
-    logoSrc: printImages?.logoSrc,
-    headerImageSrc: printImages?.headerImageSrc,
-    stampSrc: printImages?.stampSrc,
-    footerImageSrc: printImages?.footerImageSrc,
+    logoSrc: printImages?.logoSrc || (!brandingDetails?.headerImageUrl ? getDefaultDocumentLogoUrl(isEmbasku, isEmbaskuDomain, brandingDetails) : undefined),
+    headerImageSrc: printImages?.headerImageSrc || brandingDetails?.headerImageUrl || undefined,
+    stampSrc: printImages?.stampSrc || brandingDetails?.stampUrl || undefined,
+    footerImageSrc: printImages?.footerImageSrc || brandingDetails?.footerImageUrl || undefined,
     documentStates,
     showStamp,
   }
-  const handlePrinting = () => {
-    printDocumentPdf(documentPrintProps)
+  const isMobile = Boolean(smallScreen || isMobileEnvironment())
+  const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false)
+
+  const handleMobileOpenPdf = async () => {
+    setIsGeneratingPdf(true)
+    try {
+      await openOrShareDocumentPdf(documentPrintProps)
+    } catch (error) {
+      console.error('Failed to open PDF:', error)
+      toast.error('Failed to open PDF')
+    } finally {
+      setIsGeneratingPdf(false)
+    }
+  }
+
+  const handleMobileDownloadPdf = async () => {
+    setIsGeneratingPdf(true)
+    try {
+      await downloadDocumentPdf(documentPrintProps)
+      toast.success('Download started')
+    } catch (error) {
+      console.error('Failed to download PDF:', error)
+      toast.error('Failed to download PDF')
+    } finally {
+      setIsGeneratingPdf(false)
+    }
+  }
+
+  const handlePrinting = async () => {
+    try {
+      await printDocumentPdf(documentPrintProps)
+    } catch (error) {
+      console.error('Print error:', error)
+      toast.error('Failed to prepare document for printing')
+    }
   }
   const [paymentDate, setPaymentDate] = React.useState(dayjs())
   const [paymentRows, setPaymentRows] = React.useState<PaymentRow[]>([
@@ -1586,7 +1624,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                             return;
                                           }
                                           onEdit(
-                                            documentCode,
+                                            encodeURIComponent(documentCode),
                                             documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid),
                                             true
                                           );
@@ -1690,7 +1728,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                   if (origin === 'documentCreation') {
                                     handlePreviewClose();
                                   }
-                                  onEdit(documentCode, documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
+                                  onEdit(encodeURIComponent(documentCode), documentAttachmentInfo?.referedBy?.every((ref: any) => ref?.IsVoid));
                                   return;
 
                                   // if (origin === 'documentCreation') {
@@ -2036,10 +2074,92 @@ const DocumentPreview3 = (props: previewProps) => {
                     </Paper>
                     {/* <Divider/> */}
                     {documentViewMode === 'print' ? (
-                      <Box sx={{ height: 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
-                        {documentAttachmentInfo ? (
+                      <Box sx={{ minHeight: isMobile ? 'calc(100vh - 200px)' : 'calc(100vh - 170px)', height: isMobile ? 'auto' : 'calc(100vh - 170px)', bgcolor: documentPalette.ivory }}>
+                        {isMobile ? (
+                          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: { xs: 2.5, sm: 4 }, minHeight: 'calc(100vh - 200px)' }}>
+                            <Paper
+                              elevation={3}
+                              sx={{
+                                p: 3.5,
+                                maxWidth: 400,
+                                width: '100%',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: 2,
+                                borderRadius: 3,
+                                bgcolor: documentPalette.paper,
+                                border: `1px solid ${documentPalette.hairline}`,
+                                borderTop: `5px solid ${documentPalette.primary}`,
+                                textAlign: 'center'
+                              }}
+                            >
+                              <PictureAsPdfIcon sx={{ fontSize: 64, color: '#e53935' }} />
+                              <Box>
+                                <Typography variant="h6" fontWeight={700} sx={{ color: documentPalette.text, fontSize: '1.1rem' }}>
+                                  {documentAttachmentInfo?.voucher_data?.voucherDefinitionName || 'Document PDF'}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mt: 0.5 }}>
+                                  {documentAttachmentInfo?.voucher_data?.code}
+                                </Typography>
+                              </Box>
+                              <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.45, px: 1 }}>
+                                Mobile browsers do not support embedded PDF viewer extensions inside web pages. Tap below to view in your device's PDF reader or download the file.
+                              </Typography>
+                              <Stack spacing={1.5} sx={{ width: '100%', mt: 1 }}>
+                                <Button
+                                  variant="contained"
+                                  startIcon={isGeneratingPdf ? <CircularProgress size={18} color="inherit" /> : <OpenInNewIcon />}
+                                  disabled={isGeneratingPdf}
+                                  onClick={handleMobileOpenPdf}
+                                  sx={{
+                                    bgcolor: documentPalette.primary,
+                                    '&:hover': { bgcolor: documentPalette.primaryDark },
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    py: 1.2,
+                                    borderRadius: 1.5,
+                                    boxShadow: 2
+                                  }}
+                                >
+                                  {isGeneratingPdf ? 'Preparing PDF...' : 'Open in PDF Viewer'}
+                                </Button>
+                                <Button
+                                  variant="outlined"
+                                  startIcon={<DownloadIcon />}
+                                  disabled={isGeneratingPdf}
+                                  onClick={handleMobileDownloadPdf}
+                                  sx={{
+                                    borderColor: documentPalette.primary,
+                                    color: documentPalette.primary,
+                                    textTransform: 'none',
+                                    fontWeight: 600,
+                                    py: 1,
+                                    borderRadius: 1.5
+                                  }}
+                                >
+                                  Download PDF
+                                </Button>
+                                <Button
+                                  variant="text"
+                                  size="small"
+                                  startIcon={<VisibilityIcon />}
+                                  onClick={() => setDocumentViewMode('preview')}
+                                  sx={{
+                                    color: documentPalette.text,
+                                    textTransform: 'none',
+                                    fontSize: 13,
+                                    mt: 0.5
+                                  }}
+                                >
+                                  Switch back to Preview mode
+                                </Button>
+                              </Stack>
+                            </Paper>
+                          </Box>
+                        ) : documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${printImages?.logoSrc ? 'logo' : 'no-logo'}-${printImages?.stampSrc ? 'stamp' : 'no-stamp'}-${printImages?.headerImageSrc ? 'header' : 'no-header'}-${printImages?.footerImageSrc ? 'footer' : 'no-footer'}`}
+                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}`}
                             width='100%'
                             height='100%'
                             showToolbar
@@ -2054,75 +2174,75 @@ const DocumentPreview3 = (props: previewProps) => {
                         )}
                       </Box>
                     ) : (
-                    <PrintContainer
-                      ref={componentRef}
-                      style={documentPaletteCssVars(documentPalette)}
-                    >
-                      <Content>
-                        {
-                          (isVoid || (!isIssued && false)) && (
-                            <Box
-                              sx={{
-                                position: 'absolute',
-                                left: 0,
-                                top: 0,
-                                p: .4,
-                                minWidth: 100,
-                                background: isVoid ? 'red' : (!isIssued && false) ? '#FC9534' : 'gray',
-                                color: "white"
-                              }}
-                            >
-                              <Typography
-                                textTransform={'uppercase'}
-                                textAlign={'center'}
+                      <PrintContainer
+                        ref={componentRef}
+                        style={documentPaletteCssVars(documentPalette)}
+                      >
+                        <Content>
+                          {
+                            (isVoid || (!isIssued && false)) && (
+                              <Box
                                 sx={{
-                                  textDecoration: isVoid ? 'line-through' : ''
+                                  position: 'absolute',
+                                  left: 0,
+                                  top: 0,
+                                  p: .4,
+                                  minWidth: 100,
+                                  background: isVoid ? 'red' : (!isIssued && false) ? '#FC9534' : 'gray',
+                                  color: "white"
                                 }}
                               >
-                                {
-                                  isVoid ? 'Void' : (!isIssued && false) ? 'Invalid' : ''
-                                }
-                              </Typography>
-                            </Box>
-                          )
-                        }
-                        <PreviewBody
-                          companyInfo={companyDetail}
-                          documentAttachment={documentAttachmentInfo}
-                          isFromPreparation={false}
-                          printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
-                          ref={mainContentRef}
-                          showGrandTotalInfo={!showAmountInfo && printValues !== 'None'}
-                          hideVatColumn={hideVatColumn}
-                          dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-                          category={category}
-                          categoryInputValue={categoryInputValue}
-                          setCategoryInputValue={setCategoryInputValue}
-                          setCategory={setCategory}
-                          type={type}
-                          hasReferenceColumn={showReferenceColumn}
-                          shipmentGroupedLineitemDisplay={enableShipmentDetail}
-                          showAncestorReference={showAncestorReference}
-                          enableLineitemRemoval={enableLineitemRemoval}
-                          showItemCodeInsteadOfName={showItemCodeInsteadOfName}
-                          showOnlyGrandTotal={showOnlyGrandTotal}
-                          hideItemSpecification={hideItemSpecification}
-                          targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
-                          printArticleCode={printArticleCode}
-                          totalItems={
-                            showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                                <Typography
+                                  textTransform={'uppercase'}
+                                  textAlign={'center'}
+                                  sx={{
+                                    textDecoration: isVoid ? 'line-through' : ''
+                                  }}
+                                >
+                                  {
+                                    isVoid ? 'Void' : (!isIssued && false) ? 'Invalid' : ''
+                                  }
+                                </Typography>
+                              </Box>
+                            )
                           }
-                        />
-                      </Content>
-                      <PrintFooter>
-                        <PreviewFooterComponent
-                          activity_data={documentAttachmentInfo?.activity_data}
-                          documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
-                          ref={footerRef}
-                          showStamp={showStamp}
-                        />
-                      </PrintFooter>
-                    </PrintContainer>
+                          <PreviewBody
+                            companyInfo={companyDetail}
+                            documentAttachment={documentAttachmentInfo}
+                            isFromPreparation={false}
+                            printValues={userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'}
+                            ref={mainContentRef}
+                            showGrandTotalInfo={!showAmountInfo && printValues !== 'None'}
+                            hideVatColumn={hideVatColumn}
+                            dId={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                            category={category}
+                            categoryInputValue={categoryInputValue}
+                            setCategoryInputValue={setCategoryInputValue}
+                            setCategory={setCategory}
+                            type={type}
+                            hasReferenceColumn={showReferenceColumn}
+                            shipmentGroupedLineitemDisplay={enableShipmentDetail}
+                            showAncestorReference={showAncestorReference}
+                            enableLineitemRemoval={enableLineitemRemoval}
+                            showItemCodeInsteadOfName={showItemCodeInsteadOfName}
+                            showOnlyGrandTotal={showOnlyGrandTotal}
+                            hideItemSpecification={hideItemSpecification}
+                            targetCharacterToHideItemSpecification={targetCharacterToHideItemSpecification}
+                            printArticleCode={printArticleCode}
+                            totalItems={
+                              showTotalNumberOfItems ? documentAttachmentInfo?.line_item_data?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))?.reduce((acc: number, cv: any) => acc + cv?.quantity, 0) : undefined
+                            }
+                          />
+                        </Content>
+                        <PrintFooter>
+                          <PreviewFooterComponent
+                            activity_data={documentAttachmentInfo?.activity_data}
+                            documentDef={documentAttachmentInfo?.voucher_data?.voucherDefinition}
+                            ref={footerRef}
+                            showStamp={showStamp}
+                          />
+                        </PrintFooter>
+                      </PrintContainer>
                     )}
                   </Stack>
                 </motion.div>

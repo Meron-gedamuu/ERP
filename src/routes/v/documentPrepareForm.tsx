@@ -4692,15 +4692,6 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                         row?.itemCode ? (
                                                           <Stack>
                                                             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                              {/* <Box sx={{ display: 'flex', gap: 1 }}>
-                                                            <Box sx={{ width: 40 }}>
-                                                              <img width={'100%'} src={row?.imageUrl} style={{ objectFit: 'contain' }} onError={(e) => { e.currentTarget.src = '/fallbackPic.svg' }} />
-                                                            </Box>
-                                                            <Stack>
-                                                              <Typography variant="caption" fontSize={'.8rem'}>Category - {row?.itemCategory}</Typography>
-                                                              <Typography variant="caption">Code - {row?.itemCode}</Typography>
-                                                            </Stack>
-                                                          </Box> */}
                                                             </Box>
                                                             <Stack spacing={1} direction={'row'} alignItems={'center'} justifyContent={'space-between'}>
                                                               <TextField

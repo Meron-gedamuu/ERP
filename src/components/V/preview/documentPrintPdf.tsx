@@ -594,9 +594,12 @@ function canvasToPngDataUrl(image: CanvasImageSource, width: number, height: num
   return canvas.toDataURL('image/png')
 }
 
-function loadHtmlImage(src: string) {
+function loadHtmlImage(src: string, anonymous = true) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new window.Image()
+    if (anonymous) {
+      img.crossOrigin = 'anonymous'
+    }
     let settled = false
     const finish = (error?: Error) => {
       if (settled) return
@@ -605,7 +608,7 @@ function loadHtmlImage(src: string) {
       if (error) reject(error)
       else resolve(img)
     }
-    const timer = window.setTimeout(() => finish(new Error('Image load timed out')), 4000)
+    const timer = window.setTimeout(() => finish(new Error('Image load timed out')), 6000)
     img.onload = () => finish()
     img.onerror = () => finish(new Error('Image failed to load'))
     img.src = src
@@ -622,7 +625,7 @@ function rasterizeHtmlImage(img: HTMLImageElement) {
 async function rasterizeBlobToPngDataUrl(blob: Blob) {
   const objectUrl = URL.createObjectURL(blob)
   try {
-    const img = await loadHtmlImage(objectUrl)
+    const img = await loadHtmlImage(objectUrl, false)
     return rasterizeHtmlImage(img)
   } finally {
     URL.revokeObjectURL(objectUrl)
@@ -637,7 +640,7 @@ function isProbablyImageBlob(blob: Blob) {
 
 async function fetchImageBlob(url: string) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 5000)
+  const timer = setTimeout(() => controller.abort(), 6000)
   try {
     const response = await fetch(url, { signal: controller.signal })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -674,23 +677,37 @@ export async function imageUrlToDataUrl(url?: string | null) {
       return await blobToPdfDataUrl(await response.blob())
     } catch {
       try {
-        const img = await loadHtmlImage(url)
+        const img = await loadHtmlImage(url, false)
         return rasterizeHtmlImage(img)
       } catch {
-        return undefined
+        return url
       }
     }
   }
 
-  const fetchUrl = printImageFetchUrl(url)
+  // 1. Try direct fetch first (works when server supports CORS or is same-origin/relative)
   try {
-    return await blobToPdfDataUrl(await fetchImageBlob(fetchUrl))
+    const blob = await fetchImageBlob(url)
+    return await blobToPdfDataUrl(blob)
   } catch {
+    // 2. If direct fetch fails (e.g. CORS), try dev image proxy
+    const proxyUrl = printImageFetchUrl(url)
+    if (proxyUrl !== url) {
+      try {
+        const blob = await fetchImageBlob(proxyUrl)
+        return await blobToPdfDataUrl(blob)
+      } catch {
+        // Proxy fetch failed
+      }
+    }
+
+    // 3. Try loading via HTML Image element with crossOrigin='anonymous'
     try {
-      const img = await loadHtmlImage(fetchUrl)
+      const img = await loadHtmlImage(url, true)
       return rasterizeHtmlImage(img)
     } catch {
-      return undefined
+      // 4. Return original URL as fallback so @react-pdf/renderer still has a chance to render it directly
+      return url
     }
   }
 }
@@ -701,28 +718,23 @@ export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): 
     if (!url) return undefined
     if (isPdfReadyDataUrl(url)) return url
     try {
-      return await withTimeout(imageUrlToDataUrl(url), 6000, 'Print image timed out')
+      const dataUrl = await withTimeout(imageUrlToDataUrl(url), 8000, 'Print image timed out')
+      if (hasPrintableImageUrl(dataUrl)) return dataUrl
     } catch {
-      return undefined
+      // Fallback to original URL on timeout or conversion failure
     }
+    return url
   }
   const hasHeaderImage = hasPrintableImageUrl(props.headerImageSrc) || hasPrintableImageUrl(props.brandingDetails?.headerImageUrl)
-  const emptyImages = {
-    ...props,
-    logoSrc: undefined,
-    headerImageSrc: undefined,
-    stampSrc: undefined,
-    footerImageSrc: undefined,
-  }
   try {
-    const [logoSrc, headerImageSrc, stampSrc, footerImageSrc] = await withTimeout(Promise.all([
+    const [logoSrc, headerImageSrc, stampSrc, footerImageSrc] = await Promise.all([
       hasHeaderImage
         ? Promise.resolve(undefined)
         : resolveSrc(props.logoSrc, getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
       resolveSrc(props.headerImageSrc, props.brandingDetails?.headerImageUrl),
       resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
       resolveSrc(props.footerImageSrc, props.brandingDetails?.footerImageUrl),
-    ]), 7000, 'Print images timed out')
+    ])
     return {
       ...props,
       logoSrc,
@@ -731,7 +743,13 @@ export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): 
       footerImageSrc,
     }
   } catch {
-    return emptyImages
+    return {
+      ...props,
+      logoSrc: hasHeaderImage ? undefined : (props.logoSrc || getDefaultDocumentLogoUrl(props.isEmbasku, props.isEmbaskuDomain, props.brandingDetails)),
+      headerImageSrc: props.headerImageSrc || (hasPrintableImageUrl(props.brandingDetails?.headerImageUrl) ? props.brandingDetails.headerImageUrl : undefined),
+      stampSrc: props.stampSrc || (hasPrintableImageUrl(props.brandingDetails?.stampUrl) ? props.brandingDetails.stampUrl : undefined),
+      footerImageSrc: props.footerImageSrc || (hasPrintableImageUrl(props.brandingDetails?.footerImageUrl) ? props.brandingDetails.footerImageUrl : undefined),
+    }
   }
 }
 
@@ -832,10 +850,10 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const tin = isEmbasku ? '0043267334' : companyInfo?.TIN
   const address = companyInfo?.cityAddress || 'Addis Ababa, Ethiopia'
   const addressRows = chunkRows(groupAddressInfo(documentAttachment?.address_info), 3)
-  const logoSrc = providedLogoSrc
-  const headerImage = headerImageSrc
-  const stampUrl = stampSrc
-  const footerImage = footerImageSrc
+  const headerImage = headerImageSrc || (hasPrintableImageUrl(brandingDetails?.headerImageUrl) ? brandingDetails.headerImageUrl : undefined)
+  const stampUrl = stampSrc || (hasPrintableImageUrl(brandingDetails?.stampUrl) ? brandingDetails.stampUrl : undefined)
+  const footerImage = footerImageSrc || (hasPrintableImageUrl(brandingDetails?.footerImageUrl) ? brandingDetails.footerImageUrl : undefined)
+  const logoSrc = providedLogoSrc || (!headerImage ? getDefaultDocumentLogoUrl(isEmbasku, isEmbaskuDomain, brandingDetails) : undefined)
 
   let lineItems: any[] = Array.isArray(documentAttachment?.line_item_data) ? [...documentAttachment.line_item_data] : []
   if (hideItemSpecification && targetCharacterToHideItemSpecification) {
@@ -1227,7 +1245,52 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   )
 }
 
+export function isMobileEnvironment() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 600
+}
+
+export async function downloadDocumentPdf(props: DocumentPrintPdfProps, filename?: string) {
+  const resolved = await resolveDocumentPrintImages(props)
+  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const name = filename || `${props.documentAttachment?.voucher_data?.code || 'document'}.pdf`
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
+export async function openOrShareDocumentPdf(props: DocumentPrintPdfProps, filename?: string) {
+  const resolved = await resolveDocumentPrintImages(props)
+  const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
+  const name = filename || `${props.documentAttachment?.voucher_data?.code || 'document'}.pdf`
+  const file = new File([blob], name, { type: 'application/pdf' })
+
+  if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: name,
+      })
+      return
+    } catch (error: any) {
+      if (error?.name === 'AbortError') return
+    }
+  }
+
+  // Fallback: download on device
+  await downloadDocumentPdf(props, name)
+}
+
 export async function printDocumentPdf(props: DocumentPrintPdfProps) {
+  if (isMobileEnvironment()) {
+    await openOrShareDocumentPdf(props)
+    return
+  }
   const resolved = await resolveDocumentPrintImages(props)
   const blob = await pdf(<DocumentPrintPdf {...resolved} />).toBlob()
   const url = URL.createObjectURL(blob)
@@ -1240,3 +1303,4 @@ export async function printDocumentPdf(props: DocumentPrintPdfProps) {
     iframe.contentWindow?.print()
   }
 }
+
