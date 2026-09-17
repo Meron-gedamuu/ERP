@@ -73,417 +73,417 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
   const hairline = c.hairline
   const paper = c.paper
   return StyleSheet.create({
-  page: {
-    paddingTop: 18,
-    paddingHorizontal: 32,
-    paddingBottom: 48,
-    fontSize: 9.5,
-    color: ink,
-    backgroundColor: paper,
-    borderLeftWidth: 7,
-    borderLeftColor: copper,
-    borderLeftStyle: 'solid',
-  },
-  runningHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingBottom: 8,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: copper,
-    borderBottomStyle: 'solid',
-  },
-  runningTitle: {
-    fontSize: 8,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: copper,
-    fontWeight: 700,
-  },
-  runningMeta: {
-    fontSize: 8,
-    color: muted,
-  },
-  letterhead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 6,
-  },
-  companyBlock: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    width: '58%',
-  },
-  logo: {
-    width: 56,
-    height: 56,
-  },
-  logoBox: {
-    width: 56,
-    height: 56,
-  },
-  companyCopy: {
-    paddingLeft: 10,
-    width: '80%',
-  },
-  stampWrap: {
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  stamp: {
-    width: 110,
-    height: 110,
-    objectFit: 'contain',
-    opacity: 0.8,
-  },
-  companyName: {
-    fontSize: 13,
-    fontFamily: 'Helvetica-Bold',
-    fontWeight: 700,
-    lineHeight: 1.3,
-  },
-  companyMeta: {
-    fontSize: 10,
-    color: ink,
-    marginTop: 2,
-    lineHeight: 1.35,
-    fontWeight: 500,
-  },
-  addressBox: {
-    marginTop: 6,
-    marginBottom: 10,
-    paddingTop: 8,
-    paddingBottom: 6,
-    paddingHorizontal: 10,
-    backgroundColor: paper,
-    borderWidth: 1,
-    borderColor: hairline,
-    borderStyle: 'solid',
-  },
-  addressGrid: {
-    flexDirection: 'column',
-  },
-  addressRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 6,
-  },
-  addressCell: {
-    paddingRight: 12,
-  },
-  addressLabel: {
-    fontSize: 8,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: copperDark,
-    fontWeight: 700,
-    marginBottom: 1,
-  },
-  addressValue: {
-    fontSize: 11,
-    color: ink,
-    fontWeight: 700,
-    lineHeight: 1.3,
-  },
-  docTypeWrap: {
-    width: '40%',
-    alignItems: 'flex-end',
-  },
-  docTypeStack: {
-    alignItems: 'flex-start',
-    alignSelf: 'flex-end',
-  },
-  docType: {
-    fontSize: 12,
-    fontFamily: 'Helvetica-Bold',
-    fontWeight: 700,
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-    color: copper,
-    textAlign: 'left',
-    lineHeight: 1.2,
-    marginBottom: 6,
-  },
-  docMetaBlock: {
-    alignItems: 'flex-start',
-  },
-  docMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 3,
-  },
-  docMetaLabelBox: {
-    width: 36,
-    justifyContent: 'center',
-  },
-  docMetaValueBox: {
-    justifyContent: 'center',
-  },
-  docMetaLabel: {
-    fontSize: 9,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: copperDark,
-    fontWeight: 700,
-    lineHeight: 1.3,
-  },
-  docMetaValue: {
-    fontSize: 10,
-    fontWeight: 700,
-    lineHeight: 1.3,
-  },
-  headerRule: {
-    marginBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: copper,
-    borderBottomStyle: 'dashed',
-    paddingBottom: 10,
-  },
-  panels: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
-  },
-  panel: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: hairline,
-    borderStyle: 'solid',
-    borderLeftWidth: 3,
-    borderLeftColor: copper,
-    padding: 8,
-    paddingLeft: 10,
-  },
-  panelTitle: {
-    fontSize: 8,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    color: copper,
-    fontWeight: 700,
-    marginBottom: 6,
-  },
-  partyName: {
-    fontSize: 11,
-    fontWeight: 700,
-    marginBottom: 4,
-  },
-  metaLabel: {
-    fontSize: 7.5,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: copperDark,
-    fontWeight: 700,
-  },
-  metaValue: {
-    fontSize: 9,
-    fontWeight: 600,
-    marginBottom: 4,
-  },
-  extensionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginTop: 2,
-  },
-  extensionItem: {
-    marginBottom: 4,
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  table: {
-    width: '100%',
-    marginTop: 4,
-    borderWidth: 1,
-    borderColor: ink,
-    borderStyle: 'solid',
-  },
-  tableHeader: {
-    flexDirection: 'row',
-    backgroundColor: c.tableHeaderBg,
-    borderBottomWidth: 1,
-    borderBottomColor: ink,
-    borderBottomStyle: 'solid',
-  },
-  th: {
-    fontSize: 8,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: copperDark,
-    fontWeight: 700,
-    paddingVertical: 6,
-    paddingHorizontal: 4,
-    borderLeftWidth: 1,
-    borderLeftColor: ink,
-    borderLeftStyle: 'solid',
-    overflow: 'hidden',
-  },
-  tr: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    borderBottomWidth: 1,
-    borderBottomColor: ink,
-    borderBottomStyle: 'solid',
-  },
-  td: {
-    fontSize: 8.5,
-    color: ink,
-    paddingVertical: 5,
-    paddingHorizontal: 4,
-    borderLeftWidth: 1,
-    borderLeftColor: ink,
-    borderLeftStyle: 'solid',
-    overflow: 'hidden',
-  },
-  tdMuted: {
-    fontSize: 8,
-    color: muted,
-    marginTop: 1,
-  },
-  totalsWrap: {
-    marginTop: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 16,
-  },
-  words: {
-    flex: 1,
-    fontSize: 8.5,
-    fontStyle: 'italic',
-    color: muted,
-    paddingRight: 12,
-  },
-  totals: {
-    width: 210,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 3,
-  },
-  grandTotal: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: copper,
-    color: c.onPrimary,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    marginTop: 4,
-  },
-  grandTotalText: {
-    color: c.onPrimary,
-    fontSize: 10,
-    fontWeight: 700,
-  },
-  extras: {
-    marginTop: 14,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: copper,
-    borderStyle: 'dashed',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  extraItem: {
-    minWidth: 120,
-  },
-  terms: {
-    marginTop: 14,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: hairline,
-    borderTopStyle: 'solid',
-  },
-  sectionTitle: {
-    fontSize: 8,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    color: copper,
-    fontWeight: 700,
-    marginBottom: 6,
-  },
-  note: {
-    marginTop: 10,
-    padding: 8,
-    paddingLeft: 10,
-    borderLeftWidth: 3,
-    borderLeftColor: copper,
-    borderLeftStyle: 'solid',
-  },
-  totalItemsRow: {
-    marginTop: 14,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    gap: 8,
-  },
-  lastPageSpacer: {
-    flexGrow: 1,
-    minHeight: 16,
-  },
-  signaturesFooter: {
-    marginTop: 12,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: copper,
-    borderTopStyle: 'dashed',
-  },
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    marginBottom: 8,
-  },
-  activityText: {
-    fontSize: 9,
-    color: ink,
-    fontWeight: 600,
-  },
-  signatureBlank: {
-    flexGrow: 1,
-    minWidth: 72,
-    marginLeft: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: copper,
-    borderBottomStyle: 'solid',
-    height: 11,
-  },
-  signatureBlankSm: {
-    width: 72,
-    marginHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: copper,
-    borderBottomStyle: 'solid',
-    height: 11,
-  },
-  signatureBlankMd: {
-    width: 96,
-    marginHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: copper,
-    borderBottomStyle: 'solid',
-    height: 11,
-  },
-  pageFooter: {
-    position: 'absolute',
-    left: 32,
-    right: 24,
-    bottom: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 6,
-    borderTopWidth: 0.8,
-    borderTopColor: hairline,
-    borderTopStyle: 'solid',
-  },
-  footerText: {
-    fontSize: 8,
-    color: muted,
-  },
+    page: {
+      paddingTop: 18,
+      paddingHorizontal: 32,
+      paddingBottom: 48,
+      fontSize: 9.5,
+      color: ink,
+      backgroundColor: paper,
+      borderLeftWidth: 7,
+      borderLeftColor: copper,
+      borderLeftStyle: 'solid',
+    },
+    runningHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-end',
+      paddingBottom: 8,
+      marginBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: copper,
+      borderBottomStyle: 'solid',
+    },
+    runningTitle: {
+      fontSize: 8,
+      letterSpacing: 1.2,
+      textTransform: 'uppercase',
+      color: copper,
+      fontWeight: 700,
+    },
+    runningMeta: {
+      fontSize: 8,
+      color: muted,
+    },
+    letterhead: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: 6,
+    },
+    companyBlock: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      width: '58%',
+    },
+    logo: {
+      width: 56,
+      height: 56,
+    },
+    logoBox: {
+      width: 56,
+      height: 56,
+    },
+    companyCopy: {
+      paddingLeft: 10,
+      width: '80%',
+    },
+    stampWrap: {
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    stamp: {
+      width: 110,
+      height: 110,
+      objectFit: 'contain',
+      opacity: 0.8,
+    },
+    companyName: {
+      fontSize: 13,
+      fontFamily: 'Helvetica-Bold',
+      fontWeight: 700,
+      lineHeight: 1.3,
+    },
+    companyMeta: {
+      fontSize: 10,
+      color: ink,
+      marginTop: 2,
+      lineHeight: 1.35,
+      fontWeight: 500,
+    },
+    addressBox: {
+      marginTop: 6,
+      marginBottom: 10,
+      paddingTop: 8,
+      paddingBottom: 6,
+      paddingHorizontal: 10,
+      backgroundColor: paper,
+      borderWidth: 1,
+      borderColor: hairline,
+      borderStyle: 'solid',
+    },
+    addressGrid: {
+      flexDirection: 'column',
+    },
+    addressRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: 6,
+    },
+    addressCell: {
+      paddingRight: 12,
+    },
+    addressLabel: {
+      fontSize: 8,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: copperDark,
+      fontWeight: 700,
+      marginBottom: 1,
+    },
+    addressValue: {
+      fontSize: 11,
+      color: ink,
+      fontWeight: 700,
+      lineHeight: 1.3,
+    },
+    docTypeWrap: {
+      width: '40%',
+      alignItems: 'flex-end',
+    },
+    docTypeStack: {
+      alignItems: 'flex-start',
+      alignSelf: 'flex-end',
+    },
+    docType: {
+      fontSize: 12,
+      fontFamily: 'Helvetica-Bold',
+      fontWeight: 700,
+      letterSpacing: 0.2,
+      textTransform: 'uppercase',
+      color: copper,
+      textAlign: 'left',
+      lineHeight: 1.2,
+      marginBottom: 6,
+    },
+    docMetaBlock: {
+      alignItems: 'flex-start',
+    },
+    docMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 3,
+    },
+    docMetaLabelBox: {
+      width: 36,
+      justifyContent: 'center',
+    },
+    docMetaValueBox: {
+      justifyContent: 'center',
+    },
+    docMetaLabel: {
+      fontSize: 9,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: copperDark,
+      fontWeight: 700,
+      lineHeight: 1.3,
+    },
+    docMetaValue: {
+      fontSize: 10,
+      fontWeight: 700,
+      lineHeight: 1.3,
+    },
+    headerRule: {
+      marginBottom: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: copper,
+      borderBottomStyle: 'dashed',
+      paddingBottom: 10,
+    },
+    panels: {
+      flexDirection: 'row',
+      gap: 10,
+      marginBottom: 14,
+    },
+    panel: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: hairline,
+      borderStyle: 'solid',
+      borderLeftWidth: 3,
+      borderLeftColor: copper,
+      padding: 8,
+      paddingLeft: 10,
+    },
+    panelTitle: {
+      fontSize: 8,
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+      color: copper,
+      fontWeight: 700,
+      marginBottom: 6,
+    },
+    partyName: {
+      fontSize: 11,
+      fontWeight: 700,
+      marginBottom: 4,
+    },
+    metaLabel: {
+      fontSize: 7.5,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      color: copperDark,
+      fontWeight: 700,
+    },
+    metaValue: {
+      fontSize: 9,
+      fontWeight: 600,
+      marginBottom: 4,
+    },
+    extensionRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginTop: 2,
+    },
+    extensionItem: {
+      marginBottom: 4,
+      flexGrow: 0,
+      flexShrink: 1,
+    },
+    table: {
+      width: '100%',
+      marginTop: 4,
+      borderWidth: 1,
+      borderColor: ink,
+      borderStyle: 'solid',
+    },
+    tableHeader: {
+      flexDirection: 'row',
+      backgroundColor: c.tableHeaderBg,
+      borderBottomWidth: 1,
+      borderBottomColor: ink,
+      borderBottomStyle: 'solid',
+    },
+    th: {
+      fontSize: 8,
+      letterSpacing: 0.8,
+      textTransform: 'uppercase',
+      color: copperDark,
+      fontWeight: 700,
+      paddingVertical: 6,
+      paddingHorizontal: 4,
+      borderLeftWidth: 1,
+      borderLeftColor: ink,
+      borderLeftStyle: 'solid',
+      overflow: 'hidden',
+    },
+    tr: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      borderBottomWidth: 1,
+      borderBottomColor: ink,
+      borderBottomStyle: 'solid',
+    },
+    td: {
+      fontSize: 8.5,
+      color: ink,
+      paddingVertical: 5,
+      paddingHorizontal: 4,
+      borderLeftWidth: 1,
+      borderLeftColor: ink,
+      borderLeftStyle: 'solid',
+      overflow: 'hidden',
+    },
+    tdMuted: {
+      fontSize: 8,
+      color: muted,
+      marginTop: 1,
+    },
+    totalsWrap: {
+      marginTop: 10,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      gap: 16,
+    },
+    words: {
+      flex: 1,
+      fontSize: 8.5,
+      fontStyle: 'italic',
+      color: muted,
+      paddingRight: 12,
+    },
+    totals: {
+      width: 210,
+    },
+    totalRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 3,
+    },
+    grandTotal: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      backgroundColor: copper,
+      color: c.onPrimary,
+      paddingVertical: 6,
+      paddingHorizontal: 8,
+      marginTop: 4,
+    },
+    grandTotalText: {
+      color: c.onPrimary,
+      fontSize: 10,
+      fontWeight: 700,
+    },
+    extras: {
+      marginTop: 14,
+      padding: 8,
+      borderWidth: 1,
+      borderColor: copper,
+      borderStyle: 'dashed',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+    extraItem: {
+      minWidth: 120,
+    },
+    terms: {
+      marginTop: 14,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: hairline,
+      borderTopStyle: 'solid',
+    },
+    sectionTitle: {
+      fontSize: 8,
+      letterSpacing: 1.5,
+      textTransform: 'uppercase',
+      color: copper,
+      fontWeight: 700,
+      marginBottom: 6,
+    },
+    note: {
+      marginTop: 10,
+      padding: 8,
+      paddingLeft: 10,
+      borderLeftWidth: 3,
+      borderLeftColor: copper,
+      borderLeftStyle: 'solid',
+    },
+    totalItemsRow: {
+      marginTop: 14,
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      gap: 8,
+    },
+    lastPageSpacer: {
+      flexGrow: 1,
+      minHeight: 16,
+    },
+    signaturesFooter: {
+      marginTop: 12,
+      paddingTop: 8,
+      borderTopWidth: 1,
+      borderTopColor: copper,
+      borderTopStyle: 'dashed',
+    },
+    activityRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      marginBottom: 8,
+    },
+    activityText: {
+      fontSize: 9,
+      color: ink,
+      fontWeight: 600,
+    },
+    signatureBlank: {
+      flexGrow: 1,
+      minWidth: 72,
+      marginLeft: 6,
+      borderBottomWidth: 1,
+      borderBottomColor: copper,
+      borderBottomStyle: 'solid',
+      height: 11,
+    },
+    signatureBlankSm: {
+      width: 72,
+      marginHorizontal: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: copper,
+      borderBottomStyle: 'solid',
+      height: 11,
+    },
+    signatureBlankMd: {
+      width: 96,
+      marginHorizontal: 4,
+      borderBottomWidth: 1,
+      borderBottomColor: copper,
+      borderBottomStyle: 'solid',
+      height: 11,
+    },
+    pageFooter: {
+      position: 'absolute',
+      left: 32,
+      right: 24,
+      bottom: 16,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingTop: 6,
+      borderTopWidth: 0.8,
+      borderTopColor: hairline,
+      borderTopStyle: 'solid',
+    },
+    footerText: {
+      fontSize: 8,
+      color: muted,
+    },
   })
 }
 
@@ -1069,7 +1069,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                 )}
                 {showAmounts && (
                   <Text style={[styles.td, { width: '16%', textAlign: 'right' }]}>
-                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format((item?.totalAmount || 0) + (item?.taxAmount || 0))}
+                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(hideVatColumn ? item?.totalAmount : (item?.totalAmount || 0) + (item?.taxAmount || 0))}
                   </Text>
                 )}
               </View>
@@ -1159,21 +1159,21 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         {((Array.isArray(documentAttachment?.voucher_term) && documentAttachment.voucher_term.length > 0) ||
           documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date) && (
-          <View style={styles.terms} wrap={false}>
-            <Text style={styles.sectionTitle}>Terms</Text>
-            {documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date && (
-              <Text>
-                {`Valid until : ${dayjs(documentAttachment.date_extension.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date).format('YYYY-MM-DD')}`}
+            <View style={styles.terms} wrap={false}>
+              <Text style={styles.sectionTitle}>Terms</Text>
+              {documentAttachment?.date_extension?.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date && (
+                <Text>
+                  {`Valid until : ${dayjs(documentAttachment.date_extension.find((dateValue: any) => dateValue?.description === 'Valid Untill')?.date).format('YYYY-MM-DD')}`}
+                </Text>
+              )}
+              {documentAttachment?.voucher_term?.map((term: any) => (
+                <Text key={term.description}>{`${term?.description} : ${term?.value}`}</Text>
+              ))}
+              <Text style={{ marginTop: 8, color: palette.muted, fontStyle: 'italic' }}>
+                Please don't hesitate to contact us if you have any questions about the terms stated above.
               </Text>
-            )}
-            {documentAttachment?.voucher_term?.map((term: any) => (
-              <Text key={term.description}>{`${term?.description} : ${term?.value}`}</Text>
-            ))}
-            <Text style={{ marginTop: 8, color: palette.muted, fontStyle: 'italic' }}>
-              Please don't hesitate to contact us if you have any questions about the terms stated above.
-            </Text>
-          </View>
-        )}
+            </View>
+          )}
 
         {documentAttachment?.voucher_note_data?.note && (
           <View style={styles.note} wrap={false}>
