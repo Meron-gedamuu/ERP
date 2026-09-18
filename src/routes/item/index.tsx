@@ -45,7 +45,6 @@ const renderEditingHeader = (label: string) => () => (
     <EditOutlinedIcon color='primary' sx={{ fontSize: 16 }} />
   </Box>
 )
-
 function ItemGridToolbar({ viewMode, onViewModeChange }: { viewMode?: 'grid' | 'card'; onViewModeChange?: (mode: 'grid' | 'card') => void }) {
   return (
     <GridToolbarContainer sx={{ p: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
@@ -112,8 +111,11 @@ export default function ItemList(props: { reference: number, description: string
   const hasItemValueAccess = access?.find((acc: any) => acc.description === 'Item Price Tab')
   const hasProductValueAccess = access?.find((acc: any) => acc.description === 'Product Price Tab')
   const hasPropertyValueAccess = access?.find((acc: any) => acc.description === 'Property Value')
-  const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance') || true
+  const canMantainItem = access?.find((acc: any) => acc.description === 'Item Balance')
   const canMantainProduct = access?.find((acc: any) => acc.description === 'Product Balance')
+  const canUpdateItem = access?.find((acc: any) => acc.description === 'Update Item')
+  const canUpdateProduct = access?.find((acc: any) => acc.description === 'Update Product')
+  const canUpdateProperty = access?.find((acc: any) => acc.description === 'Update Property')
   const [enablePriceUpdateOnRow, setEnablePriceUpdateRow] = useState(false)
   const [enableWeightUpdateOnRow, setEnableWeightUpdateOnRow] = useState(false)
   const [enableAreaUpdateOnRow, setEnableAreaUpdateOnRow] = useState(false)
@@ -975,8 +977,13 @@ export default function ItemList(props: { reference: number, description: string
             }}
             onItemEdit={(item) => {
               const itemCode = item.ArticleCode;
-              navigate(reference === 1 ? `/items/editItem/${itemCode}` : reference === 2 ? `/products/editProduct/${itemCode}` : `/properties/editProperty/${itemCode}`);
-            }}
+              if (reference === 1 ? canUpdateItem : reference === 2 ? canUpdateProduct : reference === 4 ? canUpdateProperty : false) {
+                navigate(reference === 1 ? `/items/editItem/${itemCode}` : reference === 2 ? `/products/editProduct/${itemCode}` : `/properties/editProperty/${itemCode}`);
+              } else {
+                toast.error(`You do not have permission to update ${reference === 1 ? 'Items' : reference === 2 ? 'Products' : 'Properties'}.`);
+              }
+            }
+            }
             onToggleActiveStatus={(codes, isActive) => {
               bulkActionMutation.mutate({ codes, isActive });
             }}

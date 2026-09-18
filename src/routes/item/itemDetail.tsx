@@ -93,6 +93,9 @@ export default function ItemDetail(props: ItemDetailProps) {
   const { handleClose, reference } = props
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasItemValueAccess = access?.find((acc: any) => acc.description === 'Item Price Tab')
+  const canUpdateItem = access?.find((acc: any) => acc.description === 'Update Item')
+  const canUpdateProduct = access?.find((acc: any) => acc.description === 'Update Product')
+  const canUpdateProperty = access?.find((acc: any) => acc.description === 'Update Property')
   const theme = useTheme();
   const { mediumScreen } = useSmallScreen();
   const navigate = useNavigate();
@@ -202,19 +205,23 @@ export default function ItemDetail(props: ItemDetailProps) {
                   alignItems={'center'}
                   spacing={1}
                 >
-                  <Tooltip
-                    title="Edit"
-                  >
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        navigate(reference === 1 ? `/items/editItem/${encodeURIComponent(itemCode)}` : reference === 2 ? `/products/editProduct/${encodeURIComponent(itemCode)}` : `/properties/editProperty/${encodeURIComponent(itemCode)}`)
-                      }}
-                    >
-                      <EditOutlinedIcon
-                      />
-                    </IconButton>
-                  </Tooltip>
+                  {
+                    (reference === 1 ? canUpdateItem : reference === 2 ? canUpdateProduct : canUpdateProperty) && (
+                      <Tooltip
+                        title="Edit"
+                      >
+                        <IconButton
+                          size="small"
+                          onClick={() => {
+                            navigate(reference === 1 ? `/items/editItem/${encodeURIComponent(itemCode)}` : reference === 2 ? `/products/editProduct/${encodeURIComponent(itemCode)}` : `/properties/editProperty/${encodeURIComponent(itemCode)}`)
+                          }}
+                        >
+                          <EditOutlinedIcon
+                          />
+                        </IconButton>
+                      </Tooltip>
+                    )
+                  }
                   <Divider orientation="vertical" flexItem />
                   <Button
                     size="small"
