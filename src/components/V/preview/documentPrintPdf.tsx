@@ -426,16 +426,17 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
       minHeight: 16,
     },
     signaturesFooter: {
-      marginTop: 12,
-      paddingTop: 8,
-      borderTopWidth: 1,
-      borderTopColor: copper,
-      borderTopStyle: 'dashed',
+      width: '100%',
+      marginBottom: 4,
+      paddingTop: 4,
+      // borderTopWidth: 1,
+      // borderTopColor: copper,
+      // borderTopStyle: 'dashed',
     },
     activityRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
-      marginBottom: 8,
+      marginBottom: 4,
     },
     activityText: {
       fontSize: 9,
@@ -470,19 +471,32 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
     pageFooter: {
       position: 'absolute',
       left: 32,
-      right: 24,
-      bottom: 16,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      right: 32,
+      bottom: 12,
+      flexDirection: 'column',
       alignItems: 'center',
-      paddingTop: 6,
-      borderTopWidth: 0.8,
-      borderTopColor: hairline,
-      borderTopStyle: 'solid',
     },
-    footerText: {
-      fontSize: 8,
-      color: muted,
+    footerStampWrap: {
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    footerStamp: {
+      width: 80,
+      height: 80,
+      objectFit: 'contain',
+      opacity: 0.85,
+    },
+    footerBannerWrap: {
+      width: '100%',
+      height: 30,
+      maxHeight: 30,
+      overflow: 'hidden',
+    },
+    footerBanner: {
+      width: '100%',
+      height: 30,
+      maxHeight: 30,
+      objectFit: 'cover',
     },
   })
 }
@@ -665,9 +679,7 @@ async function blobToPdfDataUrl(blob: Blob) {
 export function getDefaultDocumentLogoUrl(isEmbasku?: boolean, isEmbaskuDomain?: boolean, brandingDetails?: any) {
   if (isEmbasku) return undefined
   if (hasPrintableImageUrl(brandingDetails?.documentLogoUrl)) return brandingDetails.documentLogoUrl
-  return isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png'
 }
-
 export async function imageUrlToDataUrl(url?: string | null) {
   if (!hasPrintableImageUrl(url)) return undefined
   if (isPdfReadyDataUrl(url)) return url.replace('data:image/jpg', 'data:image/jpeg')
@@ -885,12 +897,37 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
     ? lineItems.reduce((acc: number, item: any) => acc + Number(item?.quantity || 0), 0)
     : undefined
 
+  const shouldShowStamp = Boolean(stampUrl && (showStamp || showStamp === undefined || Boolean(stampSrc)))
+  const hasSignatures = printActivities.length > 0 || manualStates.length > 0
+  const hasFooterImage = Boolean(footerImage)
+  const hasStamp = shouldShowStamp
+  let pagePaddingBottom = 24
+  if (hasSignatures) {
+    if (hasFooterImage && hasStamp) {
+      pagePaddingBottom = 165
+    } else if (hasStamp) {
+      pagePaddingBottom = 135
+    } else if (hasFooterImage) {
+      pagePaddingBottom = 85
+    } else {
+      pagePaddingBottom = 60
+    }
+  } else {
+    if (hasFooterImage && hasStamp) {
+      pagePaddingBottom = 135
+    } else if (hasStamp) {
+      pagePaddingBottom = 100
+    } else if (hasFooterImage) {
+      pagePaddingBottom = 50
+    }
+  }
+
   return (
     <Document
       title={voucher?.code || 'Document'}
       author={companyName || ''}
     >
-      <Page size={resolvePageSize(paperSize)} style={styles.page} wrap>
+      <Page size={resolvePageSize(paperSize)} style={[styles.page, { paddingBottom: pagePaddingBottom }]} wrap>
         <Text
           style={{
             fontSize: 8,
@@ -1193,53 +1230,56 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         <View style={styles.lastPageSpacer} />
 
-        {stampUrl && showStamp ? (
-          <View style={styles.stampWrap} wrap={false}>
-            <Image src={stampUrl} cache={false} style={styles.stamp} />
+        {(footerImage || shouldShowStamp || hasSignatures) ? (
+          <View style={styles.pageFooter} fixed>
+            {hasSignatures ? (
+              <View
+                style={{ width: '100%' }}
+                render={({ pageNumber, totalPages }) => {
+                  if (totalPages && pageNumber === totalPages) {
+                    return (
+                      <View style={styles.signaturesFooter}>
+                        {printActivities.map((history: any) => (
+                          <View key={history?.code || history?.activitiyDefinition} style={styles.activityRow} wrap={false}>
+                            <Text style={styles.activityText} wrap={false}>
+                              {`${titleCaseActivity(history?.ActivitiyDefinition_Desc)} by ${history?.user_name || ''} on ${formatActivityStamp(history?.startTimStamp)}`}
+                            </Text>
+                            <View style={styles.signatureBlank} />
+                          </View>
+                        ))}
+                        {manualStates.map((state: any) => (
+                          <View key={state?.code} style={styles.activityRow} wrap={false}>
+                            <Text style={styles.activityText} wrap={false}>
+                              {`${titleCaseActivity(state?.ObjectState)} by`}
+                            </Text>
+                            <View style={styles.signatureBlankSm} />
+                            <Text style={styles.activityText} wrap={false}>on</Text>
+                            <View style={styles.signatureBlankMd} />
+                            {/* <Text style={styles.activityText} wrap={false}>and</Text> */}
+                            <View style={styles.signatureBlank} />
+                          </View>
+                        ))}
+                      </View>
+                    )
+                  }
+                  return null
+                }}
+              />
+            ) : null}
+
+            {shouldShowStamp ? (
+              <View style={styles.footerStampWrap}>
+                <Image src={stampUrl} cache={false} style={styles.footerStamp} />
+              </View>
+            ) : null}
+
+            {footerImage ? (
+              <View style={styles.footerBannerWrap}>
+                <Image src={footerImage} cache={false} style={styles.footerBanner} />
+              </View>
+            ) : null}
           </View>
         ) : null}
-
-        {(printActivities.length > 0 || manualStates.length > 0) && (
-          <View style={styles.signaturesFooter} wrap={false}>
-            {printActivities.map((history: any) => (
-              <View key={history?.code || history?.activitiyDefinition} style={styles.activityRow} wrap={false}>
-                <Text style={styles.activityText} wrap={false}>
-                  {`${titleCaseActivity(history?.ActivitiyDefinition_Desc)} by ${history?.user_name || ''} on ${formatActivityStamp(history?.startTimStamp)} and`}
-                </Text>
-                <View style={styles.signatureBlank} />
-              </View>
-            ))}
-            {manualStates.map((state: any) => (
-              <View key={state?.code} style={styles.activityRow} wrap={false}>
-                <Text style={styles.activityText} wrap={false}>
-                  {`${titleCaseActivity(state?.ObjectState)} by`}
-                </Text>
-                <View style={styles.signatureBlankSm} />
-                <Text style={styles.activityText} wrap={false}>on</Text>
-                <View style={styles.signatureBlankMd} />
-                <Text style={styles.activityText} wrap={false}>and</Text>
-                <View style={styles.signatureBlank} />
-              </View>
-            ))}
-          </View>
-        )}
-
-        {footerImage ? (
-          <Image
-            src={footerImage}
-            cache={false}
-            style={{ width: '100%', height: 54, objectFit: 'cover', marginTop: 12 }}
-          />
-        ) : null}
-
-        <View style={styles.pageFooter} fixed>
-          <Text style={styles.footerText}>{companyName}</Text>
-          <Text
-            style={styles.footerText}
-            render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`}
-          />
-          <Text style={styles.footerText}>{voucher?.code}</Text>
-        </View>
       </Page>
     </Document>
   )

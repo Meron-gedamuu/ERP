@@ -24,6 +24,7 @@ import ImagePreview from "../../components/image/imagePreview";
 import UomBasedQty from "./uomBasedQty";
 import { formatNumber } from "../../Utils/formatNumber";
 import { BranchContext } from "../../components/context/branchContext";
+import { updateRow } from "ka-table/actionCreators";
 export interface ISelectedItems {
   ArticleName: string,
   ArticleCode: string,
@@ -203,15 +204,17 @@ export default function BulkItems(props: BulkItemsProps) {
       }
     }
     // Update the rows state with the new data
+    console.log('new row', newRow);
+    console.log('old row', oldRow)
     const updatedData = selectedItems.map((row) => {
       if (row.ArticleCode === newRow.ArticleCode) {
         let updatedRow = { ...newRow }
-        if (newRow.uomDesc !== oldRow.uomDesc) {
-          const selectedUom = row.uoms?.find((u: any) => u.description === newRow.uomDesc)
-          if (selectedUom) {
-            updatedRow.uomCode = selectedUom.value
-          }
+        // if (newRow.uomDesc !== oldRow.uomDesc) {
+        const selectedUom = row.uoms?.find((u: any) => u.description === newRow.uomDesc)
+        if (selectedUom) {
+          updatedRow.uomCode = selectedUom.value
         }
+        // }
         return updatedRow
       }
       return row
@@ -533,7 +536,7 @@ export default function BulkItems(props: BulkItemsProps) {
       {
         category: category?.code,
         documentDef,
-        branch:activeBranch,
+        branch: activeBranch,
       }
     ),
     enabled: Boolean(category),
@@ -578,7 +581,7 @@ export default function BulkItems(props: BulkItemsProps) {
     }
     if (valueType !== 'NotApplicable') {
       const index = initialSelectedItemsColumns.length - 1
-      columnsCopy.splice(index,0,{
+      columnsCopy.splice(index, 0, {
         field: 'defaultPriceValue',
         headerName: 'Amount',
         type: 'number',
@@ -881,7 +884,7 @@ export default function BulkItems(props: BulkItemsProps) {
         serialData: itemSerialDetail
       }
     })
-    setSelectedItems(prev=>[...newItemDetails,...prev])
+    setSelectedItems(prev => [...newItemDetails, ...prev])
     // setSelectedItems([...selectedItems, ...newItemDetails])
     if (addLineItemWithValues && newItemDetails?.length > 0) {
       const values = newItemDetails?.map((itemDetail: any) => {

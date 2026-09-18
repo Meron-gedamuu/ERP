@@ -117,7 +117,7 @@ const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     navigate(item.addNewPath);
   };
 
-  const showAddButton = (item.hasNewPrevilage && isHovered) 
+  const showAddButton = (item.hasNewPrevilage && isHovered)
 
   // Pre-calculate siblings for children (Level + 1)
   const childSiblings = hasChildren ? item.children.map((child: any) => child.name) : [];
@@ -298,7 +298,7 @@ export default function Root() {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { smallScreen } = useSmallScreen()
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -665,13 +665,13 @@ export default function Root() {
       if (setCompanyDetail) {
         const companyDetail = companyInfo?.at(0)
         let companyCityAddress = null;
-        if(companyDetail?.address?.length>0){
+        if (companyDetail?.address?.length > 0) {
           const cityAddress = companyDetail?.address?.find((address: any) => address?.preference === 'PREFE000000455')
-          if(cityAddress){
+          if (cityAddress) {
             companyCityAddress = cityAddress?.value
           }
         }
-        setCompanyDetail({...companyDetail, cityAddress: companyCityAddress})
+        setCompanyDetail({ ...companyDetail, cityAddress: companyCityAddress })
       }
     }
   }, [companyInfo])
@@ -747,11 +747,10 @@ export default function Root() {
   const drawerContent = (
     <Box sx={{ height: '100vh', }}>
       <DrawerHeader sx={{ padding: '8px 16px', minHeight: '64px' }}>
-        {!isMobile && open && <img src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'} width={90} height={80} style={{ objectFit: 'contain' }} />}
-        {isMobile && <img src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'} style={{ maxWidth: '100%', maxHeight: '48px', objectFit: 'contain' }} />}
+        {!isMobile && brandingDetails?.mainLogoUrl && open && <img src={brandingDetails?.mainLogoUrl} width={90} height={80} style={{ objectFit: 'contain' }} />}
+        {isMobile && brandingDetails?.mainLogoUrl && <img src={brandingDetails?.mainLogoUrl} style={{ maxWidth: '100%', maxHeight: '48px', objectFit: 'contain' }} />}
         {!isMobile && <IconButton sx={{ color: 'black', ml: 'auto' }} onClick={handleDrawerOpen}><MenuOpenIcon /></IconButton>}
       </DrawerHeader>
-
       {isMobile && (
         <Box sx={{ px: 2, pb: 1 }}>
           <Autocomplete

@@ -189,10 +189,10 @@ const PreviewFooterComponent = forwardRef((props: IFooterProps, ref) => {
           alt="Footer Banner"
           sx={{
             width: '100%',
-            height: 'auto',
-            maxHeight: 80,
+            height: 32,
+            maxHeight: 32,
             objectFit: 'cover',
-            mt: 4
+            mt: 2
           }}
         />
       )}

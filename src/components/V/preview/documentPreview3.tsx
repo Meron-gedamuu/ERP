@@ -558,9 +558,9 @@ const DocumentPreview3 = (props: previewProps) => {
   })
   const paymentOptionForFull = configuration?.find((conf: any) => conf?.attribute == 'Enable Payment Option')?.currentValue === 'True'
   const enableLineitemRemoval = configuration?.find((conf: any) => conf?.attribute == 'Preview Label Before Print')?.currentValue === 'True'
-  const enableShipmentDetail = configuration?.find((conf: any) => conf?.attribute == 'Allow Account Merge').currentValue === 'True' // if it is true refered tax value can be changed
-  const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume').currentValue === 'True'
-  const showStamp = configuration?.find((conf: any) => conf?.attribute == 'Sync in as Not-Issued').currentValue === 'True'
+  const enableShipmentDetail = configuration?.find((conf: any) => conf?.attribute == 'Allow Account Merge')?.currentValue === 'True' // if it is true refered tax value can be changed
+  const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume')?.currentValue === 'True'
+  const showStamp = configuration?.find((conf: any) => conf?.attribute == 'Sync in as Not-Issued')?.currentValue === 'True'
   const effectivePrintValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'
   const documentPrintProps = {
     documentAttachment: documentAttachmentInfo,

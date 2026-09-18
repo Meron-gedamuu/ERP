@@ -43,7 +43,7 @@ export default function Signin() {
   });
 
   const dontShowCopyright = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     "app.decentgroups.com",
     "nabusinessventures.com",
@@ -122,7 +122,7 @@ export default function Signin() {
           }}
         >
           <Avatar
-            src={brandingDetails?.mainLogoUrl || '/mianLogo.svg'}
+            src={brandingDetails?.mainLogoUrl}
             variant={brandingDetails?.mainLogoUrl ? 'square' : 'circular'}
             sx={{
               width: brandingDetails?.mainLogoUrl ? 'auto' : 100,

@@ -11,14 +11,7 @@ import formatToBirr from '../../../../Utils/formatInBirr';
 import { Typography } from '@mui/material'
 import ReportTitle from '../reportTitle';
 import { StyledTableCell, NotBoldRow } from '../../../../components/common/tableRowAndCell';
-import styled from '@emotion/styled';
-const TotalWrapper = styled.div`
-@media print {
-  page-break-before: 'always',
-}
-`
 export default function SummerizedByItem({ data, tableId, additionalInfo }: { data: any, tableId: string, additionalInfo: any }) {
-
   return (
     <>
       <ReportTitle title='Summerized By Item' />
@@ -44,7 +37,11 @@ export default function SummerizedByItem({ data, tableId, additionalInfo }: { da
                   <NotBoldRow>
                     <StyledTableCell >{data?.articleCode}</StyledTableCell>
                     <StyledTableCell >{data?.articleName?.toUpperCase()}</StyledTableCell>
-                    <StyledTableCell >{data?.quantity}</StyledTableCell>
+                    <StyledTableCell >
+                      {
+                        Array.isArray(data?.uomQuantity) && data?.uomQuantity?.length > 0 ? data?.uomQuantity?.filter((uomQ: any) => uomQ?.quantity && Number(uomQ?.quantity) > 0)?.map((uomQ: any) => `${uomQ?.quantity} ${uomQ?.uomDescription?.toLowerCase()}`).join(' , ') : `${data?.quantity} ${data?.uom || ''}`
+                      }
+                    </StyledTableCell>
                     <StyledTableCell >{data?.avgAmount.toFixed(2)}</StyledTableCell>
                     <StyledTableCell >{(data?.quantity * data?.avgAmount).toFixed(2)}</StyledTableCell>
                   </NotBoldRow>

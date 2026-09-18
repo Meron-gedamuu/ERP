@@ -409,7 +409,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const params = new URLSearchParams(searchParams.toString());
-  
+
   // const updateQueryParameter = (key: string, value: string, documentDef: number, isLineitem: boolean) => {
   //   const documentType = isLineitem ? 'L' : 'NL'
   //   const searchParams = new URLSearchParams(location.search);
@@ -424,7 +424,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
   const previlagedDocumentCodes = sampleDocuments?.map((sample: any) => sample?.voucherDef)
   const { activeBranch } = useContext(BranchContext)
   const isEmbaskuDomain = (typeof window !== 'undefined') && [
-    '72.62.21.78', '153.92.209.128','app.endurancealuminum.cloud',
+    '72.62.21.78', '153.92.209.128', 'app.endurancealuminum.cloud',
     'endurance.technotrendset.net',
     'test.4loopes.com',
     "endurance.4loop.tech",
@@ -546,10 +546,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
         >
           <Stack direction='row' spacing={1.5} alignItems='flex-start' sx={{ minWidth: 0, flex: 1 }}>
             {
-              !isEmbasku && !brandingDetails?.headerImageUrl && (
+              !brandingDetails?.headerImageUrl && (
                 <Box
                   component="img"
-                  src={brandingDetails?.documentLogoUrl || (isEmbaskuDomain ? '/logo_endurance.png' : '/documentLogo.png')}
+                  src={brandingDetails?.documentLogoUrl}
                   alt=""
                   sx={{
                     height: { xs: 44, sm: 56 },
@@ -1993,10 +1993,10 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
             {
               (Array.isArray(documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)) && documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)?.length > 0) && printValues !== 'None' && (
                 <Stack
-                    sx={{
-                      my: 2,
-                      width: { xs: '100%', sm: 300 },
-                    }}
+                  sx={{
+                    my: 2,
+                    width: { xs: '100%', sm: 300 },
+                  }}
                 >
                   <Grid
                     container
