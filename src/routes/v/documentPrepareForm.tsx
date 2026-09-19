@@ -3523,7 +3523,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                 sx={{
                   display: 'flex',
                   flexDirection: 'column',
-                  height: `calc(100vh - ${dialogDisplay ? '80px' : '140px'})`,
+                  height: `calc(100vh - ${dialogDisplay ? '80px' : smallScreen ? '205px' : '140px'})`,
                   overflowY: 'auto',
                   gap: 1,
 

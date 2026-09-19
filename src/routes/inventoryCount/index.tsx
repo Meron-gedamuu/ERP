@@ -42,11 +42,12 @@ import useSmallScreen from "../../Utils/hooks/useSmallScreen";
 import type { Column } from "react-data-grid";
 import GslTypeSelect from "../../components/report/gslTypeSelect";
 import { AnimatePresence, motion } from "motion/react";
-import { FilterAlt, FilterAltOff, GridOn, Upload, ViewList } from "@mui/icons-material";
+import { FilterAlt, FilterAltOff, GridOn, Print, Upload, ViewList } from "@mui/icons-material";
 import getCategories from "../../api/Warehouse/category/getCategories";
 import getLookups from "../../api/common/getLookups";
 import ExcelImportModal from "./excelImportModal";
 import CountItemCard from "./countItemCard";
+import CountPrintPreviewModal, { getItemStatus } from "./countPrintPreviewModal";
 import toast from "react-hot-toast";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
@@ -101,67 +102,8 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => ({
   },
 
 }));
-
-export default function InventoryCount() {
-  const [store, setStore] = useState<any>(null)
-  const [period, setPeriod] = useState<any>(null)
-  const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
-  const navigate = useNavigate();
-  const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
-  const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
-  const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
-  const userHasRemoveCountPrevilage = userAllowedCountActivites?.includes("OSD000000049")
-  const userAllowedSalesActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '106')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
-  const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")
-  const userAllowedSalesReturnActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
-  const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")
-  const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
-  const [salesType, setSalesType] = useState<'sales' | 'return'>('return')
-  const [includeCost, setIncludeCost] = useState(false)
-  const [hideFilter, setHideFilter] = useState(false)
-  const [type, setType] = useState<1 | 2>(1)
-  const [openPeriod, setOpenPeriod] = useState(false)
-  const [openModal, setOPenModal] = useState(true)
-  const [openSalesExt, setOpenSalesExt] = useState(false)
-  const handleOpenSalesExt = () => setOpenSalesExt(true)
-  const [importModalOpen, setImportModalOpen] = useState(false)
-  const [excelFile, setExcelFile] = useState<File | null>(null)
-  const handleCloseSalesExt = () => setOpenSalesExt(false)
-  const [priceType, setPriceType] = useState<any>(null)
-  const [priceTypeInputValue, setPriceTypeInputValue] = useState('')
-  const defaultDate = dayjs()
-  const [date, setDate] = useState<Dayjs | null>(defaultDate)
-  const handleClose = () => {
-    setOPenModal(false);
-
-  };
-  const [category, setcategory] = useState<any>(null)
-  const [categoryInputValue, setcategoryInputValue] = useState('')
-  const handlecategoryChange = (event: any, newValue: any) => {
-    setcategory(newValue)
-  }
-  const handlecategoryInputValueChange = (event: any, newInputValue: any) => {
-    setcategoryInputValue(newInputValue);
-  }
-  const [countType, setCountType] = useState<any>(null)
-  const [countTypeInputValue, setCountTypeInputValue] = useState('')
-  const handleCountTypeChange = (event: any, newValue: any) => {
-    setCountType(newValue)
-  }
-  const handleCountTypeInputValueChange = (event: any, newInputValue: any) => {
-    setCountTypeInputValue(newInputValue);
-  }
-  const { data: categories } = useQuery({
-    queryKey: ['category', type],
-    queryFn: () => getCategories({ component: 'CoMP000000060', reference: String(type) }),
-    enabled: Boolean(type)
-  })
-  const { data: stockBalanceTypes } = useQuery({
-    queryKey: ['get_stock_balance_type'],
-    queryFn: () => getLookups('Stock Balance Type', 'CoMP000000017'),
-    enabled: !salesMode
-  })
-  const initialColumns: GridColDef[] = useMemo(() => [
+const getInitialColumns = (salesMode: boolean, salesType: 'return' | 'sales') => {
+  const initialColumns: GridColDef[] = [
     {
       field: 'article',
       headerName: 'Item Code',
@@ -226,70 +168,70 @@ export default function InventoryCount() {
         return row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
       },
     },
-  ], [salesMode, salesType])
-  const columns2: Column<any>[] =
-    [
-      {
-        key: 'article',
-        name: 'Item Code',
+  ]
+  return initialColumns
+}
+export default function InventoryCount() {
+  const [store, setStore] = useState<any>(null)
+  const [period, setPeriod] = useState<any>(null)
+  const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
+  const navigate = useNavigate();
+  const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
+  const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
+  const userHasRemoveCountPrevilage = userAllowedCountActivites?.includes("OSD000000049")
+  const userAllowedSalesActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '106')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")
+  const userAllowedSalesReturnActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
+  const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")
+  const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
+  const [salesType, setSalesType] = useState<'sales' | 'return'>('return')
+  const [includeCost, setIncludeCost] = useState(false)
+  const [hideFilter, setHideFilter] = useState(false)
+  const [type, setType] = useState<1 | 2>(1)
+  const [openPeriod, setOpenPeriod] = useState(false)
+  const [openModal, setOPenModal] = useState(true)
+  const [openSalesExt, setOpenSalesExt] = useState(false)
+  const handleOpenSalesExt = () => setOpenSalesExt(true)
+  const [importModalOpen, setImportModalOpen] = useState(false)
+  const [printPreviewOpen, setPrintPreviewOpen] = useState(false)
+  const [excelFile, setExcelFile] = useState<File | null>(null)
+  const handleCloseSalesExt = () => setOpenSalesExt(false)
+  const [priceType, setPriceType] = useState<any>(null)
+  const [priceTypeInputValue, setPriceTypeInputValue] = useState('')
+  const defaultDate = dayjs()
+  const [date, setDate] = useState<Dayjs | null>(defaultDate)
+  const handleClose = () => {
+    setOPenModal(false);
 
-
-      },
-      {
-        key: 'name',
-        name: 'Item Name',
-
-      },
-      {
-        key: 'balance',
-        name: 'Balance',
-      },
-      {
-        key: 'count',
-        name: 'Count',
-        editable: true,
-        renderCell: ({ row }) => {
-          return (
-            <div>
-              {row.totalCount}
-            </div>
-          )
-        }
-      },
-      {
-        key: 'diffrence',
-        name: salesMode ? (salesType === 'sales' ? 'Sales Return' : 'Sales') : 'Difference',
-
-        renderCell: ({ row }) => {
-          return (
-            <div>
-              {
-                salesMode ? Math.abs(Number(row.totalCount) - Number(row.balance)) : Number(row.totalCount) - Number(row.balance)
-              }
-            </div>
-          )
-        },
-      },
-      {
-        key: 'wac',
-        name: salesMode ? 'Price' : 'Cost',
-      },
-      {
-        key: 'batch',
-        name: 'Status',
-        renderCell: ({ row }) => {
-          return (
-            <div>
-              {
-                row.batch === 'CLOSED' ? row.batch : row.remark ? 'OPEN' : '-'
-              }
-            </div>
-          )
-        },
-      },
-    ]
-
-  const [columns, setColumns] = useState<GridColDef[]>(initialColumns)
+  };
+  const [category, setcategory] = useState<any>(null)
+  const [categoryInputValue, setcategoryInputValue] = useState('')
+  const handlecategoryChange = (event: any, newValue: any) => {
+    setcategory(newValue)
+  }
+  const handlecategoryInputValueChange = (event: any, newInputValue: any) => {
+    setcategoryInputValue(newInputValue);
+  }
+  const [countType, setCountType] = useState<any>(null)
+  const [countTypeInputValue, setCountTypeInputValue] = useState('')
+  const handleCountTypeChange = (event: any, newValue: any) => {
+    setCountType(newValue)
+  }
+  const handleCountTypeInputValueChange = (event: any, newInputValue: any) => {
+    setCountTypeInputValue(newInputValue);
+  }
+  const { data: categories } = useQuery({
+    queryKey: ['category', type],
+    queryFn: () => getCategories({ component: 'CoMP000000060', reference: String(type) }),
+    enabled: Boolean(type)
+  })
+  const { data: stockBalanceTypes } = useQuery({
+    queryKey: ['get_stock_balance_type'],
+    queryFn: () => getLookups('Stock Balance Type', 'CoMP000000017'),
+    enabled: !salesMode
+  })
+  const [columns, setColumns] = useState<GridColDef[]>([])
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const handleRowSelection = (newRowSelectionModel: GridRowSelectionModel) => {
     setRowSelectionModel(newRowSelectionModel)
@@ -353,8 +295,8 @@ export default function InventoryCount() {
         code: newRow?.code
       }
       // console.log(data)
-      if(priceType){
-          data.type = priceType.specialization
+      if (priceType) {
+        data.type = priceType.specialization
       }
       await axios.put(`${BASE_URL}article/inventorycount`, data);
       setSnackbar({ children: 'successfully saved', severity: 'success' });
@@ -400,6 +342,13 @@ export default function InventoryCount() {
     });
   }, [balanceInfo]);
 
+  const countedItems = useMemo(() => {
+    return preparedItems.filter((item: any) => {
+      const status = getItemStatus(item);
+      return status === 'OPEN' || status === 'CLOSED';
+    });
+  }, [preparedItems]);
+
   const filteredItems = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     if (!term) return preparedItems;
@@ -421,7 +370,7 @@ export default function InventoryCount() {
     overscan: 10,
     getItemKey: (index) => index,
   });
- 
+
   const [removeNotificationSnackbarOpen, setRemoveNotificationSnackbarOpen] = useState(false)
   const [removeNotificationSeverity, setRemoveNotficationSeverity] = useState<'error' | 'success' | undefined>()
   const handleRemoveNotificationSnackbarClose = () => {
@@ -443,9 +392,9 @@ export default function InventoryCount() {
       } catch {
         unResolveError = null
       }
-       if(unResolveError && unResolveError?.type && unResolveError?.type === 'unresolved'){
+      if (unResolveError && unResolveError?.type && unResolveError?.type === 'unresolved') {
         return;
-       }
+      }
       toast.error(e.message)
     },
   })
@@ -477,10 +426,10 @@ export default function InventoryCount() {
     if (!salesMode) {
       payload.article = rowSelectionModel
     }
-    if(salesMode){
+    if (salesMode) {
       payload.sales = salesType === 'return' ? false : true
     }
-    if(priceType){
+    if (priceType) {
       payload.type = priceType
     }
     if (salesMode && extenssion) {
@@ -542,8 +491,11 @@ export default function InventoryCount() {
       setColumns((columns) => columns?.filter((col) => col?.field !== 'wac'));
       return;
     }
-    setColumns(initialColumns)
-  }, [includeCost, initialColumns])
+    setColumns(getInitialColumns(salesMode as boolean, salesType))
+  }, [includeCost])
+  useEffect(() => {
+    setColumns(getInitialColumns(salesMode as boolean, salesType))
+  }, [salesMode, salesType])
   useEffect(() => {
     if (stockBalanceTypes && Array.isArray(stockBalanceTypes) && stockBalanceTypes?.length > 0) {
       const defaultCountType = stockBalanceTypes?.find((s: any) => s?.isDefault)
@@ -556,16 +508,16 @@ export default function InventoryCount() {
     }
     setCountType(null)
   }, [stockBalanceTypes])
-  useEffect(()=>{
-    if(stores && Array.isArray(stores) && stores?.length === 1){
+  useEffect(() => {
+    if (stores && Array.isArray(stores) && stores?.length === 1) {
       const defaultStore = stores[0]
-      if(defaultStore){
+      if (defaultStore) {
         setStore(defaultStore)
         return;
       }
     }
     setStore(null)
-  },[stores])
+  }, [stores])
   return (
     <>
       {
@@ -637,6 +589,7 @@ export default function InventoryCount() {
                     alignItems={'center'}
                     spacing={2}
                   >
+
                     <Typography>
                       {
                         salesMode ? 'Sales Mode' : 'Count Mode'
@@ -851,17 +804,17 @@ export default function InventoryCount() {
                               {
                                 !salesMode && (
                                   <Grid item xs={12} sm={4} md={3}>
-                                  <Autocomplete
-                                    options={stockBalanceTypes ? stockBalanceTypes : []}
-                                    value={countType}
-                                    onChange={handleCountTypeChange}
-                                    inputValue={countTypeInputValue}
-                                    onInputChange={handleCountTypeInputValueChange}
-                                    renderInput={(params) => <TextField {...params} label="Inventory Count Type" />}
-                                    getOptionLabel={(option: any) => option?.description}
-  
-                                  />
-                                </Grid>
+                                    <Autocomplete
+                                      options={stockBalanceTypes ? stockBalanceTypes : []}
+                                      value={countType}
+                                      onChange={handleCountTypeChange}
+                                      inputValue={countTypeInputValue}
+                                      onInputChange={handleCountTypeInputValueChange}
+                                      renderInput={(params) => <TextField {...params} label="Inventory Count Type" />}
+                                      getOptionLabel={(option: any) => option?.description}
+
+                                    />
+                                  </Grid>
                                 )
                               }
                             </Grid>
@@ -870,8 +823,8 @@ export default function InventoryCount() {
                               container
                               spacing={.5}
                             >
-                              <Grid item xs={12} sm={6}>
-                                <Stack spacing={2} direction={'row'} alignItems={'center'}>
+                              <Grid item xs={12}>
+                                <Stack spacing={2} direction={'row'} alignItems={'center'} flexWrap={'wrap'} useFlexGap>
                                   <FormControlLabel
                                     control={
                                       <Switch
@@ -1002,6 +955,23 @@ export default function InventoryCount() {
                                         </Typography>
                                         <MonetizationOnIcon fontSize="small" />
                                       </Button>
+                                    )
+                                  }
+                                  {
+                                    countedItems.length > 0 && (
+                                      <>
+                                        <Divider orientation="vertical" flexItem />
+                                        <Button
+                                          size="small"
+                                          onClick={() => setPrintPreviewOpen(true)}
+                                          sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
+                                        >
+                                          <Typography variant="body2">
+                                            Print Preview
+                                          </Typography>
+                                          <Print fontSize="small" />
+                                        </Button>
+                                      </>
                                     )
                                   }
 
@@ -1198,7 +1168,7 @@ export default function InventoryCount() {
                   <Alert {...snackbar} onClose={handleCloseSnackbar} />
                 </Snackbar>
               )}
-          
+
               {
                 removeNotificationSnackbarOpen && (
                   <CustomAlert
@@ -1261,6 +1231,21 @@ export default function InventoryCount() {
               queryClient.invalidateQueries({ queryKey: ['balanceInfo'] });
               refetch();
             }}
+          />
+        )
+      }
+      {
+        printPreviewOpen && (
+          <CountPrintPreviewModal
+            open={printPreviewOpen}
+            onClose={() => setPrintPreviewOpen(false)}
+            store={store}
+            date={date}
+            period={period}
+            salesMode={salesMode}
+            salesType={salesType}
+            countType={countType}
+            items={countedItems}
           />
         )
       }
