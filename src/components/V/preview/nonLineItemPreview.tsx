@@ -1093,6 +1093,7 @@ export const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <>
                         <Typography
                           variant='body2'
+                          textTransform={'capitalize'}
                         >
                           {
                             `In Words : ${convertToWords(documentAttachment?.voucher_data?.grandTotal)}`

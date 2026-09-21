@@ -63,7 +63,12 @@ export default function CategorizedAndSummrizedByItem({ data, tableId, additiona
                                 <TableCell sx={{ border: 'none' }}></TableCell>
                                 <TableCell sx={{ border: 'none', }}>{article.articleCode ? article?.articleCode : "-"}</TableCell>
                                 <TableCell sx={{ border: 'none', }}>{article?.articleName ? article?.articleName : "-"}</TableCell>
-                                <TableCell sx={{ border: 'none', }}>{article.quantity ? article?.quantity : "-"}</TableCell>
+                                <TableCell sx={{ border: 'none', }}>
+                                  {/* {article.quantity ? article?.quantity : "-"} */}
+                                  {
+                                    Array.isArray(article?.uomQuantity) && article?.uomQuantity?.length > 0 ? article?.uomQuantity?.filter((uomQ: any) => uomQ?.quantity && Number(uomQ?.quantity) > 0)?.map((uomQ: any) => `${uomQ?.quantity} ${uomQ?.uomDescription?.toLowerCase()}`).join(' , ') : `${article?.quantity} ${article?.defaultUomDescription || ''}`
+                                  }
+                                </TableCell>
                                 <TableCell sx={{ border: 'none', }}>{article.avgAmount ? formatNumber(article?.avgAmount) : "-"}</TableCell>
                                 <TableCell sx={{ border: 'none', }}>{article.totalAmount ? formatNumber(article?.totalAmount) : "-"}</TableCell>
                               </TableRow>

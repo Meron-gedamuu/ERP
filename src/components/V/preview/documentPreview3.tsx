@@ -562,8 +562,27 @@ const DocumentPreview3 = (props: previewProps) => {
   const showItemCodeInsteadOfName = configuration?.find((conf: any) => conf?.attribute == 'Print Article Volume')?.currentValue === 'True'
   const showStamp = configuration?.find((conf: any) => conf?.attribute == 'Sync in as Not-Issued')?.currentValue === 'True'
   const effectivePrintValues: 'None' | 'UnitAmountOnly' | 'SubtotalOnly' = userHasViewWorkFlow ? 'None' : showAmountInfo ? printValues : 'None'
+  const { data: resolvedPrintAttachment } = useQuery({
+    queryKey: ['document_print_line_items', documentAttachmentInfo?.voucher_data?.code, documentAttachmentInfo?.line_item_data],
+    queryFn: async () => {
+      const resolved = await resolveDocumentPrintImages({
+        documentAttachment: documentAttachmentInfo,
+        companyInfo: companyDetail,
+        brandingDetails,
+        printValues: 'None',
+        type: 'L',
+        isEmbasku,
+        isEmbaskuDomain,
+      })
+      return resolved.documentAttachment
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+    enabled: Boolean(documentAttachmentInfo?.line_item_data?.some((it: any) => it?.attachment?.[0]?.url)),
+  })
+
   const documentPrintProps = {
-    documentAttachment: documentAttachmentInfo,
+    documentAttachment: resolvedPrintAttachment || documentAttachmentInfo,
     companyInfo: companyDetail,
     brandingDetails,
     printValues: effectivePrintValues,
@@ -2109,7 +2128,7 @@ const DocumentPreview3 = (props: previewProps) => {
                               <Stack spacing={1.5} sx={{ width: '100%', mt: 1 }}>
                                 <Button
                                   variant="contained"
-                                  startIcon={isGeneratingPdf ? <CircularProgress size={18} color="inherit" /> : <OpenInNewIcon />}
+                                  startIcon={isGeneratingPdf ? <CircularProgress size={18} color="inherit" /> : <DownloadIcon />}
                                   disabled={isGeneratingPdf}
                                   onClick={handleMobileOpenPdf}
                                   sx={{
@@ -2122,9 +2141,9 @@ const DocumentPreview3 = (props: previewProps) => {
                                     boxShadow: 2
                                   }}
                                 >
-                                  {isGeneratingPdf ? 'Preparing PDF...' : 'Open in PDF Viewer'}
+                                  {isGeneratingPdf ? 'Preparing PDF...' : 'Download PDF'}
                                 </Button>
-                                <Button
+                                {/* <Button
                                   variant="outlined"
                                   startIcon={<DownloadIcon />}
                                   disabled={isGeneratingPdf}
@@ -2139,7 +2158,7 @@ const DocumentPreview3 = (props: previewProps) => {
                                   }}
                                 >
                                   Download PDF
-                                </Button>
+                                </Button> */}
                                 <Button
                                   variant="text"
                                   size="small"
@@ -2159,7 +2178,7 @@ const DocumentPreview3 = (props: previewProps) => {
                           </Box>
                         ) : documentAttachmentInfo ? (
                           <PDFViewer
-                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}`}
+                            key={`${documentPrintProps.logoSrc ? 'logo' : 'no-logo'}-${documentPrintProps.stampSrc ? 'stamp' : 'no-stamp'}-${documentPrintProps.headerImageSrc ? 'header' : 'no-header'}-${documentPrintProps.footerImageSrc ? 'footer' : 'no-footer'}-${Boolean(printImages)}-${Boolean(resolvedPrintAttachment)}`}
                             width='100%'
                             height='100%'
                             showToolbar

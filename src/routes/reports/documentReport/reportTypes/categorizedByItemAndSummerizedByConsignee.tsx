@@ -77,7 +77,10 @@ export default function CategorizedByItemAndSummerizedByConsignee({ data, tableI
                             {data?.consigneeTin ? data?.consigneeTin : '-'}
                           </TableCell>
                           <TableCell>
-                            {data?.quantity}
+                            {/* {data?.quantity} */}
+                            {
+                              Array.isArray(data?.uomQuantity) && data?.uomQuantity?.length > 0 ? data?.uomQuantity?.filter((uomQ: any) => uomQ?.quantity && Number(uomQ?.quantity) > 0)?.map((uomQ: any) => `${uomQ?.quantity} ${uomQ?.uomDescription?.toLowerCase()}`).join(' , ') : `${data?.quantity} ${data?.defaultUomDescription || ''}`
+                            }
                           </TableCell>
                           <TableCell>
                             {data?.avgAmount}

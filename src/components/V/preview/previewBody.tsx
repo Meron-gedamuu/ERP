@@ -232,6 +232,7 @@ function LineItemCard({
   isSubstitution?: boolean
 }) {
   const isAlert = highlight === 'removed' || highlight === 'sub'
+  const itemImageUrl = Array.isArray(item?.attachment) && item.attachment[0]?.url ? item.attachment[0].url : undefined
   const amountCells = [
     !showOnlyGrandTotal && {
       label: 'Qty',
@@ -280,6 +281,24 @@ function LineItemCard({
         >
           {isSubstitution ? 'S' : index}
         </Box>
+        {itemImageUrl && (
+          <Box
+            component="img"
+            src={itemImageUrl}
+            alt={item?.articleName || 'item image'}
+            onClick={() => window.open(itemImageUrl, '_blank')}
+            sx={{
+              width: 56,
+              height: 56,
+              objectFit: 'contain',
+              borderRadius: 1,
+              border: `1px solid ${hairline}`,
+              backgroundColor: '#fff',
+              flexShrink: 0,
+              cursor: 'pointer',
+            }}
+          />
+        )}
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={0.75}>
             <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -491,6 +510,13 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
       }
     }
   }, [documentAttachment, hideItemSpecification, targetCharacterToHideItemSpecification])
+
+  const effectiveLineItems = lineItems?.length > 0 ? lineItems : (documentAttachment?.line_item_data || [])
+  const displayedLineItems = effectiveLineItems?.filter((lt: any) => category.length === 0 ? true : categoryCodes?.includes(lt?.preference))
+  const hasLineItemImages = Boolean(
+    displayedLineItems?.some((lt: any) => Array.isArray(lt?.attachment) && Boolean(lt.attachment[0]?.url))
+  )
+
   return (
     <>
       <Box sx={{
@@ -1038,6 +1064,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                       <>
                         <Typography
                           fontStyle={'italic'}
+                          textTransform={'capitalize'}
                         >
                           {
                             `In Words : ${convertToWords(documentAttachment?.voucher_data?.grandTotal)}`
@@ -1292,6 +1319,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                           }
                           <StyledTableCell>Description</StyledTableCell>
                           {
+                            hasLineItemImages && (
+                              <StyledTableCell align='center'>Image</StyledTableCell>
+                            )
+                          }
+                          {
                             !showOnlyGrandTotal && (
                               <StyledTableCell align='center'>Qty</StyledTableCell>
                             )
@@ -1339,7 +1371,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                 <React.Fragment key={key}>
                                   <TableRow>
                                     <StyledTableCell
-                                      colSpan={8}
+                                      colSpan={12}
                                       sx={{
                                         backgroundColor: '#f5f5f5',
 
@@ -1415,6 +1447,33 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                             }
                                           </Stack>
                                         </StyledTableCell>
+                                        {
+                                          hasLineItemImages && (
+                                            <StyledTableCell align='center' sx={{ width: 60, minWidth: 60, p: 0.5 }}>
+                                              {Array.isArray(lt?.attachment) && lt.attachment[0]?.url ? (
+                                                <Box
+                                                  component="img"
+                                                  src={lt.attachment[0].url}
+                                                  alt={lt?.articleName || 'item image'}
+                                                  onClick={() => window.open(lt.attachment[0].url, '_blank')}
+                                                  sx={{
+                                                    width: 48,
+                                                    height: 48,
+                                                    objectFit: 'contain',
+                                                    borderRadius: 1,
+                                                    border: `1px solid ${hairline}`,
+                                                    backgroundColor: '#fff',
+                                                    cursor: 'pointer',
+                                                    display: 'block',
+                                                    margin: '0 auto',
+                                                  }}
+                                                />
+                                              ) : (
+                                                '-'
+                                              )}
+                                            </StyledTableCell>
+                                          )
+                                        }
 
                                         {/* Qty (but override with shipping-place quantity) */}
                                         {
@@ -1499,6 +1558,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                         lt.replacement_info.map((rLineitem: any) => (
                                           <StyledTableRow key={rLineitem?.code} sx={{ backgroundColor: '#feecec' }}>
                                             <StyledTableCell align='right'>sub</StyledTableCell>
+                                            {
+                                              printArticleCode && (
+                                                <StyledTableCell />
+                                              )
+                                            }
                                             <StyledTableCell align='right'>
                                               <Stack spacing={.5}>
                                                 <Typography variant='caption'>{rLineitem?.name}</Typography>
@@ -1510,6 +1574,31 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                   )}
                                               </Stack>
                                             </StyledTableCell>
+                                            {
+                                              hasLineItemImages && (
+                                                <StyledTableCell align='center' sx={{ width: 60, minWidth: 60, p: 0.5 }}>
+                                                  {Array.isArray(rLineitem?.attachment) && rLineitem.attachment[0]?.url ? (
+                                                    <Box
+                                                      component="img"
+                                                      src={rLineitem.attachment[0].url}
+                                                      alt={rLineitem?.name || 'sub item image'}
+                                                      onClick={() => window.open(rLineitem.attachment[0].url, '_blank')}
+                                                      sx={{
+                                                        width: 48,
+                                                        height: 48,
+                                                        objectFit: 'contain',
+                                                        borderRadius: 1,
+                                                        border: `1px solid ${hairline}`,
+                                                        backgroundColor: '#fff',
+                                                        cursor: 'pointer',
+                                                        display: 'block',
+                                                        margin: '0 auto',
+                                                      }}
+                                                    />
+                                                  ) : null}
+                                                </StyledTableCell>
+                                              )
+                                            }
 
                                             <StyledTableCell align='center'>
                                               {
@@ -1610,6 +1699,33 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                           }
                                         </Stack>
                                       </StyledTableCell>
+                                      {
+                                        hasLineItemImages && (
+                                          <StyledTableCell align='center' sx={{ width: 60, minWidth: 60, p: 0.5 }}>
+                                            {Array.isArray(lt?.attachment) && lt.attachment[0]?.url ? (
+                                              <Box
+                                                component="img"
+                                                src={lt.attachment[0].url}
+                                                alt={lt?.articleName || 'item image'}
+                                                onClick={() => window.open(lt.attachment[0].url, '_blank')}
+                                                sx={{
+                                                  width: 48,
+                                                  height: 48,
+                                                  objectFit: 'contain',
+                                                  borderRadius: 1,
+                                                  border: `1px solid ${hairline}`,
+                                                  backgroundColor: '#fff',
+                                                  cursor: 'pointer',
+                                                  display: 'block',
+                                                  margin: '0 auto',
+                                                }}
+                                              />
+                                            ) : (
+                                              '-'
+                                            )}
+                                          </StyledTableCell>
+                                        )
+                                      }
                                       {
                                         !showOnlyGrandTotal && (
                                           <StyledTableCell align='center'>
@@ -1747,6 +1863,11 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                 <StyledTableCell component="th" scope="row" align='right'>
                                                   {'sub'}
                                                 </StyledTableCell>
+                                                {
+                                                  printArticleCode && (
+                                                    <StyledTableCell />
+                                                  )
+                                                }
                                                 <StyledTableCell align='right'>
                                                   <Stack spacing={.5}>
                                                     <Typography variant='caption'>
@@ -1763,6 +1884,31 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                                                     }
                                                   </Stack>
                                                 </StyledTableCell>
+                                                {
+                                                  hasLineItemImages && (
+                                                    <StyledTableCell align='center' sx={{ width: 60, minWidth: 60, p: 0.5 }}>
+                                                      {Array.isArray(rLineitem?.attachment) && rLineitem.attachment[0]?.url ? (
+                                                        <Box
+                                                          component="img"
+                                                          src={rLineitem.attachment[0].url}
+                                                          alt={rLineitem?.name || 'sub item image'}
+                                                          onClick={() => window.open(rLineitem.attachment[0].url, '_blank')}
+                                                          sx={{
+                                                            width: 48,
+                                                            height: 48,
+                                                            objectFit: 'contain',
+                                                            borderRadius: 1,
+                                                            border: `1px solid ${hairline}`,
+                                                            backgroundColor: '#fff',
+                                                            cursor: 'pointer',
+                                                            display: 'block',
+                                                            margin: '0 auto',
+                                                          }}
+                                                        />
+                                                      ) : null}
+                                                    </StyledTableCell>
+                                                  )
+                                                }
                                                 <StyledTableCell align='center'>
                                                   <Stack
                                                     spacing={.2}
@@ -1849,7 +1995,7 @@ const PreviewBody = forwardRef((props: IPreviewBodyProps, ref) => {
                 {
                   (printValues !== 'None' || showGrandTotalInfo) && documentAttachment?.voucher_data?.grandTotal > 0 && type === 'L' && (
                     <Box sx={{ mt: 1, width: { xs: '100%', sm: 300 } }}>
-                      <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'} sx={{ overflowWrap: 'break-word' }}>
+                      <Typography variant='caption' fontStyle={'italic'} fontWeight={'bold'} textTransform={'capitalize'} sx={{ overflowWrap: 'break-word' }}>
                         {convertToWords(documentAttachment?.voucher_data?.grandTotal)} only
                       </Typography>
                     </Box>

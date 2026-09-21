@@ -355,6 +355,7 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
       fontStyle: 'italic',
       color: muted,
       paddingRight: 12,
+      textTransform: 'capitalize',
     },
     totals: {
       width: 210,
@@ -747,8 +748,37 @@ export async function resolveDocumentPrintImages(props: DocumentPrintPdfProps): 
       resolveSrc(props.stampSrc, props.brandingDetails?.stampUrl),
       resolveSrc(props.footerImageSrc, props.brandingDetails?.footerImageUrl),
     ])
+    let documentAttachment = props.documentAttachment
+    if (Array.isArray(documentAttachment?.line_item_data) && documentAttachment.line_item_data.some((it: any) => it?.attachment?.[0]?.url)) {
+      try {
+        const resolvedLineItems = await Promise.all(
+          documentAttachment.line_item_data.map(async (item: any) => {
+            const itemUrl = item?.attachment?.[0]?.url
+            if (!hasPrintableImageUrl(itemUrl)) return item
+            try {
+              const resolvedUrl = await resolveSrc(itemUrl)
+              if (resolvedUrl && resolvedUrl !== itemUrl) {
+                const newAttachment = [...item.attachment]
+                newAttachment[0] = { ...newAttachment[0], url: resolvedUrl }
+                return { ...item, attachment: newAttachment }
+              }
+            } catch {
+              // fallback
+            }
+            return item
+          })
+        )
+        documentAttachment = {
+          ...documentAttachment,
+          line_item_data: resolvedLineItems,
+        }
+      } catch {
+        // fallback
+      }
+    }
     return {
       ...props,
+      documentAttachment,
       logoSrc,
       headerImageSrc,
       stampSrc,
@@ -814,12 +844,13 @@ function Meta({ label, value, styles }: { label: string, value?: any, styles: Re
   )
 }
 
-function TableHeader({ showCode, showQty, showAmounts, showTax, styles }: { showCode: boolean, showQty: boolean, showAmounts: boolean, showTax: boolean, styles: ReturnType<typeof createPrintStyles> }) {
+function TableHeader({ showCode, showImage, showQty, showAmounts, showTax, styles }: { showCode: boolean, showImage: boolean, showQty: boolean, showAmounts: boolean, showTax: boolean, styles: ReturnType<typeof createPrintStyles> }) {
   return (
     <View style={styles.tableHeader} wrap={false}>
       <Text style={[styles.th, { width: '5%', borderLeftWidth: 0 }]}>#</Text>
       {showCode && <Text style={[styles.th, { width: '16%' }]}>Code</Text>}
       <Text style={[styles.th, { flex: 1 }]}>Description</Text>
+      {showImage && <Text style={[styles.th, { width: 44, textAlign: 'center' }]}>Image</Text>}
       {showQty && <Text style={[styles.th, { width: '14%', textAlign: 'right' }]}>Qty</Text>}
       {showAmounts && <Text style={[styles.th, { width: '16%', textAlign: 'right' }]}>Unit</Text>}
       {showTax && <Text style={[styles.th, { width: '14%', textAlign: 'right' }]}>Tax</Text>}
@@ -886,6 +917,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const showQty = !showOnlyGrandTotal
   const showTax = showAmounts && !hideVatColumn && !showOnlyGrandTotal
   const showCode = Boolean(printArticleCode)
+  const hasLineItemImages = lineItems.some((item) => Array.isArray(item?.attachment) && Boolean(item.attachment[0]?.url))
   const taxes = documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType !== 6) || []
   const withhold = documentAttachment?.tax_transaction_data?.filter((ttd: any) => ttd?.taxType === 6)?.at?.(0)
   const extensions = Array.isArray(documentAttachment?.voucher_extension_transaction_data)
@@ -1065,6 +1097,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
             <TableHeader
               styles={styles}
               showCode={showCode}
+              showImage={hasLineItemImages}
               showQty={showQty}
               showAmounts={showAmounts && !showOnlyGrandTotal}
               showTax={showTax}
@@ -1091,6 +1124,19 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                     </Text>
                   )}
                 </View>
+                {hasLineItemImages && (
+                  <View style={[styles.td, { width: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 2, paddingHorizontal: 2 }]}>
+                    {item?.attachment?.[0]?.url ? (
+                      <Image
+                        src={item.attachment[0].url}
+                        cache={false}
+                        style={{ width: 38, height: 38, objectFit: 'contain' }}
+                      />
+                    ) : (
+                      <Text style={{ fontSize: 8, color: palette.muted }}>—</Text>
+                    )}
+                  </View>
+                )}
                 {showQty && (
                   <Text style={[styles.td, { width: '14%', textAlign: 'right' }]}>{qtyLabel(item)}</Text>
                 )}
