@@ -10,6 +10,7 @@ export interface PeachtreeRecord {
     'SKU Name': string;
     'Total No. of PCs': number;
     'Net Amount': number;
+    'Destination': string
 }
 
 /**
@@ -19,7 +20,6 @@ export interface PeachtreeRecord {
 export const parsePeachtreeExcel = (file: File): Promise<PeachtreeRecord[]> => {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-
         reader.onload = (e) => {
             try {
                 const data = e.target?.result;

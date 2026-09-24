@@ -31,7 +31,7 @@ import { formatNumber } from '../../Utils/formatNumber';
 interface PlanAImportProps {
     onClose: () => void,
     documentDef: string,
-    documentTitle:string,
+    documentTitle: string,
 }
 interface PlanAImportRows {
     id: string,
@@ -80,6 +80,7 @@ export default function PlanAImport(props: PlanAImportProps) {
         { field: 'skuName', headerName: 'SKU Name', flex: 1, },
         { field: 'totalQuantityInPcs', headerName: 'Total Qty In Pcs', type: 'number', flex: 1, },
         { field: 'netAmount', headerName: 'Net Amount', type: 'number', flex: 1, },
+        { field: 'destination', headerName: 'Destination', flex: 1, },
     ];
     const convertToCSV = (data: any[]): string => {
         const header = [
@@ -88,7 +89,8 @@ export default function PlanAImport(props: PlanAImportProps) {
             'SKU Code',
             'SKU Name',
             'Total No. of PCs',
-            'Net Amount'
+            'Net Amount',
+            'Destination'
         ];
         const rows = data.map(row => [
             row['Invoice Date'],
@@ -96,7 +98,8 @@ export default function PlanAImport(props: PlanAImportProps) {
             row['SKU Code'],
             row['SKU Name'],
             row['Total No. of PCs'],
-            row['Net Amount']
+            row['Net Amount'],
+            row['Destination']
         ]);
         return [header, ...rows].map(r => r.join(',')).join('\n');
     };
@@ -124,6 +127,7 @@ export default function PlanAImport(props: PlanAImportProps) {
                     skuName: row['SKU Name'] as string,
                     totalQuantityInPcs: row['Total No. of PCs'] as number,
                     netAmount: row['Net Amount'] as number,
+                    destination: row['Destination'] as string,
                 }
             }))
             const csv = convertToCSV(extractedData?.map((row: PeachtreeRecord) => {
@@ -139,7 +143,7 @@ export default function PlanAImport(props: PlanAImportProps) {
         mutationFn: importSalesPlanA,
         mutationKey: ['importSalesPlanAMutation'],
         onSuccess: () => {
-            toast.success('Sales imported successfully')
+            toast.success(`${documentTitle} Imported Successfully`)
             onClose()
         },
         onError: (error) => {

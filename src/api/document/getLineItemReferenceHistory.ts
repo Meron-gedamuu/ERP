@@ -2,7 +2,7 @@ import axios from '../axios'
 import BASE_URL from '../apiConfig'
 async function getLineItemReferenceHistory(selectedDocument: string, referringDocumentDefn: string, edit?: boolean, branch?: string) {
     const userCode = localStorage.getItem('code')
-    let url = `${BASE_URL}voucher/linItemReferrenceSummary/?selectedVoucher=${selectedDocument}&referringVoucherDefn=${referringDocumentDefn}&user=${userCode}`
+    let url = `${BASE_URL}voucher/linItemReferrenceSummary/?selectedVoucher=${encodeURIComponent(selectedDocument)}&referringVoucherDefn=${encodeURIComponent(referringDocumentDefn || "")}&user=${userCode}`
     if (edit) {
         url = `${url}&edit=${edit}`
     }

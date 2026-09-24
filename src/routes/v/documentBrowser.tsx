@@ -540,7 +540,7 @@ export default function DocumentBrowser() {
           return getValue<string>()
         },
       }))
-      if (dId == '209') {
+      if (dId == '209' && false) {
         setColumns2([...cols2,
         columnHelper.display({
           id: 'actions',

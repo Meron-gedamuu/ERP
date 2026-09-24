@@ -6,7 +6,7 @@ import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
-import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery, Collapse, Chip } from '@mui/material';
+import { Autocomplete, Typography, createFilterOptions, IconButton, Tooltip, Fade, Divider, Skeleton, CircularProgress, Modal, ButtonGroup, Menu, MenuItem, Drawer, Popover, List, ListItem, ListItemButton, InputBase, ListItemText, ListItemIcon, Checkbox, FormControlLabel, FormControl, Select, SelectChangeEvent, DialogContent, DialogContentText, Dialog, DialogTitle, DialogActions, useMediaQuery, Collapse, Chip, LinearProgress } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell, { tableCellClasses } from '@mui/material/TableCell';
@@ -89,6 +89,7 @@ import UomBasedQty from './uomBasedQty';
 import { formatNumber } from '../../Utils/formatNumber';
 import getQtySumByUom from '../../Utils/getQtySumByUom';
 import DateExtn, { createDateExtnValue, createEmptyDateExtnValue, DateExtnValue, findExistingDateExtension, getEmptyDateExtnValues } from './DateExtn';
+import getConsigneeInfo from '../../api/consignees/getConsigneeInfo';
 dayjs.extend(utc)
 export interface SerialData {
   id: string,
@@ -701,20 +702,50 @@ export default function MainDocumentForm(props: DocumentProps) {
   }
   const [consignee, setConsignee] = React.useState<any>(null)
   const [openNewConsigneeFromAutoComp, setOpenNewConsigneeFromAutoComp] = React.useState(false)
+  const [dialogValue, setDialogValue] = React.useState<{
+    name: string;
+    idNumber: string;
+    address: {
+      preference: string;
+      value: string;
+      description: string;
+    }[]
+  }>({
+    name: '',
+    idNumber: '',
+    address: [],
+  });
   const handleClose = () => {
     setDialogValue({
       name: '',
       idNumber: '',
-      phoneNumber: '',
+      address: [],
     });
     setOpenNewConsigneeFromAutoComp(false);
   };
-
-  const [dialogValue, setDialogValue] = React.useState({
-    name: '',
-    idNumber: '',
-    phoneNumber: '',
-  });
+  const handleCustomerDialogValueAddressChange = ({ preference, value }: { preference: string; value: string }) => {
+    const dialogValueCopy = { ...dialogValue }
+    const addressIndex = dialogValue?.address?.findIndex((add: any) => add?.preference === preference)
+    if (addressIndex !== -1) {
+      dialogValueCopy.address[addressIndex].value = value
+    }
+    setDialogValue(dialogValueCopy)
+  }
+  const { data: customerInfo, isLoading: customerInfoLoading } = useQuery(({
+    queryKey: ['customer_info', activeBranch, openNewConsigneeFromAutoComp],
+    queryFn: () => getConsigneeInfo(6, activeBranch),
+    enabled: Boolean(activeBranch) && openNewConsigneeFromAutoComp
+  }))
+  React.useEffect(() => {
+    if (Array.isArray(customerInfo?.address_map) && customerInfo?.address_map?.length > 0) {
+      const addressList = customerInfo?.address_map.map((address: any) => ({
+        description: address?.description,
+        preference: address?.prefrrence,
+        value: ''
+      }))
+      setDialogValue(prev => ({ ...prev, address: addressList }))
+    }
+  }, [customerInfo])
   const customerMutation = useMutation({
     mutationFn: saveConsignee,
     onSuccess: (data) => {
@@ -731,7 +762,8 @@ export default function MainDocumentForm(props: DocumentProps) {
             "IdentficationType": "",
             "objectStateDefinition": "OSD000000021",
             "objectStateDefnDesc": "Active",
-            "Address": Array.isArray(customer?.address) && customer?.address?.length > 0 ? customer?.address?.find((ad: any) => ad?.preference === 'PREFE000000448')?.value : '',
+            // "Address": Array.isArray(customer?.address) && customer?.address?.length > 0 ? customer?.address?.find((ad: any) => ad?.preference === 'PREFE000000442')?.value : '',
+            "Address": '',
             "creditLimit": null,
             "creditDueDate": null
           }
@@ -763,13 +795,12 @@ export default function MainDocumentForm(props: DocumentProps) {
       user: localStorage.getItem('code'),
       identification: { idNumber: dialogValue?.idNumber },
     }
-    if (dialogValue?.phoneNumber) {
-      customerData.address = [
-        {
-          preference: 'PREFE000000448',
-          value: dialogValue?.phoneNumber,
-        }
-      ]
+    const validAddresses = dialogValue?.address?.filter((add) => add?.value !== '')
+    if (validAddresses?.length > 0) {
+      customerData.address = validAddresses?.map((ad) => ({
+        preference: ad?.preference,
+        value: ad?.value,
+      }));
     }
     customerMutation.mutate(customerData)
   }
@@ -3746,7 +3777,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                 setDialogValue({
                                                   name: newValue,
                                                   idNumber: '',
-                                                  phoneNumber: ''
+                                                  address: [],
                                                 });
                                               });
                                             } else if (newValue && newValue.inputValue && documentSettings?.first_consignee?.gslType === 6) {
@@ -3754,7 +3785,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                               setDialogValue({
                                                 name: newValue.inputValue,
                                                 idNumber: '',
-                                                phoneNumber: ''
+                                                address: [],
                                               });
                                             } else {
                                               setConsignee(newValue);
@@ -8417,61 +8448,108 @@ export default function MainDocumentForm(props: DocumentProps) {
         capture="environment"
         onChange={onOcrFileChange}
       />
-      <Dialog open={openNewConsigneeFromAutoComp} onClose={handleClose}>
+      <Dialog
+        open={openNewConsigneeFromAutoComp}
+        onClose={handleClose}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            p: { xs: 1, sm: 2 },
+          },
+        }}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             addCustomer();
           }}
         >
-          <DialogTitle>Add New Customer</DialogTitle>
-          <DialogContent>
-            <TextField
-              autoFocus
-              margin="dense"
-              id="name"
-              value={dialogValue.name}
-              onChange={(event) =>
-                setDialogValue({
-                  ...dialogValue,
-                  name: event.target.value,
-                })
-              }
-              label="Name"
-              type="text"
-              variant="standard"
-              required
-            />
-            <TextField
-              margin="dense"
-              id="idNumber"
-              value={dialogValue.idNumber}
-              onChange={(event) =>
-                setDialogValue({
-                  ...dialogValue,
-                  idNumber: event.target.value,
-                })
-              }
-              label="Tin Number"
-              variant="standard"
-            />
-            <TextField
-              margin="dense"
-              id="phoneNumber"
-              value={dialogValue.phoneNumber}
-              onChange={(event) =>
-                setDialogValue({
-                  ...dialogValue,
-                  phoneNumber: event.target.value,
-                })
-              }
-              label="Phone Number"
-              variant="standard"
-            />
+          <DialogTitle sx={{ fontWeight: 600, fontSize: { xs: '1.1rem', sm: '1.25rem' }, pb: 1 }}>
+            Add New Customer
+          </DialogTitle>
+          {
+            customerInfoLoading && (
+              <LinearProgress variant="query" aria-label='customer_info_loading' />
+            )
+          }
+          <DialogContent dividers sx={{ borderBottom: 'none', py: 2 }}>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  id="name"
+                  value={dialogValue.name}
+                  onChange={(event) =>
+                    setDialogValue({
+                      ...dialogValue,
+                      name: event.target.value,
+                    })
+                  }
+                  label="Name"
+                  type="text"
+                  variant="outlined"
+                  size="small"
+                  required
+                />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  fullWidth
+                  id="idNumber"
+                  value={dialogValue.idNumber}
+                  onChange={(event) =>
+                    setDialogValue({
+                      ...dialogValue,
+                      idNumber: event.target.value,
+                    })
+                  }
+                  label="TIN Number"
+                  variant="outlined"
+                  size="small"
+                />
+              </Grid>
+              {dialogValue?.address?.map((addr: any) => (
+                <Grid item xs={12} sm={6} key={addr?.preference}>
+                  <TextField
+                    fullWidth
+                    id={addr?.preference}
+                    value={addr?.value}
+                    onChange={(event) =>
+                      handleCustomerDialogValueAddressChange({
+                        preference: addr?.preference,
+                        value: event.target.value,
+                      })
+                    }
+                    label={addr?.description}
+                    variant="outlined"
+                    size="small"
+                  />
+                </Grid>
+              ))}
+            </Grid>
           </DialogContent>
-          <DialogActions>
-            <Button size='small' color='error' onClick={handleClose} disabled={customerMutation.isPending}>Cancel</Button>
-            <Button size='small' type="submit" disabled={customerMutation.isPending}>Add</Button>
+          <DialogActions sx={{ pt: 2, px: 3, pb: 1 }}>
+            <Button
+              variant="outlined"
+              color="inherit"
+              onClick={handleClose}
+              disabled={customerMutation.isPending}
+              sx={{ borderRadius: 2, textTransform: 'none', px: 2.5 }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              type="submit"
+              disabled={customerMutation.isPending}
+              sx={{ borderRadius: 2, textTransform: 'none', px: 3, fontWeight: 600 }}
+            >
+              {customerMutation.isPending ? 'Adding...' : 'Add Customer'}
+            </Button>
           </DialogActions>
         </form>
       </Dialog>

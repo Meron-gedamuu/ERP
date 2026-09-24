@@ -95,7 +95,7 @@ export default function Consignees(props: ConsigneeProps) {
             icon={<Edit color='primary' />}
             label="Edit"
             onClick={() => {
-              navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${row?.OrganizationCode}`, {
+              navigate(`/${type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}/edit/${row?.OrganizationCode}`, {
                 state: {
                   consignee: row
                 }
@@ -171,11 +171,11 @@ export default function Consignees(props: ConsigneeProps) {
   const access = JSON.parse(localStorage.getItem('access') as string)
   const hasCustomerGeneralAccess = access?.find((acc: any) => acc.description === 'Customer  General Tab')
   const handleNewConsignee = () => {
-    const consigneePath = type === 6 ? '/customers/new' : type === 7 ? '/suppliers/new' : type === 8 ? '/tenants/new' : '/tenants/new'
+    const consigneePath = type === 6 ? '/customers/new' : type === 7 ? '/suppliers/new' : '/tenants/new'
     navigate(consigneePath)
   }
   React.useEffect(() => {
-    document.title = `${type === 6 ? 'Customers' : 'Suppliers'}`
+    document.title = `${type === 6 ? 'Customers' : type === 7 ? 'Suppliers' : 'Tenants'}`
   }, [])
   return (
     <>
@@ -260,7 +260,7 @@ export default function Consignees(props: ConsigneeProps) {
                   } as any
                 }}
                 onRowDoubleClick={(params) => {
-                  navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${params.row?.OrganizationCode}`, {
+                  navigate(`/${type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}/edit/${params.row?.OrganizationCode}`, {
                     state: { consignee: params.row }
                   });
                 }}

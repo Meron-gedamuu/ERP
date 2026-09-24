@@ -13,13 +13,13 @@ async function createOrderStation(stationData: OrderStationData) {
     // Mock API call - replace with actual implementation
     const response = await axios.post(
       `${BASE_URL}orderStation`,
-        stationData
+      stationData
     );
-    
+
     return response.data;
   } catch (error: any) {
     console.log(error);
-    throw new Error(error?.response?.data?.message || 'Failed to save device');
+    throw new Error(error?.response?.data?.message || 'Failed to create order station');
   }
 }
 

@@ -588,132 +588,132 @@ export default function DocumentCardView({
             {/* Header & Controls Toolbar (matches CustomDataGrid toolbar exactly) */}
             {showToolbar && (
                 <Box
-                sx={{
-                    p: 0.75,
-                    px: 1.5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 1.5,
-                    borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
-                }}
-            >
-                {/* Left: Select All & Counter */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Checkbox
-                        size="small"
-                        checked={isAllSelected}
-                        indeterminate={isSomeSelected}
-                        onChange={handleToggleSelectAll}
-                        disabled={selectableItems.length === 0}
-                        sx={{ p: 0.5 }}
-                    />
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.85rem' }}>
-                        Select All
-                        {selectedRowIds.length > 0 && (
-                            <Typography component="span" sx={{ fontWeight: 700, color: 'primary.main', ml: 0.5 }}>
-                                ({selectedRowIds.length} selected)
-                            </Typography>
-                        )}
-                    </Typography>
-                </Box>
-
-                {/* Right: Search + Export + View Toggle */}
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', flexGrow: { xs: 1, sm: 0 }, justifyContent: 'flex-end' }}>
-                    <TextField
-                        size="small"
-                        placeholder="Search anything..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        InputProps={{
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <SearchIcon fontSize="small" color="action" />
-                                </InputAdornment>
-                            ),
-                            endAdornment: searchQuery ? (
-                                <InputAdornment position="end">
-                                    <IconButton size="small" onClick={() => setSearchQuery('')} edge="end">
-                                        <ClearIcon fontSize="small" />
-                                    </IconButton>
-                                </InputAdornment>
-                            ) : null,
-                            sx: {
-                                borderRadius: 3,
-                                backgroundColor: alpha(theme.palette.background.default, 0.5),
-                                '& fieldset': { borderColor: 'transparent' },
-                                '&:hover fieldset': { borderColor: alpha(theme.palette.primary.main, 0.2) },
-                                height: 36,
-                            },
-                        }}
-                        sx={{
-                            width: { xs: '100%', sm: 260, md: 350 },
-                        }}
-                    />
-
-                    <Button
-                        variant="contained"
-                        disableElevation
-                        size="small"
-                        startIcon={<FileDownloadIcon />}
-                        onClick={handleExport}
-                        disabled={filteredData.length === 0}
-                        sx={{
-                            borderRadius: 3,
-                            textTransform: 'none',
-                            px: 2.5,
-                            height: 36,
-                            fontWeight: 600,
-                            backgroundColor: theme.palette.primary.main,
-                            '&:hover': { backgroundColor: theme.palette.primary.dark },
-                            display: { xs: 'none', sm: 'inline-flex' },
-                        }}
-                    >
-                        Export to Excel
-                    </Button>
-
-                    {/* Compact Export Icon Button on mobile */}
-                    <Tooltip title="Export to Excel">
-                        <IconButton
+                    sx={{
+                        p: 0.75,
+                        px: 1.5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 1.5,
+                        borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
+                    }}
+                >
+                    {/* Left: Select All & Counter */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Checkbox
                             size="small"
+                            checked={isAllSelected}
+                            indeterminate={isSomeSelected}
+                            onChange={handleToggleSelectAll}
+                            disabled={selectableItems.length === 0}
+                            sx={{ p: 0.5 }}
+                        />
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.85rem' }}>
+                            Select All
+                            {selectedRowIds.length > 0 && (
+                                <Typography component="span" sx={{ fontWeight: 700, color: 'primary.main', ml: 0.5 }}>
+                                    ({selectedRowIds.length} selected)
+                                </Typography>
+                            )}
+                        </Typography>
+                    </Box>
+
+                    {/* Right: Search + Export + View Toggle */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', flexGrow: { xs: 1, sm: 0 }, justifyContent: 'flex-end' }}>
+                        <TextField
+                            size="small"
+                            placeholder="Search anything..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon fontSize="small" color="action" />
+                                    </InputAdornment>
+                                ),
+                                endAdornment: searchQuery ? (
+                                    <InputAdornment position="end">
+                                        <IconButton size="small" onClick={() => setSearchQuery('')} edge="end">
+                                            <ClearIcon fontSize="small" />
+                                        </IconButton>
+                                    </InputAdornment>
+                                ) : null,
+                                sx: {
+                                    borderRadius: 3,
+                                    backgroundColor: alpha(theme.palette.background.default, 0.5),
+                                    '& fieldset': { borderColor: 'transparent' },
+                                    '&:hover fieldset': { borderColor: alpha(theme.palette.primary.main, 0.2) },
+                                    height: 36,
+                                },
+                            }}
+                            sx={{
+                                width: { xs: '100%', sm: 260, md: 350 },
+                            }}
+                        />
+
+                        <Button
+                            variant="contained"
+                            disableElevation
+                            size="small"
+                            startIcon={<FileDownloadIcon />}
                             onClick={handleExport}
                             disabled={filteredData.length === 0}
                             sx={{
-                                display: { xs: 'inline-flex', sm: 'none' },
-                                bgcolor: alpha(theme.palette.primary.main, 0.1),
-                                color: theme.palette.primary.main,
-                                borderRadius: 2,
-                                p: 1,
+                                borderRadius: 3,
+                                textTransform: 'none',
+                                px: 2.5,
+                                height: 36,
+                                fontWeight: 600,
+                                backgroundColor: theme.palette.primary.main,
+                                '&:hover': { backgroundColor: theme.palette.primary.dark },
+                                display: { xs: 'none', sm: 'inline-flex' },
                             }}
                         >
-                            <FileDownloadIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
+                            Export to Excel
+                        </Button>
 
-                    {/* View Switcher Toggle */}
-                    {onViewModeChange && (
-                        <ToggleButtonGroup
-                            size="small"
-                            value={viewMode}
-                            exclusive
-                            onChange={(_, val) => val && onViewModeChange(val)}
-                            sx={{ height: 36 }}
-                        >
-                            <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1 }}>
-                                <Tooltip title="Grid View">
-                                    <TableRowsIcon fontSize="small" />
-                                </Tooltip>
-                            </ToggleButton>
-                            <ToggleButton value="card" aria-label="Card View" sx={{ px: 1 }}>
-                                <Tooltip title="Card View">
-                                    <ViewAgendaIcon fontSize="small" />
-                                </Tooltip>
-                            </ToggleButton>
-                        </ToggleButtonGroup>
-                    )}
+                        {/* Compact Export Icon Button on mobile */}
+                        <Tooltip title="Export to Excel">
+                            <IconButton
+                                size="small"
+                                onClick={handleExport}
+                                disabled={filteredData.length === 0}
+                                sx={{
+                                    display: { xs: 'inline-flex', sm: 'none' },
+                                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                                    color: theme.palette.primary.main,
+                                    borderRadius: 2,
+                                    p: 1,
+                                }}
+                            >
+                                <FileDownloadIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+
+                        {/* View Switcher Toggle */}
+                        {onViewModeChange && (
+                            <ToggleButtonGroup
+                                size="small"
+                                value={viewMode}
+                                exclusive
+                                onChange={(_, val) => val && onViewModeChange(val)}
+                                sx={{ height: 36 }}
+                            >
+                                <ToggleButton value="grid" aria-label="Grid View" sx={{ px: 1 }}>
+                                    <Tooltip title="Grid View">
+                                        <TableRowsIcon fontSize="small" />
+                                    </Tooltip>
+                                </ToggleButton>
+                                <ToggleButton value="card" aria-label="Card View" sx={{ px: 1 }}>
+                                    <Tooltip title="Card View">
+                                        <ViewAgendaIcon fontSize="small" />
+                                    </Tooltip>
+                                </ToggleButton>
+                            </ToggleButtonGroup>
+                        )}
+                    </Box>
                 </Box>
-            </Box>
             )}
 
             {/* Virtualized Cards Container */}
@@ -852,14 +852,13 @@ export default function DocumentCardView({
                     onClick={() => {
                         const doc = menuAnchor?.doc;
                         handleCloseMenu();
-                        if (doc) onDocumentClick?.(doc);
+                        if (doc && onDocumentClick) onDocumentClick?.(doc);
                     }}
                 >
                     <VisibilityIcon fontSize="small" sx={{ mr: 1.5, color: 'primary.main' }} />
                     <Typography variant="body2">View Details</Typography>
                 </MenuItem>
-
-                {menuAnchor?.doc?.LastObjectStateDesc !== 'VOID' && onDocumentEdit && (
+                {/* {menuAnchor?.doc?.LastObjectStateDesc !== 'VOID' && onDocumentEdit && (
                     <MenuItem
                         onClick={() => {
                             const doc = menuAnchor?.doc;
@@ -870,8 +869,7 @@ export default function DocumentCardView({
                         <EditIcon fontSize="small" sx={{ mr: 1.5, color: 'info.main' }} />
                         <Typography variant="body2">Edit</Typography>
                     </MenuItem>
-                )}
-
+                )} */}
                 {/* Role-specific activities (e.g., Prepared, Issued, Authorize, Void) */}
                 {filteredActivities && filteredActivities.length > 0 && <Divider sx={{ my: 0.5 }} />}
                 {filteredActivities?.map((act: any) => {
