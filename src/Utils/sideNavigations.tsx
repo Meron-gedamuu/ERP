@@ -38,6 +38,7 @@ const hasOrderPrinterDeviceAccess = access?.find((acc: any) => acc.description =
 const hasKdsDeviceAccess = true
 const hasRestaurantTableMgmtAccess = access?.find((acc: any) => acc.description === 'Table Management')
 const hasHrSessionAccess = access?.find((acc: any) => acc.description === 'Session')
+const hasHrItemsAccess = access?.find((acc: any) => acc.description === 'Hr Items')
 const hasHrShiftAccess = access?.find((acc: any) => acc.description === 'Shift')
 const hasHrRulesAccess = access?.find((acc: any) => acc.description === 'Hr Rules')
 const hasAttendanceLogAccess = access?.find((acc: any) => acc.description === 'Attendance Log')
@@ -241,7 +242,7 @@ const sideNavs = [
         path: '*',
         name: 'hr_setup',
         dataToPass: null,
-        hidden: !(hasHrSessionAccess || hasHrShiftAccess || hasHrRulesAccess || hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisAccess),
+        hidden: !(hasHrSessionAccess || hasHrItemsAccess || hasHrShiftAccess || hasHrRulesAccess || hasAttendanceLogAccess || hasAttendanceAnalysisSummaryAccess || hasAttendanceAnalysisAccess),
         // hiddend:false,
         children: [
             {
@@ -250,8 +251,7 @@ const sideNavs = [
                 path: '/hr/hrItems',
                 name: 'hr_items',
                 dataToPass: null,
-                hidden: false,
-                // hidden:false,
+                hidden: !hasHrItemsAccess,
             },
             {
                 description: "Session",
@@ -260,7 +260,6 @@ const sideNavs = [
                 name: 'session',
                 dataToPass: null,
                 hidden: !hasHrSessionAccess,
-                // hidden:false,
             },
             {
                 description: "Shift",
@@ -268,7 +267,6 @@ const sideNavs = [
                 path: '/hr/shift',
                 name: 'shift',
                 hidden: !hasHrShiftAccess,
-                // hidden:false,
                 dataToPass: null,
             },
             {
@@ -482,6 +480,7 @@ const sideNavs = [
         path: '*',
         name: 'document',
         dataToPass: null,
+        hidden: !groupedDocuments.length,
         children: groupedDocuments?.map((module: any) => (
             {
                 description: module?.moduleDescription,
