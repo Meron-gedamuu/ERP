@@ -274,7 +274,7 @@ export default function Consignees(props: ConsigneeProps) {
                 onViewModeChange={handleViewModeChange}
                 exportFileName={type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}
                 onConsigneeEdit={(row) => {
-                  navigate(`/${type === 6 ? 'customers' : 'suppliers'}/edit/${row?.OrganizationCode}`, {
+                  navigate(`/${type === 6 ? 'customers' : type === 7 ? 'suppliers' : 'tenants'}/edit/${row?.OrganizationCode}`, {
                     state: { consignee: row }
                   });
                 }}

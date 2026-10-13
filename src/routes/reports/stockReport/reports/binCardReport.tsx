@@ -97,7 +97,6 @@ export default function BinCardReport() {
   React.useEffect(() => {
     if (Array.isArray(stores) && stores.length > 0) {
       if (Boolean(selectedStore)) {
-        console.log('selected store', selectedStore)
         const selectedStoreDetail = stores?.find((store: any) => store?.code === selectedStore)
         if (selectedStoreDetail) {
           setStore(selectedStoreDetail)
@@ -110,7 +109,7 @@ export default function BinCardReport() {
         return;
       }
     }
-  }, [stores, query])
+  }, [stores, selectedStore])
 
   React.useEffect(() => {
     if (Array.isArray(items) && items.length > 0) {

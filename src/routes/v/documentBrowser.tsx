@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { GridRowSelectionModel, GridColDef, GridActionsCellItem, GridToolbarProps } from '@mui/x-data-grid';
+import { GridRowSelectionModel, } from '@mui/x-data-grid';
 import Box from '@mui/material/Box'
 import Select, { SelectChangeEvent } from '@mui/material/Select'
 import { Autocomplete, FormControl, FormControlLabel, InputLabel, MenuItem, Stack, TextField, Tooltip, IconButton, Divider, createFilterOptions, Typography, Button, Drawer, Modal, Paper, Dialog, useMediaQuery, DialogActions, DialogContent, DialogTitle, DialogContentText, Pagination, Checkbox, Chip, Switch, ToggleButtonGroup, ToggleButton, Collapse } from '@mui/material';
@@ -14,7 +14,7 @@ import useDate from '../../Utils/hooks/useDate';
 import dateCriteria from '../../Utils/dateCriteria';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import getDocuments from '../../api/document/getDocuments';
-import dayjs, { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import Menu from '@mui/material/Menu';
 import { sampleDocuments } from '../../Utils/sampleDocuments';
 import updateVoucherState from '../../api/document/upateDocumentState';
@@ -54,19 +54,15 @@ const Transition = React.forwardRef(function Transition(
   return <Slide direction="up" ref={ref} {...props} />;
 });
 // Grid columns
-import { GridToolbar, GridToolbarContainer, GridToolbarQuickFilter, GridToolbarExport, GridToolbarColumnsButton, GridToolbarFilterButton, GridToolbarDensitySelector } from "@mui/x-data-grid";
 import getDocumentReferenceInfo from '../../api/document/getDocumentReferenceInfo';
 import MainDocumentForm from './documentPrepareForm';
 import NonLineItemDocumentForm from './nonLIneItemDocumentPrepareForm';
-import SearchIcon from '@mui/icons-material/Search';
 import getConfiguration from '../../api/common/getConfigurationSetting';
 import CustomDataGrid from '../../components/common/customDatagrid';
 import { ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import PlanASalesImport from '../../components/V/planASalesImport';
 import ConsumptionAnomalies from '../../components/V/consumptionAnomalies';
 import DocumentCardView from '../../components/V/documentCardView';
-import TableRowsIcon from '@mui/icons-material/TableRows';
-import ViewAgendaIcon from '@mui/icons-material/ViewAgenda';
 // Module augmentation for Custom Toolbar props
 declare module '@mui/x-data-grid' {
   interface ToolbarPropsOverrides {
@@ -257,6 +253,7 @@ export default function DocumentBrowser() {
     setReferenceDocumentId('')
   };
   const [consignee, setConsignee] = React.useState<any[]>([])
+  const [otherConsignees, setOtherConsignees] = React.useState<{ [key: string]: any[] }>({})
   const [defaultConsigneeAssigned, setDefaultConsigneeAssigned] = React.useState(false)
   const [consigneeInputValue, setConsigneeInputValue] = React.useState('')
   const handleConsigneeChange = (e: any, newValue: any) => {
@@ -312,8 +309,15 @@ export default function DocumentBrowser() {
   const { data: consignees, isLoading: consigneesLoading } = useQuery({
     queryKey: ['get_consignees', dId, showOnlyYours, restrictConsigneeSelectionByPermission],
     queryFn: () => getConsigneeOfDocumentDef(dId),
-    enabled: (openConsignees || (showOnlyYours && restrictConsigneeSelectionByPermission)) && Boolean(dId)
+    enabled: (openConsignees || openAdvancedFilter || (showOnlyYours && restrictConsigneeSelectionByPermission)) && Boolean(dId)
   })
+  const consigneeList: any[] = React.useMemo(() => {
+    if (!consignees) return [];
+    const list = Array.isArray(consignees) ? consignees : [consignees];
+    return [...list].sort((a: any, b: any) => (a?.index ?? 0) - (b?.index ?? 0));
+  }, [consignees]);
+  const firstConsignee = consigneeList[0];
+  const otherConsigneeGroups = consigneeList.slice(1);
   const { data: importSetting, isFetching: importSettingFetching, } = useQuery({
     queryKey: ['import_settings', dId],
     queryFn: () => getConfiguration({ reference: String(dId), attribute: 'Print Consignee Code' }),
@@ -465,24 +469,42 @@ export default function DocumentBrowser() {
   })
   const { data: documents, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['document_list', dId, activeBranch, page, pageSize, hasNonDateFilters, defaultConsigneeAssigned, restrictConsigneeSelectionByPermission, showOnlyYours],
-    queryFn: () => getDocuments({
-      voucherDefnition: String(dId),
-      code,
-      issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
-      issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
-      Source: sourceStore?.code,
-      Destination: destinationStore?.code,
-      ObjectStateDescription: state?.objectstateDefCode,
-      consignee: consignee?.map((c: any) => c?.code)?.join(','),
-      branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
-      pageSize: hasNonDateFilters ? undefined : pageSize,
-      page: hasNonDateFilters ? undefined : page,
+    queryFn: () => {
+      const otherConsigneeTypes: string[] = [];
+      const otherConsigneeCodes: string[] = [];
+      otherConsigneeGroups.forEach((group: any) => {
+        const key = group?.requiredGslCode;
+        const selected = otherConsignees[key];
+        if (key && Array.isArray(selected) && selected.length > 0) {
+          const codes = selected.map((c: any) => c?.code).filter(Boolean).join(',');
+          if (codes) {
+            otherConsigneeTypes.push(key);
+            otherConsigneeCodes.push(codes);
+          }
+        }
+      });
 
-    }),
+      return getDocuments({
+        voucherDefnition: String(dId),
+        code,
+        issuedDate: selectedDateCriteria === 'showall' ? undefined : dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+        issueDateEnd: selectedDateCriteria === 'showall' ? undefined : dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+        Source: sourceStore?.code,
+        Destination: destinationStore?.code,
+        ObjectStateDescription: state?.objectstateDefCode,
+        consignee: consignee?.map((c: any) => c?.code)?.join(','),
+        otherConsignee: otherConsigneeCodes.length > 0 ? otherConsigneeCodes.join(',') : undefined,
+        otherConsigneeType: otherConsigneeTypes.length > 0 ? otherConsigneeTypes.join(',') : undefined,
+        branch: !branchsesForFilter ? activeBranch : branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
+        pageSize: hasNonDateFilters ? undefined : pageSize,
+        page: hasNonDateFilters ? undefined : page,
+      });
+    },
     enabled: !restrictConsigneeSelectionByPermissionFetching && (restrictConsigneeSelectionByPermission && showOnlyYours ? defaultConsigneeAssigned : true) && (selectedDateCriteria === 'showall' || selectedDateCriteria === 'daily' || selectedDateCriteria === 'weekly' || selectedDateCriteria === 'monthly' || selectedDateCriteria === 'annually') && Boolean(activeBranch),
   })
   React.useEffect(() => {
     setConsignee([])
+    setOtherConsignees({})
   }, [dId])
   React.useEffect(() => {
     if (fromDate === null) {
@@ -540,7 +562,7 @@ export default function DocumentBrowser() {
           return getValue<string>()
         },
       }))
-      if (dId == '209' && false) {
+      if (dId == '209') {
         setColumns2([...cols2,
         columnHelper.display({
           id: 'actions',
@@ -620,11 +642,8 @@ export default function DocumentBrowser() {
     }
   }, [consigneeRestrictionSetting])
   React.useEffect(() => {
-    if (consignees && consignees?.gslType === 14 && consignees?.consignee?.length > 0) {
-      const yourConsignee = consignees?.consignee?.find((c: any) => c?.code === localStorage.getItem('personCode'))
-      console.log('yourConsignee', yourConsignee)
-      console.log('restrictConsigneeSelectionByPermission', restrictConsigneeSelectionByPermission)
-      console.log('showOnlyYours', showOnlyYours)
+    if (firstConsignee && firstConsignee?.gslType === 14 && firstConsignee?.consignee?.length > 0) {
+      const yourConsignee = firstConsignee?.consignee?.find((c: any) => c?.code === localStorage.getItem('personCode'))
       if (yourConsignee && restrictConsigneeSelectionByPermission && showOnlyYours) {
         setConsignee([yourConsignee])
         setDefaultConsigneeAssigned(true)
@@ -634,7 +653,7 @@ export default function DocumentBrowser() {
       setConsignee([])
       setDefaultConsigneeAssigned(false)
     }
-  }, [consignees, restrictConsigneeSelectionByPermission, showOnlyYours])
+  }, [firstConsignee, restrictConsigneeSelectionByPermission, showOnlyYours])
   return (
     <Stack>
       {
@@ -1013,8 +1032,10 @@ export default function DocumentBrowser() {
                           if (value === '' && code !== '') {
                             setCode('');
                             // Check if any other non-date filters are active
+                            const hasOtherConsignees = Object.values(otherConsignees).some((val: any) => Array.isArray(val) && val.length > 0);
                             const hasFilters = Boolean(
                               (consignee && consignee.length > 0) ||
+                              hasOtherConsignees ||
                               sourceStore ||
                               destinationStore ||
                               user ||
@@ -1033,9 +1054,11 @@ export default function DocumentBrowser() {
                         onCodeSearch: () => {
                           setCode(codeSearchInput);
                           // Check if any non-date filters are active
+                          const hasOtherConsignees = Object.values(otherConsignees).some((val: any) => Array.isArray(val) && val.length > 0);
                           const hasFilters = Boolean(
                             codeSearchInput ||
                             (consignee && consignee.length > 0) ||
+                            hasOtherConsignees ||
                             sourceStore ||
                             destinationStore ||
                             user ||
@@ -1544,14 +1567,14 @@ export default function DocumentBrowser() {
                       <Autocomplete
                         multiple
                         disableCloseOnSelect
-                        disabled={restrictConsigneeSelectionByPermission && showOnlyYours && consignees?.gslType === 14}
+                        disabled={restrictConsigneeSelectionByPermission && showOnlyYours && firstConsignee?.gslType === 14}
                         loading={consigneesLoading}
                         open={openConsignees}
                         onOpen={() => setOpenConsignees(true)}
                         onClose={() => setOpenConsignees(false)}
-                        options={consignees?.consignee ? consignees?.consignee : []}
+                        options={firstConsignee?.consignee ? firstConsignee?.consignee : []}
                         getOptionLabel={(option: any) => option?.name}
-                        renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
+                        renderInput={(params) => <TextField {...params} label={firstConsignee?.gslName ? firstConsignee?.gslName : 'Consignee'} />}
                         value={consignee}
                         inputValue={consigneeInputValue}
                         onInputChange={handleConsigneeInputChange}
@@ -1607,6 +1630,80 @@ export default function DocumentBrowser() {
                         }}
                       />
                     </Grid>
+                    {otherConsigneeGroups.map((group: any, idx: number) => {
+                      const gslKey = group?.requiredGslCode || String(idx + 1);
+                      return (
+                        <Grid item xs={12} sm={6} key={gslKey}>
+                          <Autocomplete
+                            multiple
+                            disableCloseOnSelect
+                            loading={consigneesLoading}
+                            options={group?.consignee ? group?.consignee : []}
+                            getOptionLabel={(option: any) => option?.name}
+                            renderInput={(params) => (
+                              <TextField
+                                {...params}
+                                label={group?.gslName ? group?.gslName : 'Consignee'}
+                              />
+                            )}
+                            value={otherConsignees[gslKey] || []}
+                            filterOptions={supplierFilterOptions}
+                            onChange={(e: any, newValue: any) => {
+                              setOtherConsignees((prev) => ({
+                                ...prev,
+                                [gslKey]: newValue,
+                              }));
+                            }}
+                            renderOption={(props, option, { selected, inputValue }) => {
+                              const { key, ...restProps } = props as any;
+                              const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                              const nameParts = parse(option?.name, nameMatches);
+                              const codeMatches = match(option?.code, inputValue, { insideWords: true });
+                              const codeParts = parse(option?.code, codeMatches);
+                              return (
+                                <Box key={option.code} component='li' sx={{ display: "flex" }} {...restProps} >
+                                  <Checkbox
+                                    style={{ marginRight: 8 }}
+                                    checked={selected}
+                                  />
+                                  <li style={{ flexGrow: 1 }}>
+                                    <div>
+                                      {nameParts.map((part: any, index: number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text.toLowerCase()}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+
+                                  <li>
+                                    <div>
+                                      {codeParts.map((part: any, index: number) => (
+                                        <span
+                                          key={index}
+                                          style={{
+                                            fontWeight: part.highlight ? 700 : 400,
+                                            color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                          }}
+                                        >
+                                          {part.text}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </li>
+                                </Box>
+                              );
+                            }}
+                          />
+                        </Grid>
+                      );
+                    })}
                     <Grid item xs={12} sm={6}>
                       <Autocomplete
                         options={stores ? stores : []}
@@ -1801,9 +1898,11 @@ export default function DocumentBrowser() {
                     <Button
                       onClick={() => {
                         // Check if any non-date filters are active
+                        const hasOtherConsignees = Object.values(otherConsignees).some((val: any) => Array.isArray(val) && val.length > 0);
                         const hasFilters = Boolean(
                           code ||
                           (consignee && consignee.length > 0) ||
+                          hasOtherConsignees ||
                           sourceStore ||
                           destinationStore ||
                           user ||

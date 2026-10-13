@@ -184,7 +184,7 @@ export default function InventoryCount() {
   const userHasSalesPreparePrevilage = userAllowedSalesActivites?.includes("OSD000000102")
   const userAllowedSalesReturnActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '104')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasSalesReturnEntryPrevilage = userAllowedSalesReturnActivites?.includes("OSD000000043")
-  const [salesMode, setSalesMode] = useState<boolean | undefined>((userHasSalesPreparePrevilage && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
+  const [salesMode, setSalesMode] = useState<boolean | undefined>(((userHasSalesPreparePrevilage || userHasSalesReturnEntryPrevilage) && !userHasCountPreparePrevilage) ? true : (!userHasSalesPreparePrevilage && userHasCountPreparePrevilage) ? false : undefined);
   const [salesType, setSalesType] = useState<'sales' | 'return'>('return')
   const [includeCost, setIncludeCost] = useState(false)
   const [hideFilter, setHideFilter] = useState(false)
@@ -322,7 +322,9 @@ export default function InventoryCount() {
       const defaultUomBalance = {
         uomCode: item?.uom,
         uomDesc: item?.uomDescription,
-        qty: item?.conversion?.reduce((acc: number, cv: any) => (acc + cv?.remaining), 0)
+        qty: item?.conversion && item?.conversion?.length > 0
+          ? item?.conversion?.reduce((acc: number, cv: any) => (acc + (cv?.remaining || 0)), 0)
+          : item?.balance
       };
       const conversionBalance = item?.conversion?.map((cv: any) => ({
         uomCode: cv?.uomCode,
@@ -330,8 +332,17 @@ export default function InventoryCount() {
         qty: cv?.balance
       })) || [];
 
+      const conversionDefinition = Array.isArray(item?.conversion_definition) && item?.conversion_definition?.length > 0
+        ? item?.conversion_definition?.map((convDef: any) => ({
+          sourceUom: convDef?.fromUom || convDef?.fromUOM,
+          targetUom: convDef?.toUom || convDef?.toUOM,
+          conversionFactor: Number(convDef?.toQty || convDef?.conversionFactor || 0)
+        }))
+        : undefined;
+
       return {
         ...item,
+        conversionDefinition,
         computedBalance: [defaultUomBalance, ...conversionBalance],
         computedCount: item?.count?.map((c: any) => ({
           uomCode: c?.uom,
@@ -1137,6 +1148,8 @@ export default function InventoryCount() {
                                             wac={item?.wac ? String(item?.wac) : "0"}
                                             code={item?.code}
                                             salesMode={salesMode as boolean}
+                                            conversionDefinition={item?.conversionDefinition}
+                                            restrictCountEnteryBeyondSystemValue={salesMode}
                                           />
                                         </Box>
                                       ))}

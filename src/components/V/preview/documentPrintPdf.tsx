@@ -487,6 +487,19 @@ function createPrintStyles(c: ReturnType<typeof getDocumentPalette>) {
       objectFit: 'contain',
       opacity: 0.85,
     },
+    stampWatermarkWrap: {
+      position: 'absolute',
+      left: 32,
+      right: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stampWatermark: {
+      width: 80,
+      height: 80,
+      objectFit: 'contain',
+      opacity: 0.8,
+    },
     footerBannerWrap: {
       width: '100%',
       height: 30,
@@ -935,22 +948,16 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
   const hasStamp = shouldShowStamp
   let pagePaddingBottom = 24
   if (hasSignatures) {
-    if (hasFooterImage && hasStamp) {
-      pagePaddingBottom = 165
-    } else if (hasStamp) {
-      pagePaddingBottom = 135
-    } else if (hasFooterImage) {
-      pagePaddingBottom = 85
+    if (hasFooterImage) {
+      pagePaddingBottom = 75
     } else {
-      pagePaddingBottom = 60
+      pagePaddingBottom = 50
     }
   } else {
-    if (hasFooterImage && hasStamp) {
-      pagePaddingBottom = 135
-    } else if (hasStamp) {
-      pagePaddingBottom = 100
-    } else if (hasFooterImage) {
-      pagePaddingBottom = 50
+    if (hasFooterImage) {
+      pagePaddingBottom = 48
+    } else {
+      pagePaddingBottom = 24
     }
   }
 
@@ -960,6 +967,19 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
       author={companyName || ''}
     >
       <Page size={resolvePageSize(paperSize)} style={[styles.page, { paddingBottom: pagePaddingBottom }]} wrap>
+        {/* Stamp Watermark rendered before content so content appears over it without pushing pages */}
+        {shouldShowStamp ? (
+          <View
+            style={[
+              styles.stampWatermarkWrap,
+              { bottom: hasFooterImage ? 46 : 14 },
+            ]}
+            fixed
+          >
+            <Image src={stampUrl} cache={false} style={styles.stampWatermark} />
+          </View>
+        ) : null}
+
         <Text
           style={{
             fontSize: 8,
@@ -1276,7 +1296,7 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
 
         <View style={styles.lastPageSpacer} />
 
-        {(footerImage || shouldShowStamp || hasSignatures) ? (
+        {(footerImage || hasSignatures) ? (
           <View style={styles.pageFooter} fixed>
             {hasSignatures ? (
               <View
@@ -1311,12 +1331,6 @@ export function DocumentPrintPdf(props: DocumentPrintPdfProps) {
                   return null
                 }}
               />
-            ) : null}
-
-            {shouldShowStamp ? (
-              <View style={styles.footerStampWrap}>
-                <Image src={stampUrl} cache={false} style={styles.footerStamp} />
-              </View>
             ) : null}
 
             {footerImage ? (

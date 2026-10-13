@@ -32,6 +32,7 @@ import DocumentPreview3 from "../../../components/V/preview/documentPreview3";
 import { AnimatePresence, motion } from "motion/react";
 import getDocumentsReferenceRelations from "../../../api/document/getDocumentsReferenceRelations";
 import useReactRouterQuery from "../../../Utils/hooks/useQuery";
+import constructConsignees from "../../../Utils/constructConsignees";
 export default function ReferenceReport() {
   const theme = useTheme()
   const query = useReactRouterQuery();
@@ -319,9 +320,8 @@ export default function ReferenceReport() {
                         sm={3}
                       >
                         <Autocomplete
-                          options={consignees?.consignee ? consignees?.consignee : []}
-                          loading={consigneesLoading}
-                          renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
+                          options={constructConsignees(consignees || [])?.consignee || []}
+                          renderInput={(params) => <TextField {...params} label={constructConsignees(consignees || [])?.gslName ? constructConsignees(consignees || [])?.gslName : 'Consignee'} />}
                           value={consignee}
                           inputValue={consigneeInputValue}
                           onInputChange={handleConsigneeInputChange}

@@ -2,7 +2,7 @@ import { Autocomplete, Box, Button, Checkbox, Chip, createFilterOptions, Divider
 import match from "autosuggest-highlight/match";
 import parse from "autosuggest-highlight/parse";
 import { userDocuments } from "../../../Utils/sampleDocuments";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { BranchContext } from "../../../components/context/branchContext";
 import dateCriteria from "../../../Utils/dateCriteria";
 import { DatePicker } from "@mui/x-date-pickers";
@@ -22,8 +22,10 @@ import getDocumentStates from "../../../api/document/getDocumentStateList";
 import { MenuProps } from "../../item/itemForm";
 import getConsigneeOfDocumentDef from "../../../api/document/getConsigneeOfADocumentDef";
 import GslTypeSelect from "../../../components/report/gslTypeSelect";
+import FsFilterSelect from "../../../components/report/fsFilterSelect";
 import getParentPreferences from "../../../Utils/getParentCategories";
 import getChildPreferences from "../../../Utils/getChildCategories";
+import getConfiguration from "../../../api/common/getConfigurationSetting";
 export default function DocumentReportFilter(props: any) {
   const {
     dateCriterion,
@@ -46,6 +48,8 @@ export default function DocumentReportFilter(props: any) {
     handleConsigneeChange,
     handleConsigneeInputChange,
     consigneeInputValue,
+    otherConsignees,
+    handleOtherConsigneeChange,
     user,
     handleUserChange,
     userInputValue,
@@ -83,7 +87,9 @@ export default function DocumentReportFilter(props: any) {
     handleParentCategoryChange,
     handleParentCategoryInputValueChange,
     useTime,
-    handleUseTimeChange
+    setUseTime,
+    fsFilter,
+    handleFsFilterChange,
   } = props
   const [branchSelectionOff, setBranchSelectionOff] = useState(true)
   const { activeBranch, userDetail } = useContext(BranchContext)
@@ -141,6 +147,18 @@ export default function DocumentReportFilter(props: any) {
     queryFn: () => getConsigneeOfDocumentDef(Number(documentDef?.at(0)?.voucherDefinition)),
     enabled: Boolean(documentDef?.at(0))
   })
+  const { data: reportSetting, isFetching: reportSettingFetching, } = useQuery({
+    queryKey: ['Report_Setting'],
+    queryFn: () => getConfiguration({ reference: 'Report Setting', attribute: 'Enable Time Filter By Default' }),
+    enabled: Boolean(activeBranch)
+  })
+  const consigneeList: any[] = useMemo(() => {
+    if (!consignees) return [];
+    const list = Array.isArray(consignees) ? consignees : [consignees];
+    return [...list].sort((a: any, b: any) => (a?.index ?? 0) - (b?.index ?? 0));
+  }, [consignees]);
+  const firstConsignee = consigneeList[0];
+  const otherConsigneeGroups = consigneeList.slice(1);
   useEffect(() => {
     if (Array.isArray(userDetail?.organizationunitdefinition) && userDetail?.organizationunitdefinition?.length > 0) {
       setBranch(userDetail?.organizationunitdefinition?.filter((b: any) => b?.code === activeBranch))
@@ -149,7 +167,17 @@ export default function DocumentReportFilter(props: any) {
       }
     }
   }, [userDetail, activeBranch])
-
+  useEffect(() => {
+    if (Array.isArray(reportSetting) && reportSetting.length > 0) {
+      const conf = reportSetting[0]
+      if (conf?.currentValue === 'True') {
+        setUseTime(true)
+      }
+      else {
+        setUseTime(false)
+      }
+    }
+  }, [reportSetting])
   return (
     <Stack
       spacing={1}
@@ -226,7 +254,7 @@ export default function DocumentReportFilter(props: any) {
             control={
               <Switch
                 checked={useTime}
-                onChange={handleUseTimeChange}
+                onChange={(e) => setUseTime(e.target.checked)}
                 size="small"
               />
             }
@@ -657,8 +685,9 @@ export default function DocumentReportFilter(props: any) {
               sm={4}
             >
               <Autocomplete
-                options={consignees?.consignee ? consignees?.consignee : []}
-                renderInput={(params) => <TextField {...params} label={consignees?.gslName ? consignees?.gslName : 'Consignee'} />}
+                loading={consigneesLoading}
+                options={firstConsignee?.consignee ? firstConsignee?.consignee : []}
+                renderInput={(params) => <TextField {...params} label={firstConsignee?.gslName ? firstConsignee?.gslName : 'Consignee'} />}
                 // multiple
                 value={consignee}
                 inputValue={consigneeInputValue}
@@ -711,6 +740,76 @@ export default function DocumentReportFilter(props: any) {
               />
 
             </Grid>
+            {otherConsigneeGroups.map((group: any, idx: number) => {
+              const gslKey = group?.requiredGslCode || String(idx + 1);
+              return (
+                <Grid
+                  item
+                  xs={12}
+                  sm={4}
+                  key={gslKey}
+                >
+                  <Autocomplete
+                    loading={consigneesLoading}
+                    options={group?.consignee ? group?.consignee : []}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={group?.gslName ? group?.gslName : 'Consignee'}
+                      />
+                    )}
+                    value={otherConsignees?.[gslKey] || null}
+                    filterOptions={consigneeFilterOptions}
+                    onChange={(e: any, newValue: any) => {
+                      if (handleOtherConsigneeChange) {
+                        handleOtherConsigneeChange(gslKey, newValue);
+                      }
+                    }}
+                    getOptionLabel={(option: any) => `${option?.name}`}
+                    renderOption={(props, option, { inputValue }) => {
+                      const nameMatches = match(option?.name, inputValue, { insideWords: true });
+                      const nameParts = parse(option?.name, nameMatches);
+                      const codeMatches = match(option?.code, inputValue, { insideWords: true });
+                      const codeParts = parse(option?.code, codeMatches);
+                      return (
+                        <Box component='li' sx={{ display: "flex" }} {...props} key={option?.code}>
+                          <li style={{ flexGrow: 1 }}>
+                            <div>
+                              {nameParts.map((part: any, index: number) => (
+                                <span
+                                  key={index}
+                                  style={{
+                                    fontWeight: part.highlight ? 700 : 400,
+                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                  }}
+                                >
+                                  {part.text.toLowerCase()}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                          <li>
+                            <div>
+                              {codeParts.map((part: any, index: number) => (
+                                <span
+                                  key={index}
+                                  style={{
+                                    fontWeight: part.highlight ? 700 : 400,
+                                    color: part.highlight ? theme.palette.primary.main : 'inherit',
+                                  }}
+                                >
+                                  {part.text}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                        </Box>
+                      );
+                    }}
+                  />
+                </Grid>
+              );
+            })}
             <Grid
               item
               xs={12}
@@ -930,6 +1029,16 @@ export default function DocumentReportFilter(props: any) {
 
                   );
                 }}
+              />
+            </Grid>
+            <Grid
+              item
+              xs={12}
+              sm={4}
+            >
+              <FsFilterSelect
+                value={fsFilter}
+                onChange={handleFsFilterChange}
               />
             </Grid>
           </Grid>

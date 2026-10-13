@@ -72,7 +72,7 @@ import AttachFileIcon from '@mui/icons-material/AttachFile';
 import DeleteIcon from '@mui/icons-material/Delete'
 import formatFileSize from '../../Utils/formatFileSize';
 import uploadAttachment from '../../api/common/uploadAttachment';
-import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle } from '@mui/icons-material';
+import { Add, ArrowBack, CalendarMonth, AccessTime, CameraAlt, Close, GroupWork, KeyboardArrowDown, LocalShipping, PriceCheckOutlined, Remove, SwapVerticalCircle, Mode } from '@mui/icons-material';
 import processReceipt from '../../api/document/processReceipt';
 import verifyPaymentAmount from '../../api/document/verifyPaymentAmount';
 import toast, { Toaster } from 'react-hot-toast';
@@ -186,6 +186,7 @@ export interface ROW {
   previousReading?: number | string,
   previousReadingDate?: string,
   currentReading?: number | string,
+  serialDefs?: any[]
 }
 export interface BatchRow {
   id: string;
@@ -559,7 +560,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     "endurance.4loop.tech",
     'endurance.technotrendset.net',
   ].includes(window.location.hostname);
-  // payment method initial data and field states 
   const { data: paymentMethods, } = useQuery({
     queryKey: ['paymentMethods'],
     queryFn: () => getLookups('Payment Methods', 'CoMP000000188'),
@@ -831,6 +831,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSourceStore(newValue)
   }
   const [destinationStore, setDestinationStore] = React.useState<any>(null)
+  console.log('destination store', destinationStore)
   const [destinationStoreInputValue, setDestinationStoreInputValue] = React.useState('')
   const handleDestinationStoreChange = (e: any, newValue: any) => {
     setDestinationStore(newValue)
@@ -855,7 +856,6 @@ export default function MainDocumentForm(props: DocumentProps) {
   const [dateExtnValues, setDateExtnValues] = React.useState<Record<string, DateExtnValue>>(
     getEmptyDateExtnValues(documentSettings?.document_date_extension_definitions)
   )
-  console.log('dateExtnValues', dateExtnValues)
   const handleDateExtnChange = (value: DateExtnValue) => {
     setDateExtnValues((prev) => ({
       ...prev,
@@ -1076,7 +1076,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
-  console.log('lineitems', lineItemRows)
   // Delivery details modal state
   const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
   const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
@@ -1424,10 +1423,32 @@ export default function MainDocumentForm(props: DocumentProps) {
         totalAmount: valueType === 'NotApplicable' ? 0 : (Number(item?.Qty) * Number(item?.unitPrice)),
         taxValue,
         baseReferenceQty: Number(item?.Qty),
+        serialDefs: item?.serialDefs || [],
       }
     })
     setLineItemRows(items)
     setReferedDocumentDef(referedDocumentDef)
+    if (itemsFromReferenced?.some((refItems: any) => refItems?.serialDefs?.length > 0)) {
+      setBatchRows(
+        itemsFromReferenced?.map((lineitem: any) => (
+          {
+            lineItemRowId: lineitem?.id,
+            serialDefData: lineitem?.serialData?.map((s: any) => (
+              {
+                id: randomId(),
+                serialDefCode: s?.serialDefCode,
+                isMandatory: s?.isMandatory,
+                description: s?.description,
+                serialNumber: s?.serialNumber,
+                remark: s?.remark || '',
+                productionDate: s?.productionDate,
+                expairyDate: s?.expairyDate,
+              }
+            ))
+          }
+        ))
+      )
+    }
   }
   const [showUnitPrice, setShowUnitPrice] = React.useState({
     id: 'all',
@@ -2538,7 +2559,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         })
       }
     })
-    console.log('final dateExtension', dateExtension)
     const termsDescription = terms ? Object?.keys(terms!) : null
     const extenssionDescription = voucherExtenssions ? Object?.keys(voucherExtenssions!) : null
     let taxTransactionData = groupByTaxId(
@@ -2853,20 +2873,21 @@ export default function MainDocumentForm(props: DocumentProps) {
             maxQty: referredQtyRule === 'Exceed' ? undefined : selected?.dueShippingQuantity ?? selected?.qtyDue,
             itemSubs: selected?.replacements?.map((rep: any) => ({ code: rep?.code, name: rep?.name })),
             setInfo: spreadSetItemsOnReference ? undefined : { baseItems: setBaseItems, variantItems: setVariantItems },
-            serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
-              selected?.serial_definition?.map((s: any) => (
+            serialData: (Array.isArray(selected?.serials) && selected?.serials?.length > 0) ?
+              selected?.serials?.map((s: any) => (
                 {
                   id: randomId(),
-                  serialDefCode: s?.serialDefinition,
+                  serialDefCode: s?.lookupCode,
                   isMandatory: s?.isMandantory,
-                  description: s?.description,
+                  description: s?.lookupDescription,
                   serialNumber: s?.number,
-                  remark: s?.remark || ''
+                  remark: s?.serialRemark || ''
                 }
               ))
               :
               null,
             uomQty: referenceLineitemUomQty,
+            serialDefs: selected?.serial_definition || [],
           }
         }
         )
@@ -3111,8 +3132,9 @@ export default function MainDocumentForm(props: DocumentProps) {
       const provIdedConsignee = documentSettings?.first_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.consignee)
       const provIdedSecondConsignee = documentSettings?.second_consignee?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.first_consignee?.code)
       const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
-      const proVIdedSourceStore = documentSettings?.source_store.find((ss: any) => ss?.store === documentInfo?.store_taransaction_data?.source)
-      const provIdedDestinationStore = documentSettings?.destination_store.find((ds: any) => ds?.store === documentInfo?.store_taransaction_data?.destination)
+      const proVIdedSourceStoreCode = documentInfo?.store_taransaction_data?.source
+      const provIdedDestinationStoreCode = documentInfo?.store_taransaction_data?.destination
+      console.log('destination store code', provIdedDestinationStoreCode)
       const prodIdedNote = documentInfo?.voucher_note_data?.note
       const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
       if (Array.isArray(documentInfo?.date_extension) && documentInfo?.date_extension?.length > 0) {
@@ -3324,11 +3346,20 @@ export default function MainDocumentForm(props: DocumentProps) {
       if (provIdedConsignee) {
         setConsignee(provIdedConsignee)
       }
-      if (enableSourceStore && proVIdedSourceStore) {
-        setSourceStore(proVIdedSourceStore)
+      if (proVIdedSourceStoreCode) {
+        const sourceStoreList = documentSettings?.source_store
+        if (Array.isArray(sourceStoreList)) {
+          const srcStore = sourceStoreList?.find((ss: any) => ss?.store === proVIdedSourceStoreCode)
+          setSourceStore(srcStore)
+        }
       }
-      if (enableDestinationStore && provIdedDestinationStore) {
-        setDestinationStore(provIdedDestinationStore)
+      if (provIdedDestinationStoreCode) {
+        const destinationStoreList = documentSettings?.destination_store
+        if (Array.isArray(destinationStoreList)) {
+          const destStore = destinationStoreList?.find((ds: any) => ds?.store === provIdedDestinationStoreCode)
+          console.log('dest store', destStore)
+          setDestinationStore(destStore)
+        }
       }
       if (provIdedSecondConsignee) {
         setSecondConsignee({ ...provIdedSecondConsignee, requiredGsl: documentSettings?.second_consignee?.requiredGslCode })
@@ -3382,21 +3413,23 @@ export default function MainDocumentForm(props: DocumentProps) {
     setDateExtnValues(nextValues)
   }, [documentCode, documentInfo, documentSettings, mode])
   React.useEffect(() => {
-    const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
-    const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
-    if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
-      setSourceStore(defaultSourceStore)
+    if (mode === 'CREATE') {
+      const defaultSourceStore = documentSettings?.source_store?.find((ss: any) => ss?.isDefault)
+      const defaultDestinationStore = documentSettings?.destination_store?.find((ds: any) => ds?.isDefault)
+      if (defaultSourceStore && (enableSourceStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+        setSourceStore(defaultSourceStore)
+      }
+      else {
+        setSourceStore(null);
+      }
+      if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
+        setDestinationStore(defaultDestinationStore)
+      }
+      else {
+        setDestinationStore(null);
+      }
     }
-    else {
-      setSourceStore(null);
-    }
-    if (defaultDestinationStore && (enableDestinationStore || (enableItemReservation && reserveItemsInStore)) && dId !== 121) {
-      setDestinationStore(defaultDestinationStore)
-    }
-    else {
-      setDestinationStore(null);
-    }
-  }, [documentSettings, reserveItemsInStore])
+  }, [documentSettings, reserveItemsInStore, mode])
   // React.useEffect(()=>{
   //   const amountPaid = paymentRows?.reduce((acc:number,cv:any)=>acc + Number(cv.amount),0) 
   //   const amountIsDifferent = parseFloat(Number(amountPaid).toFixed(3)) !== parseFloat(Number(total-withHoldAmnt).toFixed(3))
@@ -4738,9 +4771,21 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                 spacing={1}
                                                               >
                                                                 {
-                                                                  enableSerialNumber && (mode !== 'EDIT' ? (Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0) : row?.serialData && row?.serialData?.length > 0) && (
+                                                                  enableSerialNumber &&
+                                                                  ((row?.serialDefs && row?.serialDefs?.length > 0) || (getDetailOfItem(row?.itemCode)?.serial_definition && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0))
+                                                                  && (
                                                                     <Tooltip title="Manage Batch">
-                                                                      <IconButton aria-describedby={serialSelectionId} onClick={() => { handleOpenBatchControl(row?.id, row?.itemCode, row?.description, getDetailOfItem(row?.itemCode)?.serial_definition, getDetailOfItem(row?.itemCode)?.life_time) }} size='small'>
+                                                                      <IconButton
+                                                                        aria-describedby={serialSelectionId}
+                                                                        onClick={() => {
+                                                                          handleOpenBatchControl(
+                                                                            row?.id, row?.itemCode,
+                                                                            row?.description,
+                                                                            row?.serialDefs && row?.serialDefs?.length > 0 ? row?.serialDefs : getDetailOfItem(row?.itemCode)?.serial_definition,
+                                                                            getDetailOfItem(row?.itemCode)?.life_time)
+                                                                        }}
+                                                                        size='small'
+                                                                      >
                                                                         <BatchPredictionIcon color='primary' fontSize='small' />
                                                                       </IconButton>
                                                                     </Tooltip>
@@ -5247,7 +5292,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                             <TableHead>
                                               <StyledTableRow>
                                                 <StyledTableCell
-                                                  sx={{ width: '25%' }}
+                                                  sx={{ width: ((enableUomConversion && !allowUomBasedQtyEntry) || enableFlexibleTax || valueType !== 'NotApplicable') ? '25%' : '50%' }}
                                                 >
                                                   Item Details
                                                 </StyledTableCell>
@@ -5440,7 +5485,10 @@ export default function MainDocumentForm(props: DocumentProps) {
 
                                                                           <Stack direction={'row'} alignItems={'center'} spacing={1}>
                                                                             {
-                                                                              enableSerialNumber && (mode !== 'EDIT' ? (Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0) : row?.serialData && row?.serialData?.length > 0) && (
+                                                                              // enableSerialNumber && (mode !== 'EDIT' ? (Array.isArray(getDetailOfItem(row?.itemCode)?.serial_definition) && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0) : row?.serialData && row?.serialData?.length > 0) 
+                                                                              enableSerialNumber &&
+                                                                              ((row?.serialDefs && row?.serialDefs?.length > 0) || (getDetailOfItem(row?.itemCode)?.serial_definition && getDetailOfItem(row?.itemCode)?.serial_definition?.length > 0))
+                                                                              && (
                                                                                 <Tooltip
                                                                                   title="Manage Batch"
                                                                                 >
@@ -5451,7 +5499,7 @@ export default function MainDocumentForm(props: DocumentProps) {
                                                                                         row?.id,
                                                                                         row?.itemCode,
                                                                                         row?.description,
-                                                                                        getDetailOfItem(row?.itemCode)?.serial_definition,
+                                                                                        row?.serialDefs && row?.serialDefs?.length > 0 ? row?.serialDefs : getDetailOfItem(row?.itemCode)?.serial_definition,
                                                                                         getDetailOfItem(row?.itemCode)?.life_time
                                                                                       )
                                                                                     }}

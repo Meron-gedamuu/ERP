@@ -107,7 +107,7 @@ export default function SummerizedByItem({ data, tableId, additionalInfo }: { da
               }
               <TableRow>
                 <TableCell sx={{ border: 'none' }} colSpan={3} />
-                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Ne Total</TableCell>
+                <TableCell colSpan={1} sx={{ border: '1px solid black' }}>Net Total</TableCell>
                 <TableCell sx={{ border: '1px solid black' }}>
                   {
                     formatToBirr((data?.reduce((acc: number, cv: any) => acc + cv?.totalAmount, 0) + data?.reduce((acc: number, cv: any) => acc + cv?.taxAmount, 0)) - (additionalInfo?.totalDiscount || 0) - (additionalInfo?.totalWitholding || 0))

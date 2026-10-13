@@ -37,7 +37,7 @@ interface ItemsFromReferencedProps {
   isEdit: boolean,
   documentInEdit?: string,
   dId: string
-  valueIsTaxInclusive?:boolean
+  valueIsTaxInclusive?: boolean
 }
 export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
   const { handleClose, references, referingDocumentCode, handleAddItems, qtyRule, isEdit, lineitems, documentInEdit, dId, valueIsTaxInclusive } = props
@@ -587,7 +587,7 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
                       handleAddItems(
                         referenceDocument?.referenceObject,
                         selectedItems?.map((selected: any) => {
-                        const taxValue = TaxEnums[selected?.tax as 1 || 2 || 3 | 4]
+                          const taxValue = TaxEnums[selected?.tax as 1 || 2 || 3 | 4]
                           return {
                             id: selected?.id,
                             Qty: selected?.Qty,
@@ -606,19 +606,20 @@ export default function ItemsFromReferenced(props: ItemsFromReferencedProps) {
                             consignee: selected?.consignee,
                             imageUrl: (Array.isArray(selected?.images) && selected?.images?.length > 0) ? selected?.images?.at(0) : '',
                             maxQty: selected?.qtyDue,
-                            serialData: (Array.isArray(selected?.serial_definition) && selected?.serial_definition?.length > 0) ?
-                              selected?.serial_definition?.map((s: any) => (
+                            serialDefs: selected?.serial_definition || [],
+                            serialData: (Array.isArray(selected?.serials) && selected?.serials?.length > 0) ?
+                              selected?.serials?.map((s: any) => (
                                 {
                                   id: randomId(),
-                                  serialDefCode: s?.serialDefinition,
+                                  serialDefCode: s?.lookupCode,
                                   isMandatory: s?.isMandantory,
-                                  description: s?.description,
+                                  description: s?.lookupDescription,
                                   serialNumber: s?.number,
-                                  remark: s?.remark || ''
+                                  remark: s?.serialRemark || ''
                                 }
                               ))
                               :
-                              null
+                              null,
                           }
                         }
                         )

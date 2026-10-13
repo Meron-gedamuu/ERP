@@ -18,7 +18,6 @@ export default function NewDocumentReport() {
   const { reportType } = useParams()
   const { companyDetail, userDetail } = React.useContext(BranchContext)
   const selectedReportType = documentReportTypes?.find((report) => report.key === reportType)
-  console.log(selectedReportType)
   // report criteria props
   const [dateCriterion, setDateCriterion] = React.useState<string>('daily')
   const [useTime, setUseTime] = React.useState(false)
@@ -87,6 +86,13 @@ export default function NewDocumentReport() {
   }
   const handleBranchInputChange = (e: any, newvalue: any) => {
     setBranchInputValue(newvalue)
+  }
+  const [otherConsignees, setOtherConsignees] = React.useState<{ [key: string]: any }>({})
+  const handleOtherConsigneeChange = (requiredGslCode: string, newValue: any) => {
+    setOtherConsignees((prev) => ({
+      ...prev,
+      [requiredGslCode]: newValue
+    }))
   }
   const handleConsigneeChange = (e: any, newValue: any) => {
     setConsignee(newValue)
@@ -168,6 +174,10 @@ export default function NewDocumentReport() {
   const handlePaymentMethodInputValueChange = (e: any, newValue: string) => {
     setPaymentMethodInputValue(newValue)
   }
+  const [fsFilter, setFsFilter] = React.useState<'nonreciept' | 'reciept' | 'all'>('all')
+  const handleFsFilterChange = (e: SelectChangeEvent<any>) => {
+    setFsFilter(e.target.value as 'nonreciept' | 'reciept' | 'all')
+  }
   const exportTableToExcel = (tableId: string, fileName = 'table.xlsx') => {
     const table = document.getElementById(tableId);
     const workbook = XLSX.utils.table_to_book(table);
@@ -179,25 +189,44 @@ export default function NewDocumentReport() {
   }[]>([])
   const { data: reportData, isFetching, refetch, isError, error } = useQuery({
     queryKey: ['documentReport', selectedReportType, useTime],
-    queryFn: () => getDocumentReports({
-      voucherDefinition: documentDef?.map((def: any) => def?.voucherDefinition)?.join(','),
-      path: selectedReportType?.apiPath as string,
-      user: user?.map((user: any) => `${user?.usercode}`)?.join(','),
-      item: item?.map((item: any) => `${item?.ArticleCode}`)?.join(','),
-      consignee: consignee?.code,
-      voidState: selectedReportType?.key === 'removedItem' ? undefined : 'False',
-      startDateTime: dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
-      endDateTime: dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
-      category: category?.map((cat: any) => cat?.code)?.join(','),
-      itemState: itemState.length > 0 ? `${itemState?.join(',')}` : '',
-      sourceStore: sourceStore?.map((source: any) => `${source?.code}`)?.join(','),
-      destinationStore: destinationStore?.map((destination: any) => `${destination?.code}`)?.join(','),
-      priceType: priceType?.code,
-      branch: branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
-      lastState: lastObjectState.length > 0 ? `${lastObjectState?.join(',')}` : '',
-      paymentMethod: paymentMethod?.code,
-      parentCategory: parentCategory?.code
-    }),
+    queryFn: () => {
+      const otherConsigneeTypes: string[] = [];
+      const otherConsigneeCodes: string[] = [];
+      Object.entries(otherConsignees).forEach(([key, val]: [string, any]) => {
+        if (val) {
+          const code = Array.isArray(val)
+            ? val.map((c: any) => c?.code).filter(Boolean).join(',')
+            : val?.code;
+          if (code) {
+            otherConsigneeTypes.push(key);
+            otherConsigneeCodes.push(code);
+          }
+        }
+      });
+
+      return getDocumentReports({
+        voucherDefinition: documentDef?.map((def: any) => def?.voucherDefinition)?.join(','),
+        path: selectedReportType?.apiPath as string,
+        user: user?.map((user: any) => `${user?.usercode}`)?.join(','),
+        item: item?.map((item: any) => `${item?.ArticleCode}`)?.join(','),
+        consignee: Array.isArray(consignee) ? consignee.map((c: any) => c?.code).join(',') : consignee?.code,
+        otherConsignee: otherConsigneeCodes.length > 0 ? otherConsigneeCodes.join(',') : undefined,
+        otherConsigneeType: otherConsigneeTypes.length > 0 ? otherConsigneeTypes.join(',') : undefined,
+        voidState: selectedReportType?.key === 'removedItem' ? undefined : 'False',
+        startDateTime: dayjs(fromDate)?.isValid() ? dayjs(fromDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+        endDateTime: dayjs(toDate)?.isValid() ? dayjs(toDate)?.format(useTime ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD') : undefined,
+        category: category?.map((cat: any) => cat?.code)?.join(','),
+        itemState: itemState.length > 0 ? `${itemState?.join(',')}` : '',
+        sourceStore: sourceStore?.map((source: any) => `${source?.code}`)?.join(','),
+        destinationStore: destinationStore?.map((destination: any) => `${destination?.code}`)?.join(','),
+        priceType: priceType?.code,
+        branch: branch?.length > 0 ? branch?.map((b: any) => b?.code)?.join(',') : userDetail?.organizationunitdefinition?.map((b: any) => b?.code)?.join(','),
+        lastState: lastObjectState.length > 0 ? `${lastObjectState?.join(',')}` : '',
+        paymentMethod: paymentMethod?.code,
+        parentCategory: parentCategory?.code,
+        fsFilter: fsFilter
+      });
+    },
     enabled: false,
   })
   const handleRefetch = () => {
@@ -208,6 +237,8 @@ export default function NewDocumentReport() {
   // console.log(reportData,isError,error)
   React.useEffect(() => {
     setLastObjectState([])
+    setConsignee(null)
+    setOtherConsignees({})
   }, [documentDef])
   React.useEffect(() => {
     if (reportData?.filter) {
@@ -254,6 +285,8 @@ export default function NewDocumentReport() {
         handleConsigneeChange={handleConsigneeChange}
         handleConsigneeInputChange={handleConsigneeInputChange}
         consigneeInputValue={consigneeInputValue}
+        otherConsignees={otherConsignees}
+        handleOtherConsigneeChange={handleOtherConsigneeChange}
         user={user}
         handleUserChange={handleUserChange}
         userInputValue={userInputValue}
@@ -291,7 +324,9 @@ export default function NewDocumentReport() {
         handleParentCategoryChange={handleParentCategoryChange}
         handleParentCategoryInputValueChange={handleParentCategoryInputValueChange}
         useTime={useTime}
-        handleUseTimeChange={handleUseTimeChange}
+        setUseTime={setUseTime}
+        fsFilter={fsFilter}
+        handleFsFilterChange={handleFsFilterChange}
       />
       <Box
         sx={{

@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -23,6 +23,7 @@ import dayjs, { Dayjs } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { BranchContext } from '../../components/context/branchContext';
 import useSmallScreen from '../../Utils/hooks/useSmallScreen';
+import { calculateMultiUomDifference } from './countUtils';
 
 dayjs.extend(utc);
 
@@ -106,6 +107,7 @@ export function formatCountWithUom(item: any): string {
 export function formatDifferenceWithUom(item: any, salesMode?: boolean): string {
   const balance = item?.computedBalance || [];
   const count = item?.computedCount || [];
+  const conversions = item?.conversionDefinition || item?.conversion_definition;
 
   const formatQty = (qty: number): string => {
     if (Number.isNaN(qty)) return '0';
@@ -117,34 +119,15 @@ export function formatDifferenceWithUom(item: any, salesMode?: boolean): string 
   };
 
   if (balance.length > 0) {
-    const countMap: Record<string, number> = {};
-    count.forEach((c: any) => {
-      const code = c.uomCode || c.uom;
-      if (code) {
-        const raw = c.qty !== undefined && c.qty !== null ? c.qty : c.quantity;
-        countMap[code] = parseFloat(raw || '0') || 0;
-      }
+    const { diffMap } = calculateMultiUomDifference({
+      balance,
+      counts: count,
+      conversionDefinition: conversions,
+      salesMode: Boolean(salesMode),
     });
 
     const parts = balance.map((b: any) => {
-      let balQty = 0;
-      if (b.qty !== undefined && b.qty !== null && b.qty !== '') {
-        balQty = parseFloat(b.qty) || 0;
-      } else if (item.balance !== undefined && item.balance !== null && item.balance !== '') {
-        balQty = parseFloat(item.balance) || 0;
-      }
-
-      let countQty = 0;
-      if (countMap[b.uomCode] !== undefined) {
-        countQty = countMap[b.uomCode];
-      } else if (balance.length === 1 && item.totalCount !== undefined && item.totalCount !== null) {
-        countQty = parseFloat(item.totalCount) || 0;
-      }
-
-      let diff = balQty - countQty;
-      if (salesMode) {
-        diff = Math.abs(diff);
-      }
+      const diff = diffMap[b.uomCode] ?? 0;
       const uomLabel = b.uomDesc || b.uomCode || '';
       return `${formatQty(diff)} ${uomLabel}`.trim();
     });

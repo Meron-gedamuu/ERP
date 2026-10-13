@@ -17,17 +17,121 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import useScrollEnd from '../../../../Utils/hooks/useScrollEnd';
 import { StyledTableRow, StyledTableCell } from '../../../v/documentPrepareForm';
 import DocumentPreview3 from '../../../../components/V/preview/documentPreview3';
+import { formatNumber } from '../../../../Utils/formatNumber';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc'
 dayjs.extend(utc)
-function Row(props: any) {
-  const { row, documentData, store, expanded, totalInfo } = props;
+interface IRowProps {
+  documentData: any;
+  store: string;
+  expanded: string;
+}
+function formatUomQuantity(
+  uomQuantity: any[] | undefined,
+  fallbackQuantity: any,
+  defaultUomDescription?: string,
+  field: 'quantity' | 'debit_quantity' | 'credit_quantity' | 'balance' = 'quantity',
+  emptyFallback: string | number = 0
+) {
+  if (Array.isArray(uomQuantity) && uomQuantity.length > 0) {
+    const filtered = uomQuantity.filter(
+      (uomQ: any) => uomQ?.[field] !== undefined && uomQ?.[field] !== null && Number(uomQ?.[field]) !== 0
+    );
+    if (filtered.length > 0) {
+      return filtered
+        .map((uomQ: any) => `${formatNumber(Number(uomQ?.[field]))} ${uomQ?.uomDescription?.toLowerCase() || ''}`.trim())
+        .join(' , ');
+    }
+  }
+  if (fallbackQuantity !== undefined && fallbackQuantity !== null && Number(fallbackQuantity) !== 0) {
+    return `${formatNumber(Number(fallbackQuantity))} ${defaultUomDescription?.toLowerCase() || ''}`.trim();
+  }
+  return emptyFallback;
+}
+
+function formatBalanceWithConversions(
+  balanceValue: any,
+  conversionDefinition: any[] | undefined,
+  defaultUomDescription?: string,
+  emptyFallback: string | number = 0
+) {
+  const numBalance = Number(balanceValue);
+  if (balanceValue === undefined || balanceValue === null || Number.isNaN(numBalance) || numBalance === 0) {
+    return emptyFallback;
+  }
+
+  const baseDesc = (
+    conversionDefinition?.[0]?.defaultUomDescription ||
+    defaultUomDescription ||
+    ''
+  ).toLowerCase();
+
+  if (Array.isArray(conversionDefinition) && conversionDefinition.length > 0) {
+    const rules = conversionDefinition
+      .map((c: any) => ({
+        fromUOM: c?.fromUOM || c?.fromUom,
+        toUOM: c?.toUOM || c?.toUom,
+        factor: Number(c?.toQty || 0) / Number(c?.fromQty || 1),
+        description: c?.description || '',
+      }))
+      .filter((r) => Boolean(r.fromUOM) && Boolean(r.toUOM) && !Number.isNaN(r.factor) && r.factor > 0);
+
+    if (rules.length > 0) {
+      const resolveFactor = (uomCode: string, visited = new Set<string>()): number => {
+        if (!uomCode || visited.has(uomCode)) return 1;
+        visited.add(uomCode);
+        const rule = rules.find((r) => r.fromUOM === uomCode);
+        if (!rule) return 1;
+        return rule.factor * resolveFactor(rule.toUOM, visited);
+      };
+
+      const uomMap = new Map<string, { description: string; factor: number }>();
+      for (const rule of rules) {
+        const totalFactor = resolveFactor(rule.fromUOM);
+        if (totalFactor > 1 && !uomMap.has(rule.fromUOM)) {
+          uomMap.set(rule.fromUOM, {
+            description: rule.description,
+            factor: totalFactor,
+          });
+        }
+      }
+
+      const sortedUoms = Array.from(uomMap.values()).sort((a, b) => b.factor - a.factor);
+
+      if (sortedUoms.length > 0) {
+        let remaining = numBalance;
+        const parts: string[] = [];
+
+        for (const uom of sortedUoms) {
+          const countInUom = Math.trunc(remaining / uom.factor);
+          remaining = remaining % uom.factor;
+          if (countInUom !== 0) {
+            parts.push(`${formatNumber(countInUom)} ${uom.description.toLowerCase()}`.trim());
+          }
+        }
+
+        const finalRem = Number(remaining.toFixed(4));
+        if (finalRem !== 0) {
+          parts.push(`${formatNumber(finalRem)} ${baseDesc}`.trim());
+        }
+
+        if (parts.length > 0) {
+          return parts.join(' , ');
+        }
+      }
+    }
+  }
+
+  return `${formatNumber(numBalance)} ${baseDesc}`.trim();
+}
+function Row({ documentData, store, expanded }: IRowProps) {
+  const row = documentData?.article;
+  const totalInfo = documentData?.total_quantity;
   const [previewOpen, setPreviewOpen] = React.useState(false)
   const hasReachedBottom = useScrollEnd(100)
   const handlePreviewClose = () => {
     setPreviewOpen(false);
   };
-
   const [selectedRow, setSelectedRow] = React.useState<{
     documentName: string,
     documentCode: string,
@@ -35,6 +139,7 @@ function Row(props: any) {
     binCardItem?: string
   }>()
   const handleRowClick = (e: React.MouseEvent<HTMLTableRowElement>, documentInfo: typeof selectedRow) => {
+    console.log("what's goning on here", documentInfo)
     if (e.detail === 1) {
       // setSelectedRow(rowId)
       return
@@ -106,10 +211,10 @@ function Row(props: any) {
           {row.code}
         </TableCell>
         <TableCell>{row.name}</TableCell>
-        <TableCell>{row.uom}</TableCell>
-        <TableCell>{totalInfo?.debit_quantity}</TableCell>
-        <TableCell>{totalInfo?.credit_quantity}</TableCell>
-        <TableCell>{totalInfo?.balance}</TableCell>
+        {/* <TableCell>{row.uom}</TableCell> */}
+        <TableCell>{formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.debit_quantity, totalInfo?.defaultUomDescription, 'debit_quantity', 0)}</TableCell>
+        <TableCell>{formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.credit_quantity, totalInfo?.defaultUomDescription, 'credit_quantity', 0)}</TableCell>
+        <TableCell>{formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.balance, totalInfo?.defaultUomDescription, 'balance', 0)}</TableCell>
       </TableRow>
       <StyledTableRow>
         <StyledTableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={7}>
@@ -144,11 +249,22 @@ function Row(props: any) {
                     }</StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>
-                      {documentData?.previous_balacne?.quantity ? documentData?.previous_balacne?.quantity : '-'}
+                      {formatUomQuantity(
+                        documentData?.previous_balacne?.uomQuantity,
+                        documentData?.previous_balacne?.quantity,
+                        documentData?.previous_balacne?.defaultUomDescription,
+                        'quantity',
+                        '-'
+                      )}
                     </StyledTableCell>
                     <StyledTableCell>-</StyledTableCell>
                     <StyledTableCell>
-                      {documentData?.previous_balacne?.quantity ? documentData?.previous_balacne?.quantity : 0}
+                      {formatBalanceWithConversions(
+                        documentData?.previous_balacne?.quantity,
+                        row?.conversionDefinition,
+                        documentData?.previous_balacne?.defaultUomDescription || row?.defaultUomDescription || row?.uom,
+                        0
+                      )}
                     </StyledTableCell>
                   </StyledTableRow>
                   {
@@ -201,17 +317,38 @@ function Row(props: any) {
                           </StyledTableCell>
                           <StyledTableCell>
                             {
-                              modifiedData['destination'] === store ? modifiedData?.quantity : '-'
+                              modifiedData['destination'] === store
+                                ? formatUomQuantity(
+                                  modifiedData?.uomQuantity,
+                                  modifiedData?.quantity,
+                                  modifiedData?.defaultUomDescription,
+                                  'quantity',
+                                  '-'
+                                )
+                                : '-'
                             }
                           </StyledTableCell>
                           <StyledTableCell>
                             {
-                              modifiedData['source'] === store ? modifiedData?.quantity : '-'
+                              modifiedData['source'] === store
+                                ? formatUomQuantity(
+                                  modifiedData?.uomQuantity,
+                                  modifiedData?.quantity,
+                                  modifiedData?.defaultUomDescription,
+                                  'quantity',
+                                  '-'
+                                )
+                                : '-'
                             }
                           </StyledTableCell>
                           <StyledTableCell>
                             {
-                              modifiedData?.balance
+                              formatBalanceWithConversions(
+                                modifiedData?.balance,
+                                row?.conversionDefinition,
+                                modifiedData?.defaultUomDescription || row?.defaultUomDescription || row?.uom,
+                                0
+                              )
                             }
                           </StyledTableCell>
                         </StyledTableRow>
@@ -226,15 +363,13 @@ function Row(props: any) {
                     <StyledTableCell />
                     <StyledTableCell />
                     <StyledTableCell style={{ fontWeight: 'bolder' }}>
-                      {debitedAmnts?.reduce((acc: number, cv: any) => acc + cv, 0) + documentData?.previous_balacne?.quantity}
+                      {formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.debit_quantity, totalInfo?.defaultUomDescription, 'debit_quantity', 0)}
                     </StyledTableCell>
                     <StyledTableCell style={{ fontWeight: 'bolder' }}>
-                      {creditedAmnts?.reduce((acc: number, cv: any) => acc + cv, 0)}
+                      {formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.credit_quantity, totalInfo?.defaultUomDescription, 'credit_quantity', 0)}
                     </StyledTableCell>
                     <StyledTableCell style={{ fontWeight: 'bolder' }}>
-                      {
-                        balance
-                      }
+                      {formatUomQuantity(totalInfo?.uomQuantity, totalInfo?.balance, totalInfo?.defaultUomDescription, 'balance', 0)}
                     </StyledTableCell>
                   </StyledTableRow>
                 </TableBody>
@@ -289,7 +424,7 @@ export default function BCGrid({ data, loading, selectedStore, defaultExpanded }
                     <TableCell />
                     <TableCell>Code</TableCell>
                     <TableCell>Name</TableCell>
-                    <TableCell >UOM</TableCell>
+                    {/* <TableCell >UOM</TableCell> */}
                     <TableCell >Qty In</TableCell>
                     <TableCell >Qty Out</TableCell>
                     <TableCell >Balance</TableCell>
@@ -302,13 +437,9 @@ export default function BCGrid({ data, loading, selectedStore, defaultExpanded }
                       <>
 
                         <Row
-                          // open={open}
-                          // handleOpen={handleOpen}
                           store={selectedStore}
                           documentData={reportData}
-                          row={reportData?.article}
                           expanded={defaultExpanded}
-                          totalInfo={reportData?.total_quantity}
                         />
                       </>
                     ))
