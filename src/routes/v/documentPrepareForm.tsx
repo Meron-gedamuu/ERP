@@ -831,7 +831,6 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSourceStore(newValue)
   }
   const [destinationStore, setDestinationStore] = React.useState<any>(null)
-  console.log('destination store', destinationStore)
   const [destinationStoreInputValue, setDestinationStoreInputValue] = React.useState('')
   const handleDestinationStoreChange = (e: any, newValue: any) => {
     setDestinationStore(newValue)
@@ -903,14 +902,18 @@ export default function MainDocumentForm(props: DocumentProps) {
     setSelectedSetVariants([...selectedSetVariants, { lineItemId, variantData }])
   }
   const [batchRows, setBatchRows] = React.useState<{ lineItemRowId: string, serialDefData: BatchRow[] }[]>([])
+  console.log('batch rows', batchRows)
   const handleOpenBatchControl = (rowId: string, itemCode: string, itemName: string, sDefData?: any, lifeSpanData?: any) => {
+    console.log('serial data', sDefData)
     setLineItemRowId(rowId)
     setItemCodeForBatch(itemCode)
     setItemNameForBatch(itemName)
     setItemLifeSpanForBatch(lifeSpanData)
     if (sDefData) {
       const itemAlreadyHasBatchInfo = batchRows?.findIndex(row => row.lineItemRowId === rowId)
-      if (itemAlreadyHasBatchInfo !== -1) {
+      const existingBatchInfo = batchRows?.find(row => row.lineItemRowId === rowId)
+      if (itemAlreadyHasBatchInfo !== -1 && Boolean(existingBatchInfo?.serialDefData)) {
+
       }
       else {
         setBatchRows(
@@ -1076,6 +1079,7 @@ export default function MainDocumentForm(props: DocumentProps) {
     }
   ]
   const [lineItemRows, setLineItemRows] = React.useState<ROW[]>(initialRowState)
+  console.log('lineitems', lineItemRows)
   // Delivery details modal state
   const [openWarantyDateModal, setOpenWarantyDateModal] = React.useState(false)
   const [lineitemIdForWarantyEndDate, setLineitemIdForWarantyEndDate] = React.useState('');
@@ -1392,6 +1396,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       setLineItemRows(initialRowState)
       return;
     }
+    console.log('items from referenced', itemsFromReferenced)
     if (selectedVariantsData && selectedVariantsData?.length > 0) {
       setSelectedSetVariants(selectedVariantsData)
     }
@@ -1429,25 +1434,29 @@ export default function MainDocumentForm(props: DocumentProps) {
     setLineItemRows(items)
     setReferedDocumentDef(referedDocumentDef)
     if (itemsFromReferenced?.some((refItems: any) => refItems?.serialDefs?.length > 0)) {
-      setBatchRows(
-        itemsFromReferenced?.map((lineitem: any) => (
+      const referenceBatchRows = itemsFromReferenced?.map((lineitem: any) => {
+        console.log('lineiem fdfdfdfd', lineitem)
+        return (
           {
             lineItemRowId: lineitem?.id,
-            serialDefData: lineitem?.serialData?.map((s: any) => (
+            serialDefData: lineitem?.serialDefs?.map((s: any) => (
               {
                 id: randomId(),
-                serialDefCode: s?.serialDefCode,
-                isMandatory: s?.isMandatory,
+                serialDefCode: s?.code,
+                isMandatory: s?.isMandantory,
                 description: s?.description,
-                serialNumber: s?.serialNumber,
+                serialNumber: lineitem?.serialData?.find((sn: any) => sn?.serialDefCode === s?.description)?.serialNumber || '',
                 remark: s?.remark || '',
                 productionDate: s?.productionDate,
                 expairyDate: s?.expairyDate,
               }
             ))
           }
-        ))
+        )
+      }
       )
+      console.log('reference batch rows', referenceBatchRows)
+      setBatchRows(referenceBatchRows)
     }
   }
   const [showUnitPrice, setShowUnitPrice] = React.useState({
@@ -1792,7 +1801,7 @@ export default function MainDocumentForm(props: DocumentProps) {
       consignee: (enableUomConversion && consignee) ? consignee?.code : undefined,
       branch: isEmbaskuDomain ? undefined : activeBranch,
     }),
-    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
+    enabled: Boolean(item) || ((mode === 'EDIT' || mode === 'REFERENCE') ? ((enableSerialNumber || useOnlyAvailableArticle || allowUomBasedQtyEntry) && (mode === 'REFERENCE' ? referenceLineitemsSuccess : true) && lineItemRows?.every(item => Boolean(item?.itemCode))) : (itemsAreFromReference && !ignoreReferenceValueData && referredQtyRule !== 'Exceed') ? false : (valueType !== 'NotApplicable' || enableUomConversion || enableSerialNumber) && (itemsInRowWithoutRefered?.length > 0))
   })
   const [lineItemStockDetails, setlineItemStockDetails] = React.useState<ItemStockBalanceDetail[]>([])
   // const { data: stockBalances, isLoading: stockBalanceLoading } = useQuery({
@@ -3134,7 +3143,6 @@ export default function MainDocumentForm(props: DocumentProps) {
       const provIdedThirdConsignee = documentSettings?.third?.consignee?.find((consignee: any) => consignee.code === documentInfo?.voucher_data?.second_consignee?.code)
       const proVIdedSourceStoreCode = documentInfo?.store_taransaction_data?.source
       const provIdedDestinationStoreCode = documentInfo?.store_taransaction_data?.destination
-      console.log('destination store code', provIdedDestinationStoreCode)
       const prodIdedNote = documentInfo?.voucher_note_data?.note
       const prodIdedIssueDate = dayjs(documentInfo?.voucher_data?.IssuedDate)
       if (Array.isArray(documentInfo?.date_extension) && documentInfo?.date_extension?.length > 0) {
@@ -3282,25 +3290,28 @@ export default function MainDocumentForm(props: DocumentProps) {
         setStoreAssignments(providedShipments);
       }
       if (Array.isArray(providedLineItems) && providedLineItems?.length > 0 && (mode === 'EDIT' || mode === 'CLONE')) {
-        setBatchRows(
-          providedLineItems?.map((lineitem: any) => (
-            {
-              lineItemRowId: lineitem?.id,
-              serialDefData: lineitem?.serialData?.map((s: any) => (
-                {
-                  id: randomId(),
-                  serialDefCode: s?.serialDefCode,
-                  isMandatory: s?.isMandatory,
-                  description: s?.description,
-                  serialNumber: s?.serialNumber,
-                  remark: s?.remark || '',
-                  productionDate: s?.productionDate,
-                  expairyDate: s?.expairyDate,
-                }
-              ))
-            }
-          ))
-        )
+        const lineitemsWithValidSerialNumber = providedLineItems.filter((pl: any) => pl?.serialData && pl?.serialData?.length > 0)
+        if (lineitemsWithValidSerialNumber?.length > 0) {
+          setBatchRows(
+            lineitemsWithValidSerialNumber?.map((lineitem: any) => (
+              {
+                lineItemRowId: lineitem?.id,
+                serialDefData: lineitem?.serialData?.map((s: any) => (
+                  {
+                    id: randomId(),
+                    serialDefCode: s?.serialDefCode,
+                    isMandatory: s?.isMandatory,
+                    description: s?.description,
+                    serialNumber: s?.serialNumber,
+                    remark: s?.remark || '',
+                    productionDate: s?.productionDate,
+                    expairyDate: s?.expairyDate,
+                  }
+                ))
+              }
+            ))
+          )
+        }
       }
       if (Array.isArray(providedPaymentMethodDetail) && providedPaymentMethodDetail?.length > 0) {
         setPaymentRows(providedPaymentMethodDetail?.map((paymentDetail: any) => ({
@@ -3357,7 +3368,6 @@ export default function MainDocumentForm(props: DocumentProps) {
         const destinationStoreList = documentSettings?.destination_store
         if (Array.isArray(destinationStoreList)) {
           const destStore = destinationStoreList?.find((ds: any) => ds?.store === provIdedDestinationStoreCode)
-          console.log('dest store', destStore)
           setDestinationStore(destStore)
         }
       }

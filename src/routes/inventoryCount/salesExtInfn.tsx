@@ -11,13 +11,14 @@ import dayjs, { Dayjs } from "dayjs";
 import DocumentPreview3 from "../../components/V/preview/documentPreview3";
 import { DrawerHeader } from "../root";
 import { sampleDocuments } from "../../Utils/sampleDocuments";
+import UnresolvedErrorMessage from "./unresolvedErrorMessage";
 interface ExtProps {
   handleClose: () => void,
   priceTypes: any[],
   onSave: (priceType?: string, extenssion?: any[], withholdingAmount?: number) => void
   savePending: boolean,
   withholdingType: 'NotApplicable' | 'Payable' | 'Receivable',
-  error?:string
+  error?: string
 }
 export default function SalesExtenssion(props: ExtProps) {
   const { handleClose, priceTypes, onSave, savePending, withholdingType, error } = props
@@ -117,87 +118,32 @@ export default function SalesExtenssion(props: ExtProps) {
   }, [error])
   return (
     <>
-    <Stack
-      sx={{
-        p: 1,
-        height: '90vh',
-        justifyContent: 'space-between'
-      }}
-      component={'form'}
-      onSubmit={(e) => {
-        e.preventDefault();
-        handleSubmit();
-      }}
-    >
-      {
-        documentSettingsLoading ? (
-          <Box
-            sx={{
-              alignSelf: 'center'
-            }}
-          >
-            <FadingBalls color="black" />
-          </Box>
-        ) : showUnresolvedError ? (
+      <Stack
+        sx={{
+          p: 1,
+          height: '90vh',
+          justifyContent: 'space-between'
+        }}
+        component={'form'}
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit();
+        }}
+      >
+        {
+          documentSettingsLoading ? (
             <Box
               sx={{
-                position: 'relative',
-                flex: 1,
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
+                alignSelf: 'center'
               }}
             >
-              <IconButton
-                onClick={() => setErrorDismissed(true)}
-                sx={{
-                  position: 'absolute',
-                  top: 0,
-                  right: 0,
-                }}
-              >
-                <CloseIcon fontSize="small" color="error" />
-              </IconButton>
-              <Alert severity="error" sx={{ width: '100%', maxWidth: 480 }}>
-                <Typography variant="body2">
-                  The following documents need to be issued before creating a sales document
-                </Typography>
-                <Box
-                  component="ul"
-                  sx={{
-                    m: 0,
-                    mt: 0.5,
-                    pl: 2,
-                  }}
-                >
-                  {
-                    errorMessage.map((doc: { code: string, voucherDefinition: string | number }, index: number) => {
-                      const hasPrivilege = previlagedDocumentCodes?.includes(String(doc?.voucherDefinition))
-                      return (
-                        <li key={doc?.code ?? index}>
-                          <Typography
-                            component="span"
-                            variant="body2"
-                            // onClick={() => {
-                            //   handleDocumentClick(doc);
-
-                            // }}
-                            sx={{
-                              cursor: hasPrivilege ? 'pointer' : 'default',
-                              color: hasPrivilege ? '#2E84CC' : 'inherit',
-                              textDecoration: hasPrivilege ? 'underline' : 'none',
-                            }}
-                          >
-                            {doc?.code}
-                          </Typography>
-                        </li>
-                      )
-                    })
-                  }
-                </Box>
-              </Alert>
+              <FadingBalls color="black" />
             </Box>
+          ) : showUnresolvedError ? (
+            <UnresolvedErrorMessage
+              errorMessage={errorMessage}
+              setErrorDismissed={setErrorDismissed}
+            />
           ) : (
             <>
               <Stack
@@ -431,15 +377,15 @@ export default function SalesExtenssion(props: ExtProps) {
               </Button>
             </>
           )
-      }
+        }
 
-    </Stack>
-    <Drawer
-      anchor="right"
-      open={Boolean(selectedPreview)}
-      onClose={handlePreviewClose}
-    >
-      <DrawerHeader />
+      </Stack>
+      <Drawer
+        anchor="right"
+        open={Boolean(selectedPreview)}
+        onClose={handlePreviewClose}
+      >
+        <DrawerHeader />
         {selectedPreview && (
           <DocumentPreview3
             providedDocumentCode={selectedPreview.code}
@@ -449,7 +395,7 @@ export default function SalesExtenssion(props: ExtProps) {
             origin="reference"
           />
         )}
-    </Drawer>
+      </Drawer>
     </>
   )
 }

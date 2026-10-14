@@ -49,6 +49,7 @@ import ExcelImportModal from "./excelImportModal";
 import CountItemCard from "./countItemCard";
 import CountPrintPreviewModal, { getItemStatus } from "./countPrintPreviewModal";
 import toast from "react-hot-toast";
+import UnresolvedErrorMessage from "./unresolvedErrorMessage";
 dayjs.extend(utc)
 const Transition = forwardRef(function Transition(
   props: TransitionProps & {
@@ -176,6 +177,8 @@ export default function InventoryCount() {
   const [period, setPeriod] = useState<any>(null)
   const userDocuments = JSON.parse(localStorage.getItem('userDocuments') as string)
   const navigate = useNavigate();
+  const [enableSalesCreationWithoutExtns, setEnableSalesCreationWithoutExtns] = useState(false)
+  console.log('enablfdfd', enableSalesCreationWithoutExtns)
   const userAllowedCountActivites = userDocuments?.find((ud: any) => ud?.voucherDefinition === '109')?.ActivityDefn?.map((ad: any) => ad?.objectstateCode)
   const userHasCountPreparePrevilage = userAllowedCountActivites?.includes("OSD000000043")
   const userHasCommitPrevilage = userAllowedCountActivites?.includes("OSD000000101")
@@ -205,6 +208,9 @@ export default function InventoryCount() {
     setOPenModal(false);
 
   };
+  const [showUnresolvedError, setShowUnresolvedError] = useState(false)
+  const [unresolvedError, setUnresolvedError] = useState<{ code: string; voucherDefinition: string | number; }[]>([]);
+  console.log('erroes', showUnresolvedError, unresolvedError)
   const [category, setcategory] = useState<any>(null)
   const [categoryInputValue, setcategoryInputValue] = useState('')
   const handlecategoryChange = (event: any, newValue: any) => {
@@ -230,6 +236,10 @@ export default function InventoryCount() {
     queryKey: ['get_stock_balance_type'],
     queryFn: () => getLookups('Stock Balance Type', 'CoMP000000017'),
     enabled: !salesMode
+  })
+  const { data: salesCreationSetting, isFetching: salesCreationSettingFetching, } = useQuery({
+    queryKey: ['sales_creation_settings'],
+    queryFn: () => getConfiguration({ reference: '104', attribute: 'Enable Sales Creation Without Extns' }),
   })
   const [columns, setColumns] = useState<GridColDef[]>([])
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
@@ -404,6 +414,10 @@ export default function InventoryCount() {
         unResolveError = null
       }
       if (unResolveError && unResolveError?.type && unResolveError?.type === 'unresolved') {
+        if (enableSalesCreationWithoutExtns) {
+          setUnresolvedError(unResolveError?.unresolved)
+          setShowUnresolvedError(true)
+        }
         return;
       }
       toast.error(e.message)
@@ -425,14 +439,14 @@ export default function InventoryCount() {
       setRemoveNotificationSnackbarOpen(true)
     }
   })
-  const handleCommit = (priceType?: string, extenssion?: any[], withholdingAmount?: number) => {
+  const handleCommit = (providedPriceType?: string, extenssion?: any[], withholdingAmount?: number) => {
     const payload: any = {
       orgUnitDef: activeBranch,
       period: dayjs.utc(date).format('YYYY-MM-DD'),
       store: store?.code,
       userId: localStorage.getItem('code'),
       count: !salesMode,
-      type: countType?.code,
+      type: salesMode ? priceType?.specialization : countType?.code,
     }
     if (!salesMode) {
       payload.article = rowSelectionModel
@@ -440,8 +454,8 @@ export default function InventoryCount() {
     if (salesMode) {
       payload.sales = salesType === 'return' ? false : true
     }
-    if (priceType) {
-      payload.type = priceType
+    if (providedPriceType) {
+      payload.type = providedPriceType
     }
     if (salesMode && extenssion) {
       payload.voucher_extension = extenssion
@@ -529,6 +543,17 @@ export default function InventoryCount() {
     }
     setStore(null)
   }, [stores])
+  useEffect(() => {
+    if (Array.isArray(salesCreationSetting) && salesCreationSetting.length > 0) {
+      const conf = salesCreationSetting[0]
+      if (conf?.currentValue === 'True') {
+        setEnableSalesCreationWithoutExtns(true)
+      }
+      else {
+        setEnableSalesCreationWithoutExtns(false)
+      }
+    }
+  }, [salesCreationSetting])
   return (
     <>
       {
@@ -958,7 +983,13 @@ export default function InventoryCount() {
                                     salesMode && userHasSalesPreparePrevilage && Array.isArray(balanceInfo) && balanceInfo?.length > 0 && (
                                       <Button
                                         disabled={commitPending}
-                                        onClick={handleOpenSalesExt}
+                                        onClick={() => {
+                                          if (enableSalesCreationWithoutExtns) {
+                                            handleCommit();
+                                            return;
+                                          }
+                                          handleOpenSalesExt();
+                                        }}
                                         sx={{ display: 'flex', alignItems: 'center', gap: .5 }}
                                       >
                                         <Typography variant="body2">
@@ -1260,6 +1291,27 @@ export default function InventoryCount() {
             countType={countType}
             items={countedItems}
           />
+        )
+      }
+      {
+        showUnresolvedError && (
+          <Modal
+            open={showUnresolvedError}
+            onClose={() => {
+              setShowUnresolvedError(false)
+            }}
+
+          >
+            <Box sx={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: 500, bgcolor: 'background.paper', borderRadius: 4, boxShadow: 24, p: 4 }}>
+              <UnresolvedErrorMessage
+                errorMessage={unresolvedError}
+                setErrorDismissed={() => {
+                  setShowUnresolvedError(false)
+                  setUnresolvedError([])
+                }}
+              />
+            </Box>
+          </Modal>
         )
       }
     </>
